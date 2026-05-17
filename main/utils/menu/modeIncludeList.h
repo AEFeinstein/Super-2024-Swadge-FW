@@ -45,6 +45,7 @@
 #include "highScoreTest.h"
 #include "introMode.h"
 #include "jukebox.h"
+#include "karplus_strong.h"
 #include "keebTest.h"
 #include "mainMenu.h"
 #include "mode_ch32v003test.h"
