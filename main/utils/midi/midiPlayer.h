@@ -83,6 +83,8 @@
 #define MIDI_BGM 1
 // The maximum volume setting for globalMidiPlayerSetVolume()
 #define MAX_VOLUME 13
+// The maximum length of the reverb buffer
+#define MIDI_REVERB_BUFFER_SIZE 8192
 
 #define MIDI_TRUE         0x7F
 #define MIDI_FALSE        0x00
@@ -468,6 +470,9 @@ typedef struct
 {
     /// @brief The number of chorused voices to mix
     uint8_t chorus;
+
+    /// @brief The strength of reverb
+    uint8_t reverb;
 } timbreEffects_t;
 
 /**
@@ -838,6 +843,21 @@ typedef struct
 
     /// @brief Force a check for MIDI events on the next sample
     bool forceCheckEvents;
+
+    /// @brief Buffer containing global reverb samples
+    int32_t reverbBuffer[MIDI_REVERB_BUFFER_SIZE];
+
+    /// @brief The number of samples before the buffer loops
+    uint16_t reverbDelay;
+
+    /// @brief The strength of reverb after each 'echo'
+    uint8_t reverbDecay;
+
+    /// @brief The position to write the next reverb sample at
+    uint16_t reverbWritePos;
+
+    /// @brief The position to read the rext reverb sample from
+    uint16_t reverbReadPos;
 } midiPlayer_t;
 
 /**

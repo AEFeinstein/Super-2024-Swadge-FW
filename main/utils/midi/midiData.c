@@ -36,6 +36,7 @@ const midiTimbre_t acousticGrandPianoTimbre = {
     },
     .effects = {
         .chorus = 0,
+        .reverb = 127,
     },
     .name = "Acoustic Grand Piano",
 };
