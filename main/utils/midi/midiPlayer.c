@@ -1437,6 +1437,8 @@ static void midiSongEnd(midiPlayer_t* player)
     }
     player->songEnding = false;
 
+    memset(player->reverbBuffer, 0, sizeof(player->reverbBuffer));
+
     if (player->loop && player->mode == MIDI_FILE && player->reader.file)
     {
         resetMidiParser(&player->reader);
