@@ -731,6 +731,26 @@ void gs_generateMoonTilemap(gs_entity_t* self)
             tData->tiles[x][y].framePlus1 %= GS_NO_TILE_VIP; // The last enum before VIP enums.
         }
     }
+    for (int month = 0; month < 12; month++)
+    {
+        // find a tile that's not VIP
+        int x;
+        int y;
+        do
+        {
+            x = gs_randomInt(0, TILE_FIELD_WIDTH);
+            y = gs_randomInt(0, TILE_FIELD_HEIGHT);
+        } while (tData->tiles[x][y].framePlus1 >= GS_NO_TILE_VIP);
+        tData->tiles[x][y].framePlus1 = GS_ASTRO_1_VIP + month;
+    }
+    // un-VIP any tiles.
+    for (int x = 0; x < TILE_FIELD_WIDTH; x++)
+    {
+        for (int y = 0; y < TILE_FIELD_HEIGHT; y++)
+        {
+            tData->tiles[x][y].framePlus1 %= GS_NO_TILE_VIP; // The last enum before VIP enums.
+        }
+    }
 }
 
 void gs_clearMoonTilemap(gs_entity_t* self)
