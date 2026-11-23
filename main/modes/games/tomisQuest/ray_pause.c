@@ -229,8 +229,13 @@ static void rayPauseRenderSong(ray_t* ray, uint32_t elapsedUs)
 
     // Draw blocks for the eight notes, four on each side
     const int16_t step = (TFT_HEIGHT / 4);
-    int16_t xOff       = 0;
-    int16_t yOff       = 0;
+
+    int16_t xOff = step;
+    int16_t yOff = (TFT_HEIGHT / 2) - ray->renderer->titleFont->height;
+    drawTextWordWrapCentered(ray->renderer->titleFont, c555, str_lullaby, &xOff, &yOff, TFT_WIDTH - step, TFT_HEIGHT);
+
+    xOff = 0;
+    yOff = 0;
     for (uint8_t i = 0; i < 8; i++)
     {
         // Either draw an outline or fill the box
@@ -240,7 +245,7 @@ static void rayPauseRenderSong(ray_t* ray, uint32_t elapsedUs)
 
             // Draw the index on top of the square
             char idxText[8] = {0};
-            snprintf(idxText, sizeof(idxText) - 1, "%" PRIu8, ray->instrumentAutoPlayIdx + 1);
+            snprintf(idxText, sizeof(idxText) - 1, "%" PRIu32, ray->instrumentAutoPlayIdx + 1);
             const font_t* f = ray->renderer->titleFont;
             uint16_t tWidth = textWidth(f, idxText);
             // Invert the color for high contrast text

@@ -117,12 +117,12 @@ typedef enum __attribute__((packed))
     BG_WALL_BOX        = (BG | WALL | 8),
     BG_WALL_WATER      = (BG | WALL | 9),
     BG_WALL_FENCE      = (BG | WALL | 10),
-    BG_WALL_11         = (BG | WALL | 11),
-    BG_WALL_12         = (BG | WALL | 12),
-    BG_WALL_13         = (BG | WALL | 13),
-    BG_WALL_14         = (BG | WALL | 14),
-    BG_WALL_15         = (BG | WALL | 15),
-    BG_WALL_16         = (BG | WALL | 16),
+    BG_WALL_K0         = (BG | WALL | 11),
+    BG_WALL_K1         = (BG | WALL | 12),
+    BG_WALL_K2         = (BG | WALL | 13),
+    BG_WALL_K3         = (BG | WALL | 14),
+    BG_WALL_K4         = (BG | WALL | 15),
+    BG_WALL_K5         = (BG | WALL | 16),
     BG_WALL_17         = (BG | WALL | 17),
     BG_WALL_18         = (BG | WALL | 18),
     BG_WALL_19         = (BG | WALL | 19),
@@ -780,7 +780,7 @@ typedef struct
     int32_t iFrameTimer; ///< A timer for invincibility frames
 
     wsg_t* sprite;
-    wsg_t* spriteTomi;
+    wsg_t* spritesTomi[4];
     wsg_t* spritesHyut[8][3];
     wsg_t* ewiOfTime;
     int32_t animTimer;
@@ -798,6 +798,10 @@ typedef struct
 
     bool firstShopVisit; ///< For Fredward's dialog, if this is the first time the player visits the shop
     bool itemPurchased;  ///< For Fredward's dialog, if the player purchased an item in the current map
+
+    bool isTomi; ///< True if the player is currently Tomi, false if Hyut
+    int16_t bob; ///< A Y offset bob to apply to Tomi sprites
+    bool bobUp;  ///< The direction of Tomi's bob
 } rayPlayerState_t;
 
 typedef struct
