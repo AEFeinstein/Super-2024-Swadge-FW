@@ -254,7 +254,7 @@ typedef struct
     bool startupDrums;
     bool startSilence;
     const char* longestProgramName;
-    uint8_t lastSamples[VIZ_SAMPLE_COUNT];
+    uint16_t lastSamples[VIZ_SAMPLE_COUNT];
     int16_t sampleCount;
     int16_t graphOffset;
     uint8_t graphColor;
@@ -345,7 +345,7 @@ typedef struct
 static void synthEnterMode(void);
 static void synthExitMode(void);
 static void synthMainLoop(int64_t elapsedUs);
-static void synthDacCallback(uint8_t* samples, int16_t len);
+static void synthDacCallback(uint16_t* samples, int16_t len);
 static bool synthUsbMidiCbWrapper(midiEvent_t* event);
 
 static void synthSetupPlayer(void);
@@ -3507,14 +3507,14 @@ static void drawPitchWheelRect(uint8_t chIdx, int16_t x, int16_t y, int16_t w, i
     }
 }
 
-static void synthDacCallback(uint8_t* samples, int16_t len)
+static void synthDacCallback(uint16_t* samples, int16_t len)
 {
     midiPlayerFillBuffer(&sd->midiPlayer, samples, len);
 
     // Leave the visualizer doing something interesting while paused but not stopped
     if (!sd->midiPlayer.paused || sd->stopped)
     {
-        memcpy(sd->lastSamples, samples, MIN(len, VIZ_SAMPLE_COUNT));
+        memcpy(sd->lastSamples, samples, MIN(len, VIZ_SAMPLE_COUNT) * sizeof(uint16_t));
         sd->sampleCount = MIN(len, VIZ_SAMPLE_COUNT);
     }
 }
@@ -4039,7 +4039,7 @@ static void drawSampleGraph(void)
     for (int n = 0; n < 256; n++)
     {
         int16_t x = (TFT_WIDTH - 256) / 2 + n;
-        int16_t y = TFT_HEIGHT / 2 + ((int16_t)sd->lastSamples[n] - 128) * ((TFT_HEIGHT - 16) / 2) / 128;
+        int16_t y = TFT_HEIGHT / 2 + ((int16_t)sd->lastSamples[n] - 32768) * ((TFT_HEIGHT - 16) / 2) / 128 / 256;
 
         // Top line
         TURBO_SET_PIXEL(x, (TFT_HEIGHT / 2) - (TFT_HEIGHT - 16) / 2, c500);
@@ -4071,13 +4071,13 @@ static void drawSampleGraphCircular(void)
 
     for (int n = 0; n < sd->sampleCount; n++)
     {
-        int16_t sample     = (int16_t)sd->lastSamples[n] - 128;
+        int16_t sample     = (int16_t)sd->lastSamples[n] - 32768;
         paletteColor_t col = paletteHsvToHex(sd->graphColor++, 255, 255);
 
         int16_t x
-            = (TFT_WIDTH / 2) + getCos1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 127) / 1024;
+            = (TFT_WIDTH / 2) + getCos1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 127 / 256) / 1024;
         int16_t y = (TFT_HEIGHT / 2)
-                    - getSin1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 127) / 1024;
+                    - getSin1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 127 / 256) / 1024;
 
         if (lastX != -1 && lastY != -1)
         {

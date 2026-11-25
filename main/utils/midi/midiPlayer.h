@@ -839,7 +839,7 @@ int32_t midiPlayerStep(midiPlayer_t* player);
  * @param samples An array of unsigned 8-bit samples to fill
  * @param len The length of the array to fill
  */
-void midiPlayerFillBuffer(midiPlayer_t* player, uint8_t* samples, int16_t len);
+void midiPlayerFillBuffer(midiPlayer_t* player, uint16_t* samples, int16_t len);
 
 /**
  * @brief Fill a buffer with the next set of samples from an array of MIDI players.
@@ -849,7 +849,7 @@ void midiPlayerFillBuffer(midiPlayer_t* player, uint8_t* samples, int16_t len);
  * @param samples An array of unsigned 8-bit samples to fill
  * @param len The length of the array to fill
  */
-void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, uint8_t* samples, int16_t len);
+void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, uint16_t* samples, int16_t len);
 
 /**
  * @brief Stop all sound immediately. This is not affected by the sustain pedal.
@@ -1084,10 +1084,10 @@ void deinitGlobalMidiPlayer(void);
  * @brief Fill the given sample buffer with samples from both the BGM and SFX system-wide
  * MIDI players
  *
- * @param[out] samples A pointer to the array of unsigned 8-bit samples to be filled
+ * @param[out] samples A pointer to the array of unsigned 16-bit samples to be filled
  * @param len The number of samples
  */
-void globalMidiPlayerFillBuffer(uint8_t* samples, int16_t len);
+void globalMidiPlayerFillBuffer(uint16_t* samples, int16_t len);
 
 /**
  * @brief Play a song on one of the system-wide MIDI players, either BGM or SFX

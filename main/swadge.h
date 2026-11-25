@@ -399,4 +399,7 @@ void powerUpPeripherals(void);
 font_t* getSysFont(void);
 midiFile_t* getSysSound(void);
 
+// Convenience function, TODO delete this once everything is fully 16-bit-audio-ified
+void* copyAudioSamples8to16(void* out, void* in, size_t len);
+
 #endif

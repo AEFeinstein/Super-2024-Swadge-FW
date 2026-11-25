@@ -296,7 +296,7 @@ static void swadgeModeEspNowRecvCb(const esp_now_recv_info_t* esp_now_info, cons
 static void swadgeModeEspNowSendCb(const uint8_t* mac_addr, esp_now_send_status_t status);
 static void setSwadgeMode(void* swadgeMode);
 static void initOptionalPeripherals(void);
-static void dacCallback(uint8_t* samples, int16_t len);
+static void dacCallback(uint16_t* samples, int16_t len);
 
 //==============================================================================
 // Functions
@@ -1019,7 +1019,7 @@ uint32_t getFrameRateUs(void)
  * @param samples
  * @param len
  */
-void dacCallback(uint8_t* samples, int16_t len)
+void dacCallback(uint16_t* samples, int16_t len)
 {
     // If there is a DAC callback for the current mode
     if (cSwadgeModeInit && cSwadgeMode->fnDacCb)
@@ -1139,4 +1139,25 @@ void powerUpPeripherals(void)
 font_t* getSysFont(void)
 {
     return &sysFont;
+}
+
+/**
+ * @brief Copy 8-bit samples to a 16-bit buffer. Drop-in replacement for memcpy used for 8-bit samples.
+ *
+ * @param out A pointer to a 16-bit unsigned int array
+ * @param in
+ * @param len
+ * @return void*
+ */
+void* copyAudioSamples8to16(void* out, void* in, size_t len)
+{
+    uint8_t* in8 = (uint8_t*)in;
+    uint16_t* out16 = (uint16_t*)out;
+
+    for (size_t n = 0; n < len; n++)
+    {
+        out16[n] = (in8[n]) << 8;
+    }
+
+    return out;
 }

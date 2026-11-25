@@ -116,13 +116,13 @@ void dacHandleSoundOutput(short* out, int framesp, short numChannels)
         if (NULL != dacCb && dacWriting)
         {
             // Get samples from the Swadge mode
-            uint8_t tempSamps[framesp];
+            uint16_t tempSamps[framesp];
             dacCb(tempSamps, framesp);
 
             // Write the samples to the emulator output, in signed short format
             for (int i = 0; i < framesp; i++)
             {
-                short samp = (tempSamps[i] - 127) * 256;
+                short samp = tempSamps[i] - 32767;
                 // Copy the same sample to each channel
                 for (int j = 0; j < numChannels; j++)
                 {

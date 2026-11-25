@@ -1593,7 +1593,10 @@ void midiPlayerFillBuffer(midiPlayer_t* player, uint16_t* samples, int16_t len)
 {
     if (player->seeking)
     {
-        memset(samples, 128, len);
+        while (len--)
+        {
+            *samples++ = 32768;
+        }
         return;
     }
 
@@ -2924,7 +2927,7 @@ void deinitGlobalMidiPlayer(void)
     }
 }
 
-void globalMidiPlayerFillBuffer(uint8_t* samples, int16_t len)
+void globalMidiPlayerFillBuffer(uint16_t* samples, int16_t len)
 {
     if (globalPlayers)
     {
@@ -2932,7 +2935,10 @@ void globalMidiPlayerFillBuffer(uint8_t* samples, int16_t len)
     }
     else
     {
-        memset(samples, 128, len);
+        while (len--)
+        {
+            *samples++ = 32768;
+        }
     }
 }
 

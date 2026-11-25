@@ -994,26 +994,29 @@ static void introBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t
 }
 
 #ifdef CUSTOM_INTRO_SOUND
-bool playSample(audioSamplePlayer_t* player, uint8_t* samples, int16_t len)
+bool playSample(audioSamplePlayer_t* player, uint16_t* samples, int16_t len)
 {
     for (int i = 0; i < len; i++)
     {
         if (player->progress >= player->sampleCount * player->factor)
         {
             // Set all to silence
-            memset(&samples[i], INT8_MIN, len - i);
+            for (int n = 0; n < len; n++)
+            {
+                samples[i] = INT16_MIN;
+            }
             return false;
         }
         else
         {
-            samples[i] = player->sample[player->progress / player->factor];
+            samples[i] = player->sample[player->progress / player->factor] << 8;
             player->progress++;
         }
     }
     return player->progress < player->sampleCount * player->factor;
 }
 
-static void introDacCallback(uint8_t* samples, int16_t len)
+static void introDacCallback(uint16_t* samples, int16_t len)
 {
     if (iv->playingSound && iv->samplePlayer.sample)
     {

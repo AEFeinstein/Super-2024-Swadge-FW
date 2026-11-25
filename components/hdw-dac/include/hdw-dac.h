@@ -102,7 +102,7 @@
  * @param samples A buffer to fill with 8 bit unsigned DAC samples
  * @param len The length of the buffer to fill
  */
-typedef void (*fnDacCallback_t)(uint8_t* samples, int16_t len);
+typedef void (*fnDacCallback_t)(uint16_t* samples, int16_t len);
 
 //==============================================================================
 // Function Declarations
