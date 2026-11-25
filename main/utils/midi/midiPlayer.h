@@ -88,7 +88,7 @@
 #define MIDI_FALSE        0x00
 #define MIDI_TO_BOOL(val) (val > 63)
 #define BOOL_TO_MIDI(val) (val ? MIDI_TRUE : MIDI_FALSE)
-#define MIDI_DEF_HEADROOM 0x40
+#define MIDI_DEF_HEADROOM 0x8
 #define PITCH_BEND_CENTER 0x2000
 
 /// @brief Convert the sample count to MIDI ticks
@@ -760,8 +760,8 @@ typedef struct
     /// @brief A callback to call when the playing song is finished
     songFinishedCbFn songFinishedCallback;
 
-    /// @brief The constant value to multiply each frame's samples by, before being shifted right 16 bits
-    /// This value must be between 0x0000 (muted) and 0x7FFF (100% volume). The default value is 0x2666 (30%),
+    /// @brief The constant value to multiply each frame's samples by, before being shifted right 4 bits
+    /// This value must be between 0x0 (muted) and 0x10 (100% volume). The default value is 0x8 (50%),
     /// and something around this value should be considered "full volume" with values higher than that being
     /// much more likely to clip for louder sounds
     uint8_t headroom;

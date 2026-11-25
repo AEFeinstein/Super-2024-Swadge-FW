@@ -1115,8 +1115,8 @@ static const char* const menuItemBankOptions[] = {
 };
 
 static const char* const menuItemHeadroomOptions[] = {
-    "0%",  "5%",  "10%", "15%", "20%", "25%", "30% (Default)", "35%", "40%", "45%",  "50%",
-    "55%", "60%", "65%", "70%", "75%", "80%", "85%",           "90%", "95%", "100%",
+    "0%", "6%",  "13%",  "19%", "25%", "31%", "38%", "44%", "50% (default)", "56%", "63%",  "69%",
+    "75%", "81%", "88%", "94%", "100%",
 };
 
 static const char* const menuItemChannelsOptions[] = {
@@ -1180,30 +1180,10 @@ static const int32_t menuItemControlSwitchValues[] = {
     127,
 };
 
-#define VOL_TO_HEADROOM(pct) ((pct) * 0xFF / 100)
+#define VOL_TO_HEADROOM(pct) ((pct) * 0xF / 100)
 
 static const int32_t menuItemHeadroomValues[] = {
-    0,
-    VOL_TO_HEADROOM(10),
-    VOL_TO_HEADROOM(20),
-    VOL_TO_HEADROOM(30),
-    VOL_TO_HEADROOM(40),
-    VOL_TO_HEADROOM(50),
-    MIDI_DEF_HEADROOM,
-    VOL_TO_HEADROOM(70),
-    VOL_TO_HEADROOM(80),
-    VOL_TO_HEADROOM(90),
-    VOL_TO_HEADROOM(100),
-    VOL_TO_HEADROOM(110),
-    VOL_TO_HEADROOM(120),
-    VOL_TO_HEADROOM(130),
-    VOL_TO_HEADROOM(140),
-    VOL_TO_HEADROOM(150),
-    VOL_TO_HEADROOM(160),
-    VOL_TO_HEADROOM(170),
-    VOL_TO_HEADROOM(180),
-    VOL_TO_HEADROOM(190),
-    VOL_TO_HEADROOM(200),
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
 };
 
 static const int32_t menuItemChannelsValues[] = {
@@ -1267,7 +1247,7 @@ static settingParam_t menuItemAutoplayBounds = {
 static settingParam_t menuItemHeadroomBounds = {
     .def = MIDI_DEF_HEADROOM,
     .min = 0,
-    .max = 0x8000,
+    .max = 0x10,
     .key = nvsKeyHeadroom,
 };
 
