@@ -1652,7 +1652,7 @@ void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, uint1
         }
         else if (sample > 32767)
         {
-            samples[n] = 32767;
+            samples[n] = 65535;
         }
         else
         {
