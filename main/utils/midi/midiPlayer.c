@@ -1607,7 +1607,7 @@ void midiPlayerFillBuffer(midiPlayer_t* player, uint16_t* samples, int16_t len)
 
         // Multiply the sample by 0.3 to provide some headroom for stacking samples
         sample *= player->headroom;
-        sample >>= 16;
+        sample /= 255;
 
         if (sample < -32768)
         {
@@ -1639,11 +1639,11 @@ void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, uint1
             }
 
             // Apply the player's headroom to its sample sum
-            sample += (midiPlayerStep(&players[i]) * players[i].headroom);
+            sample += midiPlayerStep(&players[i]) * players[i].headroom;
         }
 
-        // Shift right by 16 to account for the headroom application
-        sample >>= 16;
+        // Shift right by 8 to account for the headroom application
+        sample /= 255;
 
         // TODO: Can't keep track of clipping here... does it matter?
         if (sample < -32768)

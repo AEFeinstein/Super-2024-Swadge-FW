@@ -1180,7 +1180,7 @@ static const int32_t menuItemControlSwitchValues[] = {
     127,
 };
 
-#define VOL_TO_HEADROOM(pct) ((pct) * 0x4000 / 100)
+#define VOL_TO_HEADROOM(pct) ((pct) * 0xFF / 100)
 
 static const int32_t menuItemHeadroomValues[] = {
     0,
