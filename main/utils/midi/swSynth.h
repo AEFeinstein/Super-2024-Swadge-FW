@@ -92,9 +92,9 @@ typedef union
  * @brief Function typedef to return a sample from a wave
  *
  * @param idx The index of the wave to get a sample from
- * @return A signed 8-bit sample
+ * @return A signed 16-bit sample
  */
-typedef int8_t (*waveFunc_t)(uint16_t idx, void* data);
+typedef int16_t (*waveFunc_t)(uint16_t idx, void* data);
 
 //==============================================================================
 // Structs
@@ -128,4 +128,4 @@ void swSynthSetFreqPrecise(synthOscillator_t* osc, uq16_16 freq);
 void swSynthSetVolume(synthOscillator_t* osc, uint8_t volume);
 uint8_t swSynthMixOscillators(synthOscillator_t* oscillators[], uint16_t numOscillators);
 int32_t swSynthSumOscillators(synthOscillator_t* oscillators[], uint16_t numOscillators);
-int8_t swSynthSampleWave(oscillatorShape_t shape, uint8_t idx);
+int16_t swSynthSampleWave(oscillatorShape_t shape, uint8_t idx);

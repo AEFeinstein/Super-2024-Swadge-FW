@@ -582,7 +582,7 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
     }
 #endif
 
-    int32_t sample = (int)voice->sample.data[voice->sampleTick] - 128;
+    int32_t sample = (int)((uint16_t)(voice->sample.data[voice->sampleTick * 2]) << 8 | (uint16_t)(voice->sample.data[voice->sampleTick * 2 + 1])) - 32768;
 
     // TODO: Possibly change to 0x08000 for rounding at the half?
     if (voice->sample.error > 0x100)
@@ -803,7 +803,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
                         size_t len;
                         sampleDef      = &timbre->multiSample.map[n].sample;
                         sampleData     = cnfsGetFile(sampleDef->fIdx, &len);
-                        sampleCount    = len;
+                        sampleCount    = len >> 1;
                         sampleEnvelope = &timbre->multiSample.map[n].envelope;
                         // now we're done!
                         break;
@@ -814,7 +814,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
             {
                 size_t len;
                 sampleData  = cnfsGetFile(sampleDef->fIdx, &len);
-                sampleCount = len;
+                sampleCount = len >> 1;
             }
 
             if (!sampleData)
@@ -1589,7 +1589,7 @@ int32_t midiPlayerStep(midiPlayer_t* player)
     return sample;
 }
 
-void midiPlayerFillBuffer(midiPlayer_t* player, uint8_t* samples, int16_t len)
+void midiPlayerFillBuffer(midiPlayer_t* player, uint16_t* samples, int16_t len)
 {
     if (player->seeking)
     {
@@ -1606,24 +1606,24 @@ void midiPlayerFillBuffer(midiPlayer_t* player, uint8_t* samples, int16_t len)
         sample *= player->headroom;
         sample >>= 16;
 
-        if (sample < -128)
+        if (sample < -32768)
         {
             samples[n] = 0;
             player->clipped++;
         }
-        else if (sample > 127)
+        else if (sample > 32767)
         {
-            samples[n] = 255;
+            samples[n] = 65535;
             player->clipped++;
         }
         else
         {
-            samples[n] = sample + 128;
+            samples[n] = sample + 32768;
         }
     }
 }
 
-void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, uint8_t* samples, int16_t len)
+void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, uint16_t* samples, int16_t len)
 {
     for (int16_t n = 0; n < len; n++)
     {
@@ -1643,17 +1643,17 @@ void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, uint8
         sample >>= 16;
 
         // TODO: Can't keep track of clipping here... does it matter?
-        if (sample < -128)
+        if (sample < -32768)
         {
             samples[n] = 0;
         }
-        else if (sample > 127)
+        else if (sample > 32767)
         {
-            samples[n] = 255;
+            samples[n] = 32767;
         }
         else
         {
-            samples[n] = sample + 128;
+            samples[n] = sample + 32768;
         }
     }
 }

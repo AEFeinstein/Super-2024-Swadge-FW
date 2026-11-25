@@ -69,10 +69,10 @@ const char* getDrumName(percussionNote_t n)
     #define FREQ_HZ_FRAC(flhz) \
         ((((uint32_t)(flhz)) << 16) | ((uint32_t)(((flhz) - ((float)((uint32_t)(flhz)))) * 65536.0)))
 
-static int8_t linearNoiseImpulse(uint32_t length, uint32_t idx, bool* done);
-static int8_t linearWaveImpulse(oscillatorShape_t shape, uq16_16 freq, uint32_t length, uint32_t idx, bool* done);
-static inline int8_t sampleWaveAt(uint32_t idx, oscillatorShape_t shape, uq16_16 freq);
-static inline int8_t sampleTable(uint32_t idx, int8_t* table, uint16_t len, uq16_16 freq);
+static int16_t linearNoiseImpulse(uint32_t length, uint32_t idx, bool* done);
+static int16_t linearWaveImpulse(oscillatorShape_t shape, uq16_16 freq, uint32_t length, uint32_t idx, bool* done);
+static inline int16_t sampleWaveAt(uint32_t idx, oscillatorShape_t shape, uq16_16 freq);
+static inline int16_t sampleTable(uint32_t idx, int16_t* table, uint16_t len, uq16_16 freq);
 static int16_t adrLerp(uint32_t tick, uint32_t attackTime, uint32_t decayTime, int16_t attackLevel, int16_t decayLevel);
 static uq16_16 freqLerp(uint32_t tick, uint32_t len, uq16_16 start, uq16_16 end);
 static uq16_16 tremolo(uint32_t tick, uint32_t period, uq16_16 freq, int8_t centRange);
@@ -83,9 +83,9 @@ static uq16_16 tremolo(uint32_t tick, uint32_t period, uq16_16 freq, int8_t cent
  * @param length The number of samples it will take for the volume to reach 0
  * @param idx The current sample
  * @param done A pointer to a boolean which, if non-NULL, will be set to true when the volume reaches 0
- * @return int8_t A signed 8-bit sample of noise
+ * @return int16_t A signed 16-bit sample of noise
  */
-static int8_t linearNoiseImpulse(uint32_t length, uint32_t idx, bool* done)
+static int16_t linearNoiseImpulse(uint32_t length, uint32_t idx, bool* done)
 {
     int vol = ((length - 1) - idx) / (length >> 8);
     if (done && idx >= (length - 1))
@@ -93,7 +93,7 @@ static int8_t linearNoiseImpulse(uint32_t length, uint32_t idx, bool* done)
         *done = true;
     }
 
-    return swSynthSampleWave(SHAPE_NOISE, idx) * vol / 256;
+    return swSynthSampleWave(SHAPE_NOISE, idx) * vol;
 }
 
 /**
@@ -104,9 +104,9 @@ static int8_t linearNoiseImpulse(uint32_t length, uint32_t idx, bool* done)
  * @param length The number of samples it will take for the volume to reach 0
  * @param idx The current sample index
  * @param done A pointer to a boolean which, if non-NULL, will be set to true when the volume reaches 0
- * @return int8_t A signed 8-bit sample of the wave
+ * @return int16_t A signed 16-bit sample of the wave
  */
-static int8_t linearWaveImpulse(oscillatorShape_t shape, uq16_16 freq, uint32_t length, uint32_t idx, bool* done)
+static int16_t linearWaveImpulse(oscillatorShape_t shape, uq16_16 freq, uint32_t length, uint32_t idx, bool* done)
 {
     if (idx >= length)
     {
@@ -120,14 +120,14 @@ static int8_t linearWaveImpulse(oscillatorShape_t shape, uq16_16 freq, uint32_t 
     // Convert the frequency into steps
     // shoulda just cast it to an accum
     uint8_t sampleAt = (idx * (freq / (DAC_SAMPLE_RATE_HZ >> 8)) >> 16) & 0xFF;
-    int8_t wave      = swSynthSampleWave(shape, sampleAt);
+    int16_t wave      = swSynthSampleWave(shape, sampleAt);
     int vol          = ((length - 1) - idx) / (length >> 8);
     if (done && idx >= (length - 1))
     {
         *done = true;
     }
 
-    int8_t res = wave * vol / 256;
+    int16_t res = wave * vol;
     return res;
 }
 
@@ -137,16 +137,16 @@ static int8_t linearWaveImpulse(oscillatorShape_t shape, uq16_16 freq, uint32_t 
  * @param idx The offset of the tick to sample at
  * @param shape The shape of the wave to sample
  * @param freq The frequency at which to sample the wave
- * @return int8_t A signed 8-bit sample of the wave
+ * @return int16_t A signed 16-bit sample of the wave
  */
-static inline int8_t sampleWaveAt(uint32_t idx, oscillatorShape_t shape, uq16_16 freq)
+static inline int16_t sampleWaveAt(uint32_t idx, oscillatorShape_t shape, uq16_16 freq)
 {
     uint8_t sampleAt = (idx * (freq / (DAC_SAMPLE_RATE_HZ >> 8)) >> 16) & 0xFF;
-    int8_t wave      = swSynthSampleWave(shape, sampleAt);
+    int16_t wave      = swSynthSampleWave(shape, sampleAt);
     return wave;
 }
 
-static inline int8_t sampleTable(uint32_t idx, int8_t* table, uint16_t len, uq16_16 freq)
+static inline int16_t sampleTable(uint32_t idx, int16_t* table, uint16_t len, uq16_16 freq)
 {
     uint16_t sampleAt = (idx * (freq / (DAC_SAMPLE_RATE_HZ >> 8)) >> 16) % len;
     return table[sampleAt];
@@ -234,9 +234,9 @@ static int16_t linearAttackExpDecay(uint32_t tick, uint32_t attackTime, uint32_t
  * @param finishTime The tick at which \c done should be set to true
  * @param idx The current tick
  * @param done A pointer to the boolean value to set
- * @return int8_t 0, always
+ * @return int16_t 0, always
  */
-static inline int8_t finishAt(uint32_t finishTime, uint32_t idx, bool* done)
+static inline int16_t finishAt(uint32_t finishTime, uint32_t idx, bool* done)
 {
     if (idx >= finishTime)
     {
@@ -262,7 +262,7 @@ static inline int8_t finishAt(uint32_t finishTime, uint32_t idx, bool* done)
 
 #endif
 
-int8_t defaultDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32_t scratch[4], void* data)
+int16_t defaultDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32_t scratch[4], void* data)
 {
 #ifdef USE_BAKED_DRUMS
 
@@ -617,12 +617,12 @@ static const uint8_t kit1_drop[]  = {5, 64, 4, 10, 10, 16, 16, 16, 24, 24, 24, 6
 
 #endif
 
-int8_t donutDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32_t scratch[4], void* data)
+int16_t donutDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32_t scratch[4], void* data)
 {
 #ifdef USE_BAKED_DRUMS
 
     int32_t len           = 0;
-    const int8_t* samples = NULL;
+    const int16_t* samples = NULL;
     if (ACOUSTIC_BASS_DRUM_OR_LOW_BASS_DRUM <= drum && drum <= LOW_MID_TOM)
     {
         len     = bakedDonutDrumsLens[0];
@@ -706,7 +706,7 @@ int8_t donutDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32_
             *done = true;
         }
 
-        return (int)colossusSample[idx / SAMPLE_FACTOR] - 128;
+        return ((int)colossusSample[idx / SAMPLE_FACTOR] - 128) * 256;
     }
     else if (SHORT_WHISTLE == drum)
     {
@@ -727,7 +727,7 @@ int8_t donutDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32_
             *done = true;
         }
 
-        return magSample[idx / SAMPLE_FACTOR];
+        return magSample[idx / SAMPLE_FACTOR] * 256;
     }
     else if (LONG_WHISTLE == drum)
     {
@@ -746,7 +746,7 @@ int8_t donutDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32_
             *done = true;
         }
 
-        return festSample[idx / SAMPLE_FACTOR];
+        return festSample[idx / SAMPLE_FACTOR] * 256;
     }
     else
     {
@@ -757,7 +757,7 @@ int8_t donutDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32_
 
     // convert real ticks into 'drum ticks' after dividing to compensate for being faster than the atmega168
     uint32_t ticks = idx / speeds[offset];
-    int8_t wave    = 0;
+    int16_t wave    = 0;
 
     if (idx % speeds[offset])
     {
@@ -780,7 +780,7 @@ int8_t donutDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32_
         *done = true;
     }
 
-    return wave * volume >> 8;
+    return wave * volume;
 #endif
 }
 
@@ -805,10 +805,10 @@ void bakeDrums(void)
         int32_t idx         = 0;
         bool done           = false;
         uint32_t scratch[4] = {0};
-        printf("static const int8_t %s_SAMPLES[] = {\n", getDrumName(n));
+        printf("static const int16_t %s_SAMPLES[] = {\n", getDrumName(n));
         while (!done)
         {
-            int8_t sample = defaultDrumkitFunc(n, idx, &done, scratch, NULL);
+            int16_t sample = defaultDrumkitFunc(n, idx, &done, scratch, NULL);
             if (!done)
             {
                 printf("%" PRId8 ", ", sample);
@@ -820,7 +820,7 @@ void bakeDrums(void)
         lengths[n - ACOUSTIC_BASS_DRUM_OR_LOW_BASS_DRUM] = idx;
     }
 
-    printf("const int8_t* bakedDrums[] = {\n");
+    printf("const int16_t* bakedDrums[] = {\n");
     for (percussionNote_t n = ACOUSTIC_BASS_DRUM_OR_LOW_BASS_DRUM; n <= OPEN_TRIANGLE; n++)
     {
         printf("%s_SAMPLES, ", getDrumName(n));
@@ -847,10 +847,10 @@ void bakeDrums(void)
         int32_t idx         = 0;
         bool done           = false;
         uint32_t scratch[4] = {0};
-        printf("static const int8_t DONUT_%d_SAMPLES[] = {\n", nIdx);
+        printf("static const int16_t DONUT_%d_SAMPLES[] = {\n", nIdx);
         while (!done)
         {
-            int8_t sample = donutDrumkitFunc(n, idx, &done, scratch, NULL);
+            int16_t sample = donutDrumkitFunc(n, idx, &done, scratch, NULL);
             if (!done)
             {
                 printf("%" PRId8 ", ", sample);
@@ -861,7 +861,7 @@ void bakeDrums(void)
         printf("};\n");
     }
 
-    printf("const int8_t* bakedDonutDrums[] = {\n");
+    printf("const int16_t* bakedDonutDrums[] = {\n");
     for (int32_t nIdx = 0; nIdx < NUM_DONUT_DRUMS; nIdx++)
     {
         printf("DONUT_%d_SAMPLES,", nIdx);

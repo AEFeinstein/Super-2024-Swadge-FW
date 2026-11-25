@@ -446,7 +446,7 @@ typedef struct
  * @param[in,out] scratch A pointer to an array of 4 uint32_t that will persist for the duration of the note
  * @param data A pointer to user-defined data which may be used in sample generation
  */
-typedef int8_t (*percussionFunc_t)(percussionNote_t drum, uint32_t idx, bool* done, uint32_t scratch[4], void* data);
+typedef int16_t (*percussionFunc_t)(percussionNote_t drum, uint32_t idx, bool* done, uint32_t scratch[4], void* data);
 
 /**
  * @brief A function to handle text meta-messages from playing MIDI files

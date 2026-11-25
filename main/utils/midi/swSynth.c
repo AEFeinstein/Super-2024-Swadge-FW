@@ -99,9 +99,9 @@ static const uint8_t chorusOffsets[] = {
  * @param idx The index to get, must be between 0 and 255
  * @return A signed 8-bit sample of a sine wave
  */
-static int8_t sineGen(uint16_t idx, void* data __attribute__((unused)))
+static int16_t sineGen(uint16_t idx, void* data __attribute__((unused)))
 {
-    return sinTab[idx];
+    return sinTab[idx] * 256;
 }
 
 /**
@@ -112,9 +112,9 @@ static int8_t sineGen(uint16_t idx, void* data __attribute__((unused)))
  * @param idx The index to get, must be between 0 and 255
  * @return A signed 8-bit sample of a square wave
  */
-static int8_t squareGen(uint16_t idx, void* data __attribute__((unused)))
+static int16_t squareGen(uint16_t idx, void* data __attribute__((unused)))
 {
-    return (idx >= 128) ? 64 : -64;
+    return (idx >= 128) ? 16384 : -16384;
 }
 
 /**
@@ -123,9 +123,9 @@ static int8_t squareGen(uint16_t idx, void* data __attribute__((unused)))
  * @param idx The index to get, must be between 0 and 255
  * @return A signed 8-bit sample of a sawtooth wave
  */
-static int8_t sawtoothGen(uint16_t idx, void* data __attribute__((unused)))
+static int16_t sawtoothGen(uint16_t idx, void* data __attribute__((unused)))
 {
-    return (idx - 128);
+    return (idx - 128) * 256;
 }
 
 /**
@@ -134,9 +134,9 @@ static int8_t sawtoothGen(uint16_t idx, void* data __attribute__((unused)))
  * @param idx The index to get, must be between 0 and 255
  * @return A signed 8-bit sample of a triangle wave
  */
-static int8_t triangleGen(uint16_t idx, void* data __attribute__((unused)))
+static int16_t triangleGen(uint16_t idx, void* data __attribute__((unused)))
 {
-    return triTab[idx];
+    return triTab[idx] * 256;
 }
 
 /**
@@ -147,7 +147,7 @@ static int8_t triangleGen(uint16_t idx, void* data __attribute__((unused)))
  * @param idx Unused
  * @return A random signed 8-bit sample
  */
-static int8_t noiseGen(uint16_t idx __attribute__((unused)), void* data __attribute__((unused)))
+static int16_t noiseGen(uint16_t idx __attribute__((unused)), void* data __attribute__((unused)))
 {
     /* Static variable persists between function calls */
     static uint16_t shiftReg = 0xACE1u;
@@ -156,8 +156,14 @@ static int8_t noiseGen(uint16_t idx __attribute__((unused)), void* data __attrib
     uint16_t bit = ((shiftReg >> 0) ^ (shiftReg >> 2) ^ (shiftReg >> 3) ^ (shiftReg >> 5)) & 1u;
     shiftReg     = (shiftReg >> 1) | (bit << 15);
 
-    /* This will return as an 8-bit signed value */
-    return shiftReg;
+    int16_t result = shiftReg << 8;
+
+    bit = ((shiftReg >> 0) ^ (shiftReg >> 2) ^ (shiftReg >> 3) ^ (shiftReg >> 5)) & 1u;
+    shiftReg     = (shiftReg >> 1) | (bit << 15);
+    result |= shiftReg;
+
+    /* This will return as a 16-bit signed value */
+    return result;
 }
 
 /**
@@ -356,7 +362,7 @@ int32_t swSynthSumOscillators(synthOscillator_t* oscillators[], uint16_t numOsci
     return sample;
 }
 
-int8_t swSynthSampleWave(oscillatorShape_t shape, uint8_t idx)
+int16_t swSynthSampleWave(oscillatorShape_t shape, uint8_t idx)
 {
     switch (shape)
     {

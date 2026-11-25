@@ -11,7 +11,7 @@
  * @param data Not used by this drumkit
  * @return int8_t The signed 8-bit sample generated for this tick of the drumkit
  */
-int8_t defaultDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32_t scratch[4], void* data);
+int16_t defaultDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32_t scratch[4], void* data);
 
 /**
  * @brief Produces sounds for the drumkit that was included on the King Donut synth swadge
@@ -25,7 +25,7 @@ int8_t defaultDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint3
  * @param data Not used by this drumkit
  * @return int8_t The signed 8-bit sample generated for this tick of the drumkit
  */
-int8_t donutDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32_t scratch[4], void* data);
+int16_t donutDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32_t scratch[4], void* data);
 
 const char* getDrumName(percussionNote_t n);
 
