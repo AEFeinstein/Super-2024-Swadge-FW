@@ -4038,8 +4038,8 @@ static void drawSampleGraph(void)
 
     for (int n = 0; n < 256; n++)
     {
-        int16_t x = (TFT_WIDTH - 256) / 2 + n;
-        int16_t y = TFT_HEIGHT / 2 + ((int16_t)sd->lastSamples[n] - 32768) * ((TFT_HEIGHT - 16) / 2) / 128 / 256;
+        int x = (TFT_WIDTH - 256) / 2 + n;
+        int y = TFT_HEIGHT / 2 + ((int)sd->lastSamples[n] - 32768) * ((TFT_HEIGHT - 16) / 2) / 32767;
 
         // Top line
         TURBO_SET_PIXEL(x, (TFT_HEIGHT / 2) - (TFT_HEIGHT - 16) / 2, c500);
@@ -4075,9 +4075,9 @@ static void drawSampleGraphCircular(void)
         paletteColor_t col = paletteHsvToHex(sd->graphColor++, 255, 255);
 
         int16_t x
-            = (TFT_WIDTH / 2) + getCos1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 127 / 256) / 1024;
+            = (TFT_WIDTH / 2) + getCos1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 32767) / 1024;
         int16_t y = (TFT_HEIGHT / 2)
-                    - getSin1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 127 / 256) / 1024;
+                    - getSin1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 32767) / 1024;
 
         if (lastX != -1 && lastY != -1)
         {
