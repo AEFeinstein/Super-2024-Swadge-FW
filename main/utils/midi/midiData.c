@@ -258,13 +258,72 @@ const midiTimbre_t* const magfestTimbres[] = {
 
 const size_t magfestTimbreCount = ARRAY_SIZE(magfestTimbres);
 
+#define BAKED_DRUMKIT(prefix, note, name) { \
+    .noteStart = 1##note - 1000, \
+    .noteEnd = 1##note - 1000, \
+    .sample = { \
+        .baseNote = 0, \
+        .tune = 0, \
+        .fIdx = prefix##_##note##_##name##_BIN, \
+        .rate = 8192, \
+        .loop = 1, \
+        .loopStart = 0, \
+        .loopEnd = 0, \
+    }, \
+    .envelope = { \
+        .attackTime = 0, \
+        .decayTime = 0, \
+        .sustainVol = 127, \
+    }, \
+}
+
+const noteSampleMap_t defaultDrumkitSampleMap[] = {
+    BAKED_DRUMKIT(SWADGE, 000, ACOUSTIC_BASS_DRUM_OR_LOW_BASS_DRUM),
+    BAKED_DRUMKIT(SWADGE, 001, ELECTRIC_BASS_DRUM_OR_HIGH_BASS_DRUM),
+    BAKED_DRUMKIT(SWADGE, 002, SIDE_STICK),
+    BAKED_DRUMKIT(SWADGE, 003, ACOUSTIC_SNARE),
+    BAKED_DRUMKIT(SWADGE, 004, HAND_CLAP),
+    BAKED_DRUMKIT(SWADGE, 005, ELECTRIC_SNARE_OR_RIMSHOT),
+    BAKED_DRUMKIT(SWADGE, 006, LOW_FLOOR_TOM),
+    BAKED_DRUMKIT(SWADGE, 007, CLOSED_HI_HAT),
+    BAKED_DRUMKIT(SWADGE, 008, HIGH_FLOOR_TOM),
+    BAKED_DRUMKIT(SWADGE, 009, PEDAL_HI_HAT),
+    BAKED_DRUMKIT(SWADGE, 010, LOW_TOM),
+    BAKED_DRUMKIT(SWADGE, 011, OPEN_HI_HAT),
+    BAKED_DRUMKIT(SWADGE, 012, LOW_MID_TOM),
+    BAKED_DRUMKIT(SWADGE, 013, HIGH_MID_TOM),
+    BAKED_DRUMKIT(SWADGE, 014, CRASH_CYMBAL_1),
+    BAKED_DRUMKIT(SWADGE, 015, HIGH_TOM),
+    BAKED_DRUMKIT(SWADGE, 016, RIDE_CYMBAL_1),
+    BAKED_DRUMKIT(SWADGE, 018, RIDE_BELL),
+    BAKED_DRUMKIT(SWADGE, 019, TAMBOURINE),
+    BAKED_DRUMKIT(SWADGE, 020, SPLASH_CYMBAL),
+    BAKED_DRUMKIT(SWADGE, 021, COWBELL),
+    BAKED_DRUMKIT(SWADGE, 022, CRASH_CYMBAL_2),
+    BAKED_DRUMKIT(SWADGE, 023, VIBRASLAP),
+    BAKED_DRUMKIT(SWADGE, 024, RIDE_CYMBAL_2),
+    BAKED_DRUMKIT(SWADGE, 025, HIGH_BONGO),
+    BAKED_DRUMKIT(SWADGE, 026, LOW_BONGO),
+    BAKED_DRUMKIT(SWADGE, 034, CABASA),
+    BAKED_DRUMKIT(SWADGE, 035, MARACAS),
+    BAKED_DRUMKIT(SWADGE, 036, SHORT_WHISTLE),
+    BAKED_DRUMKIT(SWADGE, 037, LONG_WHISTLE),
+    BAKED_DRUMKIT(SWADGE, 038, SHORT_GUIRO),
+    BAKED_DRUMKIT(SWADGE, 039, LONG_GUIRO),
+    BAKED_DRUMKIT(SWADGE, 040, CLAVES),
+    BAKED_DRUMKIT(SWADGE, 041, HIGH_WOODBLOCK),
+    BAKED_DRUMKIT(SWADGE, 042, LOW_WOODBLOCK),
+    BAKED_DRUMKIT(SWADGE, 044, OPEN_CUICA),
+    BAKED_DRUMKIT(SWADGE, 045, MUTE_TRIANGLE),
+    BAKED_DRUMKIT(SWADGE, 046, OPEN_TRIANGLE),
+};
+
 const midiTimbre_t defaultDrumkitTimbre = {
-    .type = PLAY_FUNC,
+    .type = MULTI_SAMPLE,
     .flags = TF_PERCUSSION,
-    .playFunc = {
-        .func = defaultDrumkitFunc,
-        // TODO: Define the data and put it here!
-        .data = NULL,
+    .multiSample = {
+        .map = defaultDrumkitSampleMap,
+        .count = ARRAY_SIZE(defaultDrumkitSampleMap),
     },
     .envelope = {
         .sustainVol = 0,
@@ -273,13 +332,43 @@ const midiTimbre_t defaultDrumkitTimbre = {
     .name = "Swadge Drums 0",
 };
 
+const noteSampleMap_t donutDrumkitSampleMap[] = {
+    BAKED_DRUMKIT(DONUT, 000, ACOUSTIC_BASS_DRUM_OR_LOW_BASS_DRUM),
+    BAKED_DRUMKIT(DONUT, 001, ELECTRIC_BASS_DRUM_OR_HIGH_BASS_DRUM),
+    BAKED_DRUMKIT(DONUT, 002, SIDE_STICK),
+    BAKED_DRUMKIT(DONUT, 003, ACOUSTIC_SNARE),
+    BAKED_DRUMKIT(DONUT, 004, HAND_CLAP),
+    BAKED_DRUMKIT(DONUT, 005, ELECTRIC_SNARE_OR_RIMSHOT),
+    BAKED_DRUMKIT(DONUT, 006, LOW_FLOOR_TOM),
+    BAKED_DRUMKIT(DONUT, 007, CLOSED_HI_HAT),
+    BAKED_DRUMKIT(DONUT, 008, HIGH_FLOOR_TOM),
+    BAKED_DRUMKIT(DONUT, 009, PEDAL_HI_HAT),
+    BAKED_DRUMKIT(DONUT, 010, LOW_TOM),
+    BAKED_DRUMKIT(DONUT, 011, OPEN_HI_HAT),
+    BAKED_DRUMKIT(DONUT, 012, LOW_MID_TOM),
+    BAKED_DRUMKIT(DONUT, 013, HIGH_MID_TOM),
+    BAKED_DRUMKIT(DONUT, 014, CRASH_CYMBAL_1),
+    BAKED_DRUMKIT(DONUT, 015, HIGH_TOM),
+    BAKED_DRUMKIT(DONUT, 016, RIDE_CYMBAL_1),
+    BAKED_DRUMKIT(DONUT, 018, RIDE_BELL),
+    BAKED_DRUMKIT(DONUT, 019, TAMBOURINE),
+    BAKED_DRUMKIT(DONUT, 020, SPLASH_CYMBAL),
+    BAKED_DRUMKIT(DONUT, 021, COWBELL),
+    BAKED_DRUMKIT(DONUT, 022, CRASH_CYMBAL_2),
+    BAKED_DRUMKIT(DONUT, 023, VIBRASLAP),
+    BAKED_DRUMKIT(DONUT, 024, RIDE_CYMBAL_2),
+    BAKED_DRUMKIT(DONUT, 025, HIGH_BONGO),
+    BAKED_DRUMKIT(DONUT, 026, LOW_BONGO),
+    BAKED_DRUMKIT(DONUT, 036, SHORT_WHISTLE),
+    BAKED_DRUMKIT(DONUT, 037, LONG_WHISTLE),
+};
+
 const midiTimbre_t donutDrumkitTimbre = {
-    .type = PLAY_FUNC,
+    .type = MULTI_SAMPLE,
     .flags = TF_PERCUSSION,
-    .playFunc = {
-        .func = donutDrumkitFunc,
-        // This should be set though
-        .data = NULL,
+    .multiSample = {
+        .map = donutDrumkitSampleMap,
+        .count = ARRAY_SIZE(donutDrumkitSampleMap),
     },
     .envelope = {
         .sustainVol = 127,

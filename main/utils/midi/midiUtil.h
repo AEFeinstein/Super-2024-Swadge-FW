@@ -20,3 +20,11 @@ uq16_16 bendPitchWheel(uint8_t noteId, uint16_t pitchWheel);
  * @return uq16_16 The note frequency as a UQ16.16 value
  */
 uq16_16 bendPitchFreq(uq16_16 freq, int32_t bendCents);
+
+/**
+ * @brief Returns the center frequency for a given MIDI note
+ *
+ * @param note The MIDI note ID
+ * @return uq16_16 The note frequency in a fixed point with 16 bits of decimal precision
+ */
+uq16_16 getNoteFreq(int note);

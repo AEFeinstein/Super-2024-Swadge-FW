@@ -394,3 +394,13 @@ uq16_16 bendPitchFreq(uq16_16 freq, int32_t bendCents)
     // Not using an intermediate variable here makes weird stuff happen
     return trimmedFreq;
 }
+
+uq16_16 getNoteFreq(int note)
+{
+    if (note < 0 || note > 127)
+    {
+        return 0;
+    }
+
+    return noteFreqTable[note];
+}

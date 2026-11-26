@@ -826,7 +826,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
             voice->sample.data      = sampleData;
             voice->sample.length    = sampleCount;
             voice->sample.rate      = sampleDef->rate;
-            voice->sample.baseNote  = sampleDef->baseNote;
+            voice->sample.baseNote  = sampleDef->baseNote ? sampleDef->baseNote : getNoteFreq(voice->note);
             voice->sample.tune      = sampleDef->tune;
             voice->sample.loopStart = (sampleDef->loopStart < sampleCount) ? sampleDef->loopStart : 0;
             voice->sample.loopEnd = (sampleDef->loopEnd <= sampleCount && sampleDef->loopEnd > voice->sample.loopStart)
