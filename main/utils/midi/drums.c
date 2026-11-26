@@ -788,6 +788,92 @@ int16_t donutDrumkitFunc(percussionNote_t drum, uint32_t idx, bool* done, uint32
 
     #include <stdio.h>
     #include <inttypes.h>
+    #include <errno.h>
+    #include <string.h>
+
+void bakeDrumsToFiles(void)
+{
+    char* prefixes[] = {
+        "swadge",
+        "donut",
+    };
+    percussionFunc_t percussionFuncs[] = {
+        defaultDrumkitFunc,
+        donutDrumkitFunc,
+    };
+
+    for (int bank = 0; bank < sizeof(percussionFuncs) / sizeof(*percussionFuncs); bank++)
+    {
+        char* prefix = prefixes[bank];
+        percussionFunc_t percussionFunc = percussionFuncs[bank];
+
+        for (percussionNote_t n = ACOUSTIC_BASS_DRUM_OR_LOW_BASS_DRUM; n <= OPEN_TRIANGLE; n++)
+        {
+            char filename[96] = {0};
+            snprintf(filename, sizeof(filename), "%s_%03d_%s.bin", prefix, (int)(n - ACOUSTIC_BASS_DRUM_OR_LOW_BASS_DRUM), getDrumName(n));
+
+            int32_t idx         = 0;
+            bool done           = false;
+            uint32_t scratch[4] = {0};
+
+            // Make sure the file won't be empty, just do one sample
+            percussionFunc(n, 0, &done, scratch, NULL);
+
+            if (done)
+            {
+                continue;
+            }
+
+            done = false;
+            memset(scratch, 0, sizeof(scratch));
+
+            printf("> %s ", filename);
+
+            errno = 0;
+            FILE* out = fopen(filename, "wb");
+
+            if (!out)
+            {
+                printf(": FAILED open, error %d\n", errno);
+                continue;
+            }
+
+            while (!done)
+            {
+                uint32_t sample = percussionFunc(n, idx, &done, scratch, NULL) + 32768;
+                if (!done)
+                {
+                    // write first byte
+                    errno = 0;
+                    if (EOF == putc((sample >> 8) & 0xFF, out))
+                    {
+                        printf(": FAILED write, error %d\n", errno);
+                        break;
+                    }
+
+                    // write second byte
+                    errno = 0;
+                    if (EOF == putc(sample & 0xFF, out))
+                    {
+                        printf(": FAILED write, error %d\n", errno);
+                        break;
+                    }
+                    idx++;
+                }
+            }
+
+            if (EOF == fclose(out))
+            {
+                printf(": FAILED close, error %d\n", errno);
+            }
+            else
+            {
+                printf(": OK!\n");
+            }
+            out = NULL;
+        }
+    }
+}
 
 /**
  * @brief Call this function to print out all the drum samples

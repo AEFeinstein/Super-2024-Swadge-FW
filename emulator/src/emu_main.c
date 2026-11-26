@@ -86,6 +86,10 @@
     #pragma GCC diagnostic pop
 #endif
 
+#if defined(BAKE_DRUMS)
+#include "drums.h"
+#endif
+
 // Useful if you're trying to find the code for a key/button
 // #define DEBUG_INPUTS
 
@@ -176,7 +180,12 @@ int main(int argc, char** argv)
     init_crashSignals();
 #endif
 
+#if defined(BAKE_DRUMS)
+    bakeDrumsToFiles();
+    isRunning = false;
+#else
     handleArgs(argc, argv);
+#endif
 
     if (!isRunning)
     {

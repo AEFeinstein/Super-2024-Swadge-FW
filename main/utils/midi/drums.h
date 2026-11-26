@@ -31,4 +31,5 @@ const char* getDrumName(percussionNote_t n);
 
 #ifdef BAKE_DRUMS
 void bakeDrums(void);
+void bakeDrumsToFiles(void);
 #endif
