@@ -11,6 +11,9 @@
 
 void portableDanceLoadSetting(portableDance_t* dance);
 static int32_t clampDanceSpeed(int32_t speed);
+static void freeDanceState(ledDanceOpt_t* danceOpt, bool wings);
+static void allocateDanceState(ledDanceOpt_t* danceOpt, bool wings);
+static void setDanceIndex(portableDance_t* dance, uint8_t danceIndex, bool wings);
 
 #define BODY_LED_COUNT 6
 
@@ -46,11 +49,6 @@ portableDance_t* initPortableDance(const char* nvsNs)
     {
         dance->dances[i].dance  = ledDances + i;
         dance->dances[i].enable = true;
-        if (ledDances[i].stateSize)
-        {
-            dance->dances[i].bodyState = heap_caps_calloc(1, ledDances[i].stateSize, MALLOC_CAP_8BIT);
-            dance->dances[i].wingState = heap_caps_calloc(1, ledDances[i].stateSize, MALLOC_CAP_8BIT);
-        }
     }
 
     dance->resetDance = true;
@@ -62,7 +60,53 @@ portableDance_t* initPortableDance(const char* nvsNs)
         portableDanceLoadSetting(dance);
     }
 
+    allocateDanceState(&dance->dances[dance->danceIndex], false);
+    if (dance->split)
+    {
+        allocateDanceState(&dance->dances[dance->wingDanceIndex], true);
+    }
+
     return dance;
+}
+
+static void freeDanceState(ledDanceOpt_t* danceOpt, bool wings)
+{
+    void** state = wings ? &danceOpt->wingState : &danceOpt->bodyState;
+    if (*state != NULL)
+    {
+        if (danceOpt->dance->deinit)
+        {
+            danceOpt->dance->deinit(*state);
+        }
+        heap_caps_free(*state);
+        *state = NULL;
+    }
+}
+
+static void allocateDanceState(ledDanceOpt_t* danceOpt, bool wings)
+{
+    void** state = wings ? &danceOpt->wingState : &danceOpt->bodyState;
+    if (danceOpt->dance->stateSize && *state == NULL)
+    {
+        *state = heap_caps_calloc(1, danceOpt->dance->stateSize, MALLOC_CAP_8BIT);
+    }
+}
+
+static void setDanceIndex(portableDance_t* dance, uint8_t danceIndex, bool wings)
+{
+    uint8_t* currentIndex = wings ? &dance->wingDanceIndex : &dance->danceIndex;
+    if (*currentIndex != danceIndex)
+    {
+        if (!wings || dance->split)
+        {
+            freeDanceState(&dance->dances[*currentIndex], wings);
+        }
+        *currentIndex = danceIndex;
+        if (!wings || dance->split)
+        {
+            allocateDanceState(&dance->dances[danceIndex], wings);
+        }
+    }
 }
 
 /**
@@ -78,13 +122,8 @@ void freePortableDance(portableDance_t* dance)
         {
             for (uint8_t i = 0; i < getNumDances(); i++)
             {
-                if (dance->dances[i].dance->deinit)
-                {
-                    dance->dances[i].dance->deinit(dance->dances[i].bodyState);
-                    dance->dances[i].dance->deinit(dance->dances[i].wingState);
-                }
-                heap_caps_free(dance->dances[i].bodyState);
-                heap_caps_free(dance->dances[i].wingState);
+                freeDanceState(&dance->dances[i], false);
+                freeDanceState(&dance->dances[i], true);
             }
             heap_caps_free(dance->dances);
         }
@@ -251,7 +290,15 @@ void portableDanceLoadSetting(portableDance_t* dance)
  */
 void portableDanceSetSplit(portableDance_t* dance, bool split)
 {
-    dance->split      = split;
+    dance->split = split;
+    if (split)
+    {
+        allocateDanceState(&dance->dances[dance->wingDanceIndex], true);
+    }
+    else
+    {
+        freeDanceState(&dance->dances[dance->wingDanceIndex], true);
+    }
     dance->resetDance = true;
     memset(dance->bodyLeds, 0, sizeof(dance->bodyLeds));
     memset(dance->wingLeds, 0, sizeof(dance->wingLeds));
@@ -301,14 +348,7 @@ bool portableDanceSetByIndex(portableDance_t* dance, uint8_t danceIndex, bool wi
         return false;
     }
 
-    if (wings)
-    {
-        dance->wingDanceIndex = danceIndex;
-    }
-    else
-    {
-        dance->danceIndex = danceIndex;
-    }
+    setDanceIndex(dance, danceIndex, wings);
     dance->resetDance = true;
 
     if (dance->nvsNs != NULL)
@@ -395,24 +435,26 @@ void portableDanceSetSpeed(portableDance_t* dance, int32_t speed, bool wings)
 void portableDanceNext(portableDance_t* dance)
 {
     uint8_t originalIndex = dance->danceIndex;
+    uint8_t nextIndex     = originalIndex;
 
     do
     {
-        if (dance->danceIndex + 1 >= getNumDances())
+        if (nextIndex + 1 >= getNumDances())
         {
-            dance->danceIndex = 0;
+            nextIndex = 0;
         }
         else
         {
-            dance->danceIndex++;
+            nextIndex++;
         }
-    } while (!dance->dances[dance->danceIndex].enable && dance->danceIndex != originalIndex);
+    } while (!dance->dances[nextIndex].enable && nextIndex != originalIndex);
 
+    setDanceIndex(dance, nextIndex, false);
     dance->resetDance = true;
 
     if (dance->nvsNs != NULL)
     {
-        writeNamespaceNvs32(dance->nvsNs, nvsKeyDanceIndex, dance->danceIndex);
+        writeNamespaceNvs32(dance->nvsNs, nvsKeyDanceIndex, nextIndex);
     }
 }
 
@@ -424,23 +466,25 @@ void portableDanceNext(portableDance_t* dance)
 void portableDancePrev(portableDance_t* dance)
 {
     uint8_t originalIndex = dance->danceIndex;
+    uint8_t prevIndex     = originalIndex;
     do
     {
-        if (dance->danceIndex == 0)
+        if (prevIndex == 0)
         {
-            dance->danceIndex = getNumDances() - 1;
+            prevIndex = getNumDances() - 1;
         }
         else
         {
-            dance->danceIndex--;
+            prevIndex--;
         }
-    } while (!dance->dances[dance->danceIndex].enable && dance->danceIndex != originalIndex);
+    } while (!dance->dances[prevIndex].enable && prevIndex != originalIndex);
 
+    setDanceIndex(dance, prevIndex, false);
     dance->resetDance = true;
 
     if (dance->nvsNs != NULL)
     {
-        writeNamespaceNvs32(dance->nvsNs, nvsKeyDanceIndex, dance->danceIndex);
+        writeNamespaceNvs32(dance->nvsNs, nvsKeyDanceIndex, prevIndex);
     }
 }
 
