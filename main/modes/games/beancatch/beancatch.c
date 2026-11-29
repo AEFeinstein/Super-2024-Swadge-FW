@@ -6,7 +6,7 @@
  *
  */
 
-//==================== ==========================================================
+//==============================================================================
 // Includes
 //==============================================================================
 #include "beancatch.h"
@@ -16,6 +16,9 @@
 #include "esp_random.h"
 #include "esp_log.h"
 #include "macros.h"
+#include <time.h>
+#include <sys/time.h>
+#include "mainMenu.h"
 
 //==============================================================================
 // Consts
@@ -23,6 +26,157 @@
 
 const char beancatchModeName[] = "Bean Catch";
 const char beancatchNVSKey[]   = "beancatch";
+
+const char beancatchStrGameA[] = "Game A (Easy)";
+const char beancatchStrGameB[] = "Game B (Normal)";
+const char beancatchStrClock[] = "Clock Mode";
+const char beancatchStrExit[]  = "Exit";
+
+const char KEY_SCORE_PB_GAME_A[] = "bc_hiscore_pb_a";
+const char KEY_SCORE_PB_GAME_B[] = "bc_hiscore_pb_b";
+
+const trophyData_t bcTrophies[]
+    = {{
+           .title       = "Out of sight, out of mind",
+           .description = "Drop a bean unseen",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_TRIGGER,
+           .difficulty  = TROPHY_DIFF_EASY,
+           .maxVal      = 1,
+       },
+       {
+           .title       = "Cool Beans",
+           .description = "Start Game A",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_TRIGGER,
+           .difficulty  = TROPHY_DIFF_EASY,
+           .maxVal      = 1,
+       },
+       {
+           .title       = "Bean Intern (unpaid)",
+           .description = "Scored 200 Points in Game A",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_PROGRESS,
+           .difficulty  = TROPHY_DIFF_EASY,
+           .maxVal      = 200,
+       },
+       {
+           .title       = "Bean Candidate (Interview Round 7)",
+           .description = "Scored 400 Points in Game A",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_PROGRESS,
+           .difficulty  = TROPHY_DIFF_EASY,
+           .maxVal      = 400,
+       },
+       {
+           .title       = "Jr. Bean Counter",
+           .description = "Scored 600 Points in Game A",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_PROGRESS,
+           .difficulty  = TROPHY_DIFF_MEDIUM,
+           .maxVal      = 600,
+       },
+       {
+           .title       = "Senior Jr. Bean Counter",
+           .description = "Scored 800 Points in Game A",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_PROGRESS,
+           .difficulty  = TROPHY_DIFF_MEDIUM,
+           .maxVal      = 800,
+       },
+       {
+           .title       = "Dr. Jr. Bean Counter",
+           .description = "Scored 1000 Points in Game A",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_PROGRESS,
+           .difficulty  = TROPHY_DIFF_HARD,
+           .maxVal      = 1000,
+       },
+       {
+           .title       = "How you BEAN?",
+           .description = "Start Game B",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_TRIGGER,
+           .difficulty  = TROPHY_DIFF_EASY,
+           .maxVal      = 1,
+       },
+       {
+           .title       = "Bean Contractor",
+           .description = "Scored 200 Points in Game B",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_PROGRESS,
+           .difficulty  = TROPHY_DIFF_MEDIUM,
+           .maxVal      = 200,
+       },
+       {
+           .title       = "Bean Employee (Part Time)",
+           .description = "Scored 400 Points in Game B",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_PROGRESS,
+           .difficulty  = TROPHY_DIFF_HARD,
+           .maxVal      = 400,
+       },
+       {
+           .title       = "Bean Employee (Full Time, Hourly)",
+           .description = "Scored 600 Points in Game B",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_PROGRESS,
+           .difficulty  = TROPHY_DIFF_HARD,
+           .maxVal      = 600,
+       },
+       {
+           .title       = "Bean Salaryman",
+           .description = "Scored 800 Points in Game B",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_PROGRESS,
+           .difficulty  = TROPHY_DIFF_EXTREME,
+           .maxVal      = 800,
+       },
+       {
+           .title       = "John Bean Catch, CEO of Beans", //"Bean <four titles at once, same pay though>",
+           .description = "Scored 1000 Points in Game B",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_PROGRESS,
+           .difficulty  = TROPHY_DIFF_EXTREME,
+           .maxVal      = 1000,
+       },
+       {
+           .title       = "My Watch? Game &.",
+           .description = "Start clock mode",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_TRIGGER,
+           .difficulty  = TROPHY_DIFF_EASY,
+           .maxVal      = 1,
+       },
+       {
+           .title       = "Screwups forgotten!",
+           .description = "Reach 200 or 500 points with at least 1 strike",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_TRIGGER,
+           .difficulty  = TROPHY_DIFF_EASY,
+           .maxVal      = 1,
+       },
+       {
+           .title       = "BEANcellent!",
+           .description = "Reach 500 points with no active strikes",
+           .image       = NO_IMAGE_SET,
+           .type        = TROPHY_TYPE_TRIGGER,
+           .difficulty  = TROPHY_DIFF_HARD,
+           .maxVal      = 1,
+       }};
+
+const trophySettings_t bcTrophySettings = {
+    .drawFromBottom   = true,
+    .staticDurationUs = DRAW_STATIC_US * 2,
+    .slideDurationUs  = DRAW_SLIDE_US,
+    .namespaceKey     = beancatchModeName,
+};
+
+const trophyDataList_t bcTrophyData = {
+    .settings = &bcTrophySettings,
+    .list     = bcTrophies,
+    .length   = ARRAY_SIZE(bcTrophies),
+};
 
 //==============================================================================
 // Structs
@@ -44,6 +198,7 @@ typedef struct
     bool clockHalfSecondsPulse;
 
     bc_gameStateEnum_t state;
+    bc_gameStateEnum_t tempState;
     gameUpdateFuncton_t update;
     bool refreshScreen;
 
@@ -51,10 +206,11 @@ typedef struct
     wsg_t wsgs[BC_WSG_SIZE];
     midiFile_t sounds[BC_SOUND_INDEX_MAX];
 
+    bc_gameLevelIndex_t gameLevel;
+
     uint8_t waitLoopCounter;
     uint8_t waitLoopMax;
     uint8_t emptyLoopCountdown;
-    uint8_t idleConveyorCounter;
     uint8_t occupiedConveyorCount;
 
     uint8_t currentConveyor;
@@ -67,7 +223,6 @@ typedef struct
     bc_conveyorIndex_t droppedBeanLocation;
 
     bc_conveyorIndex_t playerPosition;
-
     bool eggyDevito;
     bool eggyDevitoed;
 
@@ -75,8 +230,11 @@ typedef struct
     bool halfStrike;
 
     uint16_t score;
-    uint16_t highScoreGameA;
-    uint16_t highScoreGameB;
+    int32_t highScoreGameA;
+    int32_t highScoreGameB;
+
+    menu_t* menu;
+    menuZorldoRenderer_t* menuRenderer;
 } beancatch_t;
 
 //==============================================================================
@@ -87,13 +245,21 @@ static void beancatchEnterMode(void);
 static void beancatchExitMode(void);
 static void beancatchMainLoop(int64_t elapsedUs);
 
+static void bcPopulateMenu(void);
+bool bcMenuCb(const char* label, bool selected, uint32_t value);
+
 static void bcUpdateAcl(void);
 static void bcUpdateClock(void);
 static void bcUpdateGame(void);
-// static void bcUpdateGameOver(void);
+static void bcUpdateMiss(void);
+static void bcUpdateMissClear(void);
+static void bcUpdateGameOver(void);
+static void bcUpdatePause(void);
+static void bcUpdateMainMenu(void);
 
 static void bcDrawGame(void);
 static void bcDrawScoreHud(uint16_t value);
+static void bcDrawStrikes(void);
 
 static void bcClearBeans(void);
 static bool bcIgnoreCurrentConveyorForGameA(void);
@@ -102,7 +268,16 @@ static void bcNewGame(void);
 static void bcChangeStateGameA(void);
 static void bcChangeStateGameB(void);
 static void bcChangeStateClock(void);
+static void bcChangeStateMiss(void);
+static void bcChangeStateMissClear(void);
+static void bcChangeStateGameOver(void);
+static void bcChangeStatePause(void);
+static void bcResumeTempState(void);
+
 static void bcCheckPlayerCatchBean(void);
+
+void* gameStateToUpdateFunctions[] = {&bcUpdateAcl,  &bcUpdateAcl,  &bcUpdateClock,    &bcUpdateGame,
+                                      &bcUpdateGame, &bcUpdateMiss, &bcUpdateGameOver, &bcUpdatePause};
 
 //==============================================================================
 // Variables
@@ -118,7 +293,7 @@ swadgeMode_t beancatchMode = {
     .fnEnterMode             = beancatchEnterMode,
     .fnExitMode              = beancatchExitMode,
     .fnMainLoop              = beancatchMainLoop,
-    .trophyData              = NULL,
+    .trophyData              = &bcTrophyData,
     .fnAddToSwadgePassPacket = NULL,
 };
 
@@ -155,7 +330,29 @@ void beancatchEnterMode(void)
     beancatch->clockHalfSecondsPulse = false;
 
     beancatch->refreshScreen = true;
-    beancatch->update        = &bcUpdateAcl;
+
+    beancatch->menuRenderer = initMenuZorldoRenderer(NULL, NULL);
+    beancatch->menu         = initMenu(beancatchModeName, bcMenuCb);
+    bcPopulateMenu();
+
+    // Load Game A high score
+    if (false == readNvs32(KEY_SCORE_PB_GAME_A, &(beancatch->highScoreGameA)))
+    {
+        // Value didn't exist, so write the default
+        beancatch->highScoreGameA = 0;
+    }
+
+    // Load Game B high score
+    if (false == readNvs32(KEY_SCORE_PB_GAME_B, &(beancatch->highScoreGameB)))
+    {
+        // Value didn't exist, so write the default
+        beancatch->highScoreGameB = 0;
+    }
+
+    beancatch->state     = BC_ST_ACL;
+    beancatch->tempState = BC_ST_NULL;
+
+    beancatch->update = &bcUpdateMainMenu;
 }
 
 void beancatchExitMode(void)
@@ -171,6 +368,8 @@ void beancatchExitMode(void)
     }
 
     freeFont(&beancatch->lcdNumbersFont);
+    deinitMenuZorldoRenderer(beancatch->menuRenderer);
+    deinitMenu(beancatch->menu);
 
     heap_caps_free(beancatch);
 }
@@ -184,11 +383,11 @@ void beancatchMainLoop(int64_t elapsedUs)
         // Save the button state
         beancatch->btnState = evt.state;
 
-        // if (beancatch->update == &bcUpdateMainMenu)
-        // {
-        //     // Pass button events to the menu
-        //     beancatch->menu = menuButton(beancatch->menu, evt);
-        // }
+        if (beancatch->update == &bcUpdateMainMenu)
+        {
+            // Pass button events to the menu
+            beancatch->menu = menuButton(beancatch->menu, evt);
+        }
     }
 
     beancatch->update();
@@ -205,27 +404,55 @@ void beancatchMainLoop(int64_t elapsedUs)
         beancatch->usCounter -= 1000000;
         beancatch->clockSecondsPulse     = true;
         beancatch->clockHalfSecondsPulse = true;
+    }
 
-        beancatch->clockSeconds++;
-        if (beancatch->clockSeconds > 59)
+    // Get the current time
+    struct timeval tv = {0};
+    gettimeofday(&tv, NULL);
+
+    time_t epochSec   = tv.tv_sec;
+    struct tm* tmTime = localtime(&epochSec);
+
+    beancatch->clockSeconds = tmTime->tm_sec;
+    beancatch->clockMinutes = tmTime->tm_min;
+    beancatch->clockHours   = tmTime->tm_hour;
+
+    beancatch->prevBtnState = beancatch->btnState;
+}
+
+void bcPopulateMenu(void)
+{
+    removeAllItemsFromMenu(beancatch->menu);
+
+    addSingleItemToMenu(beancatch->menu, beancatchStrGameB);
+    addSingleItemToMenu(beancatch->menu, beancatchStrGameA);
+    addSingleItemToMenu(beancatch->menu, beancatchStrClock);
+    addSingleItemToMenu(beancatch->menu, beancatchStrExit);
+}
+
+bool bcMenuCb(const char* label, bool selected, uint32_t value)
+{
+    if (selected)
+    {
+        if (label == beancatchStrGameB)
         {
-            beancatch->clockSeconds = 0;
-
-            beancatch->clockMinutes++;
-            if (beancatch->clockMinutes > 59)
-            {
-                beancatch->clockMinutes = 0;
-
-                beancatch->clockHours++;
-                if (beancatch->clockHours > 23)
-                {
-                    beancatch->clockHours = 0;
-                }
-            }
+            bcChangeStateGameB();
+        }
+        else if (label == beancatchStrGameA)
+        {
+            bcChangeStateGameA();
+        }
+        else if (label == beancatchStrClock)
+        {
+            bcChangeStateClock();
+        }
+        else if (label == beancatchStrExit)
+        {
+            switchToSwadgeMode(&mainMenuMode);
         }
     }
 
-    beancatch->prevBtnState = beancatch->btnState;
+    return false;
 }
 
 void bcUpdateAcl(void)
@@ -243,17 +470,15 @@ void bcUpdateAcl(void)
         fillDisplayArea(0, 212, TFT_WIDTH, 221, c510);
 
         // Reflector
-        fillDisplayArea(0, 36, TFT_WIDTH, 204, c445);
+        fillDisplayArea(0, 36, TFT_WIDTH, 205, c445);
 
         drawWsgSimple(&beancatch->wsgs[BC_WSG_BEAN_CATCH_BG], 0, 28);
 
         bc_LcdSegment_t segment;
         for (uint16_t i = 0; i < ARRAY_SIZE(BC_LCD_SEGMENTS); i++)
         {
-            // if(esp_random() % 2){ //testing segments for now...
             segment = BC_LCD_SEGMENTS[i];
             drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
-            //}
         }
 
         char buffer[5];
@@ -277,31 +502,39 @@ void bcUpdateAcl(void)
 
 void bcUpdateClock(void)
 {
-    if (!(beancatch->prevBtnState & PB_A) && (beancatch->btnState & PB_A))
-    {
-        beancatch->refreshScreen = true;
-    }
+    // Uncomment for classic UX
+    /*
+        if (!(beancatch->prevBtnState & PB_A) && (beancatch->btnState & PB_A))
+        {
+            beancatch->refreshScreen = true;
+        }
+
+        if (!(beancatch->prevBtnState & PB_B) && (beancatch->btnState & PB_B))
+        {
+            beancatch->refreshScreen = true;
+        }
+        if ((beancatch->prevBtnState & PB_A) && !(beancatch->btnState & PB_A))
+        {
+            bcChangeStateGameA();
+            return;
+        }
+        if ((beancatch->prevBtnState & PB_B) && !(beancatch->btnState & PB_B))
+        {
+            bcChangeStateGameB();
+            return;
+        }
+    */
 
     if (!(beancatch->prevBtnState & PB_B) && (beancatch->btnState & PB_B))
     {
-        beancatch->refreshScreen = true;
-    }
-
-    if ((beancatch->prevBtnState & PB_A) && !(beancatch->btnState & PB_A))
-    {
-        bcChangeStateGameA();
-        return;
-    }
-
-    if ((beancatch->prevBtnState & PB_B) && !(beancatch->btnState & PB_B))
-    {
-        bcChangeStateGameB();
-        return;
+        beancatch->update = &bcUpdateMainMenu;
     }
 
     if (beancatch->clockSecondsPulse)
     {
-        beancatch->refreshScreen = true;
+        beancatch->waitLoopCounter = 200;
+        beancatch->refreshScreen   = true;
+        bcUpdateGame();
     }
 
     bcDrawGame();
@@ -309,197 +542,149 @@ void bcUpdateClock(void)
 
 void bcUpdateGame(void)
 {
-    if (!beancatch->emptyLoopCountdown)
+    beancatch->waitLoopCounter++;
+
+    if (beancatch->waitLoopCounter > (beancatch->waitLoopMax >> (beancatch->occupiedConveyorCount > 1)))
     {
-        beancatch->waitLoopCounter++;
-
-        if (beancatch->waitLoopCounter > (beancatch->waitLoopMax >> (beancatch->occupiedConveyorCount > 1)))
+        if (beancatch->beanInDanger > -1)
         {
-            if (beancatch->beanInDanger > -1)
+            bcChangeStateMiss();
+        }
+        else
+        {
+            // handle beans
+            for (uint8_t i = 0; i < BC_CONVEYOR_SIZE; i++)
             {
-                // Cleanup after strike
-                beancatch->droppedBeanLocation = beancatch->beanInDanger;
-                beancatch->beanInDanger        = BC_CONVEYOR_NULL;
-                beancatch->waitLoopCounter     = 0;
-
-                globalMidiPlayerPlaySong(&beancatch->sounds[BC_SOUND_STRIKE], MIDI_SFX);
-                bcClearBeans();
-
-                beancatch->eggyDevitoed = beancatch->eggyDevito;
-
-                beancatch->emptyLoopCountdown = 60;
-            }
-            else
-            {
-                // handle beans
-                beancatch->idleConveyorCounter = 0;
-
-                do
+                if (beancatch->beans[beancatch->currentConveyor] & 0b10000)
                 {
-                    if (beancatch->beans[beancatch->currentConveyor] & 0b10000)
+                    beancatch->beanInDanger = beancatch->currentConveyor;
+                }
+
+                // move bean
+                beancatch->beans[beancatch->currentConveyor] = beancatch->beans[beancatch->currentConveyor] << 1;
+
+                // decide whether to add a new bean
+                if (!bcIgnoreCurrentConveyorForGameA() // If we haven't chosen to ignore this conveyor for Game
+                    && !(
+                        beancatch->beans[beancatch->currentConveyor]
+                        & 0b10) // If there is not a bean in the second position (we just moved it out of the first one)
+                    && beancatch->beanCount
+                           < beancatch->maxBeans // If beans are not maxed out according to the current difficulty scale
+                    && (((esp_random() % 10) > 5) // Random yes/no decision
+                        || !beancatch->beanCount  // Force to yes if there are no beans on the playfield
+                        )
+
+                )
+                {
+                    if (!beancatch->beans[beancatch->currentConveyor])
                     {
-                        beancatch->beanInDanger = beancatch->currentConveyor;
+                        beancatch->occupiedConveyorCount++;
                     }
 
-                    // move bean
-                    beancatch->beans[beancatch->currentConveyor] = beancatch->beans[beancatch->currentConveyor] << 1;
+                    beancatch->beans[beancatch->currentConveyor]++;
+                    beancatch->beanCount++;
 
-                    // decide whether to add a new bean
-                    if (!bcIgnoreCurrentConveyorForGameA() // If we haven't chosen to ignore this conveyor for Game
-                        && !(beancatch->beans[beancatch->currentConveyor]
-                             & 0b10) // If there is not a bean in the second position (we just moved it out of the first
-                                     // one)
-                        && beancatch->beanCount
-                               < beancatch
-                                     ->maxBeans // If beans are not maxed out according to the current difficulty scale
-                        && (((esp_random() % 10) > 5) // Random yes/no decision
-                            || !beancatch->beanCount  // Force to yes if there are no beans on the playfield
-                            )
+                    beancatch->refreshScreen = true;
+                }
 
-                    )
+                // Did we actually move a bean?
+                if (beancatch->beans[beancatch->currentConveyor] > 0)
+                {
+                    bcCheckPlayerCatchBean();
+
+                    if (beancatch->state != BC_ST_CLOCK)
                     {
-                        if (!beancatch->beans[beancatch->currentConveyor])
-                        {
-                            beancatch->occupiedConveyorCount++;
-                        }
-
-                        beancatch->beans[beancatch->currentConveyor]++;
-                        beancatch->beanCount++;
-
-                        beancatch->refreshScreen = true;
-                    }
-
-                    if (beancatch->beans[beancatch->currentConveyor] > 0)
-                    {
-                        beancatch->idleConveyorCounter = 0;
-                        bcCheckPlayerCatchBean();
                         globalMidiPlayerPlaySong(&beancatch->sounds[beancatch->currentConveyor], MIDI_SFX);
-                        beancatch->waitLoopCounter = 0;
-                        beancatch->refreshScreen   = true;
                     }
-                    else
+                    /* comment out the below "else" for AUTOPLAY*/
+                    else if (beancatch->beans[beancatch->currentConveyor] & 0b100000)
                     {
-                        beancatch->idleConveyorCounter++;
+                        beancatch->playerPosition = beancatch->currentConveyor;
+                        bcCheckPlayerCatchBean();
                     }
 
+                    beancatch->waitLoopCounter = 0;
+                    beancatch->refreshScreen   = true;
                     beancatch->currentConveyor = (beancatch->currentConveyor + 1) % 4;
-                } while (beancatch->idleConveyorCounter > 0 && beancatch->idleConveyorCounter < 3);
+                    break;
+                }
+
+                // If not, try the next conveyor
+                beancatch->currentConveyor = (beancatch->currentConveyor + 1) % 4;
             }
         }
     }
-    else
-    {
-        beancatch->emptyLoopCountdown--;
 
-        if (!beancatch->emptyLoopCountdown)
+    if (beancatch->state != BC_ST_CLOCK)
+    {
+        if ((beancatch->btnState & PB_START) && !(beancatch->prevBtnState & PB_START))
         {
-            if (beancatch->droppedBeanLocation != BC_CONVEYOR_NULL)
-            {
-                beancatch->droppedBeanLocation = BC_CONVEYOR_NULL;
-
-                if (beancatch->eggyDevitoed)
-                {
-                    if (beancatch->halfStrike)
-                    {
-                        beancatch->halfStrike    = false;
-                        beancatch->refreshScreen = true;
-                    }
-                    else
-                    {
-                        beancatch->strikes++;
-                        beancatch->halfStrike    = true;
-                        beancatch->refreshScreen = true;
-                    }
-                }
-                else
-                {
-                    if (beancatch->strikes >= 3 && beancatch->halfStrike)
-                    {
-                        beancatch->halfStrike    = false;
-                        beancatch->refreshScreen = true;
-                    }
-                    else
-                    {
-                        beancatch->strikes++;
-                        beancatch->refreshScreen = true;
-                    }
-                }
-
-                if (beancatch->strikes >= 3 && !beancatch->halfStrike)
-                {
-                    // Game Over
-                    beancatch->emptyLoopCountdown = 240;
-                }
-            }
-            else if (beancatch->strikes >= 3 && !beancatch->halfStrike)
-            {
-                beancatch->strikes = 0;
-                bcChangeStateClock();
-            }
+            bcChangeStatePause();
+            return;
         }
-    }
 
-    switch (beancatch->playerPosition)
-    {
-        case BC_CONVEYOR_LU:
-            if ((beancatch->btnState & PB_RIGHT) && !(beancatch->btnState & PB_LEFT))
-            {
-                beancatch->playerPosition = BC_CONVEYOR_RU;
-                bcCheckPlayerCatchBean();
-                beancatch->refreshScreen = true;
-            }
-            else if ((beancatch->btnState & PB_DOWN) && !(beancatch->btnState & PB_UP))
-            {
-                beancatch->playerPosition = BC_CONVEYOR_LD;
-                bcCheckPlayerCatchBean();
-                beancatch->refreshScreen = true;
-            }
-            break;
-        case BC_CONVEYOR_LD:
-            if ((beancatch->btnState & PB_RIGHT) && !(beancatch->btnState & PB_LEFT))
-            {
-                beancatch->playerPosition = BC_CONVEYOR_RD;
-                bcCheckPlayerCatchBean();
-                beancatch->refreshScreen = true;
-            }
-            else if ((beancatch->btnState & PB_UP) && !(beancatch->btnState & PB_DOWN))
-            {
-                beancatch->playerPosition = BC_CONVEYOR_LU;
-                bcCheckPlayerCatchBean();
-                beancatch->refreshScreen = true;
-            }
-            break;
-        case BC_CONVEYOR_RU:
-            if ((beancatch->btnState & PB_LEFT) && !(beancatch->btnState & PB_RIGHT))
-            {
-                beancatch->playerPosition = BC_CONVEYOR_LU;
-                bcCheckPlayerCatchBean();
-                beancatch->refreshScreen = true;
-            }
-            else if ((beancatch->btnState & PB_DOWN) && !(beancatch->btnState & PB_UP))
-            {
-                beancatch->playerPosition = BC_CONVEYOR_RD;
-                bcCheckPlayerCatchBean();
-                beancatch->refreshScreen = true;
-            }
-            break;
-        case BC_CONVEYOR_RD:
-            if ((beancatch->btnState & PB_LEFT) && !(beancatch->btnState & PB_RIGHT))
-            {
-                beancatch->playerPosition = BC_CONVEYOR_LD;
-                bcCheckPlayerCatchBean();
-                beancatch->refreshScreen = true;
-            }
-            else if ((beancatch->btnState & PB_UP) && !(beancatch->btnState & PB_DOWN))
-            {
-                beancatch->playerPosition = BC_CONVEYOR_RU;
-                bcCheckPlayerCatchBean();
-                beancatch->refreshScreen = true;
-            }
-            break;
+        switch (beancatch->playerPosition)
+        {
+            case BC_CONVEYOR_LU:
+                if ((beancatch->btnState & PB_RIGHT) && !(beancatch->btnState & PB_LEFT))
+                {
+                    beancatch->playerPosition = BC_CONVEYOR_RU;
+                    bcCheckPlayerCatchBean();
+                    beancatch->refreshScreen = true;
+                }
+                else if ((beancatch->btnState & PB_DOWN) && !(beancatch->btnState & PB_UP))
+                {
+                    beancatch->playerPosition = BC_CONVEYOR_LD;
+                    bcCheckPlayerCatchBean();
+                    beancatch->refreshScreen = true;
+                }
+                break;
+            case BC_CONVEYOR_LD:
+                if ((beancatch->btnState & PB_RIGHT) && !(beancatch->btnState & PB_LEFT))
+                {
+                    beancatch->playerPosition = BC_CONVEYOR_RD;
+                    bcCheckPlayerCatchBean();
+                    beancatch->refreshScreen = true;
+                }
+                else if ((beancatch->btnState & PB_UP) && !(beancatch->btnState & PB_DOWN))
+                {
+                    beancatch->playerPosition = BC_CONVEYOR_LU;
+                    bcCheckPlayerCatchBean();
+                    beancatch->refreshScreen = true;
+                }
+                break;
+            case BC_CONVEYOR_RU:
+                if ((beancatch->btnState & PB_LEFT) && !(beancatch->btnState & PB_RIGHT))
+                {
+                    beancatch->playerPosition = BC_CONVEYOR_LU;
+                    bcCheckPlayerCatchBean();
+                    beancatch->refreshScreen = true;
+                }
+                else if ((beancatch->btnState & PB_DOWN) && !(beancatch->btnState & PB_UP))
+                {
+                    beancatch->playerPosition = BC_CONVEYOR_RD;
+                    bcCheckPlayerCatchBean();
+                    beancatch->refreshScreen = true;
+                }
+                break;
+            case BC_CONVEYOR_RD:
+                if ((beancatch->btnState & PB_LEFT) && !(beancatch->btnState & PB_RIGHT))
+                {
+                    beancatch->playerPosition = BC_CONVEYOR_LD;
+                    bcCheckPlayerCatchBean();
+                    beancatch->refreshScreen = true;
+                }
+                else if ((beancatch->btnState & PB_UP) && !(beancatch->btnState & PB_DOWN))
+                {
+                    beancatch->playerPosition = BC_CONVEYOR_RU;
+                    bcCheckPlayerCatchBean();
+                    beancatch->refreshScreen = true;
+                }
+                break;
 
-        default:
-            break;
+            default:
+                break;
+        }
     }
 
     if (beancatch->clockHalfSecondsPulse && beancatch->halfStrike)
@@ -524,6 +709,157 @@ void bcUpdateGame(void)
     bcDrawGame();
 }
 
+void bcUpdateMiss(void)
+{
+    beancatch->frameCounter++;
+
+    if (beancatch->frameCounter < 0)
+    {
+        if (!(beancatch->frameCounter % 6))
+        {
+            beancatch->eggyDevito    = !beancatch->eggyDevito;
+            beancatch->refreshScreen = true;
+            globalMidiPlayerPlaySong(&beancatch->sounds[beancatch->currentConveyor], MIDI_SFX);
+        }
+    }
+    else if (beancatch->frameCounter == 0)
+    {
+        beancatch->refreshScreen = true;
+    }
+
+    if (beancatch->frameCounter > 60)
+    {
+        beancatch->droppedBeanLocation = BC_CONVEYOR_NULL;
+
+        if (!beancatch->eggyDevitoed)
+        {
+            if (beancatch->halfStrike)
+            {
+                beancatch->halfStrike    = false;
+                beancatch->refreshScreen = true;
+            }
+            else
+            {
+                beancatch->strikes++;
+                beancatch->halfStrike    = true;
+                beancatch->refreshScreen = true;
+            }
+        }
+        else
+        {
+            if (beancatch->strikes >= 3 && beancatch->halfStrike)
+            {
+                beancatch->halfStrike    = false;
+                beancatch->refreshScreen = true;
+            }
+            else
+            {
+                beancatch->strikes++;
+                beancatch->refreshScreen = true;
+            }
+        }
+
+        if (beancatch->strikes >= 3 && !beancatch->halfStrike)
+        {
+            // Game Over
+            bcChangeStateGameOver();
+            return;
+        }
+
+        bcResumeTempState();
+    }
+
+    bcDrawGame();
+}
+
+void bcUpdateMissClear(void)
+{
+    beancatch->frameCounter++;
+
+    if (!(beancatch->frameCounter % 15))
+    {
+        beancatch->refreshScreen = true;
+    }
+
+    if (!(beancatch->frameCounter % 30))
+    {
+        globalMidiPlayerPlaySong(&beancatch->sounds[BC_SOUND_STRIKE], MIDI_SFX);
+    }
+
+    if (beancatch->frameCounter > 238)
+    {
+        beancatch->strikes = 0;
+        bcResumeTempState();
+        return;
+    }
+
+    bcDrawGame();
+}
+
+void bcUpdateGameOver(void)
+{
+    beancatch->frameCounter++;
+
+    if (beancatch->frameCounter < 60)
+    {
+        globalMidiPlayerPlaySong(&beancatch->sounds[beancatch->frameCounter & 0b11], MIDI_SFX);
+    }
+
+    if (beancatch->frameCounter > 18000) // Automatically return to clock after 5 minutes
+    {
+        beancatch->update = &bcUpdateMainMenu;
+        return;
+    }
+
+    if ((beancatch->prevBtnState & PB_A) && !(beancatch->btnState & PB_A))
+    {
+        beancatch->update = &bcUpdateMainMenu;
+        return;
+    }
+
+    if ((beancatch->prevBtnState & PB_B) && !(beancatch->btnState & PB_B))
+    {
+        beancatch->update = &bcUpdateMainMenu;
+        return;
+    }
+
+    bcDrawGame();
+}
+
+void bcUpdatePause(void)
+{
+    if ((beancatch->btnState & PB_START) && !(beancatch->prevBtnState & PB_START))
+    {
+        beancatch->refreshScreen = true;
+        bcResumeTempState();
+    }
+
+    bcDrawGame();
+}
+
+void bcUpdateMainMenu(void)
+{
+    drawMenuZorldo(beancatch->menu, beancatch->menuRenderer, 16000);
+
+    char scoreBuffer[13l];
+
+    snprintf(scoreBuffer, sizeof(scoreBuffer) - 1, "Best: %5d", beancatch->highScoreGameB);
+
+    drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 171, 61);
+    drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 173, 61);
+    drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 172, 60);
+    drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 172, 62);
+    drawText(beancatch->menuRenderer->menuFont, c555, scoreBuffer, 172, 61);
+
+    snprintf(scoreBuffer, sizeof(scoreBuffer) - 1, "Best: %5d", beancatch->highScoreGameA);
+
+    drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 171, 93);
+    drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 173, 93);
+    drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 172, 92);
+    drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 172, 94);
+    drawText(beancatch->menuRenderer->menuFont, c555, scoreBuffer, 172, 93);
+}
+
 void bcDrawGame(void)
 {
     if (beancatch->refreshScreen)
@@ -539,7 +875,7 @@ void bcDrawGame(void)
         fillDisplayArea(0, 212, TFT_WIDTH, 221, c510);
 
         // Reflector
-        fillDisplayArea(0, 36, TFT_WIDTH, 204, c445);
+        fillDisplayArea(0, 36, TFT_WIDTH, 205, c445);
 
         drawWsgSimple(&beancatch->wsgs[BC_WSG_BEAN_CATCH_BG], 0, 28);
 
@@ -580,7 +916,6 @@ void bcDrawGame(void)
                 drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
                 segment = BC_LCD_SEGMENTS[BC_SEG_BEANBERT_L];
                 drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
-
                 break;
             case BC_CONVEYOR_LD:
 
@@ -610,55 +945,102 @@ void bcDrawGame(void)
                 break;
         }
 
-        if (beancatch->strikes)
-        {
-            segment = BC_LCD_SEGMENTS[BC_SEG_STRIKE_LBL];
-            drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
-        }
-
-        for (uint16_t i = 0; i < beancatch->strikes; i++)
-        {
-            if (beancatch->halfStrike && i == beancatch->strikes - 1 && (beancatch->usCounter > 500000))
-            {
-                break;
-            }
-
-            segment = BC_LCD_SEGMENTS[BC_SEG_STRIKE_ICON_00 + i];
-            drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
-        }
-
         switch (beancatch->state)
         {
-            case BC_ST_GAME_A:
-                segment = BC_LCD_SEGMENTS[BC_SEG_GAME_A_LBL];
+            case BC_ST_GAME:
+                segment = (beancatch->gameLevel == BC_GAME_LEVEL_A) ? BC_LCD_SEGMENTS[BC_SEG_GAME_A_LBL]
+                                                                    : BC_LCD_SEGMENTS[BC_SEG_GAME_B_LBL];
                 drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
 
                 bcDrawScoreHud(beancatch->score);
+                bcDrawStrikes();
 
                 break;
-            case BC_ST_GAME_B:
-                segment = BC_LCD_SEGMENTS[BC_SEG_GAME_B_LBL];
+            case BC_ST_GAME_OVER:
+                segment = (beancatch->gameLevel == BC_GAME_LEVEL_A) ? BC_LCD_SEGMENTS[BC_SEG_GAME_A_LBL]
+                                                                    : BC_LCD_SEGMENTS[BC_SEG_GAME_B_LBL];
                 drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
 
                 bcDrawScoreHud(beancatch->score);
+                bcDrawStrikes();
+
+                switch (beancatch->playerPosition)
+                {
+                    case BC_CONVEYOR_LU:
+                    case BC_CONVEYOR_LD:
+                    default:
+                        segment = BC_LCD_SEGMENTS[BC_SEG_BUBBLE_PTR_L];
+                        drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+                        break;
+                    case BC_CONVEYOR_RU:
+                    case BC_CONVEYOR_RD:
+                        segment = BC_LCD_SEGMENTS[BC_SEG_BUBBLE_PTR_R];
+                        drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+                        break;
+                }
+                segment = BC_LCD_SEGMENTS[BC_SEG_SWEARING];
+                drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+                break;
+            case BC_ST_MISS:
+                segment = (beancatch->gameLevel == BC_GAME_LEVEL_A) ? BC_LCD_SEGMENTS[BC_SEG_GAME_A_LBL]
+                                                                    : BC_LCD_SEGMENTS[BC_SEG_GAME_B_LBL];
+                drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+
+                bcDrawScoreHud(beancatch->score);
+                bcDrawStrikes();
+
+                if (beancatch->frameCounter >= 0 && (beancatch->eggyDevitoed || beancatch->strikes >= 3))
+                {
+                    switch (beancatch->playerPosition)
+                    {
+                        case BC_CONVEYOR_LU:
+                        case BC_CONVEYOR_LD:
+                        default:
+                            segment = BC_LCD_SEGMENTS[BC_SEG_BUBBLE_PTR_L];
+                            drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+                            break;
+                        case BC_CONVEYOR_RU:
+                        case BC_CONVEYOR_RD:
+                            segment = BC_LCD_SEGMENTS[BC_SEG_BUBBLE_PTR_R];
+                            drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+                            break;
+                    }
+
+                    segment = BC_LCD_SEGMENTS[BC_SEG_SWEARING];
+                    drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+                }
+
+                break;
+            case BC_ST_MISS_CLEAR:
+                segment = (beancatch->gameLevel == BC_GAME_LEVEL_A) ? BC_LCD_SEGMENTS[BC_SEG_GAME_A_LBL]
+                                                                    : BC_LCD_SEGMENTS[BC_SEG_GAME_B_LBL];
+                drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+
+                bcDrawScoreHud(beancatch->score);
+
+                if (((beancatch->frameCounter) % 30) < 15)
+                {
+                    bcDrawStrikes();
+                }
 
                 break;
             case BC_ST_CLOCK:
-                if (beancatch->btnState & PB_A)
+                // Uncomment for classic UX
+                /*if(beancatch->btnState & PB_A)
                 {
                     segment = BC_LCD_SEGMENTS[BC_SEG_GAME_A_LBL];
                     drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
 
                     bcDrawScoreHud(beancatch->highScoreGameA);
                 }
-                else if (beancatch->btnState & PB_B)
+                else if(beancatch->btnState & PB_B)
                 {
                     segment = BC_LCD_SEGMENTS[BC_SEG_GAME_B_LBL];
                     drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
 
                     bcDrawScoreHud(beancatch->highScoreGameB);
                 }
-                else
+                else*/
                 {
                     // draw clock
                     segment = BC_LCD_SEGMENTS[BC_SEG_HOURS_SEP];
@@ -670,9 +1052,18 @@ void bcDrawGame(void)
                         drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
                     }
 
-                    bcDrawScoreHud((((beancatch->clockHours == 0) ? 12 : beancatch->clockHours) % 13) * 100
-                                   + beancatch->clockMinutes);
+                    bcDrawScoreHud(
+                        (((beancatch->clockHours == 0 || beancatch->clockHours == 12) ? 12
+                                                                                      : beancatch->clockHours % 12))
+                            * 100
+                        + beancatch->clockMinutes);
                 }
+                break;
+            case BC_ST_PAUSE:
+                drawRectFilled(0, 96, TFT_WIDTH, 150, c131);
+                drawText(beancatch->menuRenderer->titleFont, c000, "- PAUSE -", 52, 110);
+                drawText(beancatch->menuRenderer->titleFont, c555, "- PAUSE -", 50, 107);
+                break;
             default:
                 break;
         }
@@ -731,6 +1122,28 @@ void bcDrawScoreHud(uint16_t value)
     */
 }
 
+void bcDrawStrikes(void)
+{
+    bc_LcdSegment_t segment;
+
+    if (beancatch->strikes)
+    {
+        segment = BC_LCD_SEGMENTS[BC_SEG_STRIKE_LBL];
+        drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+    }
+
+    for (uint16_t i = 0; i < beancatch->strikes; i++)
+    {
+        if (beancatch->halfStrike && i == beancatch->strikes - 1 && (beancatch->usCounter > 500000))
+        {
+            break;
+        }
+
+        segment = BC_LCD_SEGMENTS[BC_SEG_STRIKE_ICON_00 + i];
+        drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+    }
+}
+
 void bcClearBeans(void)
 {
     for (uint16_t i = 0; i < 4; i++)
@@ -746,7 +1159,7 @@ void bcClearBeans(void)
 
 bool bcIgnoreCurrentConveyorForGameA(void)
 {
-    if (beancatch->state != BC_ST_GAME_A)
+    if (beancatch->gameLevel != BC_GAME_LEVEL_A)
     {
         return false;
     }
@@ -767,6 +1180,15 @@ void bcScorePoint(void)
     if (previousScoreHundredsDigit != scoreHundredsDigit && scoreHundredsDigit != 9)
     {
         beancatch->waitLoopMax += 7;
+
+        if (beancatch->strikes > 0 && (scoreHundredsDigit == 2 || scoreHundredsDigit == 5))
+        {
+            bcChangeStateMissClear();
+        }
+        else if (scoreHundredsDigit == 5)
+        {
+            trophyUpdate(&bcTrophies[15], 1, true);
+        }
     }
     else if (previousScoreTensDigit != scoreTensDigit)
     {
@@ -784,21 +1206,31 @@ void bcScorePoint(void)
     else
     {
         beancatch->maxBeans
-            = BC_DIFFICULTY_MAX_BEANS[CLAMP(scoreHundredsDigit + scoreTensDigit, 0, BC_DIFFICULTY_MAX_BEANS_SIZE)];
+            = BC_DIFFICULTY_MAX_BEANS[CLAMP(scoreHundredsDigit + scoreTensDigit, 0, BC_DIFFICULTY_MAX_BEANS_SIZE - 1)];
     }
 
-    switch (beancatch->state)
+    switch (beancatch->gameLevel)
     {
-        case BC_ST_GAME_A:
+        case BC_GAME_LEVEL_A:
             if (beancatch->score > beancatch->highScoreGameA)
             {
-                beancatch->highScoreGameA = beancatch->score;
+                beancatch->highScoreGameA = (int32_t) beancatch->score;
+                trophyUpdateMilestone(&bcTrophies[2], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[3], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[4], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[5], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[6], beancatch->highScoreGameA, 100);
             }
             break;
-        case BC_ST_GAME_B:
+        case BC_GAME_LEVEL_B:
             if (beancatch->score > beancatch->highScoreGameB)
             {
-                beancatch->highScoreGameB = beancatch->score;
+                beancatch->highScoreGameB = (int32_t) beancatch->score;
+                trophyUpdateMilestone(&bcTrophies[8], beancatch->highScoreGameB, 100);
+                trophyUpdateMilestone(&bcTrophies[9], beancatch->highScoreGameB, 100);
+                trophyUpdateMilestone(&bcTrophies[10], beancatch->highScoreGameB, 100);
+                trophyUpdateMilestone(&bcTrophies[11], beancatch->highScoreGameB, 100);
+                trophyUpdateMilestone(&bcTrophies[12], beancatch->highScoreGameB, 100);
             }
             break;
         default:
@@ -827,26 +1259,115 @@ void bcNewGame(void)
 
 void bcChangeStateGameA(void)
 {
-    beancatch->state = BC_ST_GAME_A;
+    beancatch->gameLevel = BC_GAME_LEVEL_A;
+    beancatch->state     = BC_ST_GAME;
     bcNewGame();
     beancatch->waitLoopMax = 37;
     beancatch->update      = &bcUpdateGame;
+
+    trophyUpdate(&bcTrophies[1], 1, true);
 }
 
 void bcChangeStateGameB(void)
 {
-    beancatch->state = BC_ST_GAME_B;
+    beancatch->gameLevel = BC_GAME_LEVEL_B;
+    beancatch->state     = BC_ST_GAME;
     bcNewGame();
     beancatch->waitLoopMax = 31;
     beancatch->update      = &bcUpdateGame;
+
+    trophyUpdate(&bcTrophies[7], 1, true);
 }
 
 void bcChangeStateClock(void)
 {
-    beancatch->state = BC_ST_CLOCK;
+    beancatch->gameLevel = BC_GAME_LEVEL_NULL;
+    beancatch->strikes   = 0;
+    beancatch->state     = BC_ST_CLOCK;
     bcNewGame();
+
+    beancatch->maxBeans      = 8;
     beancatch->refreshScreen = true;
     beancatch->update        = &bcUpdateClock;
+
+    trophyUpdate(&bcTrophies[13], 1, true);
+}
+
+void bcChangeStateMiss(void)
+{
+    beancatch->tempState = beancatch->state;
+    beancatch->state     = BC_ST_MISS;
+
+    beancatch->droppedBeanLocation = beancatch->beanInDanger;
+    beancatch->beanInDanger        = BC_CONVEYOR_NULL;
+    beancatch->waitLoopCounter     = 0;
+
+    globalMidiPlayerPlaySong(&beancatch->sounds[BC_SOUND_STRIKE], MIDI_SFX);
+    bcClearBeans();
+
+    beancatch->eggyDevitoed = beancatch->eggyDevito;
+    beancatch->frameCounter = (beancatch->eggyDevitoed && beancatch->strikes < 3) ? -60 : 0;
+
+    if (!beancatch->eggyDevitoed)
+    {
+        trophyUpdate(&bcTrophies[0], 1, true);
+    }
+
+    beancatch->refreshScreen = true;
+    beancatch->update        = &bcUpdateMiss;
+}
+
+void bcChangeStateMissClear(void)
+{
+    beancatch->tempState = beancatch->state;
+    beancatch->state     = BC_ST_MISS_CLEAR;
+
+    beancatch->frameCounter = 0;
+
+    beancatch->refreshScreen = true;
+    beancatch->update        = &bcUpdateMissClear;
+
+    trophyUpdate(&bcTrophies[14], 1, true);
+}
+
+void bcChangeStateGameOver(void)
+{
+    beancatch->state        = BC_ST_GAME_OVER;
+    beancatch->frameCounter = 0;
+
+    // Write personal best high score
+    switch (beancatch->gameLevel)
+    {
+        case BC_GAME_LEVEL_A:
+            writeNvs32(KEY_SCORE_PB_GAME_A, beancatch->highScoreGameA);
+            break;
+        case BC_GAME_LEVEL_B:
+            writeNvs32(KEY_SCORE_PB_GAME_B, beancatch->highScoreGameB);
+            break;
+        default:
+            break;
+    }
+
+    beancatch->refreshScreen = true;
+    beancatch->update        = &bcUpdateGameOver;
+}
+
+void bcChangeStatePause(void)
+{
+    beancatch->tempState     = beancatch->state;
+    beancatch->state         = BC_ST_PAUSE;
+    beancatch->btnState      = 0;
+    beancatch->prevBtnState  = 0;
+    beancatch->refreshScreen = true;
+    beancatch->frameCounter  = 0;
+    beancatch->update        = &bcUpdatePause;
+}
+
+void bcResumeTempState(void)
+{
+    beancatch->state     = beancatch->tempState;
+    beancatch->tempState = BC_ST_NULL;
+    beancatch->update    = (gameUpdateFuncton_t)gameStateToUpdateFunctions[beancatch->state];
 }
 
 void bcCheckPlayerCatchBean(void)
@@ -861,7 +1382,11 @@ void bcCheckPlayerCatchBean(void)
             beancatch->occupiedConveyorCount--;
         }
         beancatch->beanInDanger = BC_CONVEYOR_NULL;
-        globalMidiPlayerPlaySong(&beancatch->sounds[BC_SOUND_SCORE_POINT], MIDI_BGM);
-        bcScorePoint();
+
+        if (beancatch->state != BC_ST_CLOCK)
+        {
+            globalMidiPlayerPlaySong(&beancatch->sounds[BC_SOUND_SCORE_POINT], MIDI_BGM);
+            bcScorePoint();
+        }
     }
 }
