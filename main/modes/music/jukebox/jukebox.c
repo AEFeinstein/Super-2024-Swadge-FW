@@ -53,16 +53,18 @@ typedef struct
 {
     const cnfsFileIdx_t fIdx;
     const char* name;
-} jukeboxSong_t;
+} jukeboxTrack_t;
 
 typedef struct
 {
-    const swadgeMode_t* category;
-    const jukeboxSong_t* songs;
+    const swadgeMode_t* mode;
+    const jukeboxTrack_t* tracks;
     const uint8_t numSongs;
+    bool hasMusic;
+    bool hasSfx;
+    const uint8_t sfxStartIdx;
     const bool generalMidi;
-    const bool shouldLoop;
-} jukeboxCategory_t;
+} jukeboxMode_t;
 
 typedef struct
 {
@@ -91,9 +93,11 @@ typedef struct
     portableDance_t* portableDances;
 
     // Jukebox Stuff
-    uint8_t categoryIdx;
-    uint8_t songIdx;
-    bool inMusicSubmode;
+    uint8_t UI_Idx;
+    uint8_t UI_playbackIdx;
+    uint8_t UI_categoryIdx;
+    uint8_t UI_modeIdx;
+    uint8_t UI_trackIdx;
     bool isPlaying;
 
     // Loaded MIDIs
@@ -118,8 +122,8 @@ void jukeboxMainLoop(int64_t elapsedUs);
 void jukeboxBackgroundDrawCb(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
 
 void jukeboxBzrDoneCb(void);
-midiFile_t** jukeboxLoadCategories(const jukeboxCategory_t* categoryArray, uint8_t numCategories);
-void jukeboxFreeCategories(const jukeboxCategory_t* categoryArray, uint8_t numCategories, midiFile_t** midis);
+midiFile_t** jukeboxLoadModes(const jukeboxMode_t* modeArray, uint8_t numModes);
+void jukeboxFreeModes(const jukeboxMode_t* modeArray, uint8_t numModes, midiFile_t** midis);
 
 bool jukeboxIsDecorationUpsideDownable(cnfsFileIdx_t i);
 
@@ -137,85 +141,163 @@ static const char str_sfx_muted[] = "Swadge SFX are muted!";
 static const char str_mode[]       = "Mode";
 static const char str_bgm[]        = "Music";
 static const char str_sfx[]        = "SFX";
-static const char str_leds[]       = "B: LEDs:";
-static const char str_music_sfx[]  = "Pause: Music/SFX:";
-static const char str_brightness[] = "Touch: LED Brightness:";
-static const char str_stop[]       = ": Stop";
-static const char str_play[]       = ": Play";
+static const char str_playback[]       = "Playback:";
+static const char* playbacks[] = {"Autoplay", "Shuffle", "Play Once", "Loop"};
+static const char str_category[]  = "Category:";
+static const char* Categories[] = {"Music", "Sound Effects"};
+static const char str_mode[]  = "Mode:";
+static const char str_track[]  = "Track:";
 
-static const jukeboxSong_t bgm_roboRunner[] = {
+static const char str_start[]       = "Start";
+static const char str_stop[]       = "Stop";
+static const char str_skip[] = "Skip";
+
+static const jukeboxTrack_t tomisQuest[] = {
+    {
+        .fIdx = ADVENTURE_AWAITS_MID,
+        .name = "Adventure Awaits",
+    },
+    {
+        .fIdx = R_DOOR_OPEN_MID,
+        .name = "Door Open",
+    },
+    {
+        .fIdx = R_E_BLOCK_MID,
+        .name = "Block",
+    },
+    {
+        .fIdx = R_E_DAMAGE_MID,
+        .name = "Damage",
+    },
+    {
+        .fIdx = R_E_DEAD_MID,
+        .name = "Dead",
+    },
+    {
+        .fIdx = R_E_FREEZE_MID,
+        .name = "Freeze",
+    },
+    {
+        .fIdx = R_GAME_OVER_MID,
+        .name = "Game Over",
+    },
+    {
+        .fIdx = R_HEALTH_MID,
+        .name = "Health",
+    },
+    {
+        .fIdx = R_ITEM_GET_MID,
+        .name = "Item Get",
+    },
+    {
+        .fIdx = R_LAVA_DMG_MID,
+        .name = "Lava",
+    },
+    {
+        .fIdx = R_P_CHARGE_START_MID,
+        .name = "Charge Start",
+    },
+    {
+        .fIdx = R_P_CHARGE_MID,
+        .name = "Charge",
+    },
+    {
+        .fIdx = R_P_DAMAGE_MID,
+        .name = "Damage",
+    },
+    {
+        .fIdx = R_P_ICE_MID,
+        .name = "Ice",
+    },
+    {
+        .fIdx = R_P_MISSILE_MID,
+        .name = "Missile",
+    },
+    {
+        .fIdx = R_P_SHOOT_MID,
+        .name = "Shoot",
+    },
+    {
+        .fIdx = R_P_XRAY_MID,
+        .name = "X-Ray",
+    },
+    {
+        .fIdx = R_WARP_MID,
+        .name = "Warp",
+    },
+};
+
+static const jukeboxTrack_t roboRunner[] = {
     {
         .fIdx = ROBO_RUNNER_BGM_MID,
         .name = "Robo Runner BGM",
     },
 };
 
-static const jukeboxSong_t bgm_credits[] = {
+static const jukeboxTrack_t credits[] = {
     {
         .fIdx = MAXIMUM_HYPE_CREDITS_MID,
         .name = "Maximum Hype",
     },
 };
 
-static const jukeboxSong_t bgm_tutorial[] = {
+static const jukeboxTrack_t tutorial[] = {
     {
         .fIdx = MAXIMUM_HYPE_CREDITS_TEASER_MID,
         .name = "Maximum Hype Teaser",
     },
-};
-
-static const jukeboxSong_t sfx_tutorial[] = {
     {
         .fIdx = INTROJINGLE_MID,
         .name = "Intro Jingle",
     },
 };
 
-static const jukeboxSong_t sfx_mainMenu[] = {
+static const jukeboxTrack_t mainMenu[] = {
     {
         .fIdx = SECRET_MID,
         .name = "Secret",
     },
 };
 
-static const jukeboxCategory_t bgmCategories[] = {
+static const jukeboxMode_t modes[] = {
     {
-        .category    = &roboRunnerMode,
-        .songs       = bgm_roboRunner,
+        .mode    = &roboRunnerMode,
+        .tracks       = bgm_roboRunner,
         .numSongs    = ARRAY_SIZE(bgm_roboRunner),
         .generalMidi = true,
-        .shouldLoop  = true,
     },
     {
-        .category    = &introMode,
-        .songs       = bgm_tutorial,
+        .mode    = &roboRunnerMode,
+        .tracks       = bgm_roboRunner,
+        .numSongs    = ARRAY_SIZE(bgm_roboRunner),
+        .generalMidi = true,
+    },
+    {
+        .mode    = &introMode,
+        .tracks       = bgm_tutorial,
         .numSongs    = ARRAY_SIZE(bgm_tutorial),
         .generalMidi = true,
-        .shouldLoop  = true,
     },
     {
-        .category    = &modeCredits,
-        .songs       = bgm_credits,
+        .mode    = &modeCredits,
+        .tracks       = bgm_credits,
         .numSongs    = ARRAY_SIZE(bgm_credits),
         .generalMidi = true,
-        .shouldLoop  = true,
     },
 };
 
-static const jukeboxCategory_t sfxCategories[] = {
+static const jukeboxMode_t sfxModes[] = {
     {
-        .category    = &introMode,
-        .songs       = sfx_tutorial,
+        .mode    = &introMode,
+        .tracks       = sfx_tutorial,
         .numSongs    = ARRAY_SIZE(sfx_tutorial),
         .generalMidi = true,
-        .shouldLoop  = false,
     },
     {
         .category    = &mainMenuMode,
-        .songs       = sfx_mainMenu,
+        .tracks       = sfx_mainMenu,
         .numSongs    = ARRAY_SIZE(sfx_mainMenu),
         .generalMidi = true,
-        .shouldLoop  = false,
     },
 };
 
@@ -270,8 +352,8 @@ void jukeboxEnterMode(void)
     }
 
     // Load midis
-    jukebox->bgmMidis = jukeboxLoadCategories(bgmCategories, ARRAY_SIZE(bgmCategories));
-    jukebox->sfxMidis = jukeboxLoadCategories(sfxCategories, ARRAY_SIZE(sfxCategories));
+    jukebox->bgmMidis = jukeboxLoadModes(bgmModes, ARRAY_SIZE(bgmModes));
+    jukebox->sfxMidis = jukeboxLoadModes(sfxModes, ARRAY_SIZE(sfxModes));
 
     // Initialize portable dances
 
@@ -314,8 +396,8 @@ void jukeboxExitMode(void)
     }
 
     // Free allocated midis
-    jukeboxFreeCategories(bgmCategories, ARRAY_SIZE(bgmCategories), jukebox->bgmMidis);
-    jukeboxFreeCategories(sfxCategories, ARRAY_SIZE(sfxCategories), jukebox->sfxMidis);
+    jukeboxFreeModes(bgmModes, ARRAY_SIZE(bgmModes), jukebox->bgmMidis);
+    jukeboxFreeModes(sfxModes, ARRAY_SIZE(sfxModes), jukebox->sfxMidis);
 
     // Free dances
     freePortableDance(jukebox->portableDances);
@@ -350,10 +432,10 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
                 {
                     if (globalMidiPlayerGet(MIDI_BGM) != NULL)
                     {
-                        globalMidiPlayerGet(MIDI_BGM)->loop = bgmCategories[jukebox->categoryIdx].shouldLoop;
+                        globalMidiPlayerGet(MIDI_BGM)->loop = bgmModes[jukebox->categoryIdx].shouldLoop;
                     }
 
-                    if (bgmCategories[jukebox->categoryIdx].generalMidi)
+                    if (bgmModes[jukebox->categoryIdx].generalMidi)
                     {
                         midiGmOn(globalMidiPlayerGet(MIDI_BGM));
                     }
@@ -369,10 +451,10 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
                 {
                     if (globalMidiPlayerGet(MIDI_SFX) != NULL)
                     {
-                        globalMidiPlayerGet(MIDI_SFX)->loop = sfxCategories[jukebox->categoryIdx].shouldLoop;
+                        globalMidiPlayerGet(MIDI_SFX)->loop = sfxModes[jukebox->categoryIdx].shouldLoop;
                     }
 
-                    if (sfxCategories[jukebox->categoryIdx].generalMidi)
+                    if (sfxModes[jukebox->categoryIdx].generalMidi)
                     {
                         midiGmOn(globalMidiPlayerGet(MIDI_SFX));
                     }
@@ -412,11 +494,11 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
             uint8_t length;
             if (jukebox->inMusicSubmode)
             {
-                length = ARRAY_SIZE(bgmCategories);
+                length = ARRAY_SIZE(bgmModes);
             }
             else
             {
-                length = ARRAY_SIZE(sfxCategories);
+                length = ARRAY_SIZE(sfxModes);
             }
 
             uint8_t before = jukebox->categoryIdx;
@@ -438,11 +520,11 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
             uint8_t length;
             if (jukebox->inMusicSubmode)
             {
-                length = ARRAY_SIZE(bgmCategories);
+                length = ARRAY_SIZE(bgmModes);
             }
             else
             {
-                length = ARRAY_SIZE(sfxCategories);
+                length = ARRAY_SIZE(sfxModes);
             }
 
             uint8_t before       = jukebox->categoryIdx;
@@ -460,11 +542,11 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
             uint8_t length;
             if (jukebox->inMusicSubmode)
             {
-                length = bgmCategories[jukebox->categoryIdx].numSongs;
+                length = bgmModes[jukebox->categoryIdx].numSongs;
             }
             else
             {
-                length = sfxCategories[jukebox->categoryIdx].numSongs;
+                length = sfxModes[jukebox->categoryIdx].numSongs;
             }
 
             uint8_t before = jukebox->songIdx;
@@ -485,11 +567,11 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
             uint8_t length;
             if (jukebox->inMusicSubmode)
             {
-                length = bgmCategories[jukebox->categoryIdx].numSongs;
+                length = bgmModes[jukebox->categoryIdx].numSongs;
             }
             else
             {
-                length = sfxCategories[jukebox->categoryIdx].numSongs;
+                length = sfxModes[jukebox->categoryIdx].numSongs;
             }
 
             uint8_t before   = jukebox->songIdx;
@@ -610,16 +692,16 @@ void jukeboxMainLoop(int64_t elapsedUs)
 
     // Plot jukebox sprite
     int16_t spriteWidth = jukebox->jukeboxSprite.w;
-    drawWsg(&jukebox->jukeboxSprite, (TFT_WIDTH - spriteWidth) / 2,
-            TFT_HEIGHT - jukebox->jukeboxSprite.h - JUKEBOX_SPRITE_Y_OFFSET, false, false, 0);
+    drawWsgSimple(&jukebox->jukeboxSprite, (TFT_WIDTH - spriteWidth) / 2,
+            TFT_HEIGHT - jukebox->jukeboxSprite.h - JUKEBOX_SPRITE_Y_OFFSET);
 
     // Plot the button funcs
     // LEDs
-    drawText(&jukebox->radiostars, c555, str_leds, CORNER_OFFSET, CORNER_OFFSET);
+    drawText(&jukebox->radiostars, c555, str_playback, CORNER_OFFSET, CORNER_OFFSET);
     // Light dance name
-    drawText(&(jukebox->radiostars), c444, portableDanceGetName(jukebox->portableDances),
-             TFT_WIDTH - CORNER_OFFSET - textWidth(&jukebox->radiostars, portableDanceGetName(jukebox->portableDances)),
-             CORNER_OFFSET);
+    // drawText(&(jukebox->radiostars), c444, portableDanceGetName(jukebox->portableDances),
+    //          TFT_WIDTH - CORNER_OFFSET - textWidth(&jukebox->radiostars, portableDanceGetName(jukebox->portableDances)),
+    //          CORNER_OFFSET);
 
     // Music/SFX
     drawText(&jukebox->radiostars, c555, str_music_sfx, CORNER_OFFSET,
@@ -671,10 +753,10 @@ void jukeboxMainLoop(int64_t elapsedUs)
         else
 #endif
         {
-            categoryName = bgmCategories[jukebox->categoryIdx].category->modeName;
-            songName     = bgmCategories[jukebox->categoryIdx].songs[jukebox->songIdx].name;
+            categoryName = bgmModes[jukebox->categoryIdx].category->modeName;
+            songName     = bgmModes[jukebox->categoryIdx].tracks[jukebox->songIdx].name;
             songTypeName = str_bgm;
-            numSongs     = bgmCategories[jukebox->categoryIdx].numSongs;
+            numSongs     = bgmModes[jukebox->categoryIdx].numSongs;
             drawNames    = true;
         }
     }
@@ -690,10 +772,10 @@ void jukeboxMainLoop(int64_t elapsedUs)
         else
 #endif
         {
-            categoryName = sfxCategories[jukebox->categoryIdx].category->modeName;
-            songName     = sfxCategories[jukebox->categoryIdx].songs[jukebox->songIdx].name;
+            categoryName = sfxModes[jukebox->categoryIdx].category->modeName;
+            songName     = sfxModes[jukebox->categoryIdx].tracks[jukebox->songIdx].name;
             songTypeName = str_sfx;
-            numSongs     = sfxCategories[jukebox->categoryIdx].numSongs;
+            numSongs     = sfxModes[jukebox->categoryIdx].numSongs;
             drawNames    = true;
         }
     }
@@ -706,7 +788,7 @@ void jukeboxMainLoop(int64_t elapsedUs)
         int16_t yOff           = (TFT_HEIGHT - nameFont->height) / 2 - (nameFont->height + 2) * 2;
         drawText(nameFont, c533, str_mode, (TFT_WIDTH - width) / 2, yOff);
         // Draw category arrows if this submode has more than 1 category
-        if ((jukebox->inMusicSubmode && ARRAY_SIZE(bgmCategories) > 1) || ARRAY_SIZE(sfxCategories) > 1)
+        if ((jukebox->inMusicSubmode && ARRAY_SIZE(bgmModes) > 1) || ARRAY_SIZE(sfxModes) > 1)
         {
             drawWsg(&jukebox->arrow, ((TFT_WIDTH - width) / 2) - ARROW_OFFSET_FROM_TEXT - jukebox->arrow.w, yOff, false,
                     false, 0);
@@ -759,11 +841,11 @@ void jukeboxBzrDoneCb(void)
     const jukeboxCategory_t* category;
     if (jukebox->inMusicSubmode)
     {
-        category = bgmCategories;
+        category = bgmModes;
     }
     else
     {
-        category = sfxCategories;
+        category = sfxModes;
     }
 
     if (!category[jukebox->categoryIdx].shouldLoop)
@@ -773,18 +855,18 @@ void jukeboxBzrDoneCb(void)
 }
 
 /**
- * @brief Load all MIDIs referenced by the categories
+ * @brief Load all MIDIs referenced by the Modes
  *
- * @param categoryArray A list of categories, for reference
- * @param numCategories The number of categories, for reference
- * @return A 2D array of loaded MIDIs aligned to the categories and their songs
+ * @param categoryArray A list of Modes, for reference
+ * @param numModes The number of Modes, for reference
+ * @return A 2D array of loaded MIDIs aligned to the Modes and their songs
  */
-midiFile_t** jukeboxLoadCategories(const jukeboxCategory_t* categoryArray, uint8_t numCategories)
+midiFile_t** jukeboxLoadModes(const jukeboxCategory_t* categoryArray, uint8_t numModes)
 {
     // Allocate an array of pointers, one for each category
-    midiFile_t** loadedMidis = heap_caps_calloc(numCategories, sizeof(midiFile_t*), MALLOC_CAP_SPIRAM);
+    midiFile_t** loadedMidis = heap_caps_calloc(numModes, sizeof(midiFile_t*), MALLOC_CAP_SPIRAM);
     // For each category
-    for (int categoryIdx = 0; categoryIdx < numCategories; categoryIdx++)
+    for (int categoryIdx = 0; categoryIdx < numModes; categoryIdx++)
     {
         // Convenience
         const jukeboxCategory_t* category = &categoryArray[categoryIdx];
@@ -805,13 +887,13 @@ midiFile_t** jukeboxLoadCategories(const jukeboxCategory_t* categoryArray, uint8
 /**
  * @brief Free all loaded MIDIs
  *
- * @param categoryArray A list of categories, for reference
- * @param numCategories The number of categories, for reference
+ * @param categoryArray A list of Modes, for reference
+ * @param numModes The number of Modes, for reference
  * @param midis A 2D array of MIDIs to free
  */
-void jukeboxFreeCategories(const jukeboxCategory_t* categoryArray, uint8_t numCategories, midiFile_t** midis)
+void jukeboxFreeModes(const jukeboxCategory_t* categoryArray, uint8_t numModes, midiFile_t** midis)
 {
-    for (uint8_t categoryIdx = 0; categoryIdx < numCategories; categoryIdx++)
+    for (uint8_t categoryIdx = 0; categoryIdx < numModes; categoryIdx++)
     {
         for (uint8_t songIdx = 0; songIdx < categoryArray[categoryIdx].numSongs; songIdx++)
         {
