@@ -34,7 +34,7 @@ void danceRise(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, voi
     {
         for (uint8_t i = 0; i < RISE_LEVELS; i++)
         {
-            danceState->levels[i] = i * (-512 / RISE_LEVELS);
+            danceState->levels[i] = (i * -512) / (RISE_LEVELS - 1));
             danceState->rising[i] = true;
         }
         danceState->angle        = 0;
