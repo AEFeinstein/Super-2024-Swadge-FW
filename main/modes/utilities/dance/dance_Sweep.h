@@ -3,11 +3,13 @@
 #include <stdint.h>
 #include "dance.h"
 
+#define SWEEP_POSITION_COUNT 4
+
 typedef struct
 {
     int32_t exciterTimer;
     int32_t exciterIdx;
-    int16_t stripVals[4];
+    int16_t stripVals[SWEEP_POSITION_COUNT];
     bool exciterIncrementing;
     int32_t decayTimer;
     int32_t rgbAngle;
@@ -27,13 +29,9 @@ void danceSweep(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor,
  */
 void danceSweep(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state)
 {
-    danceSweepState_t* danceState     = state;
-    static const int8_t ledOrder[][4] = {
-        {6, 11, 12, 13},
-        {0, 4, 5, -1},
-        {1, 2, 3, -1},
-        {7, 8, 9, 10},
-    };
+    danceSweepState_t* danceState = state;
+    static const int8_t ledOrder[SWEEP_POSITION_COUNT][4]
+        = {{6, 7, -1, -1}, {8, 13, 0, 1}, {2, 5, 9, 12}, {3, 4, 10, 11}};
 
     if (reset)
     {
