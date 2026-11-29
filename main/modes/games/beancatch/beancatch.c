@@ -843,7 +843,7 @@ void bcUpdateMainMenu(void)
 
     char scoreBuffer[13l];
 
-    snprintf(scoreBuffer, sizeof(scoreBuffer) - 1, "Best: %5d", beancatch->highScoreGameB);
+    snprintf(scoreBuffer, sizeof(scoreBuffer) - 1, "Best: %5d", (int)beancatch->highScoreGameB);
 
     drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 171, 61);
     drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 173, 61);
@@ -851,7 +851,7 @@ void bcUpdateMainMenu(void)
     drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 172, 62);
     drawText(beancatch->menuRenderer->menuFont, c555, scoreBuffer, 172, 61);
 
-    snprintf(scoreBuffer, sizeof(scoreBuffer) - 1, "Best: %5d", beancatch->highScoreGameA);
+    snprintf(scoreBuffer, sizeof(scoreBuffer) - 1, "Best: %5d", (int)beancatch->highScoreGameA);
 
     drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 171, 93);
     drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 173, 93);
