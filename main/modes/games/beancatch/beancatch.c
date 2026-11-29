@@ -597,6 +597,7 @@ void bcUpdateGame(void)
                     {
                         globalMidiPlayerPlaySong(&beancatch->sounds[beancatch->currentConveyor], MIDI_SFX);
                     }
+                    /* comment out the below "else" for AUTOPLAY*/
                     else if (beancatch->beans[beancatch->currentConveyor] & 0b100000)
                     {
                         beancatch->playerPosition = beancatch->currentConveyor;
@@ -1226,11 +1227,11 @@ void bcScorePoint(void)
             if (beancatch->score > beancatch->highScoreGameB)
             {
                 beancatch->highScoreGameB = beancatch->score;
-                trophyUpdateMilestone(&bcTrophies[8], beancatch->highScoreGameA, 100);
-                trophyUpdateMilestone(&bcTrophies[9], beancatch->highScoreGameA, 100);
-                trophyUpdateMilestone(&bcTrophies[10], beancatch->highScoreGameA, 100);
-                trophyUpdateMilestone(&bcTrophies[11], beancatch->highScoreGameA, 100);
-                trophyUpdateMilestone(&bcTrophies[12], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[8], beancatch->highScoreGameB, 100);
+                trophyUpdateMilestone(&bcTrophies[9], beancatch->highScoreGameB, 100);
+                trophyUpdateMilestone(&bcTrophies[10], beancatch->highScoreGameB, 100);
+                trophyUpdateMilestone(&bcTrophies[11], beancatch->highScoreGameB, 100);
+                trophyUpdateMilestone(&bcTrophies[12], beancatch->highScoreGameB, 100);
             }
             break;
         default:
