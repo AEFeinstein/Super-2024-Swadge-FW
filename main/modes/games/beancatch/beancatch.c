@@ -246,7 +246,7 @@ static void beancatchExitMode(void);
 static void beancatchMainLoop(int64_t elapsedUs);
 
 static void bcPopulateMenu(void);
-bool bcMenuCb(const char* label, bool selected, uint32_t value);
+bool bcMenuCb(const char* label, bool selected, uint32_t value, menu_t* menu);
 
 static void bcUpdateAcl(void);
 static void bcUpdateClock(void);
@@ -430,7 +430,7 @@ void bcPopulateMenu(void)
     addSingleItemToMenu(beancatch->menu, beancatchStrExit);
 }
 
-bool bcMenuCb(const char* label, bool selected, uint32_t value)
+bool bcMenuCb(const char* label, bool selected, uint32_t value, menu_t* menu)
 {
     if (selected)
     {
