@@ -45,14 +45,6 @@ const trophyData_t bcTrophies[] = {
         .maxVal      = 1,
     },
     {
-        .title       = "My Watch? Game &.",
-        .description = "Start clock mode",
-        .image       = NO_IMAGE_SET,
-        .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EASY,
-        .maxVal      = 1,
-    },
-    {
         .title       = "Cool Beans",
         .description = "Start Game A",
         .image       = NO_IMAGE_SET,
@@ -141,7 +133,7 @@ const trophyData_t bcTrophies[] = {
         .maxVal      = 800,
     },
     {
-        .title       = "Bean <four titles at once, same pay though>",
+        .title       = "John Bean Catch, CEO of Beans", //"Bean <four titles at once, same pay though>",
         .description = "Scored 1000 Points in Game B",
         .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_PROGRESS,
@@ -149,13 +141,42 @@ const trophyData_t bcTrophies[] = {
         .maxVal      = 1000,
     },
     {
-        .title       = "John Bean Catch, CEO of Beans",
-        .description = "All trophies awarded!",
+        .title       = "My Watch? Game &.",
+        .description = "Start clock mode",
         .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EXTREME,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "Screwups forgotten!",
+        .description = "Reach 200 or 500 points with at least 1 strike",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "BEANcellent!",
+        .description = "Reach 500 points with no active strikes",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_HARD,
         .maxVal      = 1,
     }
+};
+
+const trophySettings_t bcTrophySettings = {
+    .drawFromBottom   = true,
+    .staticDurationUs = DRAW_STATIC_US * 2,
+    .slideDurationUs  = DRAW_SLIDE_US,
+    .namespaceKey     = beancatchModeName,
+};
+
+const trophyDataList_t bcTrophyData = {
+    .settings = &bcTrophySettings,
+    .list     = bcTrophies,
+    .length   = ARRAY_SIZE(bcTrophies),
 };
 
 //==============================================================================
@@ -282,7 +303,7 @@ swadgeMode_t beancatchMode = {
     .fnEnterMode             = beancatchEnterMode,
     .fnExitMode              = beancatchExitMode,
     .fnMainLoop              = beancatchMainLoop,
-    .trophyData              = NULL,
+    .trophyData              = &bcTrophyData,
     .fnAddToSwadgePassPacket = NULL,
 };
 
@@ -1160,9 +1181,13 @@ void bcScorePoint(void)
     {
         beancatch->waitLoopMax += 7;
 
-        if(beancatch->strikes > 0 && (scoreHundredsDigdit == 2 || scoreHundredsDigit == 5))
+        if(beancatch->strikes > 0 && (scoreHundredsDigit == 2 || scoreHundredsDigit == 5))
         {
             bcChangeStateMissClear();
+        }
+        else if (scoreHundredsDigit == 5)
+        {
+            trophyUpdate(&bcTrophies[15], 1, true);
         }
     } 
     else if (previousScoreTensDigit != scoreTensDigit)
@@ -1187,12 +1212,22 @@ void bcScorePoint(void)
             if(beancatch->score > beancatch->highScoreGameA)
             {
                 beancatch->highScoreGameA = beancatch->score;
+                trophyUpdateMilestone(&bcTrophies[2], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[3], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[4], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[5], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[6], beancatch->highScoreGameA, 100);
             }
             break;
         case BC_GAME_LEVEL_B:
             if (beancatch->score > beancatch->highScoreGameB)
             {
                 beancatch->highScoreGameB = beancatch->score;
+                trophyUpdateMilestone(&bcTrophies[8], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[9], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[10], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[11], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[12], beancatch->highScoreGameA, 100);
             }
             break;
         default:
@@ -1226,6 +1261,8 @@ void bcChangeStateGameA(void)
     bcNewGame();
     beancatch->waitLoopMax = 37;
     beancatch->update = &bcUpdateGame;
+
+    trophyUpdate(&bcTrophies[1], 1, true);
 }
 
 void bcChangeStateGameB(void)
@@ -1235,6 +1272,8 @@ void bcChangeStateGameB(void)
     bcNewGame();
     beancatch->waitLoopMax = 31;
     beancatch->update = &bcUpdateGame;
+
+    trophyUpdate(&bcTrophies[7], 1, true);
 }
 
 void bcChangeStateClock(void)
@@ -1247,6 +1286,8 @@ void bcChangeStateClock(void)
     beancatch->maxBeans = 8;
     beancatch->refreshScreen = true;
     beancatch->update = &bcUpdateClock;
+
+     trophyUpdate(&bcTrophies[13], 1, true);
 }
 
 void bcChangeStateMiss(void)
@@ -1264,6 +1305,11 @@ void bcChangeStateMiss(void)
     beancatch->eggyDevitoed = beancatch->eggyDevito;
     beancatch->frameCounter = (beancatch->eggyDevitoed && beancatch->strikes < 3) ? -60 : 0;
 
+    if(!beancatch->eggyDevitoed)
+    {
+        trophyUpdate(&bcTrophies[0], 1, true);
+    }
+
     beancatch->refreshScreen = true;
     beancatch->update = &bcUpdateMiss;
 }
@@ -1277,6 +1323,8 @@ void bcChangeStateMissClear(void)
     
     beancatch->refreshScreen = true;
     beancatch->update = &bcUpdateMissClear;
+
+    trophyUpdate(&bcTrophies[14], 1, true);
 }
 
 void bcChangeStateGameOver(void)
