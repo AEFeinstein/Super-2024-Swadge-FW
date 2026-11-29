@@ -232,12 +232,14 @@ static void bcUpdateAcl(void);
 static void bcUpdateClock(void);
 static void bcUpdateGame(void);
 static void bcUpdateMiss(void);
+static void bcUpdateMissClear(void);
 static void bcUpdateGameOver(void);
 static void bcUpdatePause(void);
 static void bcUpdateMainMenu(void);
 
 static void bcDrawGame(void);
 static void bcDrawScoreHud(uint16_t value);
+static void bcDrawStrikes(void);
 
 static void bcClearBeans(void);
 static bool bcIgnoreCurrentConveyorForGameA(void);
@@ -247,6 +249,7 @@ static void bcChangeStateGameA(void);
 static void bcChangeStateGameB(void);
 static void bcChangeStateClock(void);
 static void bcChangeStateMiss(void);
+static void bcChangeStateMissClear(void);
 static void bcChangeStateGameOver(void);
 static void bcChangeStatePause(void);
 static void bcResumeTempState(void);
@@ -756,6 +759,30 @@ void bcUpdateMiss(void)
     bcDrawGame();
 }
 
+void bcUpdateMissClear(void)
+{
+    beancatch->frameCounter++;
+
+    if( !(beancatch->frameCounter % 15) )
+    {
+        beancatch->refreshScreen = true;
+    }
+
+    if( !(beancatch->frameCounter % 30) )
+    {
+        globalMidiPlayerPlaySong(&beancatch->sounds[BC_SOUND_STRIKE], MIDI_SFX);   
+    }
+
+    if(beancatch->frameCounter > 238)
+    {
+        beancatch->strikes = 0;
+        bcResumeTempState();
+        return;
+    }
+
+    bcDrawGame();
+}
+
 void bcUpdateGameOver(void)
 {
     beancatch->frameCounter++;
@@ -905,23 +932,6 @@ void bcDrawGame(void)
                 break;
         }
 
-        if (beancatch->strikes)
-        {
-            segment = BC_LCD_SEGMENTS[BC_SEG_STRIKE_LBL];
-            drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
-        }
-
-        for (uint16_t i = 0; i < beancatch->strikes; i++)
-        {
-            if (beancatch->halfStrike && i == beancatch->strikes - 1 && (beancatch->usCounter > 500000))
-            {
-                break;
-            }
-
-            segment = BC_LCD_SEGMENTS[BC_SEG_STRIKE_ICON_00 + i];
-            drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
-        }
-
         switch(beancatch->state)
         {
             case BC_ST_GAME:
@@ -929,6 +939,7 @@ void bcDrawGame(void)
                 drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
 
                 bcDrawScoreHud(beancatch->score);
+                bcDrawStrikes();
 
                 break;
             case BC_ST_GAME_OVER:
@@ -936,6 +947,7 @@ void bcDrawGame(void)
                 drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
 
                 bcDrawScoreHud(beancatch->score);
+                bcDrawStrikes();
 
                 switch(beancatch->playerPosition)
                 {
@@ -959,6 +971,7 @@ void bcDrawGame(void)
                 drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
 
                 bcDrawScoreHud(beancatch->score);
+                bcDrawStrikes();
 
                 if(beancatch->frameCounter >= 0 && (beancatch->eggyDevitoed || beancatch->strikes >= 3))
                 {
@@ -979,6 +992,18 @@ void bcDrawGame(void)
                     
                     segment = BC_LCD_SEGMENTS[BC_SEG_SWEARING];
                     drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+                }
+
+                break;
+            case BC_ST_MISS_CLEAR:
+                segment = (beancatch->gameLevel == BC_GAME_LEVEL_A) ? BC_LCD_SEGMENTS[BC_SEG_GAME_A_LBL] : BC_LCD_SEGMENTS[BC_SEG_GAME_B_LBL];
+                drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+
+                bcDrawScoreHud(beancatch->score);
+                
+                if( ((beancatch->frameCounter) % 30) < 15)
+                {
+                    bcDrawStrikes();
                 }
 
                 break;
@@ -1076,6 +1101,28 @@ void bcDrawScoreHud(uint16_t value)
     */
 }
 
+void bcDrawStrikes(void)
+{
+    bc_LcdSegment_t segment;
+
+    if (beancatch->strikes)
+    {
+        segment = BC_LCD_SEGMENTS[BC_SEG_STRIKE_LBL];
+        drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+    }
+
+    for (uint16_t i = 0; i < beancatch->strikes; i++)
+    {
+        if (beancatch->halfStrike && i == beancatch->strikes - 1 && (beancatch->usCounter > 500000))
+        {
+            break;
+        }
+
+        segment = BC_LCD_SEGMENTS[BC_SEG_STRIKE_ICON_00 + i];
+        drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+    }
+}
+
 void bcClearBeans(void)
 {
     for (uint16_t i = 0; i < 4; i++)
@@ -1112,6 +1159,11 @@ void bcScorePoint(void)
     if(previousScoreHundredsDigit != scoreHundredsDigit && scoreHundredsDigit != 9)
     {
         beancatch->waitLoopMax += 7;
+
+        if(beancatch->strikes > 0 && (scoreHundredsDigdit == 2 || scoreHundredsDigit == 5))
+        {
+            bcChangeStateMissClear();
+        }
     } 
     else if (previousScoreTensDigit != scoreTensDigit)
     {
@@ -1214,6 +1266,17 @@ void bcChangeStateMiss(void)
 
     beancatch->refreshScreen = true;
     beancatch->update = &bcUpdateMiss;
+}
+
+void bcChangeStateMissClear(void)
+{
+    beancatch->tempState = beancatch->state;
+    beancatch->state = BC_ST_MISS_CLEAR;
+    
+    beancatch->frameCounter = 0;
+    
+    beancatch->refreshScreen = true;
+    beancatch->update = &bcUpdateMissClear;
 }
 
 void bcChangeStateGameOver(void)

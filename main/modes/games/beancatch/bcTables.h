@@ -59,6 +59,7 @@ typedef enum
     BC_ST_CLOCK,
     BC_ST_GAME,
     BC_ST_MISS,
+    BC_ST_MISS_CLEAR,
     BC_ST_GAME_OVER,
     BC_ST_PAUSE
 } bc_gameStateEnum_t;
