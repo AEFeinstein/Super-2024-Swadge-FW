@@ -230,8 +230,8 @@ typedef struct
     bool halfStrike;
 
     uint16_t score;
-    uint16_t highScoreGameA;
-    uint16_t highScoreGameB;
+    int32_t highScoreGameA;
+    int32_t highScoreGameB;
 
     menu_t* menu;
     menuZorldoRenderer_t* menuRenderer;
@@ -335,16 +335,15 @@ void beancatchEnterMode(void)
     beancatch->menu         = initMenu(beancatchModeName, bcMenuCb);
     bcPopulateMenu();
 
-    size_t size = sizeof(uint16_t);
     // Load Game A high score
-    if (false == readNvsBlob(KEY_SCORE_PB_GAME_A, &(beancatch->highScoreGameA), &(size)))
+    if (false == readNvs32(KEY_SCORE_PB_GAME_A, &(beancatch->highScoreGameA)))
     {
         // Value didn't exist, so write the default
         beancatch->highScoreGameA = 0;
     }
 
     // Load Game B high score
-    if (false == readNvsBlob(KEY_SCORE_PB_GAME_B, &(beancatch->highScoreGameB), &(size)))
+    if (false == readNvs32(KEY_SCORE_PB_GAME_B, &(beancatch->highScoreGameB)))
     {
         // Value didn't exist, so write the default
         beancatch->highScoreGameB = 0;
@@ -1215,7 +1214,7 @@ void bcScorePoint(void)
         case BC_GAME_LEVEL_A:
             if (beancatch->score > beancatch->highScoreGameA)
             {
-                beancatch->highScoreGameA = beancatch->score;
+                beancatch->highScoreGameA = (int32_t) beancatch->score;
                 trophyUpdateMilestone(&bcTrophies[2], beancatch->highScoreGameA, 100);
                 trophyUpdateMilestone(&bcTrophies[3], beancatch->highScoreGameA, 100);
                 trophyUpdateMilestone(&bcTrophies[4], beancatch->highScoreGameA, 100);
@@ -1226,7 +1225,7 @@ void bcScorePoint(void)
         case BC_GAME_LEVEL_B:
             if (beancatch->score > beancatch->highScoreGameB)
             {
-                beancatch->highScoreGameB = beancatch->score;
+                beancatch->highScoreGameB = (int32_t) beancatch->score;
                 trophyUpdateMilestone(&bcTrophies[8], beancatch->highScoreGameB, 100);
                 trophyUpdateMilestone(&bcTrophies[9], beancatch->highScoreGameB, 100);
                 trophyUpdateMilestone(&bcTrophies[10], beancatch->highScoreGameB, 100);
@@ -1340,10 +1339,10 @@ void bcChangeStateGameOver(void)
     switch (beancatch->gameLevel)
     {
         case BC_GAME_LEVEL_A:
-            writeNvsBlob(KEY_SCORE_PB_GAME_A, &(beancatch->highScoreGameA), sizeof(uint16_t));
+            writeNvs32(KEY_SCORE_PB_GAME_A, beancatch->highScoreGameA);
             break;
         case BC_GAME_LEVEL_B:
-            writeNvsBlob(KEY_SCORE_PB_GAME_B, &(beancatch->highScoreGameB), sizeof(uint16_t));
+            writeNvs32(KEY_SCORE_PB_GAME_B, beancatch->highScoreGameB);
             break;
         default:
             break;
