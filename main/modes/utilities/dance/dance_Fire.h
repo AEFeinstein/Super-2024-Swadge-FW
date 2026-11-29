@@ -8,7 +8,7 @@ typedef struct
     uint32_t tAccumulated;
 } danceFireState_t;
 
-void danceFire(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor __attribute__((unused)), void* state);
+void danceFire(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor __attribute__((unused)), void* state);
 
 #ifdef DANCE_IMPLEMENTATION
 
@@ -20,7 +20,7 @@ void danceFire(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor __at
  * @param tElapsedUs The time elapsed since last call, in microseconds
  * @param reset      true to reset this dance's variables
  */
-void danceFire(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor __attribute__((unused)), void* state)
+void danceFire(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor __attribute__((unused)), void* state)
 {
     danceFireState_t* danceState = state;
 

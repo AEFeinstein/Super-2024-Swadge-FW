@@ -10,7 +10,7 @@ typedef struct
 } dancePoliceSirenState_t;
 
 void dancePoliceSiren(uint32_t tElapsedUs, uint32_t arg __attribute__((unused)), bool reset,
-                      bool useColor __attribute__((unused)), void* state);
+                      bool useArgColor __attribute__((unused)), void* state);
 
 #ifdef DANCE_IMPLEMENTATION
 
@@ -21,7 +21,7 @@ void dancePoliceSiren(uint32_t tElapsedUs, uint32_t arg __attribute__((unused)),
  * @param reset      true to reset this dance's variables
  */
 void dancePoliceSiren(uint32_t tElapsedUs, uint32_t arg __attribute__((unused)), bool reset,
-                      bool useColor __attribute__((unused)), void* state)
+                      bool useArgColor __attribute__((unused)), void* state)
 {
     dancePoliceSirenState_t* danceState = state;
 

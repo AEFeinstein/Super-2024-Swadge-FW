@@ -13,7 +13,8 @@ typedef struct
     uint32_t condimentTimer;
 } danceCondimentState_t;
 
-void danceCondiment(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor __attribute__((unused)), void* state);
+void danceCondiment(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor __attribute__((unused)),
+                    void* state);
 
 #ifdef DANCE_IMPLEMENTATION
 
@@ -24,7 +25,8 @@ void danceCondiment(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor
  * @param arg        The base color to use
  * @param reset      true to reset this dance's variables
  */
-void danceCondiment(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor __attribute__((unused)), void* state)
+void danceCondiment(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor __attribute__((unused)),
+                    void* state)
 {
     danceCondimentState_t* danceState = state;
     static const int8_t pulseLeds[]   = {0, 1, 2, 3, 4};

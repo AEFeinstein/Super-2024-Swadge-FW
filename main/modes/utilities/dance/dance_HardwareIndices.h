@@ -11,7 +11,7 @@ typedef struct
     int32_t tail;
 } hardwareIndicesState_t;
 
-void hardwareIndices(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state);
+void hardwareIndices(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state);
 
 #ifdef DANCE_IMPLEMENTATION
 
@@ -21,7 +21,7 @@ void hardwareIndices(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColo
  * @param tElapsedUs The time elapsed since last call, in microseconds
  * @param reset      true to reset this dance's variables
  */
-void hardwareIndices(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state)
+void hardwareIndices(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state)
 {
     hardwareIndicesState_t* danceState = state;
 
@@ -74,7 +74,7 @@ void hardwareIndices(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColo
             uint8_t thisLed = (i + danceState->ledCount) % CONFIG_NUM_LEDS;
             if (thisLed >= danceState->tail && thisLed <= danceState->head)
             {
-                if (useColor)
+                if (useArgColor)
                 {
                     leds[thisLed].r = ARG_R(arg);
                     leds[thisLed].g = ARG_G(arg);

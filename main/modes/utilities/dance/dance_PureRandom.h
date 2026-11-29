@@ -13,7 +13,7 @@ typedef struct
     uint32_t randInterval;
 } dancePureRandomState_t;
 
-void dancePureRandom(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state);
+void dancePureRandom(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state);
 
 #ifdef DANCE_IMPLEMENTATION
 
@@ -23,7 +23,7 @@ void dancePureRandom(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColo
  * @param tElapsedUs The time elapsed since last call, in microseconds
  * @param reset      true to reset this dance's variables
  */
-void dancePureRandom(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state)
+void dancePureRandom(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state)
 {
     dancePureRandomState_t* danceState = state;
 
@@ -77,7 +77,7 @@ void dancePureRandom(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColo
         {
             if ((1 << i) & danceState->randLedMask)
             {
-                if (useColor)
+                if (useArgColor)
                 {
                     leds[i].r = ARG_R(arg);
                     leds[i].g = ARG_G(arg);

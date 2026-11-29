@@ -108,7 +108,7 @@ static const char str_wing_color[] = "Wings Color";
 static const char str_exit[]         = "Exit";
 static const char str_brightness[]   = "Brightness";
 static const char str_split[]        = "Fairy Split: ";
-static const char str_useColor[]     = "Use My Own Color: ";
+static const char str_useArgColor[]  = "Use My Own Color: ";
 static const char str_On[]           = "On";
 static const char str_Off[]          = "Off";
 static const char* strs_on_off[]     = {str_Off, str_On};
@@ -376,7 +376,7 @@ static void addDanceSettings(menu_t* parentMenu, bool isWing)
 
     uint8_t danceIndex = isWing ? danceState->dance->wingDanceIndex : danceState->dance->danceIndex;
     int32_t speed      = isWing ? danceState->dance->wingSpeed : danceState->dance->speed;
-    bool useColor      = isWing ? danceState->dance->wingUseColor : danceState->dance->useColor;
+    bool useArgColor   = isWing ? danceState->dance->winguseArgColor : danceState->dance->useArgColor;
     int32_t color      = isWing ? danceState->dance->wingColor : danceState->dance->color;
 
     addSettingsOptionsItemToMenu(parentMenu, str_pattern, danceState->danceNames, danceState->danceVals,
@@ -395,9 +395,9 @@ static void addDanceSettings(menu_t* parentMenu, bool isWing)
             colorMenu->title = str_body_color;
         }
 
-        addSettingsOptionsItemToMenu(colorMenu, str_useColor, strs_on_off, trueFalseVals, ARRAY_SIZE(strs_on_off),
-                                     &onOffParam, useColor);
-        if (useColor)
+        addSettingsOptionsItemToMenu(colorMenu, str_useArgColor, strs_on_off, trueFalseVals, ARRAY_SIZE(strs_on_off),
+                                     &onOffParam, useArgColor);
+        if (useArgColor)
         {
             addColorChannelSettings(colorMenu, color);
         }
@@ -649,17 +649,17 @@ bool danceMenuCb(const char* label, bool selected, uint32_t value, menu_t* menu)
             danceState->rebuildMenuAfterPatternChange = true;
         }
     }
-    else if (str_useColor == label)
+    else if (str_useArgColor == label)
     {
         bool isWing     = menu->title == str_wing_color;
-        bool wasEnabled = isWing ? danceState->dance->wingUseColor : danceState->dance->useColor;
+        bool wasEnabled = isWing ? danceState->dance->winguseArgColor : danceState->dance->useArgColor;
         if (isWing)
         {
-            portableDanceSetWingUseColor(danceState->dance, (bool)value);
+            portableDanceSetWinguseArgColor(danceState->dance, (bool)value);
         }
         else
         {
-            portableDanceSetUseColor(danceState->dance, (bool)value);
+            portableDanceSetuseArgColor(danceState->dance, (bool)value);
         }
 
         if (wasEnabled != (bool)value)

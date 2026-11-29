@@ -8,7 +8,7 @@ typedef struct
     uint32_t tAccumulated;
 } danceFlashlightState_t;
 
-void danceFlashlight(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state);
+void danceFlashlight(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state);
 
 #ifdef DANCE_IMPLEMENTATION
 
@@ -18,7 +18,7 @@ void danceFlashlight(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColo
  * @param tElapsedUs The time elapsed since last call, in microseconds
  * @param reset      true to reset this dance's variables
  */
-void danceFlashlight(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state)
+void danceFlashlight(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state)
 {
     danceFlashlightState_t* danceState = state;
 

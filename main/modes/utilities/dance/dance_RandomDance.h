@@ -10,7 +10,7 @@ typedef struct
     void* childState;
 } danceRandomDanceState_t;
 
-void danceRandomDance(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state);
+void danceRandomDance(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state);
 void danceRandomDanceDeinit(void* state);
 
 #ifdef DANCE_IMPLEMENTATION
@@ -29,20 +29,20 @@ static void danceRandomDanceFreeChild(danceRandomDanceState_t* danceState)
     }
 }
 
-static void danceRandomDanceSelect(danceRandomDanceState_t* danceState, bool useColor)
+static void danceRandomDanceSelect(danceRandomDanceState_t* danceState, bool useArgColor)
 {
     danceRandomDanceFreeChild(danceState);
     do
     {
         danceState->random_choice = danceRand(getNumDances() - 3);
-    } while (useColor && !ledDances[danceState->random_choice].userColor);
+    } while (useArgColor && !ledDances[danceState->random_choice].userColor);
 
     const ledDance_t* selected = &ledDances[danceState->random_choice];
     if (selected->stateSize)
     {
         danceState->childState = heap_caps_calloc(1, selected->stateSize, MALLOC_CAP_8BIT);
     }
-    selected->func(0, selected->arg, true, selected->userColor && useColor, danceState->childState);
+    selected->func(0, selected->arg, true, selected->userColor && useArgColor, danceState->childState);
 }
 
 /**
@@ -52,7 +52,7 @@ static void danceRandomDanceSelect(danceRandomDanceState_t* danceState, bool use
  * @param tElapsedUs The time elapsed since last call, in microseconds
  * @param reset      true to reset this dance's variables
  */
-void danceRandomDance(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state)
+void danceRandomDance(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state)
 {
     danceRandomDanceState_t* danceState = state;
 
@@ -66,19 +66,19 @@ void danceRandomDance(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useCol
 
     if (-1 == danceState->random_choice)
     {
-        danceRandomDanceSelect(danceState, useColor);
+        danceRandomDanceSelect(danceState, useArgColor);
     }
 
     danceState->tAccumulated += tElapsedUs;
     while (danceState->tAccumulated >= 4500000)
     {
         danceState->tAccumulated -= 4500000;
-        danceRandomDanceSelect(danceState, useColor);
+        danceRandomDanceSelect(danceState, useArgColor);
     }
 
     const ledDance_t* selected = &ledDances[danceState->random_choice];
-    selected->func(tElapsedUs, selected->userColor && useColor ? arg : selected->arg, false,
-                   selected->userColor && useColor, danceState->childState);
+    selected->func(tElapsedUs, selected->userColor && useArgColor ? arg : selected->arg, false,
+                   selected->userColor && useArgColor, danceState->childState);
 }
 
 void danceRandomDanceDeinit(void* state)

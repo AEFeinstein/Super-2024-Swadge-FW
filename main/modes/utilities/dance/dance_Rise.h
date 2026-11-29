@@ -13,7 +13,7 @@ typedef struct
     uint32_t tAccumulated;
 } danceRiseState_t;
 
-void danceRise(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state);
+void danceRise(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state);
 
 #ifdef DANCE_IMPLEMENTATION
 
@@ -23,7 +23,7 @@ void danceRise(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, voi
  * @param tElapsedUs The time elapsed since last call, in microseconds
  * @param reset      true to reset this dance's variables
  */
-void danceRise(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state)
+void danceRise(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state)
 {
     danceRiseState_t* danceState                     = state;
     static const int8_t ledsPerLevel[RISE_LEVELS][2] = {
@@ -34,7 +34,7 @@ void danceRise(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, voi
     {
         for (uint8_t i = 0; i < RISE_LEVELS; i++)
         {
-            danceState->levels[i] = (i * -512) / (RISE_LEVELS - 1));
+            danceState->levels[i] = (i * -512) / (RISE_LEVELS - 1);
             danceState->rising[i] = true;
         }
         danceState->angle        = 0;
@@ -54,7 +54,7 @@ void danceRise(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, voi
 
         // Select the color
         int32_t color;
-        if (useColor)
+        if (useArgColor)
         {
             color = arg;
         }

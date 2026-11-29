@@ -18,15 +18,15 @@ static int32_t clampDanceSpeed(int32_t speed);
 // Const Variables
 //==============================================================================
 
-static const char nvsKeyDanceSplit[]        = "dance_split";
-static const char nvsKeyDanceUseColor[]     = "dance_use_color";
-static const char nvsKeyDanceWingUseColor[] = "dance_wing_use_color";
-static const char nvsKeyDanceIndex[]        = "dance_index";
-static const char nvsKeyDanceSpeed[]        = "dance_speed";
-static const char nvsKeyDanceColor[]        = "dance_color";
-static const char nvsKeyWingDanceIndex[]    = "wing_dance_index";
-static const char nvsKeyWingDanceSpeed[]    = "wing_dance_speed";
-static const char nvsKeyDanceWingColor[]    = "wing_dance_color";
+static const char nvsKeyDanceSplit[]           = "dance_split";
+static const char nvsKeyDanceuseArgColor[]     = "dance_use_color";
+static const char nvsKeyDanceWinguseArgColor[] = "dance_wing_use_color";
+static const char nvsKeyDanceIndex[]           = "dance_index";
+static const char nvsKeyDanceSpeed[]           = "dance_speed";
+static const char nvsKeyDanceColor[]           = "dance_color";
+static const char nvsKeyWingDanceIndex[]       = "wing_dance_index";
+static const char nvsKeyWingDanceSpeed[]       = "wing_dance_speed";
+static const char nvsKeyDanceWingColor[]       = "wing_dance_color";
 
 //==============================================================================
 // Functions
@@ -120,8 +120,9 @@ void portableDanceMainLoop(portableDance_t* dance, int64_t elapsedUs)
         ledDanceOpt_t* bodyDance = &dance->dances[dance->danceIndex];
         bool ledsUpdated         = false;
         bodyDance->dance->func((int32_t)elapsedUs * DANCE_SPEED_MULT / dance->speed,
-                               (bodyDance->dance->userColor && dance->useColor) ? dance->color : bodyDance->dance->arg,
-                               dance->resetDance, dance->useColor, bodyDance->bodyState);
+                               (bodyDance->dance->userColor && dance->useArgColor) ? dance->color
+                                                                                   : bodyDance->dance->arg,
+                               dance->resetDance, dance->useArgColor, bodyDance->bodyState);
 
         if (updateCount != getLedUpdateCount())
         {
@@ -132,9 +133,9 @@ void portableDanceMainLoop(portableDance_t* dance, int64_t elapsedUs)
         updateCount              = getLedUpdateCount();
         ledDanceOpt_t* wingDance = &dance->dances[dance->wingDanceIndex];
         wingDance->dance->func((int32_t)elapsedUs * DANCE_SPEED_MULT / dance->wingSpeed,
-                               (wingDance->dance->userColor && dance->wingUseColor) ? dance->wingColor
-                                                                                    : wingDance->dance->arg,
-                               dance->resetDance, dance->wingUseColor, wingDance->wingState);
+                               (wingDance->dance->userColor && dance->winguseArgColor) ? dance->wingColor
+                                                                                       : wingDance->dance->arg,
+                               dance->resetDance, dance->winguseArgColor, wingDance->wingState);
 
         if (updateCount != getLedUpdateCount())
         {
@@ -155,10 +156,10 @@ void portableDanceMainLoop(portableDance_t* dance, int64_t elapsedUs)
     {
         dance->dances[dance->danceIndex].dance->func(
             (int32_t)elapsedUs * DANCE_SPEED_MULT / dance->speed,
-            (dance->dances[dance->danceIndex].dance->userColor && dance->useColor)
+            (dance->dances[dance->danceIndex].dance->userColor && dance->useArgColor)
                 ? dance->color
                 : dance->dances[dance->danceIndex].dance->arg,
-            dance->resetDance, dance->useColor, dance->dances[dance->danceIndex].bodyState);
+            dance->resetDance, dance->useArgColor, dance->dances[dance->danceIndex].bodyState);
     }
     dance->resetDance = false;
 }
@@ -177,19 +178,19 @@ void portableDanceLoadSetting(portableDance_t* dance)
     }
     dance->split = (bool)split;
 
-    int32_t useColor = 0;
-    if (!readNamespaceNvs32(dance->nvsNs, nvsKeyDanceUseColor, &useColor))
+    int32_t useArgColor = 0;
+    if (!readNamespaceNvs32(dance->nvsNs, nvsKeyDanceuseArgColor, &useArgColor))
     {
-        writeNamespaceNvs32(dance->nvsNs, nvsKeyDanceUseColor, useColor);
+        writeNamespaceNvs32(dance->nvsNs, nvsKeyDanceuseArgColor, useArgColor);
     }
-    dance->useColor = (bool)useColor;
+    dance->useArgColor = (bool)useArgColor;
 
-    int32_t wingUseColor = 0;
-    if (!readNamespaceNvs32(dance->nvsNs, nvsKeyDanceWingUseColor, &wingUseColor))
+    int32_t winguseArgColor = 0;
+    if (!readNamespaceNvs32(dance->nvsNs, nvsKeyDanceWinguseArgColor, &winguseArgColor))
     {
-        writeNamespaceNvs32(dance->nvsNs, nvsKeyDanceWingUseColor, wingUseColor);
+        writeNamespaceNvs32(dance->nvsNs, nvsKeyDanceWinguseArgColor, winguseArgColor);
     }
-    dance->wingUseColor = (bool)wingUseColor;
+    dance->winguseArgColor = (bool)winguseArgColor;
 
     int32_t color = 0;
     if (!readNamespaceNvs32(dance->nvsNs, nvsKeyDanceColor, &color))
@@ -260,27 +261,27 @@ void portableDanceSetSplit(portableDance_t* dance, bool split)
     }
 }
 
-void portableDanceSetUseColor(portableDance_t* dance, bool useColor)
+void portableDanceSetuseArgColor(portableDance_t* dance, bool useArgColor)
 {
-    dance->useColor   = useColor;
-    dance->resetDance = true;
+    dance->useArgColor = useArgColor;
+    dance->resetDance  = true;
     memset(dance->bodyLeds, 0, sizeof(dance->bodyLeds));
     memset(dance->wingLeds, 0, sizeof(dance->wingLeds));
     if (dance->nvsNs != NULL)
     {
-        writeNamespaceNvs32(dance->nvsNs, nvsKeyDanceUseColor, dance->useColor);
+        writeNamespaceNvs32(dance->nvsNs, nvsKeyDanceuseArgColor, dance->useArgColor);
     }
 }
 
-void portableDanceSetWingUseColor(portableDance_t* dance, bool useColor)
+void portableDanceSetWinguseArgColor(portableDance_t* dance, bool useArgColor)
 {
-    dance->wingUseColor = useColor;
-    dance->resetDance   = true;
+    dance->winguseArgColor = useArgColor;
+    dance->resetDance      = true;
     memset(dance->bodyLeds, 0, sizeof(dance->bodyLeds));
     memset(dance->wingLeds, 0, sizeof(dance->wingLeds));
     if (dance->nvsNs != NULL)
     {
-        writeNamespaceNvs32(dance->nvsNs, nvsKeyDanceWingUseColor, dance->wingUseColor);
+        writeNamespaceNvs32(dance->nvsNs, nvsKeyDanceWinguseArgColor, dance->winguseArgColor);
     }
 }
 

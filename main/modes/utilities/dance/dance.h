@@ -23,10 +23,10 @@
  * @param tElapsedUs The time since this was last called
  * @param arg An optional argument such as color, timing, etc.
  * @param reset true to reset state variables, false to run normally
- * @param useColor true if the dance should use the provided color argument
+ * @param useArgColor true if the dance should use the provided color argument
  * @param state Per-instance state owned by the caller
  */
-typedef void (*ledDanceFunc)(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state);
+typedef void (*ledDanceFunc)(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state);
 
 typedef struct
 {

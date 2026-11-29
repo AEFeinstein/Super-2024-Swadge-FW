@@ -11,7 +11,7 @@ typedef struct
     uint32_t tAccumulated;
 } dancePulseState_t;
 
-void dancePulse(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state);
+void dancePulse(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state);
 
 #ifdef DANCE_IMPLEMENTATION
 
@@ -21,7 +21,7 @@ void dancePulse(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, vo
  * @param tElapsedUs The time elapsed since last call, in microseconds
  * @param reset      true to reset this dance's variables
  */
-void dancePulse(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state)
+void dancePulse(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state)
 {
     dancePulseState_t* danceState = state;
 
@@ -63,7 +63,7 @@ void dancePulse(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, vo
 
         for (int i = 0; i < CONFIG_NUM_LEDS; i++)
         {
-            if (useColor)
+            if (useArgColor)
             {
                 leds[i].r = (danceState->ledVal * ARG_R(arg)) >> 8;
                 leds[i].g = (danceState->ledVal * ARG_G(arg)) >> 8;

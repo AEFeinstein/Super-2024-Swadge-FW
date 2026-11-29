@@ -14,7 +14,7 @@ typedef struct
     uint32_t rainbowColor;
 } danceSweepState_t;
 
-void danceSweep(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state);
+void danceSweep(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state);
 
 #ifdef DANCE_IMPLEMENTATION
 
@@ -25,7 +25,7 @@ void danceSweep(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, vo
  * @param arg        The color for this sweep
  * @param reset      true to reset this dance's variables
  */
-void danceSweep(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, void* state)
+void danceSweep(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, void* state)
 {
     danceSweepState_t* danceState     = state;
     static const int8_t ledOrder[][4] = {
@@ -77,7 +77,7 @@ void danceSweep(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, vo
         }
 
         // Apply rainbow if there's no color
-        if (!useColor)
+        if (!useArgColor)
         {
             danceState->rainbowColor = EHSVtoHEXhelper(danceState->rgbAngle, 0xFF, 0xFF, false);
             danceState->rgbAngle++;
@@ -88,7 +88,7 @@ void danceSweep(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, vo
         }
     });
 
-    uint32_t color = useColor ? arg : danceState->rainbowColor;
+    uint32_t color = useArgColor ? arg : danceState->rainbowColor;
 
     // Run a timer to decay the LEDs
     RUN_TIMER_EVERY(danceState->decayTimer, 2000, tElapsedUs, {
