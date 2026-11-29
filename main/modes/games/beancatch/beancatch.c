@@ -843,7 +843,7 @@ void bcUpdateMainMenu(void)
 
     char scoreBuffer[13l];
 
-    snprintf(scoreBuffer, sizeof(scoreBuffer) - 1, "Best: %5d", beancatch->highScoreGameB);
+    snprintf(scoreBuffer, sizeof(scoreBuffer) - 1, "Best: %5" PRId32, beancatch->highScoreGameB);
 
     drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 171, 61);
     drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 173, 61);
@@ -851,7 +851,7 @@ void bcUpdateMainMenu(void)
     drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 172, 62);
     drawText(beancatch->menuRenderer->menuFont, c555, scoreBuffer, 172, 61);
 
-    snprintf(scoreBuffer, sizeof(scoreBuffer) - 1, "Best: %5d", beancatch->highScoreGameA);
+    snprintf(scoreBuffer, sizeof(scoreBuffer) - 1, "Best: %5" PRId32, beancatch->highScoreGameA);
 
     drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 171, 93);
     drawText(beancatch->menuRenderer->menuFont, c000, scoreBuffer, 173, 93);
@@ -1214,7 +1214,7 @@ void bcScorePoint(void)
         case BC_GAME_LEVEL_A:
             if (beancatch->score > beancatch->highScoreGameA)
             {
-                beancatch->highScoreGameA = (int32_t) beancatch->score;
+                beancatch->highScoreGameA = (int32_t)beancatch->score;
                 trophyUpdateMilestone(&bcTrophies[2], beancatch->highScoreGameA, 100);
                 trophyUpdateMilestone(&bcTrophies[3], beancatch->highScoreGameA, 100);
                 trophyUpdateMilestone(&bcTrophies[4], beancatch->highScoreGameA, 100);
@@ -1225,7 +1225,7 @@ void bcScorePoint(void)
         case BC_GAME_LEVEL_B:
             if (beancatch->score > beancatch->highScoreGameB)
             {
-                beancatch->highScoreGameB = (int32_t) beancatch->score;
+                beancatch->highScoreGameB = (int32_t)beancatch->score;
                 trophyUpdateMilestone(&bcTrophies[8], beancatch->highScoreGameB, 100);
                 trophyUpdateMilestone(&bcTrophies[9], beancatch->highScoreGameB, 100);
                 trophyUpdateMilestone(&bcTrophies[10], beancatch->highScoreGameB, 100);
