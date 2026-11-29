@@ -118,6 +118,7 @@ void portableDanceMainLoop(portableDance_t* dance, int64_t elapsedUs)
 
         uint32_t updateCount     = getLedUpdateCount();
         ledDanceOpt_t* bodyDance = &dance->dances[dance->danceIndex];
+        bool ledsUpdated         = false;
         bodyDance->dance->func((int32_t)elapsedUs * DANCE_SPEED_MULT / dance->speed,
                                (bodyDance->dance->userColor && dance->useColor) ? dance->color : bodyDance->dance->arg,
                                dance->resetDance, dance->useColor, bodyDance->bodyState);
@@ -125,6 +126,7 @@ void portableDanceMainLoop(portableDance_t* dance, int64_t elapsedUs)
         if (updateCount != getLedUpdateCount())
         {
             memcpy(dance->bodyLeds, getLedState(), BODY_LED_COUNT * sizeof(led_t));
+            ledsUpdated = true;
         }
 
         updateCount              = getLedUpdateCount();
@@ -138,12 +140,16 @@ void portableDanceMainLoop(portableDance_t* dance, int64_t elapsedUs)
         {
             memcpy(&dance->wingLeds[BODY_LED_COUNT], &getLedState()[BODY_LED_COUNT],
                    (CONFIG_NUM_LEDS - BODY_LED_COUNT) * sizeof(led_t));
+            ledsUpdated = true;
         }
 
-        memcpy(leds, dance->bodyLeds, BODY_LED_COUNT * sizeof(led_t));
-        memcpy(&leds[BODY_LED_COUNT], &dance->wingLeds[BODY_LED_COUNT],
-               (CONFIG_NUM_LEDS - BODY_LED_COUNT) * sizeof(led_t));
-        setLeds(leds, CONFIG_NUM_LEDS);
+        if (ledsUpdated)
+        {
+            memcpy(leds, dance->bodyLeds, BODY_LED_COUNT * sizeof(led_t));
+            memcpy(&leds[BODY_LED_COUNT], &dance->wingLeds[BODY_LED_COUNT],
+                   (CONFIG_NUM_LEDS - BODY_LED_COUNT) * sizeof(led_t));
+            setLeds(leds, CONFIG_NUM_LEDS);
+        }
     }
     else
     {
