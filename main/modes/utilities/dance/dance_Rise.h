@@ -3,10 +3,7 @@
 #include <stdint.h>
 #include "dance.h"
 
-enum
-{
-    RISE_LEVELS = 7,
-};
+#define RISE_LEVELS 7
 
 typedef struct
 {
