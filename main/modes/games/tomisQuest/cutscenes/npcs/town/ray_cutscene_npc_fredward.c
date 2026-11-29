@@ -17,6 +17,14 @@ static void shopVisited(void)
 }
 
 /**
+ * @brief Get a trophy for buying stuff
+ */
+static void getTrophy(void)
+{
+    trophyUpdate(&rayMode.trophyData->list[1], 1, true);
+}
+
+/**
  * @brief Initialize the cutscene for Fredward
  *
  * Note that Tomi is style 0 and Hyut is style 1
@@ -35,8 +43,8 @@ void initNpcCutsceneFredward(ray_t* ray, cutscene_t* cutscene)
 #define CS_STYLE_FREDWARD (CS_STYLE_HYUT + 1)
     addCutsceneStyleFredward(cutscene);
 
-    // TODO add more items to the shop
-    bool allItemsPurchased = ray->p.i.haveBombs;
+    // Different dialog if the big stuff is purchased
+    bool allItemsPurchased = ray->p.i.haveBombs && ray->p.i.haveShopHeartHolder;
 
     // clang-format off
 
@@ -46,7 +54,7 @@ void initNpcCutsceneFredward(ray_t* ray, cutscene_t* cutscene)
         {
             addCutsceneLine(cutscene, CS_STYLE_FREDWARD, "Hello! I hope you take stock of our fine... um.. Stock!", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "Oh wow, you got a lot of great stuff here!", false, TOMI_FIREDUP, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_FREDWARD, "Yep! Support local creators by spending your hard-earned m-Points!", false, 0, shopVisited);
+            addCutsceneLine(cutscene, CS_STYLE_FREDWARD, "Yep! Support local creators by spending your hard-earned Stupees!", false, 0, shopVisited);
         }
         else
         {
@@ -77,8 +85,7 @@ void initNpcCutsceneFredward(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Financial Independence, Retire Early?", false, TOMI_SUSPICIOUS, NULL);
         addCutsceneLine(cutscene, CS_STYLE_FREDWARD, "Oh, is THAT what the acronym means? I just thought it meant setting fire to all your possessions and living in a swamp somewhere.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Is that what you're going to do then?", false, TOMI_SUSPICIOUS, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_FREDWARD, "Maybe. Or maybe I'll just buy some new synths.", false, 0, NULL);
-        // TODO ACHIEVEMENT UNLOCKED: "Bad Influence" - He's just gonna buy synths, isn't he.
+        addCutsceneLine(cutscene, CS_STYLE_FREDWARD, "Maybe. Or maybe I'll just buy some new synths.", false, 0, getTrophy);
     }
     // clang-format on
 }

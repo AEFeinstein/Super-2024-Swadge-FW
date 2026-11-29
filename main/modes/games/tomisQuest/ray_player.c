@@ -19,7 +19,7 @@
 // Defines
 //==============================================================================
 
-#define SWORD_SWING_TIME  300000
+#define SWORD_SWING_TIME  250000
 #define SWORD_SWING_ANGLE 180
 
 //==============================================================================
@@ -179,8 +179,10 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
         if (ray->ps.pbaDownTimeUs >= 1000000)
         {
             // Switch to instrument mode
-            ray->ps.pbaDown       = false;
-            ray->ps.pbaDownTimeUs = 0;
+            ray->ps.pbaDown                 = false;
+            ray->ps.pbaDownTimeUs           = 0;
+            ray->instrumentTutorial         = false;
+            ray->instrumentTutorialAutoPlay = false;
             raySwitchToScreen(RAY_INSTRUMENT);
         }
     }
@@ -201,30 +203,30 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
         }
         else if (acceptInput)
         {
-            // The B button swings the sword
+            // The B button jumps
             if (PB_B == evt.button)
             {
-                if (evt.down && (false == ray->ps.swordActive))
+                // If not already jumping, add an impulse to jump
+                if (ray->p.i.haveJumpBoots && !rayPlayerIsJumping(ray))
                 {
-                    // Start a sword swing
-                    ray->ps.swordAngle   = 270; // -90
-                    ray->ps.swordTimerUs = SWORD_SWING_TIME;
-                    ray->ps.swordActive  = true;
-
-                    // Cancel any shields
-                    ray->ps.shieldTimerUs = 0;
-                    ray->ps.shieldZone    = -1;
+                    ray->ps.jumpVel = -TO_FX_FRAC(5, 8);
                 }
             }
-            // The A button shoots. Make sure there is a gun
+            // The A button swings the sword, if there is one
             else if (PB_A == evt.button)
             {
                 if (evt.down)
                 {
-                    // If not already jumping, add an impulse to jump
-                    if (ray->p.i.haveJumpBoots && !rayPlayerIsJumping(ray))
+                    if (false == ray->ps.swordActive)
                     {
-                        ray->ps.jumpVel = -TO_FX_FRAC(5, 8);
+                        // Start a sword swing
+                        ray->ps.swordAngle   = 270; // -90
+                        ray->ps.swordTimerUs = SWORD_SWING_TIME;
+                        ray->ps.swordActive  = true;
+
+                        // Cancel any shields
+                        ray->ps.shieldTimerUs = 0;
+                        ray->ps.shieldZone    = -1;
                     }
 
                     // When the button is pressed, start accumulating time
@@ -999,20 +1001,20 @@ bool rayPlayerDecrementHealth(ray_t* ray, int32_t health)
         return false;
     }
 
-    // Start player iframes
-    ray->ps.iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
-
-    // Decrement health
-    ray->p.health -= health;
-
     if (health > 0)
     {
+        // Start player iframes
+        ray->ps.iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
+
+        // Decrement health
+        ray->p.health -= health;
+
         // Play SFX
         globalMidiPlayerPlaySong(&ray->sfx_p_damage, MIDI_SFX);
-    }
 
-    // Make LEDs red
-    ray->ledHue = 0;
+        // Make LEDs red
+        ray->ledHue = 0;
+    }
 
     // Check for death happens not in the middle of processing because
     // it can free state while it's still being used. Search for
@@ -1050,8 +1052,8 @@ line_t rayGetSwordLineSegment(ray_t* ray)
         {
             swordAngle -= 360;
         }
-        sword.p2.x += (9 * getSin1024(swordAngle)) / 32;
-        sword.p2.y += -(9 * getCos1024(swordAngle)) / 32;
+        sword.p2.x += (11 * getSin1024(swordAngle)) / 32;
+        sword.p2.y += -(11 * getCos1024(swordAngle)) / 32;
     }
     return sword;
 }

@@ -53,6 +53,14 @@ static void endDialog5(void)
 }
 
 /**
+ * @brief Get a trophy for talking to the DeJay Tree
+ */
+static void getTrophy(void)
+{
+    trophyUpdate(&rayMode.trophyData->list[0], 1, true);
+}
+
+/**
  * @brief Initialize the cutscene for Great DeJay Tree
  *
  * Note that Tomi is style 0 and Hyut is style 1
@@ -113,8 +121,7 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
         else
         {
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "I MEAN IT! I'M OUTTA HERE!", false, TOMI_ANGRY, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_GDJT, "I heard you the first time.", false, 0, NULL);
-            // TODO ACHIEVEMENT UNLOCKED: "I Think You've Made Your Point Now" - Show the Great DeJay Tree you're a serious adventurer.
+            addCutsceneLine(cutscene, CS_STYLE_GDJT, "I heard you the first time.", false, 0, getTrophy);
         }
     }
     // After getting Ewi, before visiting Loot
@@ -167,7 +174,7 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Welcome home, Tomi.", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "Oh hey... \"Sup.\" Didn't see you there.", false, TOMI_COCKY, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "That seems unlikely.", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "So, I don't know if you'd heard, but I'm a big deal now. Cleared the whole first level of the Dungeon. Beat a bunch of baddies, got a sacred instrument.", false, TOMI_COCKY, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "So, I don't know if you'd heard, but I'm a big deal now. Cleared the whole first Dungeon. Beat a bunch of baddies, got a sacred instrument.", false, TOMI_COCKY, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Well done!", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "Yeah, at this point I'll probably become a Great Fairy in no time. I bet they'll name a speedrunning category after me and everything.", false, TOMI_COCKY, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "We're all very impressed, Tomi.", false, 0, NULL);
@@ -226,15 +233,13 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
             else
             {
                 addCutsceneLine(cutscene, CS_STYLE_GDJT, "Hey sprout! You're back. And you found my TURNTABLES!", false, 0, NULL);
-                addCutsceneLine(cutscene, CS_STYLE_TOMI, "Sure do! You ready to spin for us, ya' old fart?", false, TOMI_FIREDUP, NULL);
+                addCutsceneLine(cutscene, CS_STYLE_TOMI, "Sure did! You ready to spin for us, ya' old fart?", false, TOMI_FIREDUP, NULL);
                 addCutsceneLine(cutscene, CS_STYLE_GDJT, "Heh, I'm still learning how to use 'em. I just need another 100 years, and then I'll really have the flow down.", false, 0, NULL);
                 addCutsceneLine(cutscene, CS_STYLE_TOMI, "I look forward to hearing it, if I'm still alive then.", false, TOMI_CALM, NULL);
                 addCutsceneLine(cutscene, CS_STYLE_GDJT, "Me too. Hey, you can have my student model to practice with if you want.", false, 0, NULL);
                 addCutsceneLine(cutscene, CS_STYLE_TOMI, "Really? Wow!", false, TOMI_FIREDUP, NULL);
                 addCutsceneLine(cutscene, CS_STYLE_GDJT, "Maybe we'll collab one day?", false, 0, NULL);
                 addCutsceneLine(cutscene, CS_STYLE_TOMI, "I'd like that a lot.", false, TOMI_CALM, NULL);
-                // TODO update with final instructions
-                addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "You Got the Magic Turntables! Activate them by stepping on a DJ pad, and use both touch strips to scratch a fat beat!", false, 0, NULL);
                 addCutsceneLine(cutscene, CS_STYLE_TOMI, "Hey, Great DeJay Tree?", false, TOMI_SUSPICIOUS, NULL);
                 addCutsceneLine(cutscene, CS_STYLE_GDJT, "Yeah, Tomi?", false, 0, NULL);
                 addCutsceneLine(cutscene, CS_STYLE_TOMI, "For what it's worth... I think you're pretty great.", false, TOMI_CALM, NULL);
