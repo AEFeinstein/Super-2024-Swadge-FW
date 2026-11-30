@@ -377,6 +377,7 @@ typedef enum
 typedef enum
 {
     LULLABY = 0, ///< Doria's Lullaby
+    SAINTS  = 1, ///< When the Saints Go Marching In
 } songType_t;
 
 typedef enum
@@ -899,6 +900,7 @@ typedef struct rayGame
     midiFile_t song_lullaby_first; ///<
     midiFile_t song_lullaby_short; ///<
     midiFile_t song_lullaby_full;  ///<
+    midiFile_t song_saints;        ///<
 
     int32_t ledTimer;     ///< A timer to change LED hue
     int32_t ledHue;       ///< The current LED hue
