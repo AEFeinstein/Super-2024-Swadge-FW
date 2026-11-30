@@ -64,6 +64,7 @@ class oneTimeType(Enum):
 
 class songType(Enum):
     LULLABY = 0
+    SAINTS = 1
 
 
 class thingType(Enum):
