@@ -84,25 +84,20 @@ typedef struct
     wsg_t arrow;
     wsg_t jukeboxSprite;
 
-    // Touch
-    int32_t touchAngle;
-    int32_t touchRadius;
-    int32_t touchIntensity;
-
     // Light Dances
     portableDance_t* portableDances;
 
     // Jukebox Stuff
-    uint8_t UI_Idx;
-    uint8_t UI_playbackIdx;
-    uint8_t UI_categoryIdx;
-    uint8_t UI_modeIdx;
-    uint8_t UI_trackIdx;
+    int8_t UI_idx;// Which label is selected in the menu
+    int8_t UI_idxMax;// Dynamic depending on labels shown in the menu
+    int8_t UI_playbackIdx;
+    int8_t UI_categoryIdx;
+    int8_t UI_modeIdx;
+    int8_t UI_trackIdx;
     bool isPlaying;
 
     // Loaded MIDIs
-    midiFile_t** bgmMidis;
-    midiFile_t** sfxMidis;
+    midiFile_t** midis;
 
     // Screen Decorations
     jukeboxDecoration_t decorations[MAX_DECORATIONS_ON_SCREEN];
@@ -151,6 +146,18 @@ static const char str_track[]  = "Track:";
 static const char str_start[]       = "Start";
 static const char str_stop[]       = "Stop";
 static const char str_skip[] = "Skip";
+
+
+static const jukeboxTrack_t tutorial[] = {
+    {
+        .fIdx = MAXIMUM_HYPE_CREDITS_TEASER_MID,
+        .name = "Maximum Hype Teaser",
+    },
+    {
+        .fIdx = INTROJINGLE_MID,
+        .name = "Intro Jingle",
+    },
+};
 
 static const jukeboxTrack_t tomisQuest[] = {
     {
@@ -241,17 +248,6 @@ static const jukeboxTrack_t credits[] = {
     },
 };
 
-static const jukeboxTrack_t tutorial[] = {
-    {
-        .fIdx = MAXIMUM_HYPE_CREDITS_TEASER_MID,
-        .name = "Maximum Hype Teaser",
-    },
-    {
-        .fIdx = INTROJINGLE_MID,
-        .name = "Intro Jingle",
-    },
-};
-
 static const jukeboxTrack_t mainMenu[] = {
     {
         .fIdx = SECRET_MID,
@@ -261,11 +257,20 @@ static const jukeboxTrack_t mainMenu[] = {
 
 static const jukeboxMode_t modes[] = {
     {
-        .mode    = &tomisQuestMode,
+        .mode    = &introMode,
+        .tracks       = tutorial,
+        .numTracks    = ARRAY_SIZE(tutorial),
+        .hasMusic = true,
+        .hasSfx = false,
+        .generalMidi = true,
+    },
+    {
+        .mode    = &rayMode,
         .tracks       = tomisQuest,
         .numTracks    = ARRAY_SIZE(tomisQuest),
         .hasMusic = true,
         .hasSfx = true,
+        .sfxStartIdx = 1,
         .generalMidi = true,
     },
     {
@@ -273,43 +278,28 @@ static const jukeboxMode_t modes[] = {
         .tracks       = roboRunner,
         .numTracks    = ARRAY_SIZE(roboRunner),
         .hasMusic = true,
-        .hasSfx = true,
-        .generalMidi = true,
-    },
-    {
-        .mode    = &roboRunnerMode,
-        .tracks       = bgm_roboRunner,
-        .numSongs    = ARRAY_SIZE(bgm_roboRunner),
-        .generalMidi = true,
-    },
-    {
-        .mode    = &introMode,
-        .tracks       = bgm_tutorial,
-        .numSongs    = ARRAY_SIZE(bgm_tutorial),
+        .hasSfx = false,
         .generalMidi = true,
     },
     {
         .mode    = &modeCredits,
-        .tracks       = bgm_credits,
-        .numSongs    = ARRAY_SIZE(bgm_credits),
+        .tracks       = credits,
+        .numTracks    = ARRAY_SIZE(credits),
+        .hasMusic = true,
+        .hasSfx = false,
+        .generalMidi = true,
+    },
+    {
+        .mode    = &mainMenuMode,
+        .tracks       = mainMenu,
+        .numTracks    = ARRAY_SIZE(mainMenu),
+        .hasMusic = true,
+        .hasSfx = false,
+        .generalMidi = true,
         .generalMidi = true,
     },
 };
 
-static const jukeboxMode_t sfxModes[] = {
-    {
-        .mode    = &introMode,
-        .tracks       = sfx_tutorial,
-        .numSongs    = ARRAY_SIZE(sfx_tutorial),
-        .generalMidi = true,
-    },
-    {
-        .category    = &mainMenuMode,
-        .tracks       = sfx_mainMenu,
-        .numSongs    = ARRAY_SIZE(sfx_mainMenu),
-        .generalMidi = true,
-    },
-};
 
 /*==============================================================================
  * Variables
@@ -345,9 +335,7 @@ void jukeboxEnterMode(void)
 {
     // Allocate zero'd memory for the mode
     jukebox = heap_caps_calloc(1, sizeof(jukebox_t), MALLOC_CAP_8BIT);
-
-    // Enter music submode
-    jukebox->inMusicSubmode = true;
+    jukebox->UI_idxMax = 3;//PLAYBACK, CATEGORY, MODE, TRACK
 
     // Load fonts
     loadFont(RADIOSTARS_FONT, &jukebox->radiostars, false);
@@ -362,25 +350,12 @@ void jukeboxEnterMode(void)
     }
 
     // Load midis
-    jukebox->bgmMidis = jukeboxLoadModes(bgmModes, ARRAY_SIZE(bgmModes));
-    jukebox->sfxMidis = jukeboxLoadModes(sfxModes, ARRAY_SIZE(sfxModes));
+    jukebox->midis = jukeboxLoadModes(modes, ARRAY_SIZE(modes));
 
     // Initialize portable dances
-
     jukebox->portableDances = initPortableDance(NULL);
 
-    // Disable Comet {R,G,B}, Rise {R,G,B}, Pulse {R,G,B}, and Fire {G,B}
-    portableDanceDisableDance(jukebox->portableDances, "Comet R");
-    portableDanceDisableDance(jukebox->portableDances, "Comet G");
-    portableDanceDisableDance(jukebox->portableDances, "Comet B");
-    portableDanceDisableDance(jukebox->portableDances, "Rise R");
-    portableDanceDisableDance(jukebox->portableDances, "Rise G");
-    portableDanceDisableDance(jukebox->portableDances, "Rise B");
-    portableDanceDisableDance(jukebox->portableDances, "Pulse R");
-    portableDanceDisableDance(jukebox->portableDances, "Pulse G");
-    portableDanceDisableDance(jukebox->portableDances, "Pulse B");
-    portableDanceDisableDance(jukebox->portableDances, "Fire G");
-    portableDanceDisableDance(jukebox->portableDances, "Fire B");
+    // Disable flashlight dance
     portableDanceDisableDance(jukebox->portableDances, "Flashlight");
 
     globalMidiPlayerStop(true);
@@ -406,8 +381,7 @@ void jukeboxExitMode(void)
     }
 
     // Free allocated midis
-    jukeboxFreeModes(bgmModes, ARRAY_SIZE(bgmModes), jukebox->bgmMidis);
-    jukeboxFreeModes(sfxModes, ARRAY_SIZE(sfxModes), jukebox->sfxMidis);
+    jukeboxFreeModes(modes, ARRAY_SIZE(modes), jukebox->midis);
 
     // Free dances
     freePortableDance(jukebox->portableDances);
@@ -425,6 +399,26 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
     if (!evt->down)
     {
         return;
+    }
+    
+    jukebox->UI_idx -= PB_DOWN == evt->button;
+    jukebox->UI_idx += PB_UP == evt->button;
+    //top and bottom of menu wrap around
+    if(jukebox->UI_idx < 0)
+    {
+        jukebox->UI_idx = jukebox->UI_idxMax;
+    }
+    if(jukebox->UI_idx > jukebox->UI_idxMax)
+    {
+        jukebox->UI_idx = 0;
+    }
+    if(PB_LEFT == evt->button)
+    {
+
+    }
+    if(PB_RIGHT == evt->button)
+    {
+        
     }
 
     switch (evt->button)
@@ -871,7 +865,7 @@ void jukeboxBzrDoneCb(void)
  * @param numModes The number of Modes, for reference
  * @return A 2D array of loaded MIDIs aligned to the Modes and their songs
  */
-midiFile_t** jukeboxLoadModes(const jukeboxCategory_t* categoryArray, uint8_t numModes)
+midiFile_t** jukeboxLoadModes(const jukeboxMode_t* modeArray, uint8_t numModes)
 {
     // Allocate an array of pointers, one for each category
     midiFile_t** loadedMidis = heap_caps_calloc(numModes, sizeof(midiFile_t*), MALLOC_CAP_SPIRAM);
@@ -879,16 +873,16 @@ midiFile_t** jukeboxLoadModes(const jukeboxCategory_t* categoryArray, uint8_t nu
     for (int categoryIdx = 0; categoryIdx < numModes; categoryIdx++)
     {
         // Convenience
-        const jukeboxCategory_t* category = &categoryArray[categoryIdx];
+        const jukeboxMode_t* category = &modeArray[categoryIdx];
 
         // Allocate an array of midiFile_t
-        loadedMidis[categoryIdx] = heap_caps_calloc(category->numSongs, sizeof(midiFile_t), MALLOC_CAP_SPIRAM);
+        loadedMidis[categoryIdx] = heap_caps_calloc(category->numTracks, sizeof(midiFile_t), MALLOC_CAP_SPIRAM);
 
         // For each song
-        for (int songIdx = 0; songIdx < category->numSongs; songIdx++)
+        for (int songIdx = 0; songIdx < category->numTracks; songIdx++)
         {
             // Load it
-            loadMidiFile(category->songs[songIdx].fIdx, &loadedMidis[categoryIdx][songIdx], true);
+            loadMidiFile(category->tracks[songIdx].fIdx, &loadedMidis[categoryIdx][songIdx], true);
         }
     }
     return loadedMidis;
