@@ -59,7 +59,7 @@ typedef struct
 {
     const swadgeMode_t* mode;
     const jukeboxTrack_t* tracks;
-    const uint8_t numSongs;
+    const uint8_t numTracks;
     bool hasMusic;
     bool hasSfx;
     const uint8_t sfxStartIdx;
@@ -261,9 +261,19 @@ static const jukeboxTrack_t mainMenu[] = {
 
 static const jukeboxMode_t modes[] = {
     {
+        .mode    = &tomisQuestMode,
+        .tracks       = tomisQuest,
+        .numTracks    = ARRAY_SIZE(tomisQuest),
+        .hasMusic = true,
+        .hasSfx = true,
+        .generalMidi = true,
+    },
+    {
         .mode    = &roboRunnerMode,
-        .tracks       = bgm_roboRunner,
-        .numSongs    = ARRAY_SIZE(bgm_roboRunner),
+        .tracks       = roboRunner,
+        .numTracks    = ARRAY_SIZE(roboRunner),
+        .hasMusic = true,
+        .hasSfx = true,
         .generalMidi = true,
     },
     {
