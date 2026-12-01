@@ -80,7 +80,8 @@ typedef struct
     node_t* cur;
 } jb_uiItem;
 
-enum UI_ITEMS {
+enum UI_ITEMS
+{
     UI_ITEM,
     UI_PLAYBACK,
     UI_CATEGORY,
@@ -106,7 +107,7 @@ typedef struct
     bool isPlaying;
 
     // Loaded MIDIs
-    midiFile_t** midis;
+    midiFile_t* midis;
 
     // Screen Decorations
     jukeboxDecoration_t decorations[MAX_DECORATIONS_ON_SCREEN];
@@ -128,8 +129,8 @@ void jukeboxMainLoop(int64_t elapsedUs);
 void jukeboxBackgroundDrawCb(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
 
 void jukeboxBzrDoneCb(void);
-midiFile_t** jukeboxLoadModes(const jukeboxMode_t* modeArray, uint8_t numModes);
-void jukeboxFreeModes(const jukeboxMode_t* modeArray, uint8_t numModes, midiFile_t** midis);
+midiFile_t* jukeboxLoadModes(const jukeboxMode_t* modeArray, uint8_t numModes);
+void jukeboxFreeModes(const jukeboxMode_t* modeArray, uint8_t numModes, midiFile_t* midis);
 
 bool jukeboxIsDecorationUpsideDownable(cnfsFileIdx_t i);
 
@@ -147,18 +148,17 @@ static const char str_sfx_muted[] = "Swadge SFX are muted!";
 static const char str_playback[] = "Playback:";
 static const char* playbacks[]   = {"Play Once", "Autoplay", "Shuffle", "Loop"};
 static const char str_category[] = "Category:";
-static const char str_all[] = "All";
-static const char str_music[] = "Music";
-static const char str_sfx[] = "Sound Effects";
+static const char str_all[]      = "All";
+static const char str_music[]    = "Music";
+static const char str_sfx[]      = "Sound Effects";
 static const char* categories[]  = {str_all, str_music, str_sfx};
 
-
-static const char str_mode[]     = "Mode:";
-static const char str_track[]    = "Track:";
+static const char str_mode[]  = "Mode:";
+static const char str_track[] = "Track:";
 
 static const char str_start[] = "Start";
 static const char str_stop[]  = "Stop";
-//static const char str_skip[]  = "Skip";
+// static const char str_skip[]  = "Skip";
 
 static const jukeboxTrack_t tutorial[] = {
     {
@@ -342,7 +342,6 @@ void jukeboxEnterMode(void)
     jukebox = heap_caps_calloc(1, sizeof(jukebox_t), MALLOC_CAP_8BIT);
 
     // init UI data
-
     // UI_ITEM is tracking all the menu items vertically displayed
     for (int64_t i = 0; i < UI_ITEM_COUNT; i++)
     {
@@ -383,7 +382,8 @@ void jukeboxEnterMode(void)
     {
         for (int j = 0; j < modes[i].numTracks; j++)
         {
-            if ((ARRAY_SIZE(modes) == (int64_t)jukebox->uiItems[UI_MODE].cur->val || i == (int64_t)jukebox->uiItems[UI_MODE].cur->val)
+            if ((ARRAY_SIZE(modes) == (int64_t)jukebox->uiItems[UI_MODE].cur->val
+                 || i == (int64_t)jukebox->uiItems[UI_MODE].cur->val)
                 && (str_all == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val]
                     || (str_music == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasMusic)
                     || (str_sfx == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasSfx)))
@@ -527,9 +527,9 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
         {
             portableDanceNext(jukebox->portableDances);
             int64_t trackIdx = jukeboxGetTrackIdxFromGuid((int64_t)jukebox->uiItems[UI_TRACK].cur->val);
-            globalMidiPlayerPlaySongCb(asdf
+            globalMidiPlayerPlaySongCb(
                 &jukebox->midis[(int64_t)jukebox->uiItems[UI_TRACK].cur->val],
-                modes[(int64_t)jukebox->uiItems[UI_MODE].cur->val - 1].sfxStartIdx <= trackIdx ? MIDI_SFX : MIDI_BGM,
+                modes[(int64_t)jukebox->uiItems[UI_MODE].cur->val].sfxStartIdx <= trackIdx ? MIDI_SFX : MIDI_BGM,
                 jukeboxBzrDoneCb);
             // is this necessary?
             // jukebox->usBetweenDecorations = 0;
@@ -674,20 +674,20 @@ void jukeboxMainLoop(int64_t elapsedUs)
 
     // Draw the menu text
     char str[100];
-    sprintf(str, "%s %s\n", str_playback, playbacks[(int)jukebox->uiItems[UI_PLAYBACK].cur->val]);
+    sprintf(str, "%s %s\n", str_playback, playbacks[(int64_t)jukebox->uiItems[UI_PLAYBACK].cur->val]);
     drawText(&jukebox->radiostars, c555, str, CORNER_OFFSET, CORNER_OFFSET);
-    sprintf(str, "%s %s\n", str_category, categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val]);
+    sprintf(str, "%s %s\n", str_category, categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val]);
     drawText(&jukebox->radiostars, c555, str, CORNER_OFFSET, CORNER_OFFSET + 30);
     if (jukebox->uiItems[UI_MODE].cur->val == 0)
     {
-        sprintf(str, "%s ALL\n", str_mode, modes[(int)jukebox->uiItems[UI_MODE].cur->val - 1].mode->modeName);
+        sprintf(str, "%s ALL\n", str_mode);
     }
     else
     {
-        sprintf(str, "%s %s\n", str_mode, modes[(int)jukebox->uiItems[UI_MODE].cur->val - 1].mode->modeName);
+        sprintf(str, "%s %s\n", str_mode, modes[(int64_t)jukebox->uiItems[UI_MODE].cur->val - 1].mode->modeName);
     }
     drawText(&jukebox->radiostars, c555, str, CORNER_OFFSET, CORNER_OFFSET + 60);
-    sprintf(str, "%s %s\n", str_track, jukeboxgetNameFromGuid((int)jukebox->uiItems[UI_TRACK].cur->val));
+    sprintf(str, "%s %s\n", str_track, jukeboxgetNameFromGuid((int64_t)jukebox->uiItems[UI_TRACK].cur->val));
     drawText(&jukebox->radiostars, c555, str, CORNER_OFFSET, CORNER_OFFSET + 90);
 
     // Plot the button funcs
@@ -771,24 +771,24 @@ void jukeboxBzrDoneCb(void)
  * @param numModes The number of Modes, for reference
  * @return A 2D array of loaded MIDIs aligned to the Modes and their songs
  */
-midiFile_t** jukeboxLoadModes(const jukeboxMode_t* modeArray, uint8_t numModes)
+midiFile_t* jukeboxLoadModes(const jukeboxMode_t* modeArray, uint8_t numModes)
 {
-    // Allocate an array of pointers, one for each category
-    midiFile_t** loadedMidis = heap_caps_calloc(numModes, sizeof(midiFile_t*), MALLOC_CAP_SPIRAM);
-    // For each mode
+    int guid = 0;
     for (int modeIdx = 0; modeIdx < numModes; modeIdx++)
     {
-        // Convenience
-        const jukeboxMode_t* category = &modeArray[modeIdx];
+        guid += modeArray[modeIdx].numTracks;
+    }
+    // Allocate an array of pointers, one for each category
+    midiFile_t* loadedMidis = heap_caps_calloc(guid, sizeof(midiFile_t), MALLOC_CAP_SPIRAM);
 
-        // Allocate an array of midiFile_t
-        loadedMidis[modeIdx] = heap_caps_calloc(category->numTracks, sizeof(midiFile_t), MALLOC_CAP_SPIRAM);
-
-        // For each song
-        for (int songIdx = 0; songIdx < category->numTracks; songIdx++)
+    guid = 0;
+    for (int modeIdx = 0; modeIdx < numModes; modeIdx++)
+    {
+        for (int trackIdx = 0; trackIdx < modeArray[modeIdx].numTracks; trackIdx++)
         {
             // Load it
-            loadMidiFile(category->tracks[songIdx].fIdx, &loadedMidis[modeIdx][songIdx], true);
+            loadMidiFile(modeArray[modeIdx].tracks[trackIdx].fIdx, &loadedMidis[guid], true);
+            guid++;
         }
     }
     return loadedMidis;
@@ -801,15 +801,16 @@ midiFile_t** jukeboxLoadModes(const jukeboxMode_t* modeArray, uint8_t numModes)
  * @param numModes The number of Modes, for reference
  * @param midis A 2D array of MIDIs to free
  */
-void jukeboxFreeModes(const jukeboxMode_t* modeArray, uint8_t numModes, midiFile_t** midis)
+void jukeboxFreeModes(const jukeboxMode_t* modeArray, uint8_t numModes, midiFile_t* midis)
 {
-    for (int i = 0; i < numModes; i++)
+    int guid = 0;
+    for (int modeIdx = 0; modeIdx < numModes; modeIdx++)
     {
-        for (int j = 0; j < modeArray[i].numTracks; j++)
+        for (int trackIdx = 0; trackIdx < modeArray[modeIdx].numTracks; trackIdx++)
         {
-            unloadMidiFile(&midis[i][j]);
+            unloadMidiFile(&midis[guid]);
+            guid++;
         }
-        heap_caps_free(midis[i]);
     }
     heap_caps_free(midis);
     midis = NULL;
