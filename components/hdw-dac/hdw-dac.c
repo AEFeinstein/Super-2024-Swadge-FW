@@ -62,9 +62,11 @@ static bool dacWriting = false;
 
 #else
 
-static i2s_chan_handle_t dac_chan = 0; // I2S tx channel handler
+/** I2S tx channel handler */
+static i2s_chan_handle_t dac_chan = 0;
 
-static uint32_t freeSpace;
+/** The number of samples requested by i2s_isr_callback() and filled by dacPoll() */
+static uint32_t numSamplesRequested;
 
 #endif
 
@@ -101,8 +103,8 @@ static bool IRAM_ATTR dac_on_convert_done_callback(dac_continuous_handle_t handl
 
 static bool IRAM_ATTR i2s_isr_callback(i2s_chan_handle_t handle, i2s_event_data_t* event, void* user_ctx)
 {
-    int nmcnt = event->size / 2;
-    freeSpace += nmcnt;
+    int nmCnt = event->size / 2;
+    numSamplesRequested += nmCnt;
     return false;
 }
 
@@ -209,11 +211,13 @@ void initDac(gpio_num_t spk_gpio, gpio_num_t shdn_gpio, fnDacCallback_t cb)
  */
 void deinitDac(void)
 {
+    powerDownDac();
+
 #if SOC_DAC_SUPPORTED
     if (dac_handle)
     {
         /* Stop the DAC */
-        dacStop();
+        // dacStop(); is called by powerDownDac() above
 
         /* Free resources */
         ESP_ERROR_CHECK(dac_continuous_del_channels(dac_handle));
@@ -228,7 +232,7 @@ void deinitDac(void)
     if (dac_chan)
     {
         ESP_LOGI("dac", "Deleting");
-        i2s_channel_disable(dac_chan);
+        // i2s_channel_disable(dac_chan) is called by powerDownDac() above
         i2s_del_channel(dac_chan);
         dac_chan = 0;
     }
@@ -323,29 +327,29 @@ void dacPoll(void)
         }
     }
 #else
-    if (freeSpace)
+    if (numSamplesRequested)
     {
         DisableISR();
-        uint32_t nmcnt = freeSpace;
-        freeSpace      = 0;
+        uint32_t nmCnt      = numSamplesRequested;
+        numSamplesRequested = 0;
         EnableISR();
 
-        uint16_t samples[nmcnt];
-        uint8_t samples8[nmcnt];
+        uint16_t samples[nmCnt];
+        uint8_t samples8[nmCnt];
 
         if (dacCb)
             dacCb(samples8, sizeof(samples8));
         else
             memset(samples8, 0x7f, sizeof(samples8));
 
-        for (int i = 0; i < nmcnt; i++)
+        for (int i = 0; i < nmCnt; i++)
         {
             samples[i] = ((int8_t)(samples8[i] - 0x80)) << 8;
         }
 
         // Do not block.
         size_t writ; // Discarded
-        ESP_ERROR_CHECK(i2s_channel_write(dac_chan, samples, nmcnt * 2, &writ, 1000));
+        ESP_ERROR_CHECK(i2s_channel_write(dac_chan, samples, nmCnt * 2, &writ, 1000));
     }
 
 #endif
@@ -361,11 +365,18 @@ void setDacShutdown(bool shutdown)
     if (shutdown)
     {
         dacStop();
-        ESP_ERROR_CHECK(gpio_set_level(shdnGpio, 1));
+
+        if (GPIO_NUM_NC != shdnGpio)
+        {
+            ESP_ERROR_CHECK(gpio_set_level(shdnGpio, 1));
+        }
     }
     else
     {
-        ESP_ERROR_CHECK(gpio_set_level(shdnGpio, 0));
+        if (GPIO_NUM_NC != shdnGpio)
+        {
+            ESP_ERROR_CHECK(gpio_set_level(shdnGpio, 0));
+        }
         dacStart();
     }
 }
