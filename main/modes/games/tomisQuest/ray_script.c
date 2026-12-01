@@ -414,7 +414,7 @@ static void freeScript(rayScript_t* script)
  * @param scriptList The list of scripts to check
  * @param id The ID to check
  * @param portrait A portrait to draw on dialogs
- * @return true if a script executed, false if it didn't
+ * @return true if a script executed or a step in a sequence was taken, false if it didn't
  */
 static bool checkScriptId(ray_t* ray, list_t* scriptList, int32_t id, wsg_t* portrait)
 {
@@ -461,6 +461,8 @@ static bool checkScriptId(ray_t* ray, list_t* scriptList, int32_t id, wsg_t* por
                         {
                             // Mark it as triggered
                             script->ifArgs.idList.idsTriggered[idx] = true;
+                            // The script didn't actually execute, but a step was taken, so let's count it
+                            executed = true;
                             break;
                         }
                         else if (IN_ORDER == script->ifArgs.idList.order)
