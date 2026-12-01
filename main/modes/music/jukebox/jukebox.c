@@ -124,6 +124,8 @@ typedef struct
 void jukeboxEnterMode(void);
 void jukeboxExitMode(void);
 void jukeboxButtonCallback(buttonEvt_t* evt);
+int32_t jukeboxGetTrackIdxFromGuid(int32_t guid);
+const char* jukeboxgetNameFromGuid(int32_t guid);
 void jukeboxMainLoop(int64_t elapsedUs);
 void jukeboxBackgroundDrawCb(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
 
@@ -150,7 +152,7 @@ static const char str_sfx[]        = "SFX";
 static const char str_playback[]       = "Playback:";
 static const char* playbacks[] = {"Play Once", "Autoplay", "Shuffle", "Loop"};
 static const char str_category[]  = "Category:";
-static const char* Categories[] = {"Music", "Sound Effects"};
+static const char* categories[] = {"Music", "Sound Effects"};
 static const char str_mode[]  = "Mode:";
 static const char str_track[]  = "Track:";
 
@@ -358,7 +360,7 @@ void jukeboxEnterMode(void)
     jukebox->uiItems[UI_PLAYBACK].cur = jukebox->uiItems[UI_PLAYBACK].options->first;
 
     // UI_CATEGORY always has options: ALL, MUSIC, SFX
-    for (int i = 0; i < ARRAY_SIZE(Categories); i++)
+    for (int i = 0; i < ARRAY_SIZE(categories); i++)
     {
         push(jukebox->uiItems[UI_CATEGORY].options, i);
     }
@@ -368,9 +370,9 @@ void jukeboxEnterMode(void)
     // UI_MODE includes modes depending on the UI_CATEGORY cur and whether the mode has music or sfx
     for (int i = 0; i < ARRAY_SIZE(modes)+1; i++)
     {
-        if("ALL" == Categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val] || 
-        ("MUSIC" == Categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val]  && modes[i].hasMusic) ||
-        ("SFX" == Categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasSfx))
+        if("ALL" == categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val] || 
+        ("MUSIC" == categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val]  && modes[i].hasMusic) ||
+        ("SFX" == categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasSfx))
         {
             push(jukebox->uiItems[UI_MODE].options, i);
         }
@@ -379,7 +381,7 @@ void jukeboxEnterMode(void)
 
     
     // UI_TRACK includes tracks depending on the UI_MODE cur and UI_CATEGORY cur and whether the mode has music or sfx
-    uint8_t guid = 0; // globally unique identifier for tracks
+    uint16_t guid = 0; // globally unique identifier for tracks
     for (int i = 0; i < ARRAY_SIZE(modes); i++)
     {
         for (int j = 0; j < modes[i].numTracks; j++)
@@ -388,9 +390,9 @@ void jukeboxEnterMode(void)
                 i == jukebox->uiItems[UI_MODE].cur->val)
             && 
                 (
-                    "ALL" == Categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val] ||
-                ("MUSIC" == Categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val]  && modes[i].hasMusic) ||
-                ("SFX" == Categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasSfx)
+                    "ALL" == categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val] ||
+                ("MUSIC" == categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val]  && modes[i].hasMusic) ||
+                ("SFX" == categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasSfx)
             ))
             {
                 push(jukebox->uiItems[UI_TRACK].options, guid);
@@ -533,13 +535,8 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
         else
         {
             portableDanceNext(jukebox->portableDances);
-            int trackIdx = jukebox->uiItems[UI_TRACK].cur->val;
-            int curModePlusOne = jukebox->uiItems[UI_MODE].cur->val;
-            for(int i = 1; i < curModePlusOne; i++)
-            {
-                trackIdx -= modes[i-1].numTracks;
-            }
-            globalMidiPlayerPlaySongCb(&jukebox->midis[(int)jukebox->uiItems[UI_TRACK].cur->val], modes[curModePlusOne-1].sfxStartIdx <= trackIdx ? MIDI_SFX : MIDI_BGM,
+            int32_t trackIdx = jukeboxGetTrackIdxFromGuid(jukebox->uiItems[UI_TRACK].cur->val);
+            globalMidiPlayerPlaySongCb(&jukebox->midis[(int)jukebox->uiItems[UI_TRACK].cur->val], modes[(int)jukebox->uiItems[UI_MODE].cur->val-1].sfxStartIdx <= trackIdx ? MIDI_SFX : MIDI_BGM,
                                         jukeboxBzrDoneCb);
             //is this necessary?
             //jukebox->usBetweenDecorations = 0;
@@ -547,6 +544,40 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
         jukebox->isPlaying = !jukebox->isPlaying;
     }
 }
+
+/**
+ * @brief Get the trackIdx for a given track guid
+ * 
+ * @param guid Globally Unique Identifier of the track
+ */
+int32_t jukeboxGetTrackIdxFromGuid(int32_t guid)
+{
+    int32_t trackIdx = guid;
+    int mode = 0;
+    while (trackIdx >= modes[mode].numTracks)
+    {
+        trackIdx -= modes[mode].numTracks;
+        mode++;
+    }
+    return trackIdx;
+}
+
+/**
+ * @brief Get the track name for a given track guid
+ * 
+ * @param guid Globally Unique Identifier of the track
+ */
+const char* jukeboxgetNameFromGuid(int32_t guid)
+{
+    int32_t trackIdx = guid;
+    int mode = 0;
+    while (trackIdx >= modes[mode].numTracks)
+    {
+        trackIdx -= modes[mode].numTracks;
+        mode++;
+    }
+    return modes[mode].tracks[trackIdx].name;
+} 
 
 /**
  * @brief Update the display by drawing the current state of affairs
@@ -649,7 +680,22 @@ void jukeboxMainLoop(int64_t elapsedUs)
             TFT_HEIGHT - jukebox->jukeboxSprite.h - JUKEBOX_SPRITE_Y_OFFSET);
 
     // Draw the menu text
-    drawText(&jukebox->radiostars, c555, str_playback, CORNER_OFFSET, CORNER_OFFSET);
+    char str[100];
+    sprintf(str, "%s %s\n", str_playback, playbacks[(int)jukebox->uiItems[UI_PLAYBACK].cur->val]);
+    drawText(&jukebox->radiostars, c555, str, CORNER_OFFSET, CORNER_OFFSET);
+    sprintf(str, "%s %s\n", str_category, categories[(int)jukebox->uiItems[UI_CATEGORY].cur->val]);
+    drawText(&jukebox->radiostars, c555, str, CORNER_OFFSET, CORNER_OFFSET+30);
+    if(jukebox->uiItems[UI_MODE].cur->val == 0)
+    {  
+        sprintf(str, "%s ALL\n", str_mode, modes[(int)jukebox->uiItems[UI_MODE].cur->val-1].mode->modeName);
+    }
+    else
+    {
+        sprintf(str, "%s %s\n", str_mode, modes[(int)jukebox->uiItems[UI_MODE].cur->val-1].mode->modeName);
+    }
+    drawText(&jukebox->radiostars, c555, str, CORNER_OFFSET, CORNER_OFFSET+60);
+    sprintf(str, "%s %s\n", str_track, jukeboxgetNameFromGuid((int)jukebox->uiItems[UI_TRACK].cur->val));
+    drawText(&jukebox->radiostars, c555, str, CORNER_OFFSET, CORNER_OFFSET+90);
 
     // Plot the button funcs
     // LEDs
@@ -659,25 +705,25 @@ void jukeboxMainLoop(int64_t elapsedUs)
     //          CORNER_OFFSET);
 
     // Music/SFX
-    drawText(&jukebox->radiostars, c555, str_music_sfx, CORNER_OFFSET,
-             CORNER_OFFSET + LINE_BREAK_LONG_Y + jukebox->radiostars.height);
-    // "Music" or "SFX"
-    const char* curMusicSfxStr = jukebox->inMusicSubmode ? str_bgm : str_sfx;
-    drawText(&(jukebox->radiostars), c444, curMusicSfxStr,
-             TFT_WIDTH - CORNER_OFFSET - textWidth(&jukebox->radiostars, curMusicSfxStr),
-             CORNER_OFFSET + LINE_BREAK_LONG_Y + jukebox->radiostars.height);
+    // drawText(&jukebox->radiostars, c555, str_music_sfx, CORNER_OFFSET,
+    //          CORNER_OFFSET + LINE_BREAK_LONG_Y + jukebox->radiostars.height);
+    // // "Music" or "SFX"
+    // const char* curMusicSfxStr = jukebox->inMusicSubmode ? str_bgm : str_sfx;
+    // drawText(&(jukebox->radiostars), c444, curMusicSfxStr,
+    //          TFT_WIDTH - CORNER_OFFSET - textWidth(&jukebox->radiostars, curMusicSfxStr),
+    //          CORNER_OFFSET + LINE_BREAK_LONG_Y + jukebox->radiostars.height);
 
-    // LED Brightness
-    drawText(&jukebox->radiostars, c555, str_brightness, CORNER_OFFSET,
-             CORNER_OFFSET + (LINE_BREAK_LONG_Y + jukebox->radiostars.height) * 2);
-    char text[32];
-    snprintf(text, sizeof(text), "%d", getLedBrightnessSetting());
-    drawText(&jukebox->radiostars, c444, text, TFT_WIDTH - textWidth(&jukebox->radiostars, text) - CORNER_OFFSET,
-             CORNER_OFFSET + (LINE_BREAK_LONG_Y + jukebox->radiostars.height) * 2);
+    // // LED Brightness
+    // drawText(&jukebox->radiostars, c555, str_brightness, CORNER_OFFSET,
+    //          CORNER_OFFSET + (LINE_BREAK_LONG_Y + jukebox->radiostars.height) * 2);
+    // char text[32];
+    // snprintf(text, sizeof(text), "%d", getLedBrightnessSetting());
+    // drawText(&jukebox->radiostars, c444, text, TFT_WIDTH - textWidth(&jukebox->radiostars, text) - CORNER_OFFSET,
+    //          CORNER_OFFSET + (LINE_BREAK_LONG_Y + jukebox->radiostars.height) * 2);
 
     // Assume not playing
     paletteColor_t color = c252;
-    const char* btnText  = str_play;
+    const char* btnText  = str_start;
     if (jukebox->isPlaying)
     {
         color   = c533;
@@ -691,13 +737,6 @@ void jukeboxMainLoop(int64_t elapsedUs)
                                  TFT_HEIGHT - jukebox->radiostars.height - CORNER_OFFSET);
     drawText(&jukebox->radiostars, c555, btnText, afterText, TFT_HEIGHT - jukebox->radiostars.height - CORNER_OFFSET);
 
-    const char* categoryName;
-    const char* songName;
-    const char* songTypeName;
-    uint8_t numSongs;
-    bool drawNames = false;
-    if (jukebox->inMusicSubmode)
-    {
 #ifdef SW_VOL_CONTROL
         // Warn the user that the swadge is muted, if that's the case
         if (getBgmVolumeSetting() == getBgmVolumeSettingBounds()->min)
@@ -707,69 +746,6 @@ void jukeboxMainLoop(int64_t elapsedUs)
         }
         else
 #endif
-        {
-            categoryName = bgmModes[jukebox->categoryIdx].category->modeName;
-            songName     = bgmModes[jukebox->categoryIdx].tracks[jukebox->songIdx].name;
-            songTypeName = str_bgm;
-            numSongs     = bgmModes[jukebox->categoryIdx].numSongs;
-            drawNames    = true;
-        }
-    }
-    else
-    {
-#ifdef SW_VOL_CONTROL
-        // Warn the user that the swadge is muted, if that's the case
-        if (getSfxVolumeSetting() == getSfxVolumeSettingBounds()->min)
-        {
-            drawText(&jukebox->radiostars, c551, str_sfx_muted,
-                     (TFT_WIDTH - textWidth(&jukebox->radiostars, str_sfx_muted)) / 2, TFT_HEIGHT / 2);
-        }
-        else
-#endif
-        {
-            categoryName = sfxModes[jukebox->categoryIdx].category->modeName;
-            songName     = sfxModes[jukebox->categoryIdx].tracks[jukebox->songIdx].name;
-            songTypeName = str_sfx;
-            numSongs     = sfxModes[jukebox->categoryIdx].numSongs;
-            drawNames    = true;
-        }
-    }
-
-    if (drawNames)
-    {
-        // Draw the word "Mode"
-        const font_t* nameFont = &(jukebox->radiostars);
-        int16_t width          = textWidth(nameFont, str_mode);
-        int16_t yOff           = (TFT_HEIGHT - nameFont->height) / 2 - (nameFont->height + 2) * 2;
-        drawText(nameFont, c533, str_mode, (TFT_WIDTH - width) / 2, yOff);
-        // Draw category arrows if this submode has more than 1 category
-        if ((jukebox->inMusicSubmode && ARRAY_SIZE(bgmModes) > 1) || ARRAY_SIZE(sfxModes) > 1)
-        {
-            drawWsg(&jukebox->arrow, ((TFT_WIDTH - width) / 2) - ARROW_OFFSET_FROM_TEXT - jukebox->arrow.w, yOff, false,
-                    false, 0);
-            drawWsg(&jukebox->arrow, ((TFT_WIDTH - width) / 2) + width + ARROW_OFFSET_FROM_TEXT, yOff, false, false,
-                    180);
-        }
-
-        // Draw the mode name
-        yOff += nameFont->height + LINE_BREAK_SHORT_Y;
-        drawText(nameFont, c533, categoryName, (TFT_WIDTH - textWidth(nameFont, categoryName)) / 2, yOff);
-
-        // Draw either the word "Music" or "SFX"
-        yOff += (nameFont->height + LINE_BREAK_SHORT_Y) * 2;
-        width = textWidth(nameFont, songTypeName);
-        drawText(nameFont, c335, songTypeName, (TFT_WIDTH - width) / 2, yOff);
-        // Draw song arrows if this category has more than 1 song
-        if (numSongs > 1)
-        {
-            drawWsg(&jukebox->arrow, ((TFT_WIDTH - width) / 2) - 8 - jukebox->arrow.w, yOff, false, false, 270);
-            drawWsg(&jukebox->arrow, ((TFT_WIDTH - width) / 2) + width + 8, yOff, false, false, 90);
-        }
-
-        // Draw the song name
-        yOff += nameFont->height + LINE_BREAK_SHORT_Y;
-        drawText(nameFont, c335, songName, (TFT_WIDTH - textWidth(nameFont, songName)) / 2, yOff);
-    }
 }
 
 /**
@@ -846,11 +822,11 @@ midiFile_t** jukeboxLoadModes(const jukeboxMode_t* modeArray, uint8_t numModes)
  * @param numModes The number of Modes, for reference
  * @param midis A 2D array of MIDIs to free
  */
-void jukeboxFreeModes(const jukeboxCategory_t* categoryArray, uint8_t numModes, midiFile_t** midis)
+void jukeboxFreeModes(const jukeboxMode_t* modeArray, uint8_t numModes, midiFile_t** midis)
 {
     for (uint8_t categoryIdx = 0; categoryIdx < numModes; categoryIdx++)
     {
-        for (uint8_t songIdx = 0; songIdx < categoryArray[categoryIdx].numSongs; songIdx++)
+        for (uint8_t songIdx = 0; songIdx < modeArray[categoryIdx].numSongs; songIdx++)
         {
             unloadMidiFile(&midis[categoryIdx][songIdx]);
         }
