@@ -63,7 +63,6 @@ typedef struct
     bool hasMusic;
     bool hasSfx;
     const uint8_t sfxStartIdx;
-    const bool generalMidi;
 } jukeboxMode_t;
 
 typedef struct
@@ -274,7 +273,6 @@ static const jukeboxMode_t modes[] = {
         .numTracks    = ARRAY_SIZE(tutorial),
         .hasMusic = true,
         .hasSfx = false,
-        .generalMidi = true,
     },
     {
         .mode    = &rayMode,
@@ -283,7 +281,6 @@ static const jukeboxMode_t modes[] = {
         .hasMusic = true,
         .hasSfx = true,
         .sfxStartIdx = 1,
-        .generalMidi = true,
     },
     {
         .mode    = &roboRunnerMode,
@@ -291,7 +288,6 @@ static const jukeboxMode_t modes[] = {
         .numTracks    = ARRAY_SIZE(roboRunner),
         .hasMusic = true,
         .hasSfx = false,
-        .generalMidi = true,
     },
     {
         .mode    = &modeCredits,
@@ -299,7 +295,6 @@ static const jukeboxMode_t modes[] = {
         .numTracks    = ARRAY_SIZE(credits),
         .hasMusic = true,
         .hasSfx = false,
-        .generalMidi = true,
     },
     {
         .mode    = &mainMenuMode,
@@ -307,8 +302,6 @@ static const jukeboxMode_t modes[] = {
         .numTracks    = ARRAY_SIZE(mainMenu),
         .hasMusic = true,
         .hasSfx = false,
-        .generalMidi = true,
-        .generalMidi = true,
     },
 };
 
@@ -477,7 +470,7 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
         return;
     }
     
-    //top and bottom of menu wrap around
+    // Top and bottom of menu wrap around
     if(!jukebox->isPlaying)
     {
         if(PB_DOWN == evt->button)
@@ -503,6 +496,7 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
                 jukebox->uiItems[UI_ITEM].cur = jukebox->uiItems[UI_ITEM].options->last;
             }
         }
+        // Left and right on the current menu item also wraps around
         int curItem = (int)jukebox->uiItems[UI_ITEM].cur->val;
         if(PB_LEFT == evt->button)
         {
@@ -529,6 +523,7 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
         }
     }
 
+    // A starts and stops the midi player
     if(PB_A == evt->button)
     {
         if (jukebox->isPlaying)
@@ -537,196 +532,19 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
         }
         else
         {
+            portableDanceNext(jukebox->portableDances);
             int trackIdx = jukebox->uiItems[UI_TRACK].cur->val;
             int curModePlusOne = jukebox->uiItems[UI_MODE].cur->val;
             for(int i = 1; i < curModePlusOne; i++)
             {
                 trackIdx -= modes[i-1].numTracks;
             }
-
-            midiPlayer_t* player = globalMidiPlayerGet(modes[curModePlusOne-1].sfxStartIdx <= trackIdx ? MIDI_SFX : MIDI_BGM);
-
-            if (modes[jukebox->categoryIdx].generalMidi)
-            {
-                midiGmOn(globalMidiPlayerGet(MIDI_BGM));
-            }
-            else
-            {
-                midiGmOff(globalMidiPlayerGet(MIDI_BGM));
-            }
-
-            globalMidiPlayerPlaySongCb(&jukebox->bgmMidis[jukebox->categoryIdx][jukebox->songIdx], MIDI_BGM,
+            globalMidiPlayerPlaySongCb(&jukebox->midis[(int)jukebox->uiItems[UI_TRACK].cur->val], modes[curModePlusOne-1].sfxStartIdx <= trackIdx ? MIDI_SFX : MIDI_BGM,
                                         jukeboxBzrDoneCb);
+            //is this necessary?
+            //jukebox->usBetweenDecorations = 0;
         }
-        
         jukebox->isPlaying = !jukebox->isPlaying;
-    }
-
-    switch (evt->button)
-    {
-        case PB_A:
-        {
-            else
-            {
-                if (jukebox->inMusicSubmode)
-                {
-                    if (globalMidiPlayerGet(MIDI_BGM) != NULL)
-                    {
-                        globalMidiPlayerGet(MIDI_BGM)->loop = bgmModes[jukebox->categoryIdx].shouldLoop;
-                    }
-
-                    if (bgmModes[jukebox->categoryIdx].generalMidi)
-                    {
-                        midiGmOn(globalMidiPlayerGet(MIDI_BGM));
-                    }
-                    else
-                    {
-                        midiGmOff(globalMidiPlayerGet(MIDI_BGM));
-                    }
-
-                    globalMidiPlayerPlaySongCb(&jukebox->bgmMidis[jukebox->categoryIdx][jukebox->songIdx], MIDI_BGM,
-                                               jukeboxBzrDoneCb);
-                }
-                else
-                {
-                    if (globalMidiPlayerGet(MIDI_SFX) != NULL)
-                    {
-                        globalMidiPlayerGet(MIDI_SFX)->loop = sfxModes[jukebox->categoryIdx].shouldLoop;
-                    }
-
-                    if (sfxModes[jukebox->categoryIdx].generalMidi)
-                    {
-                        midiGmOn(globalMidiPlayerGet(MIDI_SFX));
-                    }
-                    else
-                    {
-                        midiGmOff(globalMidiPlayerGet(MIDI_SFX));
-                    }
-
-                    globalMidiPlayerPlaySongCb(&jukebox->sfxMidis[jukebox->categoryIdx][jukebox->songIdx], MIDI_SFX,
-                                               jukeboxBzrDoneCb);
-                }
-                jukebox->isPlaying            = true;
-                jukebox->usBetweenDecorations = 0;
-            }
-            break;
-        }
-        case PB_B:
-        {
-            portableDanceNext(jukebox->portableDances);
-            break;
-        }
-        case PB_SELECT:
-        {
-            break;
-        }
-        case PB_START:
-        {
-            globalMidiPlayerStop(true);
-            jukebox->isPlaying      = false;
-            jukebox->categoryIdx    = 0;
-            jukebox->songIdx        = 0;
-            jukebox->inMusicSubmode = !jukebox->inMusicSubmode;
-            break;
-        }
-        case PB_UP:
-        {
-            uint8_t length;
-            if (jukebox->inMusicSubmode)
-            {
-                length = ARRAY_SIZE(bgmModes);
-            }
-            else
-            {
-                length = ARRAY_SIZE(sfxModes);
-            }
-
-            uint8_t before = jukebox->categoryIdx;
-            if (jukebox->categoryIdx == 0)
-            {
-                jukebox->categoryIdx = length;
-            }
-            jukebox->categoryIdx = jukebox->categoryIdx - 1;
-            if (jukebox->categoryIdx != before)
-            {
-                globalMidiPlayerStop(true);
-                jukebox->isPlaying = false;
-                jukebox->songIdx   = 0;
-            }
-            break;
-        }
-        case PB_DOWN:
-        {
-            uint8_t length;
-            if (jukebox->inMusicSubmode)
-            {
-                length = ARRAY_SIZE(bgmModes);
-            }
-            else
-            {
-                length = ARRAY_SIZE(sfxModes);
-            }
-
-            uint8_t before       = jukebox->categoryIdx;
-            jukebox->categoryIdx = (jukebox->categoryIdx + 1) % length;
-            if (jukebox->categoryIdx != before)
-            {
-                globalMidiPlayerStop(true);
-                jukebox->isPlaying = false;
-                jukebox->songIdx   = 0;
-            }
-            break;
-        }
-        case PB_LEFT:
-        {
-            uint8_t length;
-            if (jukebox->inMusicSubmode)
-            {
-                length = bgmModes[jukebox->categoryIdx].numSongs;
-            }
-            else
-            {
-                length = sfxModes[jukebox->categoryIdx].numSongs;
-            }
-
-            uint8_t before = jukebox->songIdx;
-            if (jukebox->songIdx == 0)
-            {
-                jukebox->songIdx = length;
-            }
-            jukebox->songIdx = jukebox->songIdx - 1;
-            if (jukebox->songIdx != before)
-            {
-                globalMidiPlayerStop(true);
-                jukebox->isPlaying = false;
-            }
-            break;
-        }
-        case PB_RIGHT:
-        {
-            uint8_t length;
-            if (jukebox->inMusicSubmode)
-            {
-                length = bgmModes[jukebox->categoryIdx].numSongs;
-            }
-            else
-            {
-                length = sfxModes[jukebox->categoryIdx].numSongs;
-            }
-
-            uint8_t before   = jukebox->songIdx;
-            jukebox->songIdx = (jukebox->songIdx + 1) % length;
-            if (jukebox->songIdx != before)
-            {
-                globalMidiPlayerStop(true);
-                jukebox->isPlaying = false;
-            }
-            break;
-        }
-        default:
-        {
-            break;
-        }
     }
 }
 
@@ -741,11 +559,6 @@ void jukeboxMainLoop(int64_t elapsedUs)
     while (checkButtonQueueWrapper(&evt))
     {
         jukeboxButtonCallback(&evt);
-    }
-
-    if (getTouchJoystick(&jukebox->touchAngle, &jukebox->touchRadius, &jukebox->touchIntensity))
-    {
-        setLedBrightnessSetting((jukebox->touchAngle * (MAX_LED_BRIGHTNESS + 1)) / 360);
     }
 
     portableDanceMainLoop(jukebox->portableDances, elapsedUs);
@@ -835,9 +648,11 @@ void jukeboxMainLoop(int64_t elapsedUs)
     drawWsgSimple(&jukebox->jukeboxSprite, (TFT_WIDTH - spriteWidth) / 2,
             TFT_HEIGHT - jukebox->jukeboxSprite.h - JUKEBOX_SPRITE_Y_OFFSET);
 
+    // Draw the menu text
+    drawText(&jukebox->radiostars, c555, str_playback, CORNER_OFFSET, CORNER_OFFSET);
+
     // Plot the button funcs
     // LEDs
-    drawText(&jukebox->radiostars, c555, str_playback, CORNER_OFFSET, CORNER_OFFSET);
     // Light dance name
     // drawText(&(jukebox->radiostars), c444, portableDanceGetName(jukebox->portableDances),
     //          TFT_WIDTH - CORNER_OFFSET - textWidth(&jukebox->radiostars, portableDanceGetName(jukebox->portableDances)),
