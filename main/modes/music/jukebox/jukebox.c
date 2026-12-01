@@ -146,7 +146,7 @@ static const char str_bgm_muted[] = "Swadge music is muted!";
 static const char str_sfx_muted[] = "Swadge SFX are muted!";
 #endif
 static const char str_playback[] = "Playback:";
-static const char* playbacks[]   = {"Play Once", "Autoplay", "Shuffle", "Loop"};
+static const char* playbacks[]   = {"Once", "Autoplay", "Shuffle", "Loop"};
 static const char str_category[] = "Category:";
 static const char str_all[]      = "All";
 static const char str_music[]    = "Music";
@@ -365,7 +365,7 @@ void jukeboxEnterMode(void)
     jukebox->uiItems[UI_CATEGORY].cur = jukebox->uiItems[UI_CATEGORY].options->first;
 
     // UI_MODE includes modes depending on the UI_CATEGORY cur and whether the mode has music or sfx
-    for (int64_t i = 0; i < ARRAY_SIZE(modes) + 1; i++)
+    for (int64_t i = 0; i < ARRAY_SIZE(modes); i++)
     {
         if (str_all == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val]
             || (str_music == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasMusic)
@@ -374,6 +374,7 @@ void jukeboxEnterMode(void)
             push(jukebox->uiItems[UI_MODE].options, (void*)i);
         }
     }
+    push(jukebox->uiItems[UI_MODE].options, (void*)(ARRAY_SIZE(modes)+1));
     jukebox->uiItems[UI_MODE].cur = jukebox->uiItems[UI_MODE].options->last; // represents "ALL" modes
 
     // UI_TRACK includes tracks depending on the UI_MODE cur and UI_CATEGORY cur and whether the mode has music or sfx
@@ -678,13 +679,13 @@ void jukeboxMainLoop(int64_t elapsedUs)
     drawText(&jukebox->radiostars, c555, str, CORNER_OFFSET, CORNER_OFFSET);
     sprintf(str, "%s %s\n", str_category, categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val]);
     drawText(&jukebox->radiostars, c555, str, CORNER_OFFSET, CORNER_OFFSET + 30);
-    if (jukebox->uiItems[UI_MODE].cur->val == 0)
+    if (jukebox->uiItems[UI_MODE].cur->val == jukebox->uiItems[UI_MODE].options->last->val)
     {
         sprintf(str, "%s ALL\n", str_mode);
     }
     else
     {
-        sprintf(str, "%s %s\n", str_mode, modes[(int64_t)jukebox->uiItems[UI_MODE].cur->val - 1].mode->modeName);
+        sprintf(str, "%s %s\n", str_mode, modes[(int64_t)jukebox->uiItems[UI_MODE].cur->val].mode->modeName);
     }
     drawText(&jukebox->radiostars, c555, str, CORNER_OFFSET, CORNER_OFFSET + 60);
     sprintf(str, "%s %s\n", str_track, jukeboxgetNameFromGuid((int64_t)jukebox->uiItems[UI_TRACK].cur->val));
