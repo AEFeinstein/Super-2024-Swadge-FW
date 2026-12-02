@@ -1112,6 +1112,7 @@ static const char* const menuItemBankOptions[] = {
     "General MIDI",
     "MAGFest",
     "MMX",
+    "LTTP",
 };
 
 static const char* const menuItemHeadroomOptions[] = {
@@ -1173,6 +1174,7 @@ static const int32_t menuItemBankValues[] = {
     0,
     1,
     2,
+    3,
 };
 
 static const int32_t menuItemControlSwitchValues[] = {
@@ -1268,7 +1270,7 @@ static settingParam_t menuItemPercussionBounds = {
 static settingParam_t menuItemBankBounds = {
     .def = 0,
     .min = 0,
-    .max = 2,
+    .max = 3,
     .key = NULL,
 };
 
@@ -2181,6 +2183,22 @@ static void addChannelsMenu(menu_t* menu, const synthConfig_t* config)
         hashPut(&sd->menuMap, itemInfo->label, itemInfo);
     }
 
+    for (int z3Idx = 0; z3Idx < z3TimbreCount; z3Idx++)
+    {
+        midiMenuItemInfo_t* itemInfo = &sd->itemInfos[sd->itemInfoCount++];
+        int z3Prog                   = z3TimbreMap[z3Idx];
+        itemInfo->type               = SMT_PROGRAM;
+        itemInfo->bank               = 3;
+        itemInfo->program            = z3Prog;
+        itemInfo->label              = z3Timbres[z3Idx]->name;
+        writeShortName(itemInfo->shortLabel, sizeof(itemInfo->shortLabel), itemInfo->label);
+        wheelMenuSetItemInfo(sd->wheelMenu, itemInfo->label, NULL, z3Idx, NO_SCROLL);
+        wheelMenuSetItemTextIcon(sd->wheelMenu, itemInfo->label, itemInfo->shortLabel);
+        wheelMenuSetItemSize(sd->wheelMenu, itemInfo->label, -1, -1, WM_SHAPE_ROUNDED_RECT);
+
+        hashPut(&sd->menuMap, itemInfo->label, itemInfo);
+    }
+
     // Controllers are pretty complicated so just do those the first time with the rest of their logic
     int totalControls = 0;
 
@@ -2245,6 +2263,8 @@ static void addChannelsMenu(menu_t* menu, const synthConfig_t* config)
     // TODO change icon
     wheelMenuSetItemInfo(sd->wheelMenu, menuItemBankOptions[2], &sd->magfestBankImage, 2, NO_SCROLL);
     wheelMenuSetItemSize(sd->wheelMenu, menuItemBankOptions[2], -1, -1, WM_SHAPE_DEFAULT);
+    wheelMenuSetItemInfo(sd->wheelMenu, menuItemBankOptions[3], &sd->magfestBankImage, 3, NO_SCROLL);
+    wheelMenuSetItemSize(sd->wheelMenu, menuItemBankOptions[3], -1, -1, WM_SHAPE_DEFAULT);
 
     if (0 == (config->percChannelMask & (1 << chIdx)))
     {
@@ -2326,6 +2346,39 @@ static void addChannelsMenu(menu_t* menu, const synthConfig_t* config)
             for (int i = 0; i < mmxTimbreCount; i++)
             {
                 addSingleItemToMenu(menu, mmxTimbres[i]->name);
+            }
+            menu = endSubMenu(menu);
+        } else if (config->banks[chIdx] == 3)
+        {
+            uint8_t program  = config->programs[chIdx];
+            int z3TimbreIdx = -1;
+            for (int i = 0; i < z3TimbreCount; i++)
+            {
+                if (program == z3TimbreMap[i])
+                {
+                    z3TimbreIdx = i;
+                    break;
+                }
+            }
+
+            // TODO: change icon
+            chanInstrumentIcon = &sd->magfestBankImage;
+
+            if (z3TimbreIdx >= 0)
+            {
+                snprintf(nameBuffer, 64, "%s%s", menuItemInstrument, z3Timbres[z3TimbreIdx]->name);
+            }
+            else
+            {
+                snprintf(nameBuffer, 64, "%s#%" PRIu8, menuItemInstrument, program);
+                z3TimbreIdx = 0;
+            }
+
+            menu = startSubMenu(menu, nameBuffer);
+
+            for (int i = 0; i < z3TimbreCount; i++)
+            {
+                addSingleItemToMenu(menu, z3Timbres[i]->name);
             }
             menu = endSubMenu(menu);
         }
