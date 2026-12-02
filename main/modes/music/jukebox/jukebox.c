@@ -154,7 +154,7 @@ static const char* playbacks[]   = {"Once", "Autoplay", "Shuffle", "Loop"};
 static const char str_category[] = "Category:";
 static const char str_all[]      = "All";
 static const char str_music[]    = "Music";
-static const char str_sfx[]      = "Sound Effects";
+static const char str_sfx[]      = "Sound FX";
 static const char* categories[]  = {str_all, str_music, str_sfx};
 
 static const char str_mode[]  = "Mode:";
@@ -430,6 +430,11 @@ void jukeboxExitMode(void)
 
 void rebuildUI_Modes(void)
 {
+    int64_t curSelection;
+    if(jukebox->uiItems[UI_MODE].cur)
+    {
+        curSelection = (int64_t)jukebox->uiItems[UI_MODE].cur->val;
+    }
     clear(jukebox->uiItems[UI_MODE].options);
     // UI_MODE includes modes depending on the UI_CATEGORY cur and whether the mode has music or sfx
     for (int64_t i = 0; i < ARRAY_SIZE(modes); i++)
@@ -441,14 +446,33 @@ void rebuildUI_Modes(void)
             push(jukebox->uiItems[UI_MODE].options, (void*)i);
         }
     }
-    push(jukebox->uiItems[UI_MODE].options, (void*)(ARRAY_SIZE(modes)));
-    jukebox->uiItems[UI_MODE].cur = jukebox->uiItems[UI_MODE].options->last; // represents "ALL" modes
+    push(jukebox->uiItems[UI_MODE].options, (void*)(ARRAY_SIZE(modes))); // represents "ALL" modes
+
+    if(jukebox->uiItems[UI_MODE].cur)
+    {
+        node_t* curNode = jukebox->uiItems[UI_MODE].options->first;
+        while(curNode)
+        {
+            if(curSelection == (int64_t)curNode->val)
+            {
+                jukebox->uiItems[UI_MODE].cur = curNode;
+                return;
+            }
+            curNode = curNode->next;
+        }
+    }
+    jukebox->uiItems[UI_MODE].cur = jukebox->uiItems[UI_MODE].options->last;
 }
 
 void rebuildUI_Tracks(void)
 {
+    int64_t curSelection;
+    if(jukebox->uiItems[UI_TRACK].cur)
+    {
+        curSelection = (int64_t)jukebox->uiItems[UI_TRACK].cur->val;
+    }
     clear(jukebox->uiItems[UI_TRACK].options);
-    // UI_TRACK includes tracks depending on the UI_MODE cur and UI_CATEGORY cur and whether the mode has music or sfx
+    // UI_TRACK includes tracks depending on the UI_MODE cur and UI_CATEGORY cur and whether the track is music or sfx
     int64_t guid = 0; // globally unique identifier for tracks
     for (int i = 0; i < ARRAY_SIZE(modes); i++)
     {
@@ -457,14 +481,29 @@ void rebuildUI_Tracks(void)
             if ((ARRAY_SIZE(modes) == (int64_t)jukebox->uiItems[UI_MODE].cur->val
                  || i == (int64_t)jukebox->uiItems[UI_MODE].cur->val)
                 && (str_all == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val]
-                    || (str_music == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasMusic)
-                    || (str_sfx == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasSfx)))
+                    || (str_music == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasMusic && isBGM(guid))
+                    || (str_sfx == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasSfx && !isBGM(guid))))
             {
                 push(jukebox->uiItems[UI_TRACK].options, (void*)guid);
             }
             guid++;
         }
     }
+
+    if(jukebox->uiItems[UI_TRACK].cur)
+    {
+        node_t* curNode = jukebox->uiItems[UI_TRACK].options->first;
+        while(curNode)
+        {
+            if(curSelection == (int64_t)curNode->val)
+            {
+                jukebox->uiItems[UI_TRACK].cur = curNode;
+                return;
+            }
+            curNode = curNode->next;
+        }
+    }
+
     jukebox->uiItems[UI_TRACK].cur = jukebox->uiItems[UI_TRACK].options->first;
 }
 
@@ -714,10 +753,10 @@ void jukeboxMainLoop(int64_t elapsedUs)
     // Draw the menu text
     char str[100];
     sprintf(str, "%s %s\n", str_playback, playbacks[(int64_t)jukebox->uiItems[UI_PLAYBACK].cur->val]);
-    drawText(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_PLAYBACK ? c555 : c333, str,
+    drawText(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_PLAYBACK ? c555 : c444, str,
              CORNER_OFFSET, CORNER_OFFSET);
     sprintf(str, "%s %s\n", str_category, categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val]);
-    drawText(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_CATEGORY ? c555 : c333, str,
+    drawText(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_CATEGORY ? c555 : c444, str,
              CORNER_OFFSET, CORNER_OFFSET + 30);
     if (jukebox->uiItems[UI_MODE].cur->val == jukebox->uiItems[UI_MODE].options->last->val)
     {
@@ -727,10 +766,10 @@ void jukeboxMainLoop(int64_t elapsedUs)
     {
         sprintf(str, "%s %s\n", str_mode, modes[(int64_t)jukebox->uiItems[UI_MODE].cur->val].mode->modeName);
     }
-    drawText(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_MODE ? c555 : c333, str,
+    drawText(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_MODE ? c555 : c444, str,
              CORNER_OFFSET, CORNER_OFFSET + 60);
     sprintf(str, "%s %s\n", str_track, jukeboxgetNameFromGuid((int64_t)jukebox->uiItems[UI_TRACK].cur->val));
-    drawText(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_TRACK ? c555 : c333, str,
+    drawText(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_TRACK ? c555 : c444, str,
              CORNER_OFFSET, CORNER_OFFSET + 90);
 
     // Plot the button funcs
