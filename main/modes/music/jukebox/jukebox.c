@@ -125,6 +125,7 @@ void jukeboxExitMode(void);
 void jukeboxButtonCallback(buttonEvt_t* evt);
 int64_t jukeboxGetTrackIdxFromGuid(int64_t guid);
 const char* jukeboxgetNameFromGuid(int64_t guid);
+bool isBGM(int64_t guid);
 void jukeboxMainLoop(int64_t elapsedUs);
 void jukeboxBackgroundDrawCb(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
 
@@ -374,7 +375,7 @@ void jukeboxEnterMode(void)
             push(jukebox->uiItems[UI_MODE].options, (void*)i);
         }
     }
-    push(jukebox->uiItems[UI_MODE].options, (void*)(ARRAY_SIZE(modes)+1));
+    push(jukebox->uiItems[UI_MODE].options, (void*)(ARRAY_SIZE(modes)));
     jukebox->uiItems[UI_MODE].cur = jukebox->uiItems[UI_MODE].options->last; // represents "ALL" modes
 
     // UI_TRACK includes tracks depending on the UI_MODE cur and UI_CATEGORY cur and whether the mode has music or sfx
@@ -527,13 +528,8 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
         else
         {
             portableDanceNext(jukebox->portableDances);
-            int64_t trackIdx = jukeboxGetTrackIdxFromGuid((int64_t)jukebox->uiItems[UI_TRACK].cur->val);
-            globalMidiPlayerPlaySongCb(
-                &jukebox->midis[(int64_t)jukebox->uiItems[UI_TRACK].cur->val],
-                modes[(int64_t)jukebox->uiItems[UI_MODE].cur->val].sfxStartIdx <= trackIdx ? MIDI_SFX : MIDI_BGM,
-                jukeboxBzrDoneCb);
-            // is this necessary?
-            // jukebox->usBetweenDecorations = 0;
+            globalMidiPlayerPlaySongCb(&jukebox->midis[(int64_t)jukebox->uiItems[UI_TRACK].cur->val],
+                                       isBGM((int64_t)jukebox->uiItems[UI_TRACK].cur->val), jukeboxBzrDoneCb);
         }
         jukebox->isPlaying = !jukebox->isPlaying;
     }
@@ -571,6 +567,23 @@ const char* jukeboxgetNameFromGuid(int64_t guid)
         mode++;
     }
     return modes[mode].tracks[trackIdx].name;
+}
+
+/**
+ * @brief Get whether the track is BGM or SFX
+ *
+ * @param guid Globally Unique Identifier of the track
+ */
+bool isBGM(int64_t guid)
+{
+    int64_t trackIdx = guid;
+    int mode         = 0;
+    while (trackIdx >= modes[mode].numTracks)
+    {
+        trackIdx -= modes[mode].numTracks;
+        mode++;
+    }
+    return modes[mode].sfxStartIdx > trackIdx;
 }
 
 /**
