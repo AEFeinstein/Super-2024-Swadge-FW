@@ -97,7 +97,7 @@ typedef struct
     font_t radiostars;
 
     // WSGs
-    wsg_t arrow;
+    wsg_t arrows[4];
     wsg_t jukeboxSprite;
 
     // Light Dances
@@ -106,6 +106,7 @@ typedef struct
     // Jukebox Stuff
     jb_uiItem uiItems[UI_ITEM_COUNT];
     bool isPlaying;
+    uint16_t buttonState;
 
     // Loaded MIDIs
     midiFile_t* midis;
@@ -374,7 +375,10 @@ void jukeboxEnterMode(void)
     loadFont(RADIOSTARS_FONT, &jukebox->radiostars, false);
 
     // Load images
-    loadWsg(ARROW_10_WSG, &jukebox->arrow, false);
+    loadWsg(YELLOW_LEFT_0_WSG, &jukebox->arrows[0], false);
+    loadWsg(YELLOW_LEFT_1_WSG, &jukebox->arrows[1], false);
+    loadWsg(YELLOW_RIGHT_0_WSG, &jukebox->arrows[2], false);
+    loadWsg(YELLOW_RIGHT_1_WSG, &jukebox->arrows[3], false);
     loadWsg(JUKEBOX_WSG, &jukebox->jukeboxSprite, false);
 
     for (int i = 0; i < ARRAY_SIZE(noteGraphics); i++)
@@ -411,7 +415,10 @@ void jukeboxExitMode(void)
     freeFont(&jukebox->radiostars);
 
     // Free images
-    freeWsg(&jukebox->arrow);
+    freeWsg(&jukebox->arrows[0]);
+    freeWsg(&jukebox->arrows[1]);
+    freeWsg(&jukebox->arrows[2]);
+    freeWsg(&jukebox->arrows[3]);
     freeWsg(&jukebox->jukeboxSprite);
 
     for (int i = 0; i < ARRAY_SIZE(noteGraphics); i++)
@@ -671,6 +678,7 @@ void jukeboxMainLoop(int64_t elapsedUs)
     while (checkButtonQueueWrapper(&evt))
     {
         jukeboxButtonCallback(&evt);
+        jukebox->buttonState = evt.state;
     }
 
     portableDanceMainLoop(jukebox->portableDances, elapsedUs);
@@ -765,15 +773,27 @@ void jukeboxMainLoop(int64_t elapsedUs)
     sprintf(str, "%s %s\n", str_playback, playbacks[(int64_t)jukebox->uiItems[UI_PLAYBACK].cur->val]);
     int16_t x = CORNER_OFFSET;
     int16_t y = CORNER_OFFSET;
+    int16_t boxWidth = textWordWrapWidth(&jukebox->radiostars,str,TFT_WIDTH-CORNER_OFFSET*2, 25);
     drawTextWordWrapCentered(&jukebox->radiostars,
                              (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_PLAYBACK ? c555 : c444, str, &x, &y,
                              TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 25);
+    if((int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_PLAYBACK)
+    {
+    drawWsgSimple(&jukebox->arrows[0 + ((jukebox->buttonState & PB_LEFT) != 0)], (TFT_WIDTH>>1)-(boxWidth>>1) - 20, y - 15);
+    drawWsgSimple(&jukebox->arrows[2 + ((jukebox->buttonState & PB_RIGHT) != 0)], (TFT_WIDTH>>1)+(boxWidth>>1) + 4, y - 15);
+    }
     sprintf(str, "%s %s\n", str_category, categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val]);
     x = CORNER_OFFSET;
     y = CORNER_OFFSET + 30;
+    boxWidth = textWordWrapWidth(&jukebox->radiostars,str,TFT_WIDTH-CORNER_OFFSET*2, 25);
     drawTextWordWrapCentered(&jukebox->radiostars,
                              (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_CATEGORY ? c555 : c444, str, &x, &y,
                              TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 55);
+    if((int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_CATEGORY)
+    {
+        drawWsgSimple(&jukebox->arrows[0 + ((jukebox->buttonState & PB_LEFT) != 0)], (TFT_WIDTH>>1)-(boxWidth>>1) - 20, y - 15);
+        drawWsgSimple(&jukebox->arrows[2 + ((jukebox->buttonState & PB_RIGHT) != 0)], (TFT_WIDTH>>1)+(boxWidth>>1) + 4, y - 15);
+    }
     if (jukebox->uiItems[UI_MODE].cur->val == jukebox->uiItems[UI_MODE].options->last->val)
     {
         sprintf(str, "%s ALL\n", str_mode);
@@ -784,14 +804,26 @@ void jukeboxMainLoop(int64_t elapsedUs)
     }
     x = CORNER_OFFSET;
     y = CORNER_OFFSET + 60;
+    boxWidth = textWordWrapWidth(&jukebox->radiostars,str,TFT_WIDTH-CORNER_OFFSET*2, 25);
     drawTextWordWrapCentered(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_MODE ? c555 : c444,
                              str, &x, &y, TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 85);
+    if((int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_MODE)
+    {
+        drawWsgSimple(&jukebox->arrows[0 + ((jukebox->buttonState & PB_LEFT) != 0)], (TFT_WIDTH>>1)-(boxWidth>>1) - 20, y - 15);
+        drawWsgSimple(&jukebox->arrows[2 + ((jukebox->buttonState & PB_RIGHT) != 0)], (TFT_WIDTH>>1)+(boxWidth>>1) + 4, y - 15);
+    }
     sprintf(str, "%s %s\n", str_track, jukeboxgetNameFromGuid((int64_t)jukebox->uiItems[UI_TRACK].cur->val));
     x = CORNER_OFFSET;
     y = CORNER_OFFSET + 90;
+    boxWidth = textWordWrapWidth(&jukebox->radiostars,str,TFT_WIDTH-CORNER_OFFSET*2, 60);
     drawTextWordWrapCentered(&jukebox->radiostars,
                              (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_TRACK ? c555 : c444, str, &x, &y,
                              TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 150);
+    if((int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_TRACK)
+    {
+        drawWsgSimple(&jukebox->arrows[0 + ((jukebox->buttonState & PB_LEFT) != 0)], (TFT_WIDTH>>1)-(boxWidth>>1) - 20, CORNER_OFFSET + 88);
+        drawWsgSimple(&jukebox->arrows[2 + ((jukebox->buttonState & PB_RIGHT) != 0)], (TFT_WIDTH>>1)+(boxWidth>>1) + 4, CORNER_OFFSET + 88);
+    }
 
     // Plot the button funcs
     // LEDs
