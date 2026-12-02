@@ -581,8 +581,7 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
         // but for 32768Hz, we need to skip every other sample to play it at the "normal" rate
     }
 #endif
-
-    int32_t sample = (int)((uint16_t)(voice->sample.data[voice->sampleTick * 2]) << 8 | (uint16_t)(voice->sample.data[voice->sampleTick * 2 + 1])) - 32768;
+    int32_t sample = ((int8_t)voice->sample.data[voice->sampleTick * 2]) << 8 | ((int8_t)voice->sample.data[voice->sampleTick * 2 + 1] & 0xFF);
 
     // TODO: Possibly change to 0x08000 for rounding at the half?
     if (voice->sample.error > 0x100)
