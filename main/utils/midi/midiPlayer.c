@@ -580,7 +580,22 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
         // but for 32768Hz, we need to skip every other sample to play it at the "normal" rate
     }
 #endif
-    int32_t sample = ((int8_t)voice->sample.data[voice->sampleTick * 2]) << 8 | ((int8_t)voice->sample.data[voice->sampleTick * 2 + 1] & 0xFF);
+    int32_t sample = 0;
+    switch (voice->sample.format)
+    {
+        case FMT_8_BIT_UNSIGNED:
+        {
+            sample = ((int)voice->sample.data[voice->sampleTick] - 128) * 256;
+            break;
+
+        }
+
+        case FMT_16_BIT_SIGNED_BIG:
+        {
+            sample = ((int8_t)voice->sample.data[voice->sampleTick * 2]) * 256 | ((int8_t)voice->sample.data[voice->sampleTick * 2 + 1] & 0xFF);
+            break;
+        }
+    }
 
     // TODO: Possibly change to 0x08000 for rounding at the half?
     if (voice->sample.error > 0x100)
@@ -824,6 +839,8 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
             voice->sample.data      = sampleData;
             voice->sample.length    = sampleCount;
             voice->sample.rate      = sampleDef->rate;
+            // Default to 16-bit audio
+            voice->sample.format    = sampleDef->format ? sampleDef->format : FMT_16_BIT_SIGNED_BIG;
             voice->sample.baseNote  = sampleDef->baseNote ? sampleDef->baseNote : getNoteFreq(voice->note);
             voice->sample.tune      = sampleDef->tune;
             voice->sample.loopStart = (sampleDef->loopStart < sampleCount) ? sampleDef->loopStart : 0;

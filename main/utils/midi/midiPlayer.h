@@ -169,6 +169,15 @@ typedef enum
 } voiceType_t;
 
 /**
+ * @brief Enum defining different supported sample formats
+ */
+typedef enum
+{
+    FMT_8_BIT_UNSIGNED = 1,
+    FMT_16_BIT_SIGNED_BIG = 2,
+} sampleFormat_t;
+
+/**
  * @brief Enum representing specific ADSR states
  *
  */
@@ -475,6 +484,9 @@ typedef struct
     /// @brief The sample rate.
     uint32_t rate;
 
+    /// @brief The sample format
+    sampleFormat_t format;
+
     /// @brief The base frequency, at which the sample plays at normal speed
     uq8_24 baseNote;
 
@@ -605,6 +617,9 @@ typedef struct
 
             /// @brief The number of samples per second of raw sample data
             uint32_t rate;
+
+            /// @brief The audio format of the sample
+            sampleFormat_t format;
 
             /// @brief The sample number to return to after reaching the loop end
             uint32_t loopStart;

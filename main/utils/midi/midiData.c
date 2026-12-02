@@ -182,9 +182,15 @@ const midiTimbre_t colossusTimbre = {
         // Loop only once
         .loop = 1,
         //
-        .rate = 8192,
-        .baseNote = FREQ_C_SHARP_5,
+        .rate = 16000,
+        .format = FMT_16_BIT_SIGNED_BIG,
+        .baseNote = FREQ_C4,
         .tune = 0,
+    },
+    .envelope = {
+        .attackTime = 0,
+        .decayTime = 0,
+        .sustainVol = 127,
     },
     .name = "Colossus Roar",
 };
@@ -198,8 +204,14 @@ const midiTimbre_t magTimbre = {
         .loop = 1,
         //
         .rate = 8192,
+        .format = FMT_8_BIT_UNSIGNED,
         .baseNote = FREQ_A4,
         .tune = 0,
+    },
+    .envelope = {
+        .attackTime = 0,
+        .decayTime = 0,
+        .sustainVol = 127,
     },
     .name = "MAG",
 };
@@ -213,6 +225,7 @@ const midiTimbre_t festTimbre = {
         .loop = 1,
         //
         .rate = 8192,
+        .format = FMT_8_BIT_UNSIGNED,
         .baseNote = FREQ_A4,
         .tune = 0,
     },
@@ -228,6 +241,7 @@ const midiTimbre_t wilhelmTimbre = {
         .loop = 0,
         //
         .rate = 8192,
+        .format = FMT_8_BIT_UNSIGNED,
         .baseNote = FREQ_A4,
         .tune = 0,
     },
@@ -243,6 +257,7 @@ const midiTimbre_t noriTimbre = {
         .loop = 0,
         //
         .rate = 8192,
+        .format = FMT_8_BIT_UNSIGNED,
         .baseNote = FREQ_A4,
         .tune = 0,
     },
@@ -265,6 +280,7 @@ const size_t magfestTimbreCount = ARRAY_SIZE(magfestTimbres);
         .tune = 0, \
         .fIdx = prefix##_##note##_##name##_BIN, \
         .rate = 8192, \
+        .format = FMT_8_BIT_UNSIGNED, \
         .loop = 1, \
         .loopStart = 0, \
         .loopEnd = 0, \
@@ -387,6 +403,7 @@ const midiTimbre_t mmx011Vibraphone = {
         .loopStart = 64,
         .loopEnd = 96,
         .rate = 28928,
+        .format = FMT_16_BIT_SIGNED_BIG,
         // pitch keycenter=82, plus tune=50
         .baseNote = FREQ_A_SHARP_5,
         .tune = 50,
@@ -410,6 +427,7 @@ const midiTimbre_t mmx017Organ = {
         .loopEnd = 898,
         // original rate: 14336
         .rate = 14336,
+        .format = FMT_16_BIT_SIGNED_BIG,
         // pitch keycenter=70, tune=65
         .baseNote = FREQ_A_SHARP_4,
         .tune = 65,
@@ -433,6 +451,7 @@ const midiTimbre_t mmx024AcousticGuitar = {
         .loopStart = 559,
         .loopEnd = 671,
         .rate = 37760,
+        .format = FMT_16_BIT_SIGNED_BIG,
         // keycenter=77, tune=57
         .baseNote = FREQ_F4,
         .tune = 57,
@@ -456,6 +475,7 @@ const midiTimbre_t mmx029OverdrivenGuitar = {
         .loopStart = 503,
         .loopEnd = 599,
         .rate = 25728,
+        .format = FMT_16_BIT_SIGNED_BIG,
         // keycenter=73, tune=56
         .baseNote = FREQ_C_SHARP_4,
         .tune = 56,
@@ -476,6 +496,7 @@ const midiTimbre_t mmx030DistortedGuitar = {
         .loopEnd = 8085,
         // original rate: 23168 Hz
         .rate = 23168,
+        .format = FMT_16_BIT_SIGNED_BIG,
         // keycenter=52, tune=49
         .baseNote = FREQ_E2,
         .tune = 49,
@@ -496,6 +517,7 @@ const midiTimbre_t mmx036SlapBass = {
         .loopEnd = 3120,
         // original rate: 13440 Hz
         .rate = 13440,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .baseNote = FREQ_B2,
         .tune = 45,
     },
@@ -515,6 +537,7 @@ const midiTimbre_t mmx038SynthBass = {
         .loopEnd = 1391,
         // original rate: 8960 Hz
         .rate = 8960,
+        .format = FMT_16_BIT_SIGNED_BIG,
         // keycenter=48, tune=83
         .baseNote = FREQ_C2,
         .tune = 83,
@@ -536,6 +559,7 @@ const midiTimbre_t mmx048Strings = {
         .loopEnd = 5411,
         // Original rate: 30720 Hz
         .rate = 30720,
+        .format = FMT_16_BIT_SIGNED_BIG,
         // keycenter=76, tune=55
         .baseNote = FREQ_E4,
         .tune = 55,
@@ -555,6 +579,7 @@ const midiTimbre_t mmx055OrchestraHit = {
         .loop = 1,
         // original rate: 16512 Hz
         .rate = 16512,
+        .format = FMT_16_BIT_SIGNED_BIG,
         // keycenter=61, tune=55
         .baseNote = FREQ_C_SHARP_3,
         .tune = 55,
@@ -577,6 +602,7 @@ const midiTimbre_t mmx062SynthBrass = {
         .loopEnd = 4543,
         // original rate: 28928
         .rate = 28928,
+        .format = FMT_16_BIT_SIGNED_BIG,
         // keycenter=58, tune=50
         .baseNote = FREQ_A_SHARP_3,
         .tune = 50,
@@ -597,6 +623,7 @@ const midiTimbre_t mmx080SquareWave = {
         .loopEnd = 80,
         // original rate: 28928
         .rate = 28928,
+        .format = FMT_16_BIT_SIGNED_BIG,
         // keycenter=82, tune=50
         .baseNote = FREQ_A_SHARP_5,
         .tune = 50,
@@ -617,6 +644,7 @@ const midiTimbre_t mmx081SawWave = {
         .loopStart = 235,
         .loopEnd = 5857,
         .rate = 13696,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .baseNote = FREQ_G3,
         .tune = 50,
     },
@@ -636,6 +664,7 @@ const midiTimbre_t mmx082SynthLead = {
         .loopEnd = 111,
         // original rate: 87040 Hz
         .rate = 87040,
+        .format = FMT_16_BIT_SIGNED_BIG,
         // keycenter=89, tune=43
         .baseNote = FREQ_F5,
         .tune = 45,
@@ -656,6 +685,7 @@ const midiTimbre_t mmx083SynthLead2 = {
         .loopEnd = 79,
         // original rate: 12032 Hz
         .rate = 12032,
+        .format = FMT_16_BIT_SIGNED_BIG,
         // keycenter=67, tune=69
         .baseNote = FREQ_G3,
         .tune = 69,
@@ -676,6 +706,7 @@ const midiTimbre_t mmx119ReverseCymbal = {
         .loopEnd = 4575,
         // original rate: 16640 Hz
         .rate = 16640,
+        .format = FMT_16_BIT_SIGNED_BIG,
         // keycenter=60
         .baseNote = FREQ_C3,
     },
@@ -695,6 +726,7 @@ const noteSampleMap_t mmxDrumSampleMap[] = {
             .tune = 0,
             .fIdx = KICK_BIN,
             .rate = 30976,
+            .format = FMT_16_BIT_SIGNED_BIG,
             .loop = 1,
             .loopStart = 8,
             .loopEnd = 3991,
@@ -712,6 +744,7 @@ const noteSampleMap_t mmxDrumSampleMap[] = {
             .tune = 0,
             .fIdx = HIGHQ_BIN,
             .rate = 8576,
+            .format = FMT_16_BIT_SIGNED_BIG,
             .loop = 1,
             .loopStart = 8,
             .loopEnd = 1991,
@@ -729,6 +762,7 @@ const noteSampleMap_t mmxDrumSampleMap[] = {
             .tune = 0,
             .fIdx = SNARE_BIN,
             .rate = 25984,
+            .format = FMT_16_BIT_SIGNED_BIG,
             .loop = 1,
             .loopStart = 8,
             .loopEnd = 6007,
@@ -746,6 +780,7 @@ const noteSampleMap_t mmxDrumSampleMap[] = {
             .tune = 0,
             .fIdx = POWERSNARE_BIN,
             .rate = 32256,
+            .format = FMT_16_BIT_SIGNED_BIG,
             .loop = 0,
             .loopStart = 2095,
             .loopEnd = 5087,
@@ -767,6 +802,7 @@ const noteSampleMap_t mmxDrumSampleMap[] = {
             .tune = 0,
             .fIdx = OPENHIHAT_BIN,
             .rate = 20224,
+            .format = FMT_16_BIT_SIGNED_BIG,
             .loop = 0,
             .loopStart = 47,
             .loopEnd = 2543,
@@ -787,6 +823,7 @@ const noteSampleMap_t mmxDrumSampleMap[] = {
             .tune = 0,
             .fIdx = CRASHCYMBAL_BIN,
             .rate = 16640,
+            .format = FMT_16_BIT_SIGNED_BIG,
             .loop = 0,
             .loopStart = 2095,
             .loopEnd = 4575,
@@ -806,6 +843,7 @@ const noteSampleMap_t mmxDrumSampleMap[] = {
             .tune = 0,
             .fIdx = SYNTHTOM_BIN,
             .rate = 30976,
+            .format = FMT_16_BIT_SIGNED_BIG,
             .loop = 1,
             .loopStart = 8,
             .loopEnd = 3495,
@@ -823,6 +861,7 @@ const noteSampleMap_t mmxDrumSampleMap[] = {
             .tune = 0,
             .fIdx = TOM_BIN,
             .rate = 14464,
+            .format = FMT_16_BIT_SIGNED_BIG,
             .loop = 1,
             .loopStart = 8,
             .loopEnd = 2999,
@@ -869,6 +908,7 @@ const midiTimbre_t z3BellTimbre = {
         .tune = 80,
         .fIdx = Z3_BELL_BIN,
         .rate = 10992,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .loop = 0,
         .loopStart = 207,
         .loopEnd = 383,
@@ -890,6 +930,7 @@ const midiTimbre_t z3FluteTimbre = {
         .tune = 59,
         .fIdx = Z3_FLUTE_BIN,
         .rate = 17160,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .loop = 0,
         .loopStart = 959,
         .loopEnd = 1007,
@@ -911,6 +952,7 @@ const midiTimbre_t z3HarpTimbre = {
         .tune = 24,
         .fIdx = Z3_HARP_BIN,
         .rate = 72720,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .loop = 0,
         .loopStart = 816,
         .loopEnd = 863,
@@ -933,6 +975,7 @@ const noteSampleMap_t z3PercussionSampleMap[] = {
             .tune = 0,
             .fIdx = Z3_SNARE_BIN,
             .rate = 36656,
+            .format = FMT_16_BIT_SIGNED_BIG,
             .loop = 1,
             .loopStart = 0,
             .loopEnd = 0,
@@ -952,6 +995,7 @@ const noteSampleMap_t z3PercussionSampleMap[] = {
             .tune = 0,
             .fIdx = Z3_CRASHCYMBAL_BIN,
             .rate = 9768,
+            .format = FMT_16_BIT_SIGNED_BIG,
             .loop = 1,
             .loopStart = 0,
             .loopEnd = 0,
@@ -989,6 +1033,7 @@ const midiTimbre_t z3PianoTimbre = {
         .tune = 77,
         .fIdx = Z3_PIANO_BIN,
         .rate = 74920,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .loop = 0,
         .loopStart = 3279,
         .loopEnd = 3391,
@@ -1010,6 +1055,7 @@ const midiTimbre_t z3RainTimbre = {
         .tune = 0,
         .fIdx = Z3_RAIN_BIN,
         .rate = 6416,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .loop = 0,
         .loopStart = 48,
         .loopEnd = 3487,
@@ -1031,6 +1077,7 @@ const midiTimbre_t z3StringsTimbre = {
         .tune = 68,
         .fIdx = Z3_STRINGS_BIN,
         .rate = 7152,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .loop = 0,
         .loopStart = 2528,
         .loopEnd = 6143,
@@ -1052,6 +1099,7 @@ const midiTimbre_t z3TimpaniTimbre = {
         .tune = 84,
         .fIdx = Z3_TIMPANI_BIN,
         .rate = 6864,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .loop = 1,
         .loopStart = 0,
         .loopEnd = 0,
@@ -1073,6 +1121,7 @@ const midiTimbre_t z3TrumpetOctaveTimbre = {
         .tune = 64,
         .fIdx = Z3_TRUMPETOCTAVE_BIN,
         .rate = 22896,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .loop = 0,
         .loopStart = 1791,
         .loopEnd = 1887,
@@ -1094,6 +1143,7 @@ const midiTimbre_t z3TrumpetTimbre = {
         .tune = 65,
         .fIdx = Z3_TRUMPET_BIN,
         .rate = 5712,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .loop = 0,
         .loopStart = 3151,
         .loopEnd = 3199,
@@ -1115,6 +1165,7 @@ const midiTimbre_t z3VoiceTimbre = {
         .tune = 66,
         .fIdx = Z3_VOICE_BIN,
         .rate = 9696,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .loop = 0,
         .loopStart = 2351,
         .loopEnd = 5903,
@@ -1136,6 +1187,7 @@ const midiTimbre_t z3WaterTimbre = {
         .tune = 0,
         .fIdx = Z3_WATERDROPLET_BIN,
         .rate = 48976,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .loop = 1,
         .loopStart = 0,
         .loopEnd = 0,
@@ -1157,6 +1209,7 @@ const midiTimbre_t z3WindTimbre = {
         .tune = 0,
         .fIdx = Z3_WIND_BIN,
         .rate = 2136,
+        .format = FMT_16_BIT_SIGNED_BIG,
         .loop = 0,
         .loopStart = 48,
         .loopEnd = 3487,
