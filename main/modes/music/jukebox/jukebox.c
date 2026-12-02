@@ -431,7 +431,7 @@ void jukeboxExitMode(void)
 void rebuildUI_Modes(void)
 {
     int64_t curSelection;
-    if(jukebox->uiItems[UI_MODE].cur)
+    if (jukebox->uiItems[UI_MODE].cur)
     {
         curSelection = (int64_t)jukebox->uiItems[UI_MODE].cur->val;
     }
@@ -448,12 +448,12 @@ void rebuildUI_Modes(void)
     }
     push(jukebox->uiItems[UI_MODE].options, (void*)(ARRAY_SIZE(modes))); // represents "ALL" modes
 
-    if(jukebox->uiItems[UI_MODE].cur)
+    if (jukebox->uiItems[UI_MODE].cur)
     {
         node_t* curNode = jukebox->uiItems[UI_MODE].options->first;
-        while(curNode)
+        while (curNode)
         {
-            if(curSelection == (int64_t)curNode->val)
+            if (curSelection == (int64_t)curNode->val)
             {
                 jukebox->uiItems[UI_MODE].cur = curNode;
                 return;
@@ -467,7 +467,7 @@ void rebuildUI_Modes(void)
 void rebuildUI_Tracks(void)
 {
     int64_t curSelection;
-    if(jukebox->uiItems[UI_TRACK].cur)
+    if (jukebox->uiItems[UI_TRACK].cur)
     {
         curSelection = (int64_t)jukebox->uiItems[UI_TRACK].cur->val;
     }
@@ -481,8 +481,10 @@ void rebuildUI_Tracks(void)
             if ((ARRAY_SIZE(modes) == (int64_t)jukebox->uiItems[UI_MODE].cur->val
                  || i == (int64_t)jukebox->uiItems[UI_MODE].cur->val)
                 && (str_all == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val]
-                    || (str_music == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasMusic && isBGM(guid))
-                    || (str_sfx == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasSfx && !isBGM(guid))))
+                    || (str_music == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasMusic
+                        && isBGM(guid))
+                    || (str_sfx == categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val] && modes[i].hasSfx
+                        && !isBGM(guid))))
             {
                 push(jukebox->uiItems[UI_TRACK].options, (void*)guid);
             }
@@ -490,12 +492,12 @@ void rebuildUI_Tracks(void)
         }
     }
 
-    if(jukebox->uiItems[UI_TRACK].cur)
+    if (jukebox->uiItems[UI_TRACK].cur)
     {
         node_t* curNode = jukebox->uiItems[UI_TRACK].options->first;
-        while(curNode)
+        while (curNode)
         {
-            if(curSelection == (int64_t)curNode->val)
+            if (curSelection == (int64_t)curNode->val)
             {
                 jukebox->uiItems[UI_TRACK].cur = curNode;
                 return;
@@ -647,6 +649,14 @@ bool isBGM(int64_t guid)
         trackIdx -= modes[mode].numTracks;
         mode++;
     }
+    if(modes[mode].hasMusic && !modes[mode].hasSfx)
+    {
+        return true;
+    }
+    if(!modes[mode].hasMusic && modes[mode].hasSfx)
+    {
+        return false;
+    }
     return modes[mode].sfxStartIdx > trackIdx;
 }
 
@@ -753,11 +763,17 @@ void jukeboxMainLoop(int64_t elapsedUs)
     // Draw the menu text
     char str[100];
     sprintf(str, "%s %s\n", str_playback, playbacks[(int64_t)jukebox->uiItems[UI_PLAYBACK].cur->val]);
-    drawText(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_PLAYBACK ? c555 : c444, str,
-             CORNER_OFFSET, CORNER_OFFSET);
+    int16_t x = CORNER_OFFSET;
+    int16_t y = CORNER_OFFSET;
+    drawTextWordWrapCentered(&jukebox->radiostars,
+                             (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_PLAYBACK ? c555 : c444, str, &x, &y,
+                             TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 25);
     sprintf(str, "%s %s\n", str_category, categories[(int64_t)jukebox->uiItems[UI_CATEGORY].cur->val]);
-    drawText(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_CATEGORY ? c555 : c444, str,
-             CORNER_OFFSET, CORNER_OFFSET + 30);
+    x = CORNER_OFFSET;
+    y = CORNER_OFFSET + 30;
+    drawTextWordWrapCentered(&jukebox->radiostars,
+                             (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_CATEGORY ? c555 : c444, str, &x, &y,
+                             TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 55);
     if (jukebox->uiItems[UI_MODE].cur->val == jukebox->uiItems[UI_MODE].options->last->val)
     {
         sprintf(str, "%s ALL\n", str_mode);
@@ -766,11 +782,16 @@ void jukeboxMainLoop(int64_t elapsedUs)
     {
         sprintf(str, "%s %s\n", str_mode, modes[(int64_t)jukebox->uiItems[UI_MODE].cur->val].mode->modeName);
     }
-    drawText(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_MODE ? c555 : c444, str,
-             CORNER_OFFSET, CORNER_OFFSET + 60);
+    x = CORNER_OFFSET;
+    y = CORNER_OFFSET + 60;
+    drawTextWordWrapCentered(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_MODE ? c555 : c444,
+                             str, &x, &y, TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 85);
     sprintf(str, "%s %s\n", str_track, jukeboxgetNameFromGuid((int64_t)jukebox->uiItems[UI_TRACK].cur->val));
-    drawText(&jukebox->radiostars, (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_TRACK ? c555 : c444, str,
-             CORNER_OFFSET, CORNER_OFFSET + 90);
+    x = CORNER_OFFSET;
+    y = CORNER_OFFSET + 90;
+    drawTextWordWrapCentered(&jukebox->radiostars,
+                             (int64_t)jukebox->uiItems[UI_ITEM].cur->val == UI_TRACK ? c555 : c444, str, &x, &y,
+                             TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 150);
 
     // Plot the button funcs
     // LEDs
