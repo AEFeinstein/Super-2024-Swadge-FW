@@ -25,6 +25,7 @@
 #include "midiUsb.h"
 #include "hashMap.h"
 #include "midiData.h"
+#include "midiUtil.h"
 
 //==============================================================================
 // Defines

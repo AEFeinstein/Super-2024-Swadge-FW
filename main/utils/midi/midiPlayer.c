@@ -11,7 +11,6 @@
 #include "hdw-dac.h"
 #include "fp_math.h"
 #include "esp_log.h"
-#include "drums.h"
 #include "macros.h"
 #include "cnfs.h"
 

@@ -2,7 +2,6 @@
 #include "midiPlayer.h"
 
 #include "waveTables.h"
-#include "drums.h"
 
 #include "macros.h"
 #include "hdw-dac.h"
