@@ -1117,8 +1117,8 @@ static const char* const menuItemBankOptions[] = {
 };
 
 static const char* const menuItemHeadroomOptions[] = {
-    "0%", "6%",  "13%",  "19%", "25%", "31%", "38%", "44%", "50% (default)", "56%", "63%",  "69%",
-    "75%", "81%", "88%", "94%", "100%",
+    "0%",  "6%",  "13%", "19%", "25%", "31%", "38%", "44%",  "50% (default)",
+    "56%", "63%", "69%", "75%", "81%", "88%", "94%", "100%",
 };
 
 static const char* const menuItemChannelsOptions[] = {
@@ -2349,9 +2349,10 @@ static void addChannelsMenu(menu_t* menu, const synthConfig_t* config)
                 addSingleItemToMenu(menu, mmxTimbres[i]->name);
             }
             menu = endSubMenu(menu);
-        } else if (config->banks[chIdx] == 3)
+        }
+        else if (config->banks[chIdx] == 3)
         {
-            uint8_t program  = config->programs[chIdx];
+            uint8_t program = config->programs[chIdx];
             int z3TimbreIdx = -1;
             for (int i = 0; i < z3TimbreCount; i++)
             {
@@ -4108,8 +4109,8 @@ static void drawSampleGraphCircular(void)
         int16_t sample     = (int16_t)sd->lastSamples[n] - 32768;
         paletteColor_t col = paletteHsvToHex(sd->graphColor++, 255, 255);
 
-        int16_t x
-            = (TFT_WIDTH / 2) + getCos1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 32767) / 1024;
+        int16_t x = (TFT_WIDTH / 2)
+                    + getCos1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 32767) / 1024;
         int16_t y = (TFT_HEIGHT / 2)
                     - getSin1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 32767) / 1024;
 

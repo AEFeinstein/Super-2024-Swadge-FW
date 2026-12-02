@@ -587,12 +587,12 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
         {
             sample = ((int)voice->sample.data[voice->sampleTick] - 128) * 256;
             break;
-
         }
 
         case FMT_16_BIT_SIGNED_BIG:
         {
-            sample = ((int8_t)voice->sample.data[voice->sampleTick * 2]) * 256 | ((int8_t)voice->sample.data[voice->sampleTick * 2 + 1] & 0xFF);
+            sample = ((int8_t)voice->sample.data[voice->sampleTick * 2]) * 256
+                     | ((int8_t)voice->sample.data[voice->sampleTick * 2 + 1] & 0xFF);
             break;
         }
     }
@@ -835,10 +835,10 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
                 return false;
             }
 
-            voice->type             = VOICE_SAMPLE;
-            voice->sample.data      = sampleData;
-            voice->sample.length    = sampleCount;
-            voice->sample.rate      = sampleDef->rate;
+            voice->type          = VOICE_SAMPLE;
+            voice->sample.data   = sampleData;
+            voice->sample.length = sampleCount;
+            voice->sample.rate   = sampleDef->rate;
             // Default to 16-bit audio
             voice->sample.format    = sampleDef->format ? sampleDef->format : FMT_16_BIT_SIGNED_BIG;
             voice->sample.baseNote  = sampleDef->baseNote ? sampleDef->baseNote : getNoteFreq(voice->note);

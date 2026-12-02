@@ -173,7 +173,7 @@ typedef enum
  */
 typedef enum
 {
-    FMT_8_BIT_UNSIGNED = 1,
+    FMT_8_BIT_UNSIGNED    = 1,
     FMT_16_BIT_SIGNED_BIG = 2,
 } sampleFormat_t;
 

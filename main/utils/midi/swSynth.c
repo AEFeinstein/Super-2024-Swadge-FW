@@ -158,8 +158,8 @@ static int16_t noiseGen(uint16_t idx __attribute__((unused)), void* data __attri
 
     int16_t result = shiftReg << 8;
 
-    bit = ((shiftReg >> 0) ^ (shiftReg >> 2) ^ (shiftReg >> 3) ^ (shiftReg >> 5)) & 1u;
-    shiftReg     = (shiftReg >> 1) | (bit << 15);
+    bit      = ((shiftReg >> 0) ^ (shiftReg >> 2) ^ (shiftReg >> 3) ^ (shiftReg >> 5)) & 1u;
+    shiftReg = (shiftReg >> 1) | (bit << 15);
     result |= shiftReg;
 
     /* This will return as a 16-bit signed value */

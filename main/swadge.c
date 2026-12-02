@@ -1151,7 +1151,7 @@ font_t* getSysFont(void)
  */
 void* copyAudioSamples8to16(void* out, void* in, size_t len)
 {
-    uint8_t* in8 = (uint8_t*)in;
+    uint8_t* in8    = (uint8_t*)in;
     uint16_t* out16 = (uint16_t*)out;
 
     for (size_t n = 0; n < len; n++)

@@ -30,7 +30,6 @@ uq16_16 bendPitchFreq(uq16_16 freq, int32_t bendCents);
  */
 uq16_16 getNoteFreq(int note);
 
-
 /**
  * @brief Returns the constant name of the percussion value assigned to the given MIDI note
  *
