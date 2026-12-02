@@ -51,7 +51,7 @@ cutscene_t* initCutscene(cutsceneCb cbFunc, cnfsFileIdx_t nextIconIdx, uint8_t s
     }
     cutscene->xOffset                = 280; // default start value for antagonists.
     cutscene->nextIconAnimationTimer = 30;
-    cutscene->bgm_headroom           = 0x4000;
+    cutscene->bgm_headroom           = MIDI_DEF_HEADROOM;
     // default is C major scale pitches
     cutscene->songPitches[0] = 60;
     cutscene->songPitches[1] = 62;
@@ -65,7 +65,7 @@ cutscene_t* initCutscene(cutsceneCb cbFunc, cnfsFileIdx_t nextIconIdx, uint8_t s
     midiPlayer_t* player = globalMidiPlayerGet(MIDI_SFX);
     midiPlayerReset(player);
     midiPause(player, false);
-    player->headroom = 0x8000; // max volume
+    player->headroom = 0x10; // max volume
     return cutscene;
 }
 
@@ -86,12 +86,12 @@ static void resetCutscene(cutscene_t* cutscene)
     }
     cutscene->nextIconAnimationTimer = 30;
     cutscene->xOffset                = 280; // default start value for antagonists.
-    cutscene->bgm_headroom           = 0x4000;
+    cutscene->bgm_headroom           = MIDI_DEF_HEADROOM;
 
     midiPlayer_t* player = globalMidiPlayerGet(MIDI_SFX);
-    player->headroom     = 0x4000;
+    player->headroom     = MIDI_DEF_HEADROOM;
     player               = globalMidiPlayerGet(MIDI_BGM);
-    player->headroom     = 0x4000;
+    player->headroom     = MIDI_DEF_HEADROOM;
 }
 
 /**
@@ -135,7 +135,7 @@ static void loadAndPlayCharacterSound(cutsceneStyle_t* style, cutscene_t* cutsce
 
     // midiControlChange(player, 13, MCC_BANK_LSB, 2);
 
-    player->headroom = 0x8000; // max volume
+    player->headroom = 0x10; // max volume
 
     // Setting the channel to something > 15 means the note will not be affected by a song changing MIDI controls.
     soundNoteOn(player, 13, cutscene->songPitches[pitchIdx] + 12 * style->octaveOvset, 127, &cutscene->timbre, false);
@@ -448,7 +448,7 @@ void updateCutscene(cutscene_t* cutscene, int16_t btnState)
     {
         cutscene->nextIconAnimationTimer++;
 
-        cutscene->bgm_headroom = 0x1000 + (cutscene->nextIconAnimationTimer - 4) * 153;
+        cutscene->bgm_headroom = 0x2 + (cutscene->nextIconAnimationTimer - 3) / 2;
         midiPlayer_t* player   = globalMidiPlayerGet(MIDI_BGM);
         player->headroom       = cutscene->bgm_headroom;
     }
@@ -457,24 +457,24 @@ void updateCutscene(cutscene_t* cutscene, int16_t btnState)
     {
         if (cutscene->isEnding)
         {
-            if (cutscene->bgm_headroom < 0x4000)
+            if (cutscene->bgm_headroom < 0x8)
             {
-                cutscene->bgm_headroom += 0x111;
+                cutscene->bgm_headroom += 0x1;
             }
             else
             {
-                cutscene->bgm_headroom = 0x4000;
+                cutscene->bgm_headroom = 0x8;
             }
         }
         else if (cutscene->xOffset != 0)
         {
-            if (cutscene->bgm_headroom > 0x2000)
+            if (cutscene->bgm_headroom > 0x4)
             {
-                cutscene->bgm_headroom -= 0x111;
+                cutscene->bgm_headroom -= 0x1;
             }
             else
             {
-                cutscene->bgm_headroom = 0x2000;
+                cutscene->bgm_headroom = 0x4;
             }
         }
         midiPlayer_t* player = globalMidiPlayerGet(MIDI_BGM);
