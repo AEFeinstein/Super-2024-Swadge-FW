@@ -377,12 +377,12 @@ static void mainMenuMainLoop(int64_t elapsedUs)
 #elif defined(CONFIG_FACTORY_TEST_WARNING)
 
     font_t* font         = mainMenu->renderer->menuFont;
-    const char warning[] = "Take me to VR Zone to get flashed please!";
+    const char warning[] = "Take me to VR Zone or http://adam.feinste.in/swadge/fairy to get flashed please!";
     #define INNER_MARGIN 16
     int16_t xOff         = 20 + INNER_MARGIN + 1;
     int16_t yOff         = 54 + INNER_MARGIN + 32 + 1;
-    drawTextWordWrapCentered(font, c000, warning, &xOff, &yOff, //
-                             TFT_WIDTH - 24 - INNER_MARGIN + 1, //
+    drawTextWordWrapCentered(font, c000, warning, &xOff, &yOff,   //
+                             TFT_WIDTH - (20 + INNER_MARGIN + 1), //
                              TFT_HEIGHT - 23 - INNER_MARGIN + 1);
 
     xOff = 20 + INNER_MARGIN;
