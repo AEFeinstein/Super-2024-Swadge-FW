@@ -275,9 +275,16 @@ void dacStart(void)
 
     uint16_t samples[240 * 2]; // XXX TODO reinvestigate - this seems to work well, though.
     if (dacCb)
+    {
         dacCb(samples, sizeof(samples));
+    }
     else
-        memset(samples, 0x7f, sizeof(samples));
+    {
+        for (int i = 0; i < sizeof(samples) / sizeof(samples[0]); i++)
+        {
+            samples[i] = 0x7FFF;
+        }
+    }
 
     size_t writ = 0; // unused.
     ESP_ERROR_CHECK(i2s_channel_preload_data(dac_chan, samples, sizeof(samples), &writ));
@@ -342,7 +349,10 @@ void dacPoll(void)
         }
         else
         {
-            memset(samples, 0x7fff, sizeof(samples));
+            for (int i = 0; i < sizeof(samples) / sizeof(samples[0]); i++)
+            {
+                samples[i] = 0x7FFF;
+            }
         }
 
         // Do not block.

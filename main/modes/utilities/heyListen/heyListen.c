@@ -584,7 +584,10 @@ static void heyListenDacCallback(uint16_t* samples, int16_t len)
     if (len)
     {
         // write blanks
-        memset(samples, 127, len * sizeof(uint16_t));
+        for (int i = 0; i < ARRAY_SIZE(samples); i++)
+        {
+            samples[i] = 0x7FFF;
+        }
     }
 }
 
