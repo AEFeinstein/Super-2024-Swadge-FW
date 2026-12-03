@@ -1181,7 +1181,7 @@ void deinitGlobalMidiPlayer(void);
  * @param[out] samples A pointer to the array of unsigned 16-bit samples to be filled
  * @param len The number of samples
  */
-void globalMidiPlayerFillBuffer(uint16_t* samples, int16_t len);
+void globalMidiPlayerFillBuffer(int16_t* samples, int16_t len);
 
 /**
  * @brief Play a song on one of the system-wide MIDI players, either BGM or SFX

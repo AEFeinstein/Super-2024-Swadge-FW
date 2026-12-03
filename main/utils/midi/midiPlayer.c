@@ -2968,7 +2968,7 @@ void deinitGlobalMidiPlayer(void)
     }
 }
 
-void globalMidiPlayerFillBuffer(uint16_t* samples, int16_t len)
+void globalMidiPlayerFillBuffer(int16_t* samples, int16_t len)
 {
     if (globalPlayers)
     {
