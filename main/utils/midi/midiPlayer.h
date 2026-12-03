@@ -88,15 +88,39 @@
 #define MIDI_FALSE        0x00
 #define MIDI_TO_BOOL(val) (val > 63)
 #define BOOL_TO_MIDI(val) (val ? MIDI_TRUE : MIDI_FALSE)
-#define MIDI_DEF_HEADROOM 0x8
 #define PITCH_BEND_CENTER 0x2000
+#define MIDI_14BIT_MAX    (0x3FFF)
+#define MIDI_7BIT_MAX     (0x7F)
+
+/// @brief Represents a mix level of 0% (muted)
+#define MIDI_MIX_0 0
+/// @brief Represents a mix level of 25%
+#define MIDI_MIX_25 4
+/// @brief Represents a mix level of 50%
+#define MIDI_MIX_50 8
+/// @brief Represents a mix level of 75%
+#define MIDI_MIX_75 12
+/// @brief Represents a mix level of 100%
+#define MIDI_MIX_100 16
+/// @brief Represents the default mix level
+#define MIDI_MIX_DEFAULT 8
+
+/// @brief Calculates a MIDI 'mix level' from a percentage, rounded to the closest value
+#define MIDI_MIX_FROM_PERCENT(pct) ((16 * (pct) + 50) / 100)
+
+/// @brief Converts from a MIDI tempo value (in microseconds per tick) to Beats Per Minute
+#define MIDI_TEMPO_TO_BPM(t) (60000000 / (t))
+
+/// @brief Converts from Beats Per Minute to a MIDI tempo value (microseconds per tick)
+#define MIDI_BPM_TO_TEMPO(b) TEMPO_TO_BPM(b)
 
 /// @brief Convert the sample count to MIDI ticks
 #define SAMPLES_TO_MIDI_TICKS(n, tempo, div) ((int64_t)(n) * 1000000 * (div) / DAC_SAMPLE_RATE_HZ / (tempo))
 
+/// @brief Calculates the approximate number of audio samples per MIDI tick
 #define SAMPLES_PER_TICK(tempo, div) ((uint64_t)DAC_SAMPLE_RATE_HZ * (tempo) / div / 1000000)
 
-/// @brief Convert a number of MIDI ticks to the offset of the first sample of the
+/// @brief Convert a number of MIDI ticks to the offset of the first sample of the tick
 #define TICKS_TO_SAMPLES(ticks, tempo, div) ((int64_t)(ticks) * DAC_SAMPLE_RATE_HZ / (1000000) * (tempo) / (div))
 
 /// @brief Convert samples to milliseconds
@@ -941,6 +965,17 @@ void midiAfterTouch(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t
 void midiNoteOff(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t velocity);
 
 /**
+ * @brief Change to a certain program bank (instrument set) on a given MIDI channel.
+ *
+ * \warning Does not affect the active program until \ref midiSetProgram() is called!
+ *
+ * @param player The MIDI player
+ * @param channel The MIDI channel whose bank will be changed
+ * @param bank The bank ID, as a 14-bit value, to set for this channel
+ */
+void midiSetBank(midiPlayer_t* player, uint8_t channel, uint16_t bank);
+
+/**
  * @brief Change the program (instrument) on a given MIDI channel
  *
  * @param player The MIDI player
@@ -1048,6 +1083,7 @@ void midiPitchWheel(midiPlayer_t* player, uint8_t channel, uint16_t value);
  *
  * @param player The player to change the tempo of
  * @param tempo The new tempo to set, in microseconds per quarter note
+ * @see See MIDI_BPM_TO_TEMPO() and MIDI_TEMPO_TO_BPM() for converting between tempo and BPM
  */
 void midiSetTempo(midiPlayer_t* player, uint32_t tempo);
 
@@ -1079,6 +1115,49 @@ void midiPause(midiPlayer_t* player, bool pause);
  *              will seek to the end of the song
  */
 void midiSeek(midiPlayer_t* player, uint32_t ticks);
+
+/**
+ * @brief Sets the master volume, which affects all channels simultaneously.
+ *
+ * @param player The MIDI player to set the volume on
+ * @param volume A 14-bit value, with 0 being muted and 16383 being 100% (the default)
+ * @see MIDI_14BIT_MAX
+ */
+void midiSetMasterVolume(midiPlayer_t* player, uint16_t volume);
+/**
+ * @brief Sets the volume for an individual channel
+ *
+ * @param player The MIDI player to set the volume on
+ * @param channel The MIDI channel to set the volume of
+ * @param volume A 14-bit value, with 0 being muted and 16383 being 100% (the default)
+ * @see MIDI_14BIT_MAX
+ */
+void midiSetChannelVolume(midiPlayer_t* player, uint8_t channel, uint16_t volume);
+
+/**
+ * @brief Sets the level used for the final down-mix of all audio outputs.
+ *
+ * For fine-grained global volume control, use \ref midiSetMasterVolume() instead.
+ *
+ * This value is used to manage audio clipping when multiple sounds are playing
+ * simultaneously, at the expense of loudness. If only one sound is playing,
+ * `MIDI_MIX_100` (100%) is an appropriate value as clipping cannot occur. For complex
+ * songs with multiple overlapping notes, using the default value is recommended,
+ * though higher values can still be used if care is taken. You may check
+ * \ref midiPlayer_t::clipped after playing a song to determine how many audio
+ * samples were clipped. Clipping more than a few samples will be quite noticeable, so
+ * if this happens using a lower mix level is recommended.
+ *
+ * Use the `MIDI_MIX_...` constants, or the `MIDI_MIX_FROM_PERCENT()` macro to calculate
+ * mix levels, but keep in mind that the range of mixLevel is between 0 and 16.
+ *
+ * @param player The MIDI player to change the mix level of
+ * @param mixLevel A mix level value, between 0 (muted) and 16 (100%).
+ * @see MIDI_MIX_FROM_PERCENT(), MIDI_MIX_DEFAULT, MIDI_MIX_0, MIDI_MIX_25, MIDI_MIX_50,
+ * MIDI_MIX_75, MIDI_MIX_100
+ * @see midiSetMasterVolume(), midiSetChannelVolume(), midiPlayer_t::clipped
+ */
+void midiSetMixLevel(midiPlayer_t* player, uint8_t mixLevel);
 
 //==============================================================================
 // Global MIDI Player Functions

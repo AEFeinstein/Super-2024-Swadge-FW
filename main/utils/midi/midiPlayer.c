@@ -1491,7 +1491,7 @@ void midiPlayerReset(midiPlayer_t* player)
     player->clipped        = 0;
     player->eventAvailable = false;
     player->volume         = UINT14_MAX;
-    player->headroom       = MIDI_DEF_HEADROOM;
+    player->headroom       = MIDI_MIX_DEFAULT;
 
     deinitMidiParser(&player->reader);
     player->paused     = true;
@@ -2312,6 +2312,14 @@ void midiNoteOff(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t ve
     }
 }
 
+void midiSetBank(midiPlayer_t* player, uint8_t channel, uint16_t bank)
+{
+    if (channel < MIDI_CHANNEL_COUNT)
+    {
+        player->channels[channel].bank = bank & UINT14_MAX;
+    }
+}
+
 void midiSetProgram(midiPlayer_t* player, uint8_t channel, uint8_t program)
 {
     // Dynamic voice allocation somehow makes this way simpler
@@ -2908,6 +2916,24 @@ void midiSeek(midiPlayer_t* player, uint32_t ticks)
     }
 
     midiPause(player, paused || stopped);
+}
+
+void midiSetMasterVolume(midiPlayer_t* player, uint16_t volume)
+{
+    player->volume = MIN(volume, UINT14_MAX);
+}
+
+void midiSetChannelVolume(midiPlayer_t* player, uint8_t channel, uint16_t volume)
+{
+    if (channel < MIDI_CHANNEL_COUNT)
+    {
+        player->channels[channel].volume = MIN(volume, UINT14_MAX);
+    }
+}
+
+void midiSetMixLevel(midiPlayer_t* player, uint8_t mixLevel)
+{
+    player->headroom = MIN(mixLevel, MIDI_MIX_100);
 }
 
 //==============================================================================
