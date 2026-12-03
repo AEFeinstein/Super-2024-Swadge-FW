@@ -273,7 +273,7 @@ void dacStart(void)
     // ESP_ERROR_CHECK(i2s_channel_get_info(dac_chan, &ci));
     // ci.total_dma_buf_size is not available in this version of the IDF?
 
-    uint8_t samples[240 * 4]; // XXX TODO reinvestigate - this seems to work well, though.
+    uint16_t samples[240 * 2]; // XXX TODO reinvestigate - this seems to work well, though.
     if (dacCb)
         dacCb(samples, sizeof(samples));
     else
@@ -335,21 +335,19 @@ void dacPoll(void)
         EnableISR();
 
         uint16_t samples[nmCnt];
-        uint8_t samples8[nmCnt];
 
         if (dacCb)
-            dacCb(samples8, sizeof(samples8));
-        else
-            memset(samples8, 0x7f, sizeof(samples8));
-
-        for (int i = 0; i < nmCnt; i++)
         {
-            samples[i] = ((int8_t)(samples8[i] - 0x80)) << 8;
+            dacCb(samples, sizeof(samples));
+        }
+        else
+        {
+            memset(samples, 0x7fff, sizeof(samples));
         }
 
         // Do not block.
         size_t writ; // Discarded
-        ESP_ERROR_CHECK(i2s_channel_write(dac_chan, samples, nmCnt * 2, &writ, 1000));
+        ESP_ERROR_CHECK(i2s_channel_write(dac_chan, samples, sizeof(samples), &writ, 1000));
     }
 
 #endif
