@@ -1183,8 +1183,6 @@ static const int32_t menuItemControlSwitchValues[] = {
     127,
 };
 
-// #define VOL_TO_HEADROOM(pct) ((pct) * 0xF / 100)
-
 static const int32_t menuItemHeadroomValues[] = {
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
 };
@@ -1248,9 +1246,9 @@ static settingParam_t menuItemAutoplayBounds = {
 };
 
 static settingParam_t menuItemHeadroomBounds = {
-    .def = MIDI_DEF_HEADROOM,
-    .min = 0,
-    .max = 0x10,
+    .def = MIDI_MIX_DEFAULT,
+    .min = MIDI_MIX_0,
+    .max = MIDI_MIX_100,
     .key = nvsKeyHeadroom,
 };
 
@@ -1469,7 +1467,7 @@ static void synthEnterMode(void)
 
     if (!readNvs32(nvsKeyHeadroom, &nvsRead))
     {
-        nvsRead = MIDI_DEF_HEADROOM;
+        nvsRead = MIDI_MIX_DEFAULT;
     }
     sd->headroom            = nvsRead;
     sd->midiPlayer.headroom = sd->headroom;
