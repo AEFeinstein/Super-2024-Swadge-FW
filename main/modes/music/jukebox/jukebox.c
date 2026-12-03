@@ -23,7 +23,7 @@
 #define LINE_BREAK_LONG_Y       8
 #define LINE_BREAK_SHORT_Y      3
 #define ARROW_OFFSET_FROM_TEXT  8
-#define BUTTON_COUNT 8
+#define BUTTON_COUNT            8
 
 #define MAX_DECORATIONS_ON_SCREEN       10
 #define MIN_DECORATION_DELAY_US_PAUSED  1000000
@@ -164,8 +164,8 @@ static const char str_track[] = "Track:";
 
 static const char str_start[] = "Start";
 static const char str_stop[]  = "Stop";
-static const char str_skip[] = "Skip";
-// static const char str_skip[]  = "Skip";
+static const char str_skip[]  = "Skip";
+static const char str_exit[]  = "Exit";
 
 static const jukeboxTrack_t tutorial[] = {
     {
@@ -379,7 +379,7 @@ void jukeboxEnterMode(void)
     // Load images
     for (int i = 0; i < BUTTON_COUNT; i++)
     {
-        loadWsg(JUKE_BUTTON_0_WSG+i, &jukebox->buttonWsgs[i], false);
+        loadWsg(JUKE_BUTTON_0_WSG + i, &jukebox->buttonWsgs[i], false);
     }
 
     for (int i = 0; i < ARRAY_SIZE(noteGraphics); i++)
@@ -591,6 +591,10 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
                 rebuildUI_Tracks();
             }
         }
+        if (PB_B == evt->button)
+        {
+            switchToSwadgeMode(&mainMenuMode);
+        }
     }
 
     // A starts and stops the midi player
@@ -608,6 +612,8 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
         }
         jukebox->isPlaying = !jukebox->isPlaying;
     }
+
+
 }
 
 /**
@@ -859,20 +865,14 @@ void jukeboxMainLoop(int64_t elapsedUs)
     // drawText(&jukebox->radiostars, c444, text, TFT_WIDTH - textWidth(&jukebox->radiostars, text) - CORNER_OFFSET,
     //          CORNER_OFFSET + (LINE_BREAK_LONG_Y + jukebox->radiostars.height) * 2);
 
-    // Assume not playing
-    const char* btnText  = str_start;
-    if (jukebox->isPlaying)
-    {
-        btnText = str_stop;
-    }
-
     // Draw A text (play or stop)
     x = 210;
     y = 160;
     drawWsgSimple(&jukebox->buttonWsgs[4] + ((jukebox->buttonState & PB_A) != 0), x, y);
     x -= 35;
     y += 35;
-    drawTextWordWrapCentered(&jukebox->radiostars, c555, btnText, &x, &y, x+100, 240);
+    const char* btnText = jukebox->isPlaying ? str_stop : str_start;
+    drawTextWordWrapCentered(&jukebox->radiostars, c555, btnText, &x, &y, x + 100, 240);
 
     // Draw B text (skip)
     x = 40;
@@ -880,10 +880,8 @@ void jukeboxMainLoop(int64_t elapsedUs)
     drawWsgSimple(&jukebox->buttonWsgs[6] + ((jukebox->buttonState & PB_B) != 0), x, y);
     x -= 35;
     y += 35;
-    if(jukebox->isPlaying)
-    {
-        drawTextWordWrapCentered(&jukebox->radiostars, c555, str_skip, &x, &y, x+100, 240);
-    }
+    btnText = jukebox->isPlaying ? str_skip : str_exit;
+    drawTextWordWrapCentered(&jukebox->radiostars, c555, btnText, &x, &y, x + 100, 240);
 
 #ifdef SW_VOL_CONTROL
     // Warn the user that the swadge is muted, if that's the case
