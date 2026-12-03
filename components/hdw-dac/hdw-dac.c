@@ -276,7 +276,7 @@ void dacStart(void)
     uint16_t samples[240 * 2]; // XXX TODO reinvestigate - this seems to work well, though.
     if (dacCb)
     {
-        dacCb(samples, sizeof(samples));
+        dacCb(samples, sizeof(samples) / sizeof(samples[0]));
     }
     else
     {
@@ -337,15 +337,27 @@ void dacPoll(void)
     if (numSamplesRequested)
     {
         DisableISR();
-        uint32_t nmCnt      = numSamplesRequested;
-        numSamplesRequested = 0;
+        uint32_t nmCnt = numSamplesRequested;
+        if (nmCnt > 960)
+        {
+            nmCnt = 960;
+        }
+        numSamplesRequested -= nmCnt;
         EnableISR();
 
-        uint16_t samples[nmCnt];
+        uint16_t samples[nmCnt] __attribute__((aligned(32)));
 
         if (dacCb)
         {
-            dacCb(samples, sizeof(samples));
+            dacCb(samples, sizeof(samples) / sizeof(samples[0]));
+
+            for (int i = 0; i < sizeof(samples) / 4; i++)
+            {
+                uint32_t h = ((uint32_t*)samples)[i];
+                // XXX TODO: Fixme elsewhere in the system.  "Zero" is wrong.
+                //  For now, we can go through the array, fixing up pairs of samples.
+                ((uint32_t*)samples)[i] = h + 0x80008000;
+            }
         }
         else
         {
