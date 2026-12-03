@@ -600,8 +600,8 @@ uint16_t textWordWrapHeight(const font_t* font, const char* text, int16_t width,
  */
 uint16_t textWordWrapWidth(const font_t* font, const char* text, int16_t width, int16_t maxHeight)
 {
-    int16_t xEnd = 0;
-    int16_t yEnd = 0;
+    int16_t xEnd          = 0;
+    int16_t yEnd          = 0;
     uint16_t maxLineWidth = 0;
     drawTextWordWrapFlags(font, cTransparent, text, 0, 0, &xEnd, &yEnd, width, maxHeight, TEXT_MEASURE, &maxLineWidth);
     return maxLineWidth;
