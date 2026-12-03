@@ -800,7 +800,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
         case SAMPLE:
         case MULTI_SAMPLE:
         {
-            uint32_t sampleCount             = 0;
+            size_t sampleBytes               = 0;
             const uint8_t* sampleData        = NULL;
             const timbreSample_t* sampleDef  = &timbre->sample;
             const envelope_t* sampleEnvelope = &timbre->envelope;
@@ -813,10 +813,8 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
                     if (timbre->multiSample.map[n].noteStart <= voice->note
                         && voice->note <= timbre->multiSample.map[n].noteEnd)
                     {
-                        size_t len;
                         sampleDef      = &timbre->multiSample.map[n].sample;
-                        sampleData     = cnfsGetFile(sampleDef->fIdx, &len);
-                        sampleCount    = len >> 1;
+                        sampleData     = cnfsGetFile(sampleDef->fIdx, &sampleBytes);
                         sampleEnvelope = &timbre->multiSample.map[n].envelope;
                         // now we're done!
                         break;
@@ -825,9 +823,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
             }
             else
             {
-                size_t len;
-                sampleData  = cnfsGetFile(sampleDef->fIdx, &len);
-                sampleCount = len >> 1;
+                sampleData = cnfsGetFile(sampleDef->fIdx, &sampleBytes);
             }
 
             if (!sampleData)
@@ -835,12 +831,15 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
                 return false;
             }
 
-            voice->type          = VOICE_SAMPLE;
-            voice->sample.data   = sampleData;
-            voice->sample.length = sampleCount;
-            voice->sample.rate   = sampleDef->rate;
-            // Default to 16-bit audio
-            voice->sample.format    = sampleDef->format ? sampleDef->format : FMT_16_BIT_SIGNED_BIG;
+            // Default to 16-bit audio if not set
+            sampleFormat_t sampleFormat = sampleDef->format ? sampleDef->format : FMT_16_BIT_SIGNED_BIG;
+            uint32_t sampleCount        = (sampleFormat == FMT_16_BIT_SIGNED_BIG) ? sampleBytes / 2 : sampleBytes;
+
+            voice->type             = VOICE_SAMPLE;
+            voice->sample.data      = sampleData;
+            voice->sample.length    = sampleCount;
+            voice->sample.rate      = sampleDef->rate;
+            voice->sample.format    = sampleFormat;
             voice->sample.baseNote  = sampleDef->baseNote ? sampleDef->baseNote : getNoteFreq(voice->note);
             voice->sample.tune      = sampleDef->tune;
             voice->sample.loopStart = (sampleDef->loopStart < sampleCount) ? sampleDef->loopStart : 0;
