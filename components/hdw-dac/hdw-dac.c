@@ -273,17 +273,14 @@ void dacStart(void)
     // ESP_ERROR_CHECK(i2s_channel_get_info(dac_chan, &ci));
     // ci.total_dma_buf_size is not available in this version of the IDF?
 
-    uint16_t samples[240 * 2]; // XXX TODO reinvestigate - this seems to work well, though.
+    int16_t samples[240 * 2]; // XXX TODO reinvestigate - this seems to work well, though.
     if (dacCb)
     {
         dacCb(samples, sizeof(samples) / sizeof(samples[0]));
     }
     else
     {
-        for (int i = 0; i < sizeof(samples) / sizeof(samples[0]); i++)
-        {
-            samples[i] = 0x7FFF;
-        }
+        memset(samples, 0, sizeof(samples));
     }
 
     size_t writ = 0; // unused.
@@ -345,26 +342,15 @@ void dacPoll(void)
         numSamplesRequested -= nmCnt;
         EnableISR();
 
-        uint16_t samples[nmCnt] __attribute__((aligned(32)));
+        int16_t samples[nmCnt] __attribute__((aligned(32)));
 
         if (dacCb)
         {
             dacCb(samples, sizeof(samples) / sizeof(samples[0]));
-
-            for (int i = 0; i < sizeof(samples) / 4; i++)
-            {
-                uint32_t h = ((uint32_t*)samples)[i];
-                // XXX TODO: Fixme elsewhere in the system.  "Zero" is wrong.
-                //  For now, we can go through the array, fixing up pairs of samples.
-                ((uint32_t*)samples)[i] = h + 0x80008000;
-            }
         }
         else
         {
-            for (int i = 0; i < sizeof(samples) / sizeof(samples[0]); i++)
-            {
-                samples[i] = 0x7FFF;
-            }
+            memset(samples, 0, sizeof(samples));
         }
 
         // Do not block.

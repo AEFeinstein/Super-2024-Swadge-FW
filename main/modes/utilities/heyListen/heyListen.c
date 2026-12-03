@@ -39,7 +39,7 @@ typedef enum
 static void heyListenEnterMode(void);
 static void heyListenExitMode(void);
 static void heyListenMainLoop(int64_t elapsedUs);
-static void heyListenDacCallback(uint16_t* samples, int16_t len);
+static void heyListenDacCallback(int16_t* samples, int16_t len);
 static void heyListenAudioCallback(uint16_t* samples, uint32_t sampleCnt);
 static void heyListenCheckSpeech(int64_t elapsedUs);
 static bool heyListenMenuCb(const char* label, bool selected, uint32_t value, menu_t* menu);
@@ -523,7 +523,7 @@ static void heyListenMainLoop(int64_t elapsedUs)
  * @param samples The sample buffer to fill
  * @param len The number of samples to fill
  */
-static void heyListenDacCallback(uint16_t* samples, int16_t len)
+static void heyListenDacCallback(int16_t* samples, int16_t len)
 {
     if (hld->speechDelayUs <= 0 &&  // if the delay between verbal commands isn't running and
         !hld->pendingSwitchToMic && // we aren't about to switch to the microphone
@@ -552,7 +552,10 @@ static void heyListenDacCallback(uint16_t* samples, int16_t len)
             }
 
             // copy samples out to dac
-            copyAudioSamples8to16(samples, &rs->samples[hld->sampleIdx], cpLen);
+            for (int n = 0; n < cpLen; n++)
+            {
+                samples[n] = ((int16_t)rs->samples[hld->sampleIdx + n] - 128) * 256;
+            }
             hld->sampleIdx += cpLen;
 
             // advance past the copied audio so it isn't overwritten by the blank-fill below
@@ -584,10 +587,7 @@ static void heyListenDacCallback(uint16_t* samples, int16_t len)
     if (len)
     {
         // write blanks
-        for (int i = 0; i < len; i++)
-        {
-            samples[i] = 0x7FFF;
-        }
+        memset(samples, 0, len * sizeof(int16_t));
     }
 }
 

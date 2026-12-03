@@ -854,7 +854,7 @@ int32_t midiPlayerStep(midiPlayer_t* player);
  * @param samples An array of unsigned 8-bit samples to fill
  * @param len The length of the array to fill
  */
-void midiPlayerFillBuffer(midiPlayer_t* player, uint16_t* samples, int16_t len);
+void midiPlayerFillBuffer(midiPlayer_t* player, int16_t* samples, int16_t len);
 
 /**
  * @brief Fill a buffer with the next set of samples from an array of MIDI players.
@@ -864,7 +864,7 @@ void midiPlayerFillBuffer(midiPlayer_t* player, uint16_t* samples, int16_t len);
  * @param samples An array of unsigned 8-bit samples to fill
  * @param len The length of the array to fill
  */
-void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, uint16_t* samples, int16_t len);
+void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, int16_t* samples, int16_t len);
 
 /**
  * @brief Stop all sound immediately. This is not affected by the sustain pedal.
