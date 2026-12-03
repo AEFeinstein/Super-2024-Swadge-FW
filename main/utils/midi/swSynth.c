@@ -104,23 +104,23 @@ static const uint8_t chorusOffsets[] = {
 //==============================================================================
 
 /**
- * @brief Get an 8-bit signed sample from a 256 point sine wave.
+ * @brief Get a 16-bit signed sample from a 256 point sine wave.
  *
  * @param idx The index to get, must be between 0 and 255
- * @return A signed 8-bit sample of a sine wave
+ * @return A signed 16-bit sample of a sine wave
  */
 static int16_t sineGen(uint16_t idx, void* data __attribute__((unused)))
 {
-    return sinTab[idx] * 256;
+    return sinTab[idx];
 }
 
 /**
- * @brief Get an 8-bit signed sample from a 256 point square wave.
+ * @brief Get a 16-bit signed sample from a 256 point square wave.
  *
  * This has a smaller amplitude than the other waves because it is naturally louder
  *
  * @param idx The index to get, must be between 0 and 255
- * @return A signed 8-bit sample of a square wave
+ * @return A signed 16-bit sample of a square wave
  */
 static int16_t squareGen(uint16_t idx, void* data __attribute__((unused)))
 {
@@ -128,10 +128,10 @@ static int16_t squareGen(uint16_t idx, void* data __attribute__((unused)))
 }
 
 /**
- * @brief Get an 8-bit signed sample from a 256 point sawtooth wave.
+ * @brief Get a 16-bit signed sample from a 256 point sawtooth wave.
  *
  * @param idx The index to get, must be between 0 and 255
- * @return A signed 8-bit sample of a sawtooth wave
+ * @return A signed 16-bit sample of a sawtooth wave
  */
 static int16_t sawtoothGen(uint16_t idx, void* data __attribute__((unused)))
 {
@@ -139,23 +139,23 @@ static int16_t sawtoothGen(uint16_t idx, void* data __attribute__((unused)))
 }
 
 /**
- * @brief Get an 8-bit signed sample from a 256 point triangle wave.
+ * @brief Get a 16-bit signed sample from a 256 point triangle wave.
  *
  * @param idx The index to get, must be between 0 and 255
- * @return A signed 8-bit sample of a triangle wave
+ * @return A signed 16-bit sample of a triangle wave
  */
 static int16_t triangleGen(uint16_t idx, void* data __attribute__((unused)))
 {
-    return triTab[idx] * 256;
+    return triTab[idx];
 }
 
 /**
- * @brief Get an 8-bit signed random noise sample
+ * @brief Get an 16-bit signed random noise sample
  *
  * See https://en.wikipedia.org/wiki/Linear-feedback_shift_register#Fibonacci_LFSRs
  *
  * @param idx Unused
- * @return A random signed 8-bit sample
+ * @return A random signed 16-bit sample
  */
 static int16_t noiseGen(uint16_t idx __attribute__((unused)), void* data __attribute__((unused)))
 {
@@ -166,14 +166,8 @@ static int16_t noiseGen(uint16_t idx __attribute__((unused)), void* data __attri
     uint16_t bit = ((shiftReg >> 0) ^ (shiftReg >> 2) ^ (shiftReg >> 3) ^ (shiftReg >> 5)) & 1u;
     shiftReg     = (shiftReg >> 1) | (bit << 15);
 
-    int16_t result = shiftReg << 8;
-
-    bit      = ((shiftReg >> 0) ^ (shiftReg >> 2) ^ (shiftReg >> 3) ^ (shiftReg >> 5)) & 1u;
-    shiftReg = (shiftReg >> 1) | (bit << 15);
-    result |= shiftReg;
-
     /* This will return as a 16-bit signed value */
-    return result;
+    return shiftReg - 32768;
 }
 
 /**
@@ -309,20 +303,19 @@ void swSynthSetVolume(synthOscillator_t* osc, uint8_t volume)
  *
  * @param oscillators An array of pointers to oscillators to step and mix together
  * @param numOscillators The number of oscillators to step and mix
- * @return The mixed unsigned 8-bit output sample
+ * @return The mixed unsigned 16-bit output sample
  */
-uint8_t swSynthMixOscillators(synthOscillator_t* oscillators[], uint16_t numOscillators)
+int16_t swSynthMixOscillators(synthOscillator_t* oscillators[], uint16_t numOscillators)
 {
-    // Return the 8-bit unsigned sample
-    return (swSynthSumOscillators(oscillators, numOscillators) / numOscillators) + 128;
+    // Return the 16-bit signed sample
+    return swSynthSumOscillators(oscillators, numOscillators) / numOscillators;
 }
 
 /**
  * @brief Increment and mix together a set of oscillators like swSynthMixOscillators(), but returns the
  * intermediate sample sum rather than the average, to allow mixing in other sources without losing precision.
  *
- * The caller must divide this value by the number of oscillators (plus the number of other sources) then add
- * 128 to the result to convert it to an unsigned 8-bit value.
+ * The caller must divide this value by the number of oscillators (plus the number of other sources).
  *
  * @param oscillators An array of oscillator pointers
  * @param numOscillators The number of members in oscillators
@@ -330,7 +323,7 @@ uint8_t swSynthMixOscillators(synthOscillator_t* oscillators[], uint16_t numOsci
  */
 int32_t swSynthSumOscillators(synthOscillator_t* oscillators[], uint16_t numOscillators)
 {
-    // Start off with an empty sample. It's 32-bit for math but will be returned as 8-bit
+    // Start off with an empty sample. It's 32-bit for math but will be returned as 16-bit
     int32_t sample = 0;
     // For each oscillator
     for (int32_t oscIdx = 0; oscIdx < numOscillators; oscIdx++)
