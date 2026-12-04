@@ -104,10 +104,12 @@ typedef struct
     // Jukebox Stuff
     jb_uiItem uiItems[UI_ITEM_COUNT];
     bool isPlaying;
+    bool playingSilence;
     uint16_t buttonState;
 
     // Loaded MIDIs
     midiFile_t* midis;
+    midiFile_t silence;
 
     // Screen Decorations
     jukeboxDecoration_t decorations[MAX_DECORATIONS_ON_SCREEN];
@@ -393,6 +395,7 @@ void jukeboxEnterMode(void)
 
     // Load midis
     jukebox->midis = jukeboxLoadModes(modes, ARRAY_SIZE(modes));
+    loadMidiFile(SILENCE_MID, &jukebox->silence, true);
 
     // Initialize portable dances
     jukebox->portableDances = initPortableDance(NULL);
@@ -432,6 +435,7 @@ void jukeboxExitMode(void)
 
     // Free allocated midis
     jukeboxFreeModes(modes, ARRAY_SIZE(modes), jukebox->midis);
+    unloadMidiFile(&jukebox->silence);
 
     // Free dances
     freePortableDance(jukebox->portableDances);
@@ -928,6 +932,18 @@ void jukeboxBackgroundDrawCb(int16_t x, int16_t y, int16_t w, int16_t h, int16_t
  */
 void jukeboxTrackDoneCb(void)
 {
+    if(!jukebox->playingSilence && (str_autoplay == playbacks[(int64_t)jukebox->uiItems[UI_PLAYBACK].cur->val]||str_shuffle == playbacks[(int64_t)jukebox->uiItems[UI_PLAYBACK].cur->val]))
+    {
+        jukebox->playingSilence = true;
+        globalMidiPlayerPlaySongCb(&jukebox->silence, 0, jukeboxTrackDoneCb);
+        return;
+    }
+
+    midiPlayerReset(globalMidiPlayerGet(MIDI_BGM));
+    midiPlayerReset(globalMidiPlayerGet(MIDI_SFX));
+    
+    jukebox->playingSilence = false;
+
     if (playbacks[(int64_t)jukebox->uiItems[UI_PLAYBACK].cur->val] == str_once)
     {
         jukebox->isPlaying = false;
