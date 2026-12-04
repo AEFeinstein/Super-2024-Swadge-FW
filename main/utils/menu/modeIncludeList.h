@@ -54,6 +54,7 @@
 #include "nameTest.h"
 #include "roboRunner.h"
 #include "swadgePassTest.h"
+#include "theremin.h"
 #include "touchTest.h"
 #include "trophyCase.h"
 #include "trophyTest.h"
