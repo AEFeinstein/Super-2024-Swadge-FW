@@ -296,7 +296,7 @@ static void swadgeModeEspNowRecvCb(const esp_now_recv_info_t* esp_now_info, cons
 static void swadgeModeEspNowSendCb(const uint8_t* mac_addr, esp_now_send_status_t status);
 static void setSwadgeMode(void* swadgeMode);
 static void initOptionalPeripherals(void);
-static void dacCallback(uint8_t* samples, int16_t len);
+static void dacCallback(int16_t* samples, int16_t len);
 
 //==============================================================================
 // Functions
@@ -1019,7 +1019,7 @@ uint32_t getFrameRateUs(void)
  * @param samples
  * @param len
  */
-void dacCallback(uint8_t* samples, int16_t len)
+void dacCallback(int16_t* samples, int16_t len)
 {
     // If there is a DAC callback for the current mode
     if (cSwadgeModeInit && cSwadgeMode->fnDacCb)

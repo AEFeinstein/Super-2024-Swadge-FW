@@ -1886,13 +1886,13 @@ static const int8_t waveTablesMagfest[2][256] = {
     },
 };
 
-int8_t waveTableFunc(uint16_t idx, void* data)
+int16_t waveTableFunc(uint16_t idx, void* data)
 {
     // just use data as the wave ID
-    return waveTables[(uint32_t)((uintptr_t)data)][idx];
+    return (int16_t)waveTables[(uint32_t)((uintptr_t)data)][idx] * 256;
 }
 
-int8_t magfestWaveTableFunc(uint16_t idx, void* data)
+int16_t magfestWaveTableFunc(uint16_t idx, void* data)
 {
-    return waveTablesMagfest[(uint32_t)((uintptr_t)data)][idx];
+    return (int16_t)waveTablesMagfest[(uint32_t)((uintptr_t)data)][idx] * 256;
 }

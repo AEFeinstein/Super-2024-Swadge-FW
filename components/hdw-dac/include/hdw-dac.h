@@ -74,23 +74,32 @@
 // Defines
 //==============================================================================
 
-/** @brief The sample rate for the DAC */
-#define DAC_SAMPLE_RATE_HZ 16384
+#if defined(SOC_DAC_SUPPORTED) && SOC_DAC_SUPPORTED
 
-/** The size of each buffer to fill with DAC samples */
-#define DAC_BUF_SIZE 512
+    /** @brief The sample rate for the DAC */
+    #define DAC_SAMPLE_RATE_HZ 16384
+
+    /** The size of each buffer to fill with DAC samples */
+    #define DAC_BUF_SIZE 512
+
+#else
+
+    /** @brief The sample rate for the PDM */
+    #define DAC_SAMPLE_RATE_HZ 32000
+
+#endif
 
 //==============================================================================
 // Typedefs
 //==============================================================================
 
 /**
- * @brief A callback which requests DAC samples from the application
+ * @brief A callback which requests PDM or DAC samples from the application
  *
  * @param samples A buffer to fill with 8 bit unsigned DAC samples
  * @param len The length of the buffer to fill
  */
-typedef void (*fnDacCallback_t)(uint8_t* samples, int16_t len);
+typedef void (*fnDacCallback_t)(int16_t* samples, int16_t len);
 
 //==============================================================================
 // Function Declarations
