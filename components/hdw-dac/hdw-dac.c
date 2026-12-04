@@ -46,6 +46,9 @@ static fnDacCallback_t dacCb = NULL;
 /** The GPIO which controls amplifier shutdown */
 static gpio_num_t shdnGpio = GPIO_NUM_NC;
 
+/** Keep track of if the DAC is writing or not */
+static bool dacWriting = false;
+
 #if SOC_DAC_SUPPORTED
 
 /** The handle created for the DAC */
@@ -56,9 +59,6 @@ static QueueHandle_t dacIsrQueue = NULL;
 
 /** A temporary buffer for the application to fill with audio samples before */
 static uint8_t tmpDacBuf[DAC_BUF_SIZE] = {0};
-
-/** Keep track of if the DAC is writing or not */
-static bool dacWriting = false;
 
 #else
 
@@ -269,24 +269,28 @@ void dacStart(void)
         dacWriting = true;
     }
 #else
-    // i2s_chan_info_t ci;
-    // ESP_ERROR_CHECK(i2s_channel_get_info(dac_chan, &ci));
-    // ci.total_dma_buf_size is not available in this version of the IDF?
-
-    int16_t samples[240 * 2]; // XXX TODO reinvestigate - this seems to work well, though.
-    if (dacCb)
+    if (dac_chan && !dacWriting)
     {
-        dacCb(samples, sizeof(samples) / sizeof(samples[0]));
-    }
-    else
-    {
-        memset(samples, 0, sizeof(samples));
-    }
+        // i2s_chan_info_t ci;
+        // ESP_ERROR_CHECK(i2s_channel_get_info(dac_chan, &ci));
+        // ci.total_dma_buf_size is not available in this version of the IDF?
 
-    size_t writ = 0; // unused.
-    ESP_ERROR_CHECK(i2s_channel_preload_data(dac_chan, samples, sizeof(samples), &writ));
+        int16_t samples[240 * 2]; // XXX TODO reinvestigate - this seems to work well, though.
+        if (dacCb)
+        {
+            dacCb(samples, sizeof(samples) / sizeof(samples[0]));
+        }
+        else
+        {
+            memset(samples, 0, sizeof(samples));
+        }
 
-    i2s_channel_enable(dac_chan);
+        size_t writ = 0; // unused.
+        ESP_ERROR_CHECK(i2s_channel_preload_data(dac_chan, samples, sizeof(samples), &writ));
+
+        i2s_channel_enable(dac_chan);
+        dacWriting = true;
+    }
 #endif
 }
 
@@ -304,7 +308,11 @@ void dacStop(void)
         dacWriting = false;
     }
 #else
-    i2s_channel_disable(dac_chan);
+    if (dac_chan && dacWriting)
+    {
+        i2s_channel_disable(dac_chan);
+        dacWriting = false;
+    }
 #endif
 }
 
