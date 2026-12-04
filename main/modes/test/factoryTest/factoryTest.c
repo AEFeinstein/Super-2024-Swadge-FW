@@ -313,8 +313,8 @@ void testMainLoop(int64_t elapsedUs __attribute__((unused)))
         fillDisplayArea(x0, TFT_HEIGHT - height, x1, TFT_HEIGHT, color);
     }
 
-    // Check for a pass
-    if (energy > 100000)
+    // Only count energy toward a pass once we've actually switched to mic input
+    if (!test->spkActive && energy > 100000)
     {
         test->micPassed = true;
     }
