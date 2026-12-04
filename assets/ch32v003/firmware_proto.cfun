@@ -28,9 +28,14 @@ int main()
 {
     ChipSetup();
 
+    *DMDATA0 = 0x80;
+
     InitTouchADC();
 
     uint32_t frameno = 0;
+
+    while ((*DMDATA0) & 0x80)
+        ; // Can't do anything else.
 
     _write(0, "003 OK", 6);
 
