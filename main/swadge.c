@@ -774,8 +774,8 @@ static void initOptionalPeripherals(void)
 
     // Init accelerometer
     initAccelerometer(GPIO_I2C_SDA, // SDA
-                        GPIO_I2C_SCL, // SCL
-                        GPIO_PULLUP_ENABLE);
+                      GPIO_I2C_SCL, // SCL
+                      GPIO_PULLUP_ENABLE);
     if (cSwadgeMode->usesAccelerometer)
     {
         accelIntegrate();
