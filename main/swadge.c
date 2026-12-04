@@ -754,8 +754,6 @@ static void initOptionalPeripherals(void)
     }
     else
     {
-        setDacShutdown(false);
-
         // Otherwise initialize the battery monitor as a oneshot ADC
         initBattmon(GPIO_VMON);
 
@@ -763,7 +761,7 @@ static void initOptionalPeripherals(void)
         // Initialize the speaker. The DAC uses the same DMA controller for continuous output,
         // so it can't be initialized at the same time as the microphone
         initDac(GPIO_SPK, GPIO_SPK_SHDN, dacCallback);
-        dacStart();
+        setDacShutdown(false);
         initGlobalMidiPlayer();
     }
 
@@ -775,12 +773,16 @@ static void initOptionalPeripherals(void)
     }
 
     // Init accelerometer
+    initAccelerometer(GPIO_I2C_SDA, // SDA
+                        GPIO_I2C_SCL, // SCL
+                        GPIO_PULLUP_ENABLE);
     if (cSwadgeMode->usesAccelerometer)
     {
-        initAccelerometer(GPIO_I2C_SDA, // SDA
-                          GPIO_I2C_SCL, // SCL
-                          GPIO_PULLUP_ENABLE);
         accelIntegrate();
+    }
+    else
+    {
+        powerDownAccel();
     }
 
     // Init the temperature sensor
