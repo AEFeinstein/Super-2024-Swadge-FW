@@ -68,7 +68,11 @@ void dancePoliceSiren(uint32_t tElapsedUs, uint32_t arg __attribute__((unused)),
         // Set the appropriate LEDs to the appropriate color
         for (uint32_t i = 0; i < ARRAY_SIZE(halves[0]); i++)
         {
-            leds[halves[danceState->sideLit][i]] = colors[danceState->sideLit];
+            uint8_t ledNum = halves[danceState->sideLit][i];
+            if (ledNum < CONFIG_NUM_LEDS)
+            {
+                leds[ledNum] = colors[danceState->sideLit];
+            }
         }
     }
     // Output the LED data, actually turning them on

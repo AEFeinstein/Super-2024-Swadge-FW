@@ -57,7 +57,7 @@ void danceFire(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor _
             {
                 // Get the index for convenience
                 int32_t ledNum = baseLeds[base][lIdx];
-                if (-1 != ledNum)
+                if (0 <= ledNum && ledNum < CONFIG_NUM_LEDS)
                 {
                     // Randomly light the LED, within bounds
                     uint8_t randC  = danceRand(baseLevels[base][0]) + baseLevels[base][1];

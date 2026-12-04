@@ -24,10 +24,10 @@ void danceSharpRainbow(uint32_t tElapsedUs, uint32_t arg __attribute__((unused))
                        bool useArgColor __attribute__((unused)), void* state)
 {
     danceSharpRainbowState_t* danceState = state;
-    const int8_t ledMap[CONFIG_NUM_LEDS] = {// Down the right side
-                                            10, 3, 9, 2, 1, 8, 7,
-                                            // Up the left side
-                                            6, 13, 0, 5, 12, 4, 11};
+    static const int8_t ledMap[] = {// Down the right side
+                                    10, 3, 9, 2, 1, 8, 7,
+                                    // Up the left side
+                                    6, 13, 0, 5, 12, 4, 11};
 
     if (reset)
     {
@@ -47,20 +47,23 @@ void danceSharpRainbow(uint32_t tElapsedUs, uint32_t arg __attribute__((unused))
         ledsUpdated = true;
 
         danceState->ledCount = danceState->ledCount + 1;
-        if (danceState->ledCount > CONFIG_NUM_LEDS - 1)
+        if (danceState->ledCount >= (int32_t)ARRAY_SIZE(ledMap))
         {
             danceState->ledCount = 0;
         }
 
-        uint8_t i;
-        for (i = 0; i < CONFIG_NUM_LEDS; i++)
+        for (uint8_t i = 0; i < ARRAY_SIZE(ledMap); i++)
         {
-            int16_t angle  = (((i * 256) / CONFIG_NUM_LEDS)) % 256;
+            int16_t angle  = (((i * 256) / ARRAY_SIZE(ledMap))) % 256;
             uint32_t color = EHSVtoHEXhelper(angle, 0xFF, 0xFF, false);
+            int8_t ledNum  = ledMap[(i + danceState->ledCount) % ARRAY_SIZE(ledMap)];
 
-            leds[ledMap[(i + danceState->ledCount) % CONFIG_NUM_LEDS]].r = ARG_R(color);
-            leds[ledMap[(i + danceState->ledCount) % CONFIG_NUM_LEDS]].g = ARG_G(color);
-            leds[ledMap[(i + danceState->ledCount) % CONFIG_NUM_LEDS]].b = ARG_B(color);
+            if (ledNum >= 0 && ledNum < CONFIG_NUM_LEDS)
+            {
+                leds[ledNum].r = ARG_R(color);
+                leds[ledNum].g = ARG_G(color);
+                leds[ledNum].b = ARG_B(color);
+            }
         }
     }
     // Output the LED data, actually turning them on

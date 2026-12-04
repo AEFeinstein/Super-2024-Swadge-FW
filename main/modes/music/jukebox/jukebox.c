@@ -506,7 +506,7 @@ static void FisherYatesShuffle(void)
 
 void rebuildUI_Modes(void)
 {
-    int64_t curSelection;
+    int64_t curSelection = 0;
     if (jukebox->uiItems[UI_MODE].cur)
     {
         curSelection = (int64_t)jukebox->uiItems[UI_MODE].cur->val;
@@ -542,7 +542,7 @@ void rebuildUI_Modes(void)
 
 void rebuildUI_Tracks(void)
 {
-    int64_t curSelection;
+    int64_t curSelection = 0;
     if (jukebox->uiItems[UI_TRACK].cur)
     {
         curSelection = (int64_t)jukebox->uiItems[UI_TRACK].cur->val;
