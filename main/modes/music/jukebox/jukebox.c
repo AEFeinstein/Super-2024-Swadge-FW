@@ -257,6 +257,29 @@ static const jukeboxTrack_t tomisQuest[] = {
     },
 };
 
+static const jukeboxTrack_t talkyRocky[] = {
+    {
+        .fIdx = TR_MYSTICAL_GOSSIP_MID,
+        .name = "Mystical Gossip",
+    },
+    {
+        .fIdx = TR_ROCK_TALK_MID,
+        .name = "Rock Talk",
+    },
+    {
+        .fIdx = TR_ROMANCE_OF_MINE_MID,
+        .name = "Romance of Mine",
+    },
+    {
+        .fIdx = TR_MOON_BOUNCE_MID,
+        .name = "Moon Bounce",
+    },
+    {
+        .fIdx = TR_MOON_ROCK_MID,
+        .name = "Moon Rock",
+    },
+};
+
 static const jukeboxTrack_t roboRunner[] = {
     {
         .fIdx = ROBO_RUNNER_BGM_MID,
@@ -293,6 +316,13 @@ static const jukeboxMode_t modes[] = {
         .hasMusic    = true,
         .hasSfx      = true,
         .sfxStartIdx = 1,
+    },
+    {
+        .mode        = &gossipStoneMode,
+        .tracks      = talkyRocky,
+        .numTracks   = ARRAY_SIZE(talkyRocky),
+        .hasMusic    = true,
+        .hasSfx      = false,
     },
     {
         .mode      = &roboRunnerMode,
@@ -454,7 +484,7 @@ static void FisherYatesShuffle(void)
     list_t* tracks = jukebox->uiItems[UI_TRACK].options;
     for (int i = tracks->length - 1; i > 0; i--)
     {
-        int32_t k = esp_random() % (i + 1);
+        int32_t k     = esp_random() % (i + 1);
         node_t* nodeI = tracks->first;
         node_t* nodeK = tracks->first;
         for (int j = 0; j < i; j++)
@@ -567,9 +597,9 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
         return;
     }
 
-    // Top and bottom of menu wrap around
     if (!jukebox->isPlaying)
     {
+        // Top and bottom of menu wrap around
         if (PB_DOWN == evt->button)
         {
             if (jukebox->uiItems[UI_ITEM].cur->next)
@@ -628,20 +658,7 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
                 rebuildUI_Tracks();
             }
         }
-        if (PB_B == evt->button)
-        {
-            switchToSwadgeMode(&mainMenuMode);
-        }
-    }
-
-    // A starts and stops the midi player
-    if (PB_A == evt->button)
-    {
-        if (jukebox->isPlaying)
-        {
-            globalMidiPlayerStop(true);
-        }
-        else
+        if (PB_A == evt->button)
         {
             if (str_shuffle == playbacks[(int64_t)jukebox->uiItems[UI_PLAYBACK].cur->val])
             {
@@ -650,8 +667,26 @@ void jukeboxButtonCallback(buttonEvt_t* evt)
             portableDanceNext(jukebox->portableDances);
             globalMidiPlayerPlaySongCb(&jukebox->midis[(int64_t)jukebox->uiItems[UI_TRACK].cur->val],
                                        isBGM((int64_t)jukebox->uiItems[UI_TRACK].cur->val), jukeboxTrackDoneCb);
+            jukebox->isPlaying = true;
         }
-        jukebox->isPlaying = !jukebox->isPlaying;
+        if (PB_B == evt->button)
+        {
+            switchToSwadgeMode(&mainMenuMode);
+            jukebox->isPlaying = false;
+        }
+    }
+    else
+    {
+        if (PB_A == evt->button) // stop
+        {
+            globalMidiPlayerStop(true);
+            jukebox->isPlaying = false;
+        }
+        if (PB_B == evt->button) // skip
+        {
+            globalMidiPlayerStop(true);
+            jukeboxTrackDoneCb();
+        }
     }
 }
 
@@ -932,7 +967,9 @@ void jukeboxBackgroundDrawCb(int16_t x, int16_t y, int16_t w, int16_t h, int16_t
  */
 void jukeboxTrackDoneCb(void)
 {
-    if(!jukebox->playingSilence && (str_autoplay == playbacks[(int64_t)jukebox->uiItems[UI_PLAYBACK].cur->val]||str_shuffle == playbacks[(int64_t)jukebox->uiItems[UI_PLAYBACK].cur->val]))
+    if (!jukebox->playingSilence
+        && (str_autoplay == playbacks[(int64_t)jukebox->uiItems[UI_PLAYBACK].cur->val]
+            || str_shuffle == playbacks[(int64_t)jukebox->uiItems[UI_PLAYBACK].cur->val]))
     {
         jukebox->playingSilence = true;
         globalMidiPlayerPlaySongCb(&jukebox->silence, 0, jukeboxTrackDoneCb);
@@ -941,7 +978,7 @@ void jukeboxTrackDoneCb(void)
 
     midiPlayerReset(globalMidiPlayerGet(MIDI_BGM));
     midiPlayerReset(globalMidiPlayerGet(MIDI_SFX));
-    
+
     jukebox->playingSilence = false;
 
     if (playbacks[(int64_t)jukebox->uiItems[UI_PLAYBACK].cur->val] == str_once)
@@ -969,7 +1006,7 @@ void jukeboxTrackDoneCb(void)
             jukebox->uiItems[UI_TRACK].cur = jukebox->uiItems[UI_TRACK].cur->next;
             portableDanceNext(jukebox->portableDances);
             globalMidiPlayerPlaySongCb(&jukebox->midis[(int64_t)jukebox->uiItems[UI_TRACK].cur->val],
-                                    isBGM((int64_t)jukebox->uiItems[UI_TRACK].cur->val), jukeboxTrackDoneCb);
+                                       isBGM((int64_t)jukebox->uiItems[UI_TRACK].cur->val), jukeboxTrackDoneCb);
         }
         else
         {
