@@ -452,10 +452,18 @@ void app_main(void)
 #elif (defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
 
     // Fairy has two linear touch strips
+
+    #if defined(CONFIG_HARDWARE_FAIRY_PROTO)
     touch_pad_t touchPads[] = {
         GPIO_TOUCH_8, GPIO_TOUCH_4,  GPIO_TOUCH_5, GPIO_TOUCH_6, GPIO_TOUCH_7,
         GPIO_TOUCH_3, GPIO_TOUCH_14, GPIO_TOUCH_9, GPIO_TOUCH_2, GPIO_TOUCH_1,
     };
+    #elif defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+    touch_pad_t touchPads[] = {
+        GPIO_TOUCH_8, GPIO_TOUCH_7,  GPIO_TOUCH_6, GPIO_TOUCH_5, GPIO_TOUCH_4,
+        GPIO_TOUCH_3, GPIO_TOUCH_14, GPIO_TOUCH_9, GPIO_TOUCH_2, GPIO_TOUCH_1,
+    };
+    #endif
     initTouchPads(touchPads, ARRAY_SIZE(touchPads), 0.2f, true);
 
     static const uint8_t leftIdxs[]           = {0, 1, 2, 3, 4};
