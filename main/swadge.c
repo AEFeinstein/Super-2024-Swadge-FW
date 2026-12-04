@@ -429,7 +429,11 @@ void app_main(void)
     initButtons(pushButtons, ARRAY_SIZE(pushButtons));
 #else
     // On the ch32v003, buttons are exported from the ch32v003 driver.
-    ch32v003RunBinaryAsset(FIRMWARE_CFUN_BIN);
+    #if defined(CONFIG_HARDWARE_FAIRY_PROTO)
+    ch32v003RunBinaryAsset(FIRMWARE_PROTO_CFUN_BIN);
+    #elif defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+    ch32v003RunBinaryAsset(FIRMWARE_PROD_CFUN_BIN);
+    #endif
     initButtons(NULL, 0);
 #endif
 
