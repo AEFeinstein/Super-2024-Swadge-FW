@@ -593,3 +593,56 @@ void drawWsgTile(const wsg_t* wsg, int32_t xOff, int32_t yOff)
         pxWsg += wWidth;
     }
 }
+
+/**
+ * @brief Draw a WSG to the display, but clip it off at a given horizontal line
+ *
+ * @param wsg The WSG to draw
+ * @param xOff The x offset to draw the WSG at
+ * @param yOff The y offset to align the WSG to
+ * @param clipY the y offset to draw the WSG at
+ */
+void drawWsgClipY(const wsg_t* wsg, int32_t xOff, int32_t yOff, int32_t clipY)
+{
+    if (xOff > TFT_WIDTH || xOff + wsg->w < 0 || yOff > TFT_HEIGHT || yOff + wsg->h < 0)
+    {
+        return;
+    }
+
+    int drawH = (clipY - yOff) + 1;
+    drawH     = (wsg->h < drawH) ? wsg->h : drawH;
+
+    // Bound in the Y direction
+    int32_t yStart = (yOff < 0) ? 0 : yOff;
+    int32_t yEnd   = ((yOff + drawH) > TFT_HEIGHT) ? TFT_HEIGHT : (yOff + drawH);
+
+    int wWidth                  = wsg->w;
+    int dWidth                  = TFT_WIDTH;
+    const paletteColor_t* pxWsg = &wsg->px[(yOff < 0) ? (drawH - (yEnd - yStart)) * wWidth : 0];
+    paletteColor_t* pxDisp      = &(getPxTftFramebuffer()[yStart * dWidth + xOff]);
+
+    // Bound in the X direction
+    int32_t copyLen = wsg->w;
+    if (xOff < 0)
+    {
+        copyLen += xOff;
+        pxDisp -= xOff;
+        pxWsg -= xOff;
+        xOff = 0;
+    }
+
+    if (xOff + copyLen > TFT_WIDTH)
+    {
+        copyLen = TFT_WIDTH - xOff;
+    }
+
+    // copy each row
+    for (int32_t y = yStart; y < yEnd; y++)
+    {
+        // Copy the row
+        // probably faster if we can guarantee copyLen is a multiple of 4
+        memcpy(pxDisp, pxWsg, copyLen);
+        pxDisp += dWidth;
+        pxWsg += wWidth;
+    }
+}

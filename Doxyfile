@@ -1031,7 +1031,8 @@ INPUT                  = ./main \
                          ./main/utils/filesystem/heatshrink/heatshrink_helper.c \
                          ./tools/assets_preprocessor/src \
                          ./tools/swadgeterm \
-                         ./tools/reflash_and_monitor.bat\
+                         ./tools/reflash_and_monitor.bat \
+                         ./tools/rayMapEditor/README.md \
                          ./components \
                          ./docs/CODE_OF_CONDUCT.md \
                          ./docs/CONTRIBUTING.md \
@@ -1042,7 +1043,8 @@ INPUT                  = ./main \
                          ./docs/SERIAL_DEBUG.md \
                          ./docs/SETUP.md \
                          ./docs/tutorial.md \
-                         ./docs/SwadgePalette.gpl
+                         ./docs/SwadgePalette.gpl \
+                         ./docs/tomisQuest/CONTRIBUTING.md
 
 # This tag can be used to specify the character encoding of the source files
 # that Doxygen parses. Internally Doxygen uses the UTF-8 encoding. Doxygen uses
