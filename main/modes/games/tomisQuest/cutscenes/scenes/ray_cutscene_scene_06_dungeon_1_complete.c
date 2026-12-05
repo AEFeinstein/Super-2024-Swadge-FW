@@ -19,6 +19,16 @@ static void startLullabyTutorial(void)
 }
 
 /**
+ * @brief Add Doria's Lullaby to the inventory
+ */
+static void getLullaby(void)
+{
+    ray_t* ray             = getRayState();
+    rayObjCommon_t lullaby = {.type = OBJ_ITEM_LULLABY};
+    rayPlayerTouchItem(ray, &lullaby, ray->p.mapId);
+}
+
+/**
  * @brief Add the shield to the inventory
  */
 static void getShield(void)
@@ -79,7 +89,7 @@ bool initCutsceneDungeon1Complete(ray_t* ray, cutscene_t* cutscene, const char* 
         addCutsceneLine(cutscene, CS_STYLE_DORIA, "To return to Gaylorida Field, you need to summon a warp pad.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "How do I do that?", false, TOMI_SUSPICIOUS, NULL);
         addCutsceneLine(cutscene, CS_STYLE_DORIA, "You must sing the Sacred Melody. Let me show you how. This is Doria's Lullaby.", false, 0, startLullabyTutorial);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Nice tune. I could swear I've heard it before.", false, TOMI_SUSPICIOUS, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Nice tune. I could swear I've heard it before.", false, TOMI_SUSPICIOUS, getLullaby);
         addCutsceneLine(cutscene, CS_STYLE_DORIA, "Remember it well, fairy.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "The Pause menu can remind you how to play Doria's Lullaby.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Sure thing, weird ninja-lady.", false, TOMI_SUSPICIOUS, deleteDoria);
