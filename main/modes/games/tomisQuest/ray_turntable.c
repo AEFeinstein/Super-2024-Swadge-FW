@@ -14,10 +14,18 @@
 #define KNOB_MARGIN_X             9
 #define KNOB_MARGIN_Y             10
 #define LABEL_RADIUS              11
-#define WIGGLE_DEGREES            2
 #define CATCHER_DEGREES           60
 #define CATCHER_UNDERDRAW_DEGREES 10 ///< Underdraw a few degrees on either side so our collision checks feel more fair
 #define CATCHER_THICKNESS         3
+
+#define RECORD_SPEED_US_PER_DEG 5000 ///< 33.3 RPM is 12,000 degrees per min, or 1 degree every 5000us
+#define RECORD_SPEED_DEG_PER_US (1.f / RECORD_SPEED_US_PER_DEG)
+#define RECORD_SPEED_US_PER_TOUCH \
+    (360.f / 1024 * 5000) ///< Time to advance record for every touch step. One touch strip slide == 1 rotation
+#define RECORD_TIME_ROLLOVER \
+    36000000 ///< Must be divisible by 360, RECORD_SPEED_US_PER_DEG, and RECORD_WIGGLE_DURATION_US
+#define RECORD_WIGGLE_DURATION_US 250000 ///< Time between switching wiggle directions
+#define RECORD_WIGGLE_DEG         2      ///< How many degrees the record grooves rotate for wiggles
 
 #define NOTE_SPAWN_MIN_US    300000
 #define NOTE_SPAWN_MAX_US    800000
@@ -58,10 +66,8 @@ void rayTurntableInit(ray_t* ray)
     loadWsg(TT_NOTE_HIT_WSG, &ray->ts.wsg.noteHit, true);
     loadWsg(TT_METER_CORNER_WSG, &ray->ts.wsg.meterCorner, true);
 
-    ray->ts.tables[0].catcherAngle = 180 - CATCHER_DEGREES / 2;
-    ray->ts.tables[1].catcherAngle = 360 - CATCHER_DEGREES / 2;
-    ray->ts.tables[0].wiggleAngle  = WIGGLE_DEGREES;
-    ray->ts.tables[1].wiggleAngle  = WIGGLE_DEGREES;
+    ray->ts.tables[0].recordUs = RECORD_SPEED_US_PER_DEG * (180 - CATCHER_DEGREES / 2);
+    ray->ts.tables[1].recordUs = RECORD_SPEED_US_PER_DEG * (360 - CATCHER_DEGREES / 2);
 }
 
 /**
@@ -79,6 +85,11 @@ static void rayTurntableExit(ray_t* ray, bool success)
     freeWsg(&ray->ts.wsg.notes[1]);
     freeWsg(&ray->ts.wsg.noteHit);
     freeWsg(&ray->ts.wsg.meterCorner);
+
+    if (ray->ts.bgmOriginalTempo != 0)
+    {
+        midiSetTempo(globalMidiPlayerGet(MIDI_BGM), ray->ts.bgmOriginalTempo);
+    }
 
     if (success)
     {
@@ -106,10 +117,18 @@ void rayTurntableCheckButtons(ray_t* ray)
     }
 
     // Read touchpads
+    memcpy(&ray->ts.tables[0].previousTouch, &ray->ts.tables[0].touch, sizeof(linearTouch_t));
+    memcpy(&ray->ts.tables[1].previousTouch, &ray->ts.tables[1].touch, sizeof(linearTouch_t));
+
     linearTouch_t touches[2] = {0};
     getTouchLinear(touches, ARRAY_SIZE(touches));
     memcpy(&ray->ts.tables[0].touch, &touches[0], sizeof(linearTouch_t));
     memcpy(&ray->ts.tables[1].touch, &touches[1], sizeof(linearTouch_t));
+
+    if (ray->ts.bgmOriginalTempo == 0)
+    {
+        ray->ts.bgmOriginalTempo = globalMidiPlayerGet(MIDI_BGM)->tempo;
+    }
 }
 
 /**
@@ -122,26 +141,29 @@ void rayTurntableRender(ray_t* ray, uint32_t elapsedUs)
 {
     rayTurntableState_t* ts = &ray->ts;
 
-    // 33.3 RPM is 12000 degrees every 60000000uS, or 1 degree every 5000 uS
-    RUN_TIMER_EVERY(ts->rotationTimer, 5000, elapsedUs, {
-        for (int i = 0; i < 2; i++)
+    int16_t catcherAngle[2];
+    int64_t totalTimeChange = 0;
+    for (int i = 0; i < 2; i++)
+    {
+        int64_t timeChange;
+        if (ts->tables[i].touch.touched && ts->tables[i].previousTouch.touched)
         {
-            if (!ts->tables[i].touch.touched)
+            timeChange
+                = (ts->tables[i].previousTouch.position - ts->tables[i].touch.position) * RECORD_SPEED_US_PER_TOUCH;
+            if (i == 1)
             {
-                ts->tables[i].catcherAngle = (ts->tables[i].catcherAngle + 1) % 360;
+                timeChange *= -1;
             }
         }
-    });
-
-    RUN_TIMER_EVERY(ts->wiggleTimer, 250000, elapsedUs, {
-        for (int i = 0; i < 2; i++)
+        else
         {
-            if (!ts->tables[i].touch.touched)
-            {
-                ts->tables[i].wiggleAngle *= -1;
-            }
+            timeChange = elapsedUs;
         }
-    });
+        totalTimeChange += timeChange;
+        ts->tables[i].recordUs = (ts->tables[i].recordUs + timeChange + RECORD_TIME_ROLLOVER) % RECORD_TIME_ROLLOVER;
+        catcherAngle[i]        = (int16_t)(ts->tables[i].recordUs * RECORD_SPEED_DEG_PER_US) % 360;
+    }
+    ts->bgmTimeScale = ABS((float)totalTimeChange / (elapsedUs * 2));
 
     int16_t turntableCenterX = TURNTABLE_X + ts->wsg.turntable.w / 2;
     int16_t turntableCenterY = TFT_HEIGHT / 2;
@@ -153,24 +175,34 @@ void rayTurntableRender(ray_t* ray, uint32_t elapsedUs)
     drawWsgTile(&ts->wsg.turntable, TURNTABLE_X, turntableY);
     drawWsgSimple(&ts->wsg.knobs, TURNTABLE_X + KNOB_MARGIN_X,
                   turntableY + ts->wsg.turntable.h - KNOB_MARGIN_Y - ts->wsg.knobs.h);
-    drawWsg(&ts->wsg.recordGrooves, recordGrooveX, recordGrooveY, false, false, ts->tables[0].wiggleAngle + 180);
+    int32_t wiggleAngle = RECORD_WIGGLE_DEG;
+    if (ts->tables[0].recordUs % (RECORD_WIGGLE_DURATION_US * 2) > RECORD_WIGGLE_DURATION_US)
+    {
+        wiggleAngle *= -1;
+    }
+    drawWsg(&ts->wsg.recordGrooves, recordGrooveX, recordGrooveY, false, false, wiggleAngle + 180);
 
     // Right turntable
     drawWsgTile(&ts->wsg.turntable, TFT_WIDTH - TURNTABLE_X - ts->wsg.turntable.w, turntableY);
     drawWsgSimple(&ts->wsg.knobsMirrored, TFT_WIDTH - TURNTABLE_X - KNOB_MARGIN_X - ts->wsg.knobsMirrored.w,
                   turntableY + ts->wsg.turntable.h - KNOB_MARGIN_Y - ts->wsg.knobsMirrored.h);
+    wiggleAngle = RECORD_WIGGLE_DEG;
+    if (ts->tables[1].recordUs % (RECORD_WIGGLE_DURATION_US * 2) > RECORD_WIGGLE_DURATION_US)
+    {
+        wiggleAngle *= -1;
+    }
     drawWsg(&ts->wsg.recordGrooves, TFT_WIDTH - recordGrooveX - ts->wsg.recordGrooves.w, recordGrooveY, false, false,
-            ts->tables[1].wiggleAngle + 180);
+            wiggleAngle + 180);
 
     // Catchers
     for (int i = 0; i <= CATCHER_THICKNESS; i++)
     {
         drawArc(turntableCenterX, turntableCenterY, LABEL_RADIUS - i,
-                (ts->tables[0].catcherAngle + CATCHER_UNDERDRAW_DEGREES) % 360,
-                (ts->tables[0].catcherAngle + CATCHER_DEGREES - CATCHER_UNDERDRAW_DEGREES) % 360, c025);
+                (catcherAngle[0] + CATCHER_UNDERDRAW_DEGREES) % 360,
+                (catcherAngle[0] + CATCHER_DEGREES - CATCHER_UNDERDRAW_DEGREES) % 360, c025);
         drawArc(TFT_WIDTH - turntableCenterX - 1, turntableCenterY, LABEL_RADIUS - i,
-                (ts->tables[1].catcherAngle + CATCHER_UNDERDRAW_DEGREES) % 360,
-                (ts->tables[1].catcherAngle + CATCHER_DEGREES - CATCHER_UNDERDRAW_DEGREES) % 360, c025);
+                (catcherAngle[1] + CATCHER_UNDERDRAW_DEGREES) % 360,
+                (catcherAngle[1] + CATCHER_DEGREES - CATCHER_UNDERDRAW_DEGREES) % 360, c025);
     }
 
     // Spawn new note if needed
@@ -233,10 +265,9 @@ void rayTurntableRender(ray_t* ray, uint32_t elapsedUs)
                     // Treat the notes like a circle for collision purposes
                     if (noteDist - NOTE_HIT_RADIUS < LABEL_RADIUS
                         && noteDist + NOTE_HIT_RADIUS > LABEL_RADIUS - CATCHER_THICKNESS
-                        && ((ts->tables[table].catcherAngle <= noteAngle
-                             && ts->tables[table].catcherAngle + CATCHER_DEGREES >= noteAngle)
-                            || (ts->tables[table].catcherAngle <= noteAngle + 360
-                                && ts->tables[table].catcherAngle + CATCHER_DEGREES >= noteAngle + 360)))
+                        && ((catcherAngle[table] <= noteAngle && catcherAngle[table] + CATCHER_DEGREES >= noteAngle)
+                            || (catcherAngle[table] <= noteAngle + 360
+                                && catcherAngle[table] + CATCHER_DEGREES >= noteAngle + 360)))
                     {
                         ts->tables[table].notes[note].hitTimeUs = NOTE_HIT_DISPLAY_US;
                         ts->score                               = MIN(ts->score + SCORE_PER_NOTE, SCORE_NEEDED);
@@ -312,4 +343,9 @@ void rayTurntableRender(ray_t* ray, uint32_t elapsedUs)
             false, false, 180);
     drawWsg(&ts->wsg.meterCorner, meterX - SCORE_METER_OUTLINE,
             meterY + SCORE_METER_HEIGHT - SCORE_METER_OUTLINE * 2 - 1, false, false, 270);
+
+    if (ray->ts.bgmOriginalTempo != 0 && ray->ts.bgmTimeScale != 0)
+    {
+        midiSetTempo(globalMidiPlayerGet(MIDI_BGM), ray->ts.bgmOriginalTempo / ray->ts.bgmTimeScale);
+    }
 }
