@@ -55,7 +55,7 @@ const char RAY_NVS_KEY[] = "ray";
  * 1  Fairy Glen
  * 2  Secluded Woods
  * 3  The Clearing
- * 4  The Great DeeJay Tree
+ * 4  The Great DeJay Tree
  * 5  Gaylordia Field
  * 6  Dungeon 1
  * 7  Dungeon 2
@@ -96,11 +96,11 @@ const rayMapMetadata_t mapMetadata[] = {
         .mapFile    = THE_CLEARING_RMH,
     },
     {
-        .name       = "The Great DeeJay Tree",
+        .name       = "The Great DeJay Tree",
         .visitedKey = "tqvdj",
         .style      = MS_FOREST,
         .bgmFile    = ADVENTURE_AWAITS_MID,
-        .mapFile    = THE_GREAT_DEEJAY_TREE_RMH,
+        .mapFile    = THE_GREAT_DEJAY_TREE_RMH,
     },
     {
         .name       = "Gaylordia Field",
