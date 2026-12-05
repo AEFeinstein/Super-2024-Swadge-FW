@@ -57,6 +57,7 @@ typedef struct
 typedef struct
 {
     const swadgeMode_t* mode;
+    const char* name;
     const jukeboxTrack_t* tracks;
     const uint8_t numTracks;
     bool hasMusic;
@@ -181,173 +182,288 @@ static const char str_stop[]  = "Stop";
 static const char str_skip[]  = "Skip";
 static const char str_exit[]  = "Exit";
 
+#define JUKEBOX_TRACK(fileId, trackName) {.fIdx = fileId, .name = trackName}
+
 static const jukeboxTrack_t tutorial[] = {
-    {
-        .fIdx = INTROJINGLE_MID,
-        .name = "Intro Jingle",
-    },
-    {
-        .fIdx = MAXIMUM_HYPE_CREDITS_TEASER_MID,
-        .name = "Maximum Hype Teaser",
-    },
+    JUKEBOX_TRACK(INTROJINGLE_MID, "Intro Jingle"),
+    JUKEBOX_TRACK(MAXIMUM_HYPE_CREDITS_TEASER_MID, "Maximum Hype Teaser"),
 };
 
 static const jukeboxTrack_t beanCatch[] = {
-    {
-        .fIdx = BC_BEEP_0_MID,
-        .name = "Beep 0",
-    },
-    {
-        .fIdx = BC_BEEP_1_MID,
-        .name = "Beep 1",
-    },
-    {
-        .fIdx = BC_BEEP_2_MID,
-        .name = "Beep 2",
-    },
-    {
-        .fIdx = BC_BEEP_3_MID,
-        .name = "Beep 3",
-    },
-    {
-        .fIdx = BC_SCORE_POINT_MID,
-        .name = "Score Point",
-    },
-    {
-        .fIdx = BC_STRIKE_MID,
-        .name = "Strike",
-    },
+    JUKEBOX_TRACK(BC_BEEP_0_MID, "Beep 0"),           JUKEBOX_TRACK(BC_BEEP_1_MID, "Beep 1"),
+    JUKEBOX_TRACK(BC_BEEP_2_MID, "Beep 2"),           JUKEBOX_TRACK(BC_BEEP_3_MID, "Beep 3"),
+    JUKEBOX_TRACK(BC_SCORE_POINT_MID, "Score Point"), JUKEBOX_TRACK(BC_STRIKE_MID, "Strike"),
 };
 
 static const jukeboxTrack_t tomisQuest[] = {
-    {
-        .fIdx = ADVENTURE_AWAITS_MID,
-        .name = "Adventure Awaits",
-    },
-    {
-        .fIdx = R_DOOR_OPEN_MID,
-        .name = "Door Open",
-    },
-    {
-        .fIdx = R_E_BLOCK_MID,
-        .name = "Block",
-    },
-    {
-        .fIdx = R_E_DAMAGE_MID,
-        .name = "Damage",
-    },
-    {
-        .fIdx = R_E_DEAD_MID,
-        .name = "Dead",
-    },
-    {
-        .fIdx = R_E_FREEZE_MID,
-        .name = "Freeze",
-    },
-    {
-        .fIdx = R_GAME_OVER_MID,
-        .name = "Game Over",
-    },
-    {
-        .fIdx = R_HEALTH_MID,
-        .name = "Health",
-    },
-    {
-        .fIdx = R_ITEM_GET_MID,
-        .name = "Item Get",
-    },
-    {
-        .fIdx = R_LAVA_DMG_MID,
-        .name = "Lava",
-    },
-    {
-        .fIdx = R_P_CHARGE_START_MID,
-        .name = "Charge Start",
-    },
-    {
-        .fIdx = R_P_CHARGE_MID,
-        .name = "Charge",
-    },
-    {
-        .fIdx = R_P_DAMAGE_MID,
-        .name = "Damage",
-    },
-    {
-        .fIdx = R_P_ICE_MID,
-        .name = "Ice",
-    },
-    {
-        .fIdx = R_P_MISSILE_MID,
-        .name = "Missile",
-    },
-    {
-        .fIdx = R_P_SHOOT_MID,
-        .name = "Shoot",
-    },
-    {
-        .fIdx = R_P_XRAY_MID,
-        .name = "X-Ray",
-    },
-    {
-        .fIdx = R_WARP_MID,
-        .name = "Warp",
-    },
+    JUKEBOX_TRACK(ADVENTURE_AWAITS_MID, "Adventure Awaits"),
+    JUKEBOX_TRACK(R_DOOR_OPEN_MID, "Door Open"),
+    JUKEBOX_TRACK(R_E_BLOCK_MID, "Block"),
+    JUKEBOX_TRACK(R_E_DAMAGE_MID, "Damage"),
+    JUKEBOX_TRACK(R_E_DEAD_MID, "Dead"),
+    JUKEBOX_TRACK(R_E_FREEZE_MID, "Freeze"),
+    JUKEBOX_TRACK(R_GAME_OVER_MID, "Game Over"),
+    JUKEBOX_TRACK(R_HEALTH_MID, "Health"),
+    JUKEBOX_TRACK(R_ITEM_GET_MID, "Item Get"),
+    JUKEBOX_TRACK(R_LAVA_DMG_MID, "Lava"),
+    JUKEBOX_TRACK(R_P_CHARGE_START_MID, "Charge Start"),
+    JUKEBOX_TRACK(R_P_CHARGE_MID, "Charge"),
+    JUKEBOX_TRACK(R_P_DAMAGE_MID, "Damage"),
+    JUKEBOX_TRACK(R_P_ICE_MID, "Ice"),
+    JUKEBOX_TRACK(R_P_MISSILE_MID, "Missile"),
+    JUKEBOX_TRACK(R_P_SHOOT_MID, "Shoot"),
+    JUKEBOX_TRACK(R_P_XRAY_MID, "X-Ray"),
+    JUKEBOX_TRACK(R_WARP_MID, "Warp"),
 };
 
 static const jukeboxTrack_t talkyRocky[] = {
-    {
-        .fIdx = TR_MYSTICAL_GOSSIP_MID,
-        .name = "Mystical Gossip",
-    },
-    {
-        .fIdx = TR_ROCK_TALK_MID,
-        .name = "Rock Talk",
-    },
-    {
-        .fIdx = TR_ROMANCE_OF_MINE_MID,
-        .name = "Romance of Mine",
-    },
-    {
-        .fIdx = TR_MOON_BOUNCE_MID,
-        .name = "Moon Bounce",
-    },
-    {
-        .fIdx = TR_MOON_ROCK_MID,
-        .name = "Moon Rock",
-    },
+    JUKEBOX_TRACK(TR_MYSTICAL_GOSSIP_MID, "Mystical Gossip"),
+    JUKEBOX_TRACK(TR_ROCK_TALK_MID, "Rock Talk"),
+    JUKEBOX_TRACK(TR_ROMANCE_OF_MINE_MID, "Romance of Mine"),
+    JUKEBOX_TRACK(TR_MOON_BOUNCE_MID, "Moon Bounce"),
+    JUKEBOX_TRACK(TR_MOON_ROCK_MID, "Moon Rock"),
 };
 
 static const jukeboxTrack_t gottaGo[] = {
-    {
-        .fIdx = BOSS_MOVEOVA_MID,
-        .name = "Boss Move Ova",
-    },
-    {
-        .fIdx = OUT_OF_THE_WAY_MID,
-        .name = "Out of the Way",
-    },
+    JUKEBOX_TRACK(BOSS_MOVEOVA_MID, "Boss Move Ova"),
+    JUKEBOX_TRACK(OUT_OF_THE_WAY_MID, "Out of the Way"),
 };
 
 static const jukeboxTrack_t roboRunner[] = {
-    {
-        .fIdx = ROBO_RUNNER_BGM_MID,
-        .name = "Robo Runner BGM",
-    },
+    JUKEBOX_TRACK(ROBO_RUNNER_BGM_MID, "Robo Runner BGM"),
 };
 
 static const jukeboxTrack_t credits[] = {
-    {
-        .fIdx = MAXIMUM_HYPE_CREDITS_MID,
-        .name = "Maximum Hype",
-    },
+    JUKEBOX_TRACK(MAXIMUM_HYPE_CREDITS_MID, "Maximum Hype"),
 };
 
 static const jukeboxTrack_t mainMenu[] = {
-    {
-        .fIdx = SECRET_MID,
-        .name = "Secret",
-    },
+    JUKEBOX_TRACK(SECRET_MID, "Secret"),
 };
+
+static const jukeboxTrack_t legacy2048[] = {
+    JUKEBOX_TRACK(LEGACY_2048_SOUNDS_LULLABY_IN_NUMBERS_MID, "Lullaby in Numbers"),
+    JUKEBOX_TRACK(LEGACY_2048_SOUNDS_SND_BOUNCE_MID, "Bounce"),
+};
+
+static const jukeboxTrack_t legacyArtillery[] = {
+    JUKEBOX_TRACK(LEGACY_ARTILLERY_VT_FIGHT_ON_MID, "Fight On"),
+    JUKEBOX_TRACK(LEGACY_ARTILLERY_VT_FUNK_MID, "Funk"),
+    JUKEBOX_TRACK(LEGACY_ARTILLERY_VT_POP_MID, "Pop"),
+    JUKEBOX_TRACK(LEGACY_ARTILLERY_VT_READY_AIM_FIRE_MID, "Ready Aim Fire"),
+    JUKEBOX_TRACK(LEGACY_ARTILLERY_VT_RISK_MID, "Risk"),
+    JUKEBOX_TRACK(LEGACY_ARTILLERY_VT_VECTOR_TANK_MID, "Vector Tank"),
+};
+
+static const jukeboxTrack_t legacyBigBug[] = {
+    JUKEBOX_TRACK(LEGACY_BIGBUG_MUSIC_BIG_BUG_HURRY_UP_MID, "Hurry Up"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_MUSIC_BIG_BUG_EXPLORATION_MID, "Exploration"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_MUSIC_BIG_BUG_BOSS_MID, "Boss"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_MUSIC_BIG_BUG_DR_GARBOTNIKS_HOME_MID, "Dr. Garbotnik's Home"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_MUSIC_BIG_BUG_DR_GARBOTNIKS_HOME_2_MID, "Dr. Garbotnik's Home 2"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_MUSIC_BIG_BUG_SPACE_TRAVEL_MID, "Space Travel"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_BOUNCE_MID, "Bounce"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_BREAK_2_MID, "Break 2"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_BREAK_3_MID, "Break 3"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_BRK_1UP_MID, "1-Up"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_BRK_TALLY_MID, "Tally"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_DROP_BOMB_MID, "Drop Bomb"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_WAVE_BALL_MID, "Wave Ball"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_SOUNDS_BIG_BUG___CAR_1_MID, "Car 1"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_SOUNDS_BIG_BUG___CAR_2_MID, "Car 2"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_SOUNDS_BIG_BUG___CAR_3_MID, "Car 3"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_SOUNDS_BIG_BUG___COLLECTION_MID, "Collection"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_SOUNDS_BIG_BUG___EGG_1_MID, "Egg 1"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_SOUNDS_BIG_BUG___EGG_2_MID, "Egg 2"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_SOUNDS_BUMP_MID, "Bump"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_SOUNDS_DIRT_BREAKING_MID, "Dirt Breaking"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_SOUNDS_HARPOON_MID, "Harpoon"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_SOUNDS_R_HEALTH_MID, "Health"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_SOUNDS_R_ITEM_GET_MID, "Item Get"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_SOUNDS_R_P_ICE_MID, "Ice"),
+};
+
+static const jukeboxTrack_t legacyBreakout[] = {
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_BGM_CRAZY_MID, "Crazy"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_BGM_FINALE_MID, "Finale"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_BGM_PIXEL_MID, "Pixel"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_BGM_SKILL_MID, "Skill"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_BGM_TITLE_MID, "Title"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_GAME_OVER_MID, "Game Over"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_GET_READY_MID, "Get Ready"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_HIGH_SCORE_MID, "High Score"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_LVL_CLEAR_MID, "Level Clear"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_BOUNCE_MID, "Bounce"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_BREAK_MID, "Break"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_BREAK_2_MID, "Break 2"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_BREAK_3_MID, "Break 3"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_BRK_1UP_MID, "1-Up"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_BRK_DIE_MID, "Die"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_DETONATE_MID, "Detonate"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_DROP_BOMB_MID, "Drop Bomb"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_TALLY_MID, "Tally"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_WAVE_BALL_MID, "Wave Ball"),
+};
+
+static const jukeboxTrack_t legacyCGrove[] = {
+    JUKEBOX_TRACK(LEGACY_C_GROVE_AUDIO_BGM_CHOWA_BATTLE_MID, "Chowa Battle"),
+    JUKEBOX_TRACK(LEGACY_C_GROVE_AUDIO_BGM_CHOWA_DANCING_MID, "Chowa Dancing"),
+    JUKEBOX_TRACK(LEGACY_C_GROVE_AUDIO_BGM_CHOWA_MEADOW_MID, "Chowa Meadow"),
+    JUKEBOX_TRACK(LEGACY_C_GROVE_AUDIO_BGM_CHOWA_MENU_MID, "Chowa Menu"),
+};
+
+static const jukeboxTrack_t legacyCosCrunch[] = {
+    JUKEBOX_TRACK(LEGACY_COS_CRUNCH_SFX_COSPLAY_CRUNCH_BGM_MID, "Cosplay Crunch"),
+    JUKEBOX_TRACK(LEGACY_COS_CRUNCH_SFX_COSPLAY_CRUNCH_MENU_MID, "Menu"),
+    JUKEBOX_TRACK(LEGACY_COS_CRUNCH_SFX_COSPLAY_CRUNCH_GAME_OVER_MID, "Game Over"),
+    JUKEBOX_TRACK(LEGACY_COS_CRUNCH_SFX_CC_PACKAGE_GET_MID, "Package Get"),
+};
+
+static const jukeboxTrack_t legacyPango[] = {
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_PANGO_FASTER_MID, "Faster"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_PANGO_GAME_OVER_MID, "Game Over"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_PANGO_HIGH_SCORE_MID, "High Score"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_PANGO_JUMP_START_MID, "Jump Start"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_PANGO_LEVEL_CLEAR_MID, "Level Clear"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_PANGO_MAIN_MID, "Main"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_PANGO_SPEED_MID, "Speed"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_BGM_GAME_OVER_MID, "Game Over Jingle"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_BGM_GAME_START_MID, "Game Start"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_SND_1UP_MID, "1-Up"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_SND_BLOCK_COMBO_MID, "Block Combo"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_SND_BLOCK_STOP_MID, "Block Stop"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_SND_DIE_MID, "Die"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_SND_MENU_CONFIRM_MID, "Menu Confirm"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_SND_MENU_DENY_MID, "Menu Deny"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_SND_MENU_SELECT_MID, "Menu Select"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_SND_PAUSE_MID, "Pause"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_SND_SLIDE_MID, "Slide"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_SND_SPAWN_MID, "Spawn"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_SND_SQUISH_MID, "Squish"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_SND_TALLY_MID, "Tally"),
+};
+
+static const jukeboxTrack_t legacyPlatformer[] = {
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_GAME_OVER_MID, "Game Over"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_INTRO_MID, "Intro"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_NAME_ENTRY_MID, "Name Entry"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_CLIMAX_MID, "Climax"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_DEADEYE_CHIRPZI_MID, "Deadeye Chirpzi"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_DRAIN_BAT_MID, "Drain Bat"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_FLARE_GRYFFYN_MID, "Flare Gryffyn"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_GRIND_PANGOLIN_MID, "Grind Pangolin"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_KINETIC_DONUT_MID, "Kinetic Donut"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_LEVEL_CLEAR_JINGLE_MID, "Level Clear Jingle"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_LOOKS_LIKE_WE_MADE_IT_MID, "Looks Like We Made It"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_OVO_LIVES_MID, "Ovo Lives"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_POST_FIGHT_MID, "Post Fight"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_PRE_FIGHT_MID, "Pre-Fight"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_RIP_BARONESS_MID, "R.I.P. Baroness"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_SAWTOOTHS_THEME_MID, "Sawtooths Theme"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_SEVER_YATAGA_MID, "Sever Yataga"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_SMASH_GORILLA_MID, "Smash Gorilla"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_STAGE_SELECT_MID, "Stage Select"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_THE_FINAL_MEGAJAM_MID, "The Final Megajam"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_THE_GAUNTLET_MID, "The Gauntlet"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_BOSS_BIGMA_MID, "Boss: Bigma"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_BOSS_DEADEYE_CHIRPZI_MID, "Boss: Deadeye Chirpzi"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_BOSS_DRAIN_BAT_MID, "Boss: Drain Bat"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_BOSS_FLARE_GRIFFIN_MID, "Boss: Flare Griffin"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_BOSS_GRIND_PANGOLIN_MID, "Boss: Grind Pangolin"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_BOSS_HANK_WADDLE_MID, "Boss: Hank Waddle"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_BOSS_KINETIC_DONUT_MID, "Boss: Kinetic Donut"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_BOSS_SEVER_YATAGA_MID, "Boss: Sever Yataga"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_BOSS_SMASH_GORILLA_MID, "Boss: Smash Gorilla"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_BOSS_TRASH_MAN_MID, "Boss: Trash Man"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_BGM_INTRO_STAGE_MID, "Intro Stage"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_1UP_MID, "1-Up"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_BREAK_MID, "Break"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_CHECKPOINT_MID, "Checkpoint"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_COIN_MID, "Coin"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_DIE_MID, "Die"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_HIT_MID, "Hit"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_HURT_MID, "Hurt"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_JUMP_1_MID, "Jump 1"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_JUMP_2_MID, "Jump 2"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_JUMP_3_MID, "Jump 3"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_LEVEL_CLEAR_A_MID, "Level Clear A"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_LEVEL_CLEAR_B_MID, "Level Clear B"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_LEVEL_CLEAR_C_MID, "Level Clear C"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_LEVEL_CLEAR_D_MID, "Level Clear D"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_MENU_DENY_MID, "Menu Deny"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_OUT_OF_TIME_MID, "Out of Time"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_PAUSE_MID, "Pause"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_POWER_UP_MID, "Power Up"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_SQUISH_MID, "Squish"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_TALLY_MID, "Tally"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_WARP_MID, "Warp"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_WAVE_BALL_MID, "Wave Ball"),
+    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_LEVEL_CLEAR_MID, "Level Clear"),
+};
+
+static const jukeboxTrack_t legacyDanceNetwork[] = {
+    JUKEBOX_TRACK(LEGACY_DANCE_NETWORK_AUDIO_AP_FINAL_PATH_BGM_MID, "Final Path"),
+    JUKEBOX_TRACK(LEGACY_DANCE_NETWORK_AUDIO_AP_NEXT_MOVE_BGM_MID, "Next Move"),
+    JUKEBOX_TRACK(LEGACY_DANCE_NETWORK_AUDIO_AP_PAWNS_GAMBIT_BGM_MID, "Pawn's Gambit"),
+    JUKEBOX_TRACK(LEGACY_DANCE_NETWORK_AUDIO_AP_RETURN_OF_THE_VALIANT_BGM_MID, "Return of the Valiant"),
+    JUKEBOX_TRACK(LEGACY_DANCE_NETWORK_AUDIO_AP_TEN_STEPS_AHEAD_BGM_MID, "Ten Steps Ahead"),
+    JUKEBOX_TRACK(LEGACY_DANCE_NETWORK_AUDIO_AP_THE_WILL_TO_WIN_BGM_MID, "The Will to Win"),
+    JUKEBOX_TRACK(LEGACY_DANCE_NETWORK_AUDIO_AP_FINAL_PATH_PERCUSSION_MID, "Final Path Percussion"),
+    JUKEBOX_TRACK(LEGACY_DANCE_NETWORK_AUDIO_AP_NEXT_MOVE_PERCUSSION_MID, "Next Move Percussion"),
+    JUKEBOX_TRACK(LEGACY_DANCE_NETWORK_AUDIO_AP_PAWNS_GAMBIT_PERCUSSION_MID, "Pawn's Gambit Percussion"),
+    JUKEBOX_TRACK(LEGACY_DANCE_NETWORK_AUDIO_AP_RETURN_OF_THE_VALIANT_PERCUSSION_MID,
+                  "Return of the Valiant Percussion"),
+    JUKEBOX_TRACK(LEGACY_DANCE_NETWORK_AUDIO_AP_TEN_STEPS_AHEAD_PERCUSSION_MID, "Ten Steps Ahead Percussion"),
+    JUKEBOX_TRACK(LEGACY_DANCE_NETWORK_AUDIO_AP_THE_WILL_TO_WIN_PERCUSSION_MID, "The Will to Win Percussion"),
+};
+
+static const jukeboxTrack_t legacyFinder[] = {
+    JUKEBOX_TRACK(LEGACY_FINDER_FINDER_BGM_DEATH_MID, "Death"),
+    JUKEBOX_TRACK(LEGACY_FINDER_FINDER_BGM_FAST_MID, "Fast"),
+    JUKEBOX_TRACK(LEGACY_FINDER_FINDER_BGM_MED_MID, "Medium"),
+    JUKEBOX_TRACK(LEGACY_FINDER_FINDER_BGM_MENU_MID, "Menu"),
+    JUKEBOX_TRACK(LEGACY_FINDER_FINDER_BGM_SLOW_MID, "Slow"),
+    JUKEBOX_TRACK(LEGACY_FINDER_FINDER_BGM_ZEN_MID, "Zen"),
+    JUKEBOX_TRACK(LEGACY_FINDER_FINDER_RIGHT_MID, "Right"),
+    JUKEBOX_TRACK(LEGACY_FINDER_FINDER_WRONG_MID, "Wrong"),
+};
+
+static const jukeboxTrack_t legacyLumbers[] = {
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SONG_ATTACK_MID, "Attack"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SONG_ATTACK_TITLE_MID, "Attack Title"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SONG_GAMEOVER_MID, "Game Over"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SONG_PANIC_MID, "Panic"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SONG_PANIC_TITLE_MID, "Panic Title"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SONG_RESPAWN_MID, "Respawn"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_BEING_ATTACKED_MID, "Being Attacked"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_BRICK_MID, "Brick"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_ENEMY_DEATH_MID, "Enemy Death"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_ENEMY_FLIP_MID, "Enemy Flip"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_JUMP_MID, "Jump"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_PEAR_MID, "Pear"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_POWERUP_MID, "Power Up"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_UPGRADE_MID, "Upgrade"),
+    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_WATER_MID, "Water"),
+};
+
+static const jukeboxTrack_t legacySwadgeHero[] = {
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_BLEED_MID, "Bleed"),
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_CGROVE_MID, "cGrove"),
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_CRACE_MID, "cRace"),
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_CREDITS_MID, "Credits"),
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_CREMULONS_MID, "Cremulons"),
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_DEVILS_MID, "Devils"),
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_GS_CREDITS_MID, "Magtroid Credits"),
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_OCEAN_MID, "Ocean"),
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_PAIN_MID, "Pain"),
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_PANGO_MID, "Pango"),
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_REVENGE_MID, "Revenge"),
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_STARFEST_MID, "Starfest"),
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_SUNRISE_MID, "Sunrise"),
+    JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_WAKEMAN_MID, "Wakeman"),
+};
+
+#undef JUKEBOX_TRACK
 
 static const jukeboxMode_t modes[] = {
     {
@@ -407,6 +523,102 @@ static const jukeboxMode_t modes[] = {
         .numTracks = ARRAY_SIZE(mainMenu),
         .hasMusic  = true,
         .hasSfx    = false,
+    },
+    {
+        .name        = "Mega Pulse Ex (2026)",
+        .tracks      = legacyPlatformer,
+        .numTracks   = ARRAY_SIZE(legacyPlatformer),
+        .hasMusic    = true,
+        .hasSfx      = true,
+        .sfxStartIdx = 32,
+    },
+    {
+        .name        = "Artillery (2026)",
+        .tracks      = legacyArtillery,
+        .numTracks   = ARRAY_SIZE(legacyArtillery),
+        .hasMusic    = true,
+        .hasSfx      = false,
+        .sfxStartIdx = ARRAY_SIZE(legacyArtillery),
+    },
+    {
+        .name        = "Cosplay Crunch (2026)",
+        .tracks      = legacyCosCrunch,
+        .numTracks   = ARRAY_SIZE(legacyCosCrunch),
+        .hasMusic    = true,
+        .hasSfx      = true,
+        .sfxStartIdx = 2,
+    },
+    {
+        .name        = "Dance Network (2026)",
+        .tracks      = legacyDanceNetwork,
+        .numTracks   = ARRAY_SIZE(legacyDanceNetwork),
+        .hasMusic    = true,
+        .hasSfx      = false,
+        .sfxStartIdx = ARRAY_SIZE(legacyDanceNetwork),
+    },
+    {
+        .name        = "Pango (2025)",
+        .tracks      = legacyPango,
+        .numTracks   = ARRAY_SIZE(legacyPango),
+        .hasMusic    = true,
+        .hasSfx      = true,
+        .sfxStartIdx = 7,
+    },
+    {
+        .name        = "Big Bug (2025)",
+        .tracks      = legacyBigBug,
+        .numTracks   = ARRAY_SIZE(legacyBigBug),
+        .hasMusic    = true,
+        .hasSfx      = true,
+        .sfxStartIdx = 6,
+    },
+    {
+        .name        = "Chowa Grove (2025)",
+        .tracks      = legacyCGrove,
+        .numTracks   = ARRAY_SIZE(legacyCGrove),
+        .hasMusic    = true,
+        .hasSfx      = false,
+        .sfxStartIdx = ARRAY_SIZE(legacyCGrove),
+    },
+    {
+        .name        = "Mascot Madness (2025)",
+        .tracks      = legacyFinder,
+        .numTracks   = ARRAY_SIZE(legacyFinder),
+        .hasMusic    = true,
+        .hasSfx      = true,
+        .sfxStartIdx = 6,
+    },
+    {
+        .name        = "Swadge Hero (2025)",
+        .tracks      = legacySwadgeHero,
+        .numTracks   = ARRAY_SIZE(legacySwadgeHero),
+        .hasMusic    = true,
+        .hasSfx      = false,
+        .sfxStartIdx = ARRAY_SIZE(legacySwadgeHero),
+    },
+    {
+        .name        = "2048 (2025)",
+        .tracks      = legacy2048,
+        .numTracks   = ARRAY_SIZE(legacy2048),
+        .hasMusic    = true,
+        .hasSfx      = true,
+        .sfxStartIdx = 1,
+    },
+    {
+        .name        = "Breakout (2024)",
+        .tracks      = legacyBreakout,
+        .numTracks   = ARRAY_SIZE(legacyBreakout),
+        .hasMusic    = true,
+        .hasSfx      = true,
+        .sfxStartIdx = 5,
+    },
+    {
+        .name        = "Lumber Jacks (2024)",
+        .tracks      = legacyLumbers,
+        .numTracks   = ARRAY_SIZE(legacyLumbers),
+        .hasMusic    = true,
+        .hasSfx      = true,
+        .sfxStartIdx = 6,
     },
 };
 
@@ -937,9 +1149,9 @@ static void jukeboxMainLoop(int64_t elapsedUs)
     int16_t x        = CORNER_OFFSET;
     int16_t y        = CORNER_OFFSET;
     int16_t boxWidth = textWordWrapWidth(&jukebox->radiostars, str, TFT_WIDTH - CORNER_OFFSET * 2, 25);
-    drawTextWordWrapCentered(&jukebox->radiostars, selectedItem == UI_PLAYBACK ? c555 : c444, str, &x, &y,
-                             TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 25);
-    if (selectedItem == UI_PLAYBACK)
+    drawTextWordWrapCentered(&jukebox->radiostars, (!jukebox->isPlaying && selectedItem == UI_PLAYBACK) ? c555 : c444,
+                             str, &x, &y, TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 25);
+    if (!jukebox->isPlaying && selectedItem == UI_PLAYBACK)
     {
         drawWsgSimple(&jukebox->buttonWsgs[0 + ((jukebox->buttonState & PB_LEFT) != 0)],
                       (TFT_WIDTH >> 1) - (boxWidth >> 1) - 20, y - 15);
@@ -950,9 +1162,9 @@ static void jukeboxMainLoop(int64_t elapsedUs)
     x        = CORNER_OFFSET;
     y        = CORNER_OFFSET + 30;
     boxWidth = textWordWrapWidth(&jukebox->radiostars, str, TFT_WIDTH - CORNER_OFFSET * 2, 25);
-    drawTextWordWrapCentered(&jukebox->radiostars, selectedItem == UI_CATEGORY ? c555 : c444, str, &x, &y,
-                             TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 55);
-    if (selectedItem == UI_CATEGORY)
+    drawTextWordWrapCentered(&jukebox->radiostars, (!jukebox->isPlaying && selectedItem == UI_CATEGORY) ? c555 : c444,
+                             str, &x, &y, TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 55);
+    if (!jukebox->isPlaying && selectedItem == UI_CATEGORY)
     {
         drawWsgSimple(&jukebox->buttonWsgs[0 + ((jukebox->buttonState & PB_LEFT) != 0)],
                       (TFT_WIDTH >> 1) - (boxWidth >> 1) - 20, y - 15);
@@ -965,14 +1177,15 @@ static void jukeboxMainLoop(int64_t elapsedUs)
     }
     else
     {
-        snprintf(str, sizeof(str), "%s %s\n", str_mode, modes[selectedMode].mode->modeName);
+        const char* modeName = modes[selectedMode].mode ? modes[selectedMode].mode->modeName : modes[selectedMode].name;
+        snprintf(str, sizeof(str), "%s %s\n", str_mode, modeName);
     }
     x        = CORNER_OFFSET;
     y        = CORNER_OFFSET + 60;
     boxWidth = textWordWrapWidth(&jukebox->radiostars, str, TFT_WIDTH - CORNER_OFFSET * 2, 25);
-    drawTextWordWrapCentered(&jukebox->radiostars, selectedItem == UI_MODE ? c555 : c444, str, &x, &y,
-                             TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 85);
-    if (selectedItem == UI_MODE)
+    drawTextWordWrapCentered(&jukebox->radiostars, (!jukebox->isPlaying && selectedItem == UI_MODE) ? c555 : c444, str,
+                             &x, &y, TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 85);
+    if (!jukebox->isPlaying && selectedItem == UI_MODE)
     {
         drawWsgSimple(&jukebox->buttonWsgs[0 + ((jukebox->buttonState & PB_LEFT) != 0)],
                       (TFT_WIDTH >> 1) - (boxWidth >> 1) - 20, y - 15);
@@ -983,9 +1196,9 @@ static void jukeboxMainLoop(int64_t elapsedUs)
     x        = CORNER_OFFSET;
     y        = CORNER_OFFSET + 90;
     boxWidth = textWordWrapWidth(&jukebox->radiostars, str, TFT_WIDTH - CORNER_OFFSET * 2, 60);
-    drawTextWordWrapCentered(&jukebox->radiostars, selectedItem == UI_TRACK ? c555 : c444, str, &x, &y,
-                             TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 150);
-    if (selectedItem == UI_TRACK)
+    drawTextWordWrapCentered(&jukebox->radiostars, (!jukebox->isPlaying && selectedItem == UI_TRACK) ? c555 : c444, str,
+                             &x, &y, TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 150);
+    if (!jukebox->isPlaying && selectedItem == UI_TRACK)
     {
         drawWsgSimple(&jukebox->buttonWsgs[0 + ((jukebox->buttonState & PB_LEFT) != 0)],
                       (TFT_WIDTH >> 1) - (boxWidth >> 1) - 20, CORNER_OFFSET + 88);
