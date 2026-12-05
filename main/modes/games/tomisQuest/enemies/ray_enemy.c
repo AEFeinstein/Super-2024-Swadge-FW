@@ -14,6 +14,7 @@
 #include "ray_enemy_bat.h"
 #include "ray_enemy_wizard.h"
 #include "ray_enemy_slime.h"
+#include "ray_enemy_turtle.h"
 #include "ray_cutscene.h"
 
 //==============================================================================
@@ -133,6 +134,11 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
         case OBJ_ENEMY_SLIME:
         {
             rayInitEnemySlime(ray, newObj);
+            break;
+        }
+        case OBJ_ENEMY_TURTLE:
+        {
+            rayInitEnemyTurtle(ray, newObj);
             break;
         }
         default:

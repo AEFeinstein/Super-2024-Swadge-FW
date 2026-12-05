@@ -203,7 +203,7 @@ typedef enum __attribute__((packed))
     OBJ_ENEMY_BAT    = (OBJ | ENEMY | 24),
     OBJ_ENEMY_WIZARD = (OBJ | ENEMY | 25),
     OBJ_ENEMY_SLIME  = (OBJ | ENEMY | 26),
-    OBJ_ENEMY_27     = (OBJ | ENEMY | 27),
+    OBJ_ENEMY_TURTLE = (OBJ | ENEMY | 27),
     OBJ_ENEMY_28     = (OBJ | ENEMY | 28),
     OBJ_ENEMY_29     = (OBJ | ENEMY | 29),
     OBJ_ENEMY_30     = (OBJ | ENEMY | 30),
