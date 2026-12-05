@@ -65,7 +65,8 @@ cutscene_t* initCutscene(cutsceneCb cbFunc, cnfsFileIdx_t nextIconIdx, uint8_t s
     midiPlayer_t* player = globalMidiPlayerGet(MIDI_SFX);
     midiPlayerReset(player);
     midiPause(player, false);
-    player->headroom = 0x8000; // max volume
+    midiSetMasterVolume(player, MIDI_14BIT_MAX);
+    midiSetMixLevel(player, MIDI_MIX_100);
     return cutscene;
 }
 
@@ -89,9 +90,12 @@ static void resetCutscene(cutscene_t* cutscene)
     cutscene->bgm_headroom           = 0x4000;
 
     midiPlayer_t* player = globalMidiPlayerGet(MIDI_SFX);
-    player->headroom     = 0x4000;
-    player               = globalMidiPlayerGet(MIDI_BGM);
-    player->headroom     = 0x4000;
+    midiSetMixLevel(player, MIDI_MIX_100);
+    midiSetMasterVolume(player, cutscene->bgm_headroom);
+
+    player = globalMidiPlayerGet(MIDI_BGM);
+    midiSetMixLevel(player, MIDI_MIX_100);
+    midiSetMasterVolume(player, cutscene->bgm_headroom);
 }
 
 /**
@@ -133,9 +137,9 @@ static void loadAndPlayCharacterSound(cutsceneStyle_t* style, cutscene_t* cutsce
     midiPlayer_t* player = globalMidiPlayerGet(MIDI_SFX);
     midiPause(player, false);
 
-    // midiControlChange(player, 13, MCC_BANK_LSB, 2);
+    // midiSetBank(player, 13, 2);
 
-    player->headroom = 0x8000; // max volume
+    midiSetMasterVolume(player, MIDI_14BIT_MAX); // max volume
 
     // Setting the channel to something > 15 means the note will not be affected by a song changing MIDI controls.
     soundNoteOn(player, 13, cutscene->songPitches[pitchIdx] + 12 * style->octaveOvset, 127, &cutscene->timbre, false);
@@ -450,7 +454,7 @@ void updateCutscene(cutscene_t* cutscene, int16_t btnState)
 
         cutscene->bgm_headroom = 0x1000 + (cutscene->nextIconAnimationTimer - 4) * 153;
         midiPlayer_t* player   = globalMidiPlayerGet(MIDI_BGM);
-        player->headroom       = cutscene->bgm_headroom;
+        midiSetMasterVolume(player, cutscene->bgm_headroom);
     }
     // BGM volume fades to 50% during cutscene, and increases to normal at the end.
     else
@@ -478,7 +482,7 @@ void updateCutscene(cutscene_t* cutscene, int16_t btnState)
             }
         }
         midiPlayer_t* player = globalMidiPlayerGet(MIDI_BGM);
-        player->headroom     = cutscene->bgm_headroom;
+        midiSetMasterVolume(player, cutscene->bgm_headroom);
     }
     cutscene->btnState_previousFrame = btnState;
 }
