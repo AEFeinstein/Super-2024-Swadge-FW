@@ -232,10 +232,6 @@ static const jukeboxTrack_t roboRunner[] = {
     JUKEBOX_TRACK(ROBO_RUNNER_BGM_MID, "Robo Runner BGM"),
 };
 
-static const jukeboxTrack_t credits[] = {
-    JUKEBOX_TRACK(MAXIMUM_HYPE_CREDITS_MID, "Maximum Hype"),
-};
-
 static const jukeboxTrack_t mainMenu[] = {
     JUKEBOX_TRACK(SECRET_MID, "Secret"),
 };
@@ -506,13 +502,6 @@ static const jukeboxMode_t modes[] = {
         .mode      = &roboRunnerMode,
         .tracks    = roboRunner,
         .numTracks = ARRAY_SIZE(roboRunner),
-        .hasMusic  = true,
-        .hasSfx    = false,
-    },
-    {
-        .mode      = &modeCredits,
-        .tracks    = credits,
-        .numTracks = ARRAY_SIZE(credits),
         .hasMusic  = true,
         .hasSfx    = false,
     },
