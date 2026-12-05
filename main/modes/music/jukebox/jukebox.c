@@ -186,7 +186,6 @@ static const char str_exit[]  = "Exit";
 
 static const jukeboxTrack_t tutorial[] = {
     JUKEBOX_TRACK(INTROJINGLE_MID, "Intro Jingle"),
-    JUKEBOX_TRACK(MAXIMUM_HYPE_CREDITS_TEASER_MID, "Maximum Hype Teaser"),
 };
 
 static const jukeboxTrack_t beanCatch[] = {
