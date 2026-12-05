@@ -75,7 +75,7 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
         case OBJ_ENEMY_NPC_FAIRY_KIKI:
         case OBJ_ENEMY_NPC_FAIRY_BOUBA:
         case OBJ_ENEMY_NPC_FAIRY_BARRY:
-        case OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE:
+        case OBJ_ENEMY_NPC_GREAT_DEJAY_TREE:
         case OBJ_ENEMY_NPC_LOOT:
         case OBJ_ENEMY_NPC_DORIA:
         case OBJ_ENEMY_NPC_KING_DONUT:

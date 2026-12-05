@@ -188,7 +188,7 @@ typedef enum __attribute__((packed))
     OBJ_ENEMY_NPC_FAIRY_BOUBA       = (OBJ | ENEMY | 9),
     OBJ_ENEMY_NPC_FAIRY_BARRY       = (OBJ | ENEMY | 10),
     OBJ_ENEMY_NPC_HYUT              = (OBJ | ENEMY | 11),
-    OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE = (OBJ | ENEMY | 12),
+    OBJ_ENEMY_NPC_GREAT_DEJAY_TREE = (OBJ | ENEMY | 12),
     // Field NPCs
     OBJ_ENEMY_NPC_LOOT  = (OBJ | ENEMY | 13),
     OBJ_ENEMY_NPC_DORIA = (OBJ | ENEMY | 14),
