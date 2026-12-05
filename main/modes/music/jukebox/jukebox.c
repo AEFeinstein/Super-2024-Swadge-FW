@@ -139,6 +139,7 @@ static void rebuildUI_Modes(void);
 static void rebuildUI_Tracks(void);
 static void jukeboxButtonCallback(buttonEvt_t* evt);
 static const char* jukeboxGetTrackNameFromGuid(int64_t guid);
+static const char* jukeboxGetModeNameFromGuid(int64_t guid);
 static bool jukeboxIsBgm(int64_t guid);
 static int64_t jukeboxGetCurrentTrackGuid(void);
 static void jukeboxPlayCurrentTrack(void);
@@ -462,6 +463,7 @@ static const jukeboxTrack_t legacySwadgeHero[] = {
 
 static const jukeboxMode_t modes[] = {
     {
+        .name      = "Intro",
         .mode      = &introMode,
         .tracks    = tutorial,
         .numTracks = ARRAY_SIZE(tutorial),
@@ -469,6 +471,7 @@ static const jukeboxMode_t modes[] = {
         .hasSfx    = false,
     },
     {
+        .name        = "Tomi's Quest",
         .mode        = &rayMode,
         .tracks      = tomisQuest,
         .numTracks   = ARRAY_SIZE(tomisQuest),
@@ -477,6 +480,7 @@ static const jukeboxMode_t modes[] = {
         .sfxStartIdx = 1,
     },
     {
+        .name        = "Bean Catch",
         .mode        = &beancatchMode,
         .tracks      = beanCatch,
         .numTracks   = ARRAY_SIZE(beanCatch),
@@ -485,6 +489,7 @@ static const jukeboxMode_t modes[] = {
         .sfxStartIdx = 0,
     },
     {
+        .name      = "Gotta Go",
         .mode      = &gottaGoMode,
         .tracks    = gottaGo,
         .numTracks = ARRAY_SIZE(gottaGo),
@@ -492,6 +497,7 @@ static const jukeboxMode_t modes[] = {
         .hasSfx    = false,
     },
     {
+        .name      = "Talky Rocky",
         .mode      = &gossipStoneMode,
         .tracks    = talkyRocky,
         .numTracks = ARRAY_SIZE(talkyRocky),
@@ -499,6 +505,7 @@ static const jukeboxMode_t modes[] = {
         .hasSfx    = false,
     },
     {
+        .name      = "Robo Runner",
         .mode      = &roboRunnerMode,
         .tracks    = roboRunner,
         .numTracks = ARRAY_SIZE(roboRunner),
@@ -506,6 +513,7 @@ static const jukeboxMode_t modes[] = {
         .hasSfx    = false,
     },
     {
+        .name      = "Main Menu",
         .mode      = &mainMenuMode,
         .tracks    = mainMenu,
         .numTracks = ARRAY_SIZE(mainMenu),
@@ -986,6 +994,23 @@ static const char* jukeboxGetTrackNameFromGuid(int64_t guid)
 }
 
 /**
+ * @brief Get the mode name for a given track guid
+ *
+ * @param guid Globally Unique Identifier of the track
+ */
+static const char* jukeboxGetModeNameFromGuid(int64_t guid)
+{
+    int64_t trackIdx = guid;
+    int mode         = 0;
+    while (trackIdx >= modes[mode].numTracks)
+    {
+        trackIdx -= modes[mode].numTracks;
+        mode++;
+    }
+    return modes[mode].name;
+}
+
+/**
  * @brief Get whether the track is BGM or SFX
  *
  * @param guid Globally Unique Identifier of the track
@@ -1127,76 +1152,98 @@ static void jukeboxMainLoop(int64_t elapsedUs)
     drawWsgSimple(&jukebox->jukeboxSprite, (TFT_WIDTH - spriteWidth) / 2,
                   TFT_HEIGHT - jukebox->jukeboxSprite.h - JUKEBOX_SPRITE_Y_OFFSET);
 
-    // Draw the menu text
     char str[100];
-    int64_t selectedItem     = jukeboxListValueToIndex(jukebox->uiItems[UI_ITEM].cur->val);
-    int64_t selectedPlayback = jukeboxListValueToIndex(jukebox->uiItems[UI_PLAYBACK].cur->val);
-    int64_t selectedCategory = jukeboxListValueToIndex(jukebox->uiItems[UI_CATEGORY].cur->val);
-    int64_t selectedMode     = jukeboxListValueToIndex(jukebox->uiItems[UI_MODE].cur->val);
-    snprintf(str, sizeof(str), "%s %s\n", str_playback, playbacks[selectedPlayback]);
-    int16_t x        = CORNER_OFFSET;
-    int16_t y        = CORNER_OFFSET;
-    int16_t boxWidth = textWordWrapWidth(&jukebox->radiostars, str, TFT_WIDTH - CORNER_OFFSET * 2, 25);
-    drawTextWordWrapCentered(&jukebox->radiostars, (!jukebox->isPlaying && selectedItem == UI_PLAYBACK) ? c555 : c444,
-                             str, &x, &y, TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 25);
-    if (!jukebox->isPlaying && selectedItem == UI_PLAYBACK)
+    if (!jukebox->isPlaying)
     {
-        drawWsgSimple(&jukebox->buttonWsgs[0 + ((jukebox->buttonState & PB_LEFT) != 0)],
-                      (TFT_WIDTH >> 1) - (boxWidth >> 1) - 20, y - 15);
-        drawWsgSimple(&jukebox->buttonWsgs[2 + ((jukebox->buttonState & PB_RIGHT) != 0)],
-                      (TFT_WIDTH >> 1) + (boxWidth >> 1) + 4, y - 15);
-    }
-    snprintf(str, sizeof(str), "%s %s\n", str_category, categories[selectedCategory]);
-    x        = CORNER_OFFSET;
-    y        = CORNER_OFFSET + 30;
-    boxWidth = textWordWrapWidth(&jukebox->radiostars, str, TFT_WIDTH - CORNER_OFFSET * 2, 25);
-    drawTextWordWrapCentered(&jukebox->radiostars, (!jukebox->isPlaying && selectedItem == UI_CATEGORY) ? c555 : c444,
-                             str, &x, &y, TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 55);
-    if (!jukebox->isPlaying && selectedItem == UI_CATEGORY)
-    {
-        drawWsgSimple(&jukebox->buttonWsgs[0 + ((jukebox->buttonState & PB_LEFT) != 0)],
-                      (TFT_WIDTH >> 1) - (boxWidth >> 1) - 20, y - 15);
-        drawWsgSimple(&jukebox->buttonWsgs[2 + ((jukebox->buttonState & PB_RIGHT) != 0)],
-                      (TFT_WIDTH >> 1) + (boxWidth >> 1) + 4, y - 15);
-    }
-    if (selectedMode == ARRAY_SIZE(modes))
-    {
-        snprintf(str, sizeof(str), "%s ALL\n", str_mode);
+        // Draw the menu text
+        int64_t selectedItem     = jukeboxListValueToIndex(jukebox->uiItems[UI_ITEM].cur->val);
+        int64_t selectedPlayback = jukeboxListValueToIndex(jukebox->uiItems[UI_PLAYBACK].cur->val);
+        int64_t selectedCategory = jukeboxListValueToIndex(jukebox->uiItems[UI_CATEGORY].cur->val);
+        int64_t selectedMode     = jukeboxListValueToIndex(jukebox->uiItems[UI_MODE].cur->val);
+        snprintf(str, sizeof(str), "%s %s\n", str_playback, playbacks[selectedPlayback]);
+        int16_t x        = CORNER_OFFSET;
+        int16_t y        = CORNER_OFFSET;
+        int16_t boxWidth = textWordWrapWidth(&jukebox->radiostars, str, TFT_WIDTH - CORNER_OFFSET * 2, 25);
+        drawTextWordWrapCentered(&jukebox->radiostars, selectedItem == UI_PLAYBACK ? c555 : c444, str, &x, &y,
+                                 TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 25);
+        if (selectedItem == UI_PLAYBACK)
+        {
+            drawWsgSimple(&jukebox->buttonWsgs[0 + ((jukebox->buttonState & PB_LEFT) != 0)],
+                          (TFT_WIDTH >> 1) - (boxWidth >> 1) - 20, y - 15);
+            drawWsgSimple(&jukebox->buttonWsgs[2 + ((jukebox->buttonState & PB_RIGHT) != 0)],
+                          (TFT_WIDTH >> 1) + (boxWidth >> 1) + 4, y - 15);
+        }
+        snprintf(str, sizeof(str), "%s %s\n", str_category, categories[selectedCategory]);
+        x        = CORNER_OFFSET;
+        y        = CORNER_OFFSET + 30;
+        boxWidth = textWordWrapWidth(&jukebox->radiostars, str, TFT_WIDTH - CORNER_OFFSET * 2, 25);
+        drawTextWordWrapCentered(&jukebox->radiostars, selectedItem == UI_CATEGORY ? c555 : c444, str, &x, &y,
+                                 TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 55);
+        if (!jukebox->isPlaying && selectedItem == UI_CATEGORY)
+        {
+            drawWsgSimple(&jukebox->buttonWsgs[0 + ((jukebox->buttonState & PB_LEFT) != 0)],
+                          (TFT_WIDTH >> 1) - (boxWidth >> 1) - 20, y - 15);
+            drawWsgSimple(&jukebox->buttonWsgs[2 + ((jukebox->buttonState & PB_RIGHT) != 0)],
+                          (TFT_WIDTH >> 1) + (boxWidth >> 1) + 4, y - 15);
+        }
+        if (selectedMode == ARRAY_SIZE(modes))
+        {
+            snprintf(str, sizeof(str), "%s ALL\n", str_mode);
+        }
+        else
+        {
+            const char* modeName
+                = modes[selectedMode].mode ? modes[selectedMode].mode->modeName : modes[selectedMode].name;
+            snprintf(str, sizeof(str), "%s %s\n", str_mode, modeName);
+        }
+        x        = CORNER_OFFSET;
+        y        = CORNER_OFFSET + 60;
+        boxWidth = textWordWrapWidth(&jukebox->radiostars, str, TFT_WIDTH - CORNER_OFFSET * 2, 25);
+        drawTextWordWrapCentered(&jukebox->radiostars, selectedItem == UI_MODE ? c555 : c444, str, &x, &y,
+                                 TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 85);
+        if (selectedItem == UI_MODE)
+        {
+            drawWsgSimple(&jukebox->buttonWsgs[0 + ((jukebox->buttonState & PB_LEFT) != 0)],
+                          (TFT_WIDTH >> 1) - (boxWidth >> 1) - 20, y - 15);
+            drawWsgSimple(&jukebox->buttonWsgs[2 + ((jukebox->buttonState & PB_RIGHT) != 0)],
+                          (TFT_WIDTH >> 1) + (boxWidth >> 1) + 4, y - 15);
+        }
+        snprintf(str, sizeof(str), "%s %s\n", str_track, jukeboxGetTrackNameFromGuid(jukeboxGetCurrentTrackGuid()));
+        x        = CORNER_OFFSET;
+        y        = CORNER_OFFSET + 90;
+        boxWidth = textWordWrapWidth(&jukebox->radiostars, str, TFT_WIDTH - CORNER_OFFSET * 2, 60);
+        drawTextWordWrapCentered(&jukebox->radiostars, selectedItem == UI_TRACK ? c555 : c444, str, &x, &y,
+                                 TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 150);
+        if (selectedItem == UI_TRACK)
+        {
+            drawWsgSimple(&jukebox->buttonWsgs[0 + ((jukebox->buttonState & PB_LEFT) != 0)],
+                          (TFT_WIDTH >> 1) - (boxWidth >> 1) - 20, CORNER_OFFSET + 88);
+            drawWsgSimple(&jukebox->buttonWsgs[2 + ((jukebox->buttonState & PB_RIGHT) != 0)],
+                          (TFT_WIDTH >> 1) + (boxWidth >> 1) + 4, CORNER_OFFSET + 88);
+        }
     }
     else
     {
-        const char* modeName = modes[selectedMode].mode ? modes[selectedMode].mode->modeName : modes[selectedMode].name;
-        snprintf(str, sizeof(str), "%s %s\n", str_mode, modeName);
-    }
-    x        = CORNER_OFFSET;
-    y        = CORNER_OFFSET + 60;
-    boxWidth = textWordWrapWidth(&jukebox->radiostars, str, TFT_WIDTH - CORNER_OFFSET * 2, 25);
-    drawTextWordWrapCentered(&jukebox->radiostars, (!jukebox->isPlaying && selectedItem == UI_MODE) ? c555 : c444, str,
-                             &x, &y, TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 85);
-    if (!jukebox->isPlaying && selectedItem == UI_MODE)
-    {
-        drawWsgSimple(&jukebox->buttonWsgs[0 + ((jukebox->buttonState & PB_LEFT) != 0)],
-                      (TFT_WIDTH >> 1) - (boxWidth >> 1) - 20, y - 15);
-        drawWsgSimple(&jukebox->buttonWsgs[2 + ((jukebox->buttonState & PB_RIGHT) != 0)],
-                      (TFT_WIDTH >> 1) + (boxWidth >> 1) + 4, y - 15);
-    }
-    snprintf(str, sizeof(str), "%s %s\n", str_track, jukeboxGetTrackNameFromGuid(jukeboxGetCurrentTrackGuid()));
-    x        = CORNER_OFFSET;
-    y        = CORNER_OFFSET + 90;
-    boxWidth = textWordWrapWidth(&jukebox->radiostars, str, TFT_WIDTH - CORNER_OFFSET * 2, 60);
-    drawTextWordWrapCentered(&jukebox->radiostars, (!jukebox->isPlaying && selectedItem == UI_TRACK) ? c555 : c444, str,
-                             &x, &y, TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 150);
-    if (!jukebox->isPlaying && selectedItem == UI_TRACK)
-    {
-        drawWsgSimple(&jukebox->buttonWsgs[0 + ((jukebox->buttonState & PB_LEFT) != 0)],
-                      (TFT_WIDTH >> 1) - (boxWidth >> 1) - 20, CORNER_OFFSET + 88);
-        drawWsgSimple(&jukebox->buttonWsgs[2 + ((jukebox->buttonState & PB_RIGHT) != 0)],
-                      (TFT_WIDTH >> 1) + (boxWidth >> 1) + 4, CORNER_OFFSET + 88);
+        int16_t x = CORNER_OFFSET;
+        int16_t y = CORNER_OFFSET + 30;
+        drawTextWordWrapCentered(&jukebox->radiostars, c555, "NOW PLAYING:", &x, &y, TFT_WIDTH - CORNER_OFFSET,
+                                 CORNER_OFFSET + 85);
+
+        int64_t guid = jukeboxGetCurrentTrackGuid();
+        x            = CORNER_OFFSET;
+        y            = CORNER_OFFSET + 60;
+        drawTextWordWrapCentered(&jukebox->radiostars, c534, jukeboxGetModeNameFromGuid(guid), &x, &y,
+                                 TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 85);
+
+        x = CORNER_OFFSET;
+        y = CORNER_OFFSET + 90;
+        drawTextWordWrapCentered(&jukebox->radiostars, c435, jukeboxGetTrackNameFromGuid(guid), &x, &y,
+                                 TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 115);
     }
 
     // Draw A text (play or stop)
-    x = 210;
-    y = 160;
+    int16_t x = 210;
+    int16_t y = 160;
     drawWsgSimple(&jukebox->buttonWsgs[4] + ((jukebox->buttonState & PB_A) != 0), x, y);
     x -= 35;
     y += 35;
@@ -1283,6 +1330,8 @@ static void jukeboxTrackDoneCb(void)
             }
             else
             {
+                // unshuffles the tracks
+                rebuildUI_Tracks();
                 jukebox->isPlaying = false;
             }
             break;
