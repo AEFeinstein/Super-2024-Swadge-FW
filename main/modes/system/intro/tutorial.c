@@ -109,7 +109,7 @@ void tutorialOnLinearTouch(int64_t elapsedUs, tutorialState_t* state, int32_t* a
     {
         midiPlayer_t* player = globalMidiPlayerGet(MIDI_SFX);
         midiPause(player, false);
-        player->headroom = 0x8000; // max volume
+        player->headroom = 0x10; // max volume
         // Setting the channel to something > 15 means the note will not be affected by a song changing MIDI controls.
         soundNoteOn(player, 15, 78, 127, &state->timbre, false);
 
@@ -122,7 +122,7 @@ void tutorialOnLinearTouch(int64_t elapsedUs, tutorialState_t* state, int32_t* a
     {
         midiPlayer_t* player = globalMidiPlayerGet(MIDI_SFX);
         midiPause(player, false);
-        player->headroom = 0x8000; // max volume
+        player->headroom = 0x10; // max volume
         // Setting the channel to something > 15 means the note will not be affected by a song changing MIDI controls.
         soundNoteOn(player, 15, 83, 127, &state->timbre, false);
 
@@ -145,7 +145,7 @@ void tutorialOnLinearTouch(int64_t elapsedUs, tutorialState_t* state, int32_t* a
     {
         midiPlayer_t* player = globalMidiPlayerGet(MIDI_SFX);
         midiPause(player, false);
-        player->headroom = 0x8000; // max volume
+        player->headroom = 0x10; // max volume
         // Setting the channel to something > 15 means the note will not be affected by a song changing MIDI controls.
         soundNoteOn(player, 15, 76, 127, &state->timbre, false);
 

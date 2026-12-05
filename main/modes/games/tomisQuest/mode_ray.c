@@ -30,7 +30,7 @@ static void rayMainLoop(int64_t elapsedUs);
 static void rayBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
 static bool rayMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu);
 static void rayInitMenu(void);
-static void rayInstrumentDacCallback(uint8_t* samples, int16_t len);
+static void rayInstrumentDacCallback(int16_t* samples, int16_t len);
 
 //==============================================================================
 // Const Variables
@@ -831,7 +831,7 @@ static void rayInitMenu(void)
  * @param samples A buffer to fill with 8 bit unsigned DAC samples
  * @param len The length of the buffer to fill
  */
-static void rayInstrumentDacCallback(uint8_t* samples, int16_t len)
+static void rayInstrumentDacCallback(int16_t* samples, int16_t len)
 {
     while (len--)
     {
