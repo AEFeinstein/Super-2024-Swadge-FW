@@ -234,6 +234,9 @@ static void rayPauseRenderSong(ray_t* ray, uint32_t elapsedUs)
     int16_t yOff = (TFT_HEIGHT / 2) - ray->renderer->titleFont->height;
     drawTextWordWrapCentered(ray->renderer->titleFont, c555, str_lullaby, &xOff, &yOff, TFT_WIDTH - step, TFT_HEIGHT);
 
+    // Draw notes
+    drawWsgSimple(ray->lullaby_notes, (TFT_WIDTH - ray->lullaby_notes->w) / 2, 180);
+
     xOff = 0;
     yOff = 0;
     for (uint8_t i = 0; i < 8; i++)

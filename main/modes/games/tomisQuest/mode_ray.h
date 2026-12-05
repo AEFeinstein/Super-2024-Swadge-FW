@@ -905,6 +905,7 @@ typedef struct rayGame
     int32_t btnLockoutUs; ///< A timer to block buttons when first showing a dialog
     int32_t blinkTimer;   ///< A timer to blink things on the pause menu
     bool blink;           ///< Boolean for two draw states on the pause menu
+    wsg_t* lullaby_notes; ///< Notes displayed on the pause screen
 
     list_t scripts[NUM_IF_OP_TYPES]; ///< An array of lists of scripts
     uint32_t scriptTimer;            ///< A microsecond timer to check for time based scripts

@@ -224,34 +224,10 @@ void rayInstrumentRender(ray_t* ray, uint32_t elapsedUs)
         RUN_TIMER_EVERY(ray->instrumentAutoPlayTimer, 100000, elapsedUs, { rayAutoPlayInstrumentNextNote(ray); });
     }
 
-    // Pick the text to draw
-    const char* text = str_sing;
-    if (ray->is.lastPlayedSong)
-    {
-        text = ray->is.lastPlayedSong;
-    }
-    else if (ray->instrumentTutorial)
-    {
-        if (ray->instrumentTutorialAutoPlay)
-        {
-            text = str_listen;
-        }
-        else
-        {
-            text = str_repeat;
-        }
-    }
-
-    // Draw the text
-    const int16_t step = (TFT_HEIGHT / 4);
-    int16_t xOff       = step;
-    int16_t yOff       = 4;
-    font_t* f          = ray->renderer->titleFont;
-    drawTextWordWrapCentered(f, c000, text, &xOff, &yOff, TFT_WIDTH - step, TFT_HEIGHT);
-
     // Draw blocks for the eight notes, four on each side
-    xOff = 0;
-    yOff = 0;
+    int16_t xOff       = 0;
+    int16_t yOff       = 0;
+    const int16_t step = (TFT_HEIGHT / 4);
     for (int i = 0; i < 8; i++)
     {
         // Either draw an outline or fill the box
@@ -274,6 +250,30 @@ void rayInstrumentRender(ray_t* ray, uint32_t elapsedUs)
             xOff = TFT_WIDTH - step;
         }
     }
+
+    // Pick the text to draw
+    const char* text = str_sing;
+    if (ray->is.lastPlayedSong)
+    {
+        text = ray->is.lastPlayedSong;
+    }
+    else if (ray->instrumentTutorial)
+    {
+        if (ray->instrumentTutorialAutoPlay)
+        {
+            text = str_listen;
+        }
+        else
+        {
+            text = str_repeat;
+        }
+    }
+
+    // Draw the text
+    xOff      = step;
+    yOff      = 4;
+    font_t* f = ray->renderer->titleFont;
+    drawTextWordWrapCentered(f, c000, text, &xOff, &yOff, TFT_WIDTH - step, TFT_HEIGHT);
 }
 
 /**

@@ -124,6 +124,7 @@ bool initializePlayer(ray_t* ray)
     loadTexture(ray, OBJ_BULLET_NORMAL_WSG, OBJ_BULLET_ARROW);
     loadTexture(ray, OBJ_BULLET_MISSILE_WSG, OBJ_BULLET_BOMB);
     loadTexture(ray, OBJ_BULLET_BOOMERANG_WSG, OBJ_BULLET_BOOMERANG);
+    ray->lullaby_notes = loadTexture(ray, LULLABY_NOTES_WSG, EMPTY);
 
     // Always reload with full health
     ray->p.health = ray->p.maxHealth;
