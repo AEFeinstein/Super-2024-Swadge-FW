@@ -1303,7 +1303,9 @@ static void jukeboxTrackDoneCb(void)
     }
 
     midiPlayerReset(globalMidiPlayerGet(MIDI_BGM));
+    midiGmOn(globalMidiPlayerGet(MIDI_BGM));
     midiPlayerReset(globalMidiPlayerGet(MIDI_SFX));
+    midiGmOn(globalMidiPlayerGet(MIDI_SFX));
 
     jukebox->playingSilence = false;
 
