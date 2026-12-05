@@ -24,10 +24,10 @@ void danceSharpRainbow(uint32_t tElapsedUs, uint32_t arg __attribute__((unused))
                        bool useArgColor __attribute__((unused)), void* state)
 {
     danceSharpRainbowState_t* danceState = state;
-    static const int8_t ledMap[] = {// Down the right side
-                                    10, 3, 9, 2, 1, 8, 7,
-                                    // Up the left side
-                                    6, 13, 0, 5, 12, 4, 11};
+    static const int8_t ledMap[]         = {// Down the right side
+                                            10, 3, 9, 2, 1, 8, 7,
+                                            // Up the left side
+                                            6, 13, 0, 5, 12, 4, 11};
 
     if (reset)
     {
