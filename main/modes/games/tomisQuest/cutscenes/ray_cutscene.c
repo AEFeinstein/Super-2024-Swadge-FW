@@ -81,7 +81,7 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
                 // No dialog for these two, only scenes
                 break;
             }
-            case OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE:
+            case OBJ_ENEMY_NPC_GREAT_DEJAY_TREE:
             {
                 initNpcCutsceneGreatDejayTree(ray, ray->cutscene);
                 break;

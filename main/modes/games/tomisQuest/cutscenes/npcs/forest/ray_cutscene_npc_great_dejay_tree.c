@@ -8,7 +8,7 @@
  */
 void addCutsceneStyleGreatDejayTree(cutscene_t* cutscene)
 {
-    addCutsceneStyle(cutscene, c000, TQ_GREAT_DEEJAY_TREE_PORTRAIT_WSG, CUTSCENE_TEXTBOX_WSG, "Great DeJay Tree", 1,
+    addCutsceneStyle(cutscene, c000, TQ_GREAT_DEJAY_TREE_PORTRAIT_WSG, CUTSCENE_TEXTBOX_WSG, "Great DeJay Tree", 1,
                      true, true, true);
 }
 
