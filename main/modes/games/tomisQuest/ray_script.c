@@ -1,6 +1,6 @@
 #include <esp_heap_caps.h>
 #include "ray_script.h"
-#include "ray_dialog.h"
+#include "ray_cutscene.h"
 #include "ray_player.h"
 #include "ray_map.h"
 #include "ray_warp_screen.h"
@@ -197,6 +197,7 @@ void loadScripts(ray_t* ray, const uint8_t* fileData, uint32_t fileSize, uint32_
         {
             case OPEN:
             case CLOSE:
+            case LOCK:
             {
                 // [CELLs]
                 newScript->thenArgs.cellList.numCells = fileData[fileIdx++];
@@ -367,6 +368,7 @@ static void freeScript(rayScript_t* script)
     {
         case OPEN:
         case CLOSE:
+        case LOCK:
         {
             // [CELLs]
             heap_caps_free(script->thenArgs.cellList.cells);
@@ -412,7 +414,7 @@ static void freeScript(rayScript_t* script)
  * @param scriptList The list of scripts to check
  * @param id The ID to check
  * @param portrait A portrait to draw on dialogs
- * @return true if a script executed, false if it didn't
+ * @return true if a script executed or a step in a sequence was taken, false if it didn't
  */
 static bool checkScriptId(ray_t* ray, list_t* scriptList, int32_t id, wsg_t* portrait)
 {
@@ -459,6 +461,8 @@ static bool checkScriptId(ray_t* ray, list_t* scriptList, int32_t id, wsg_t* por
                         {
                             // Mark it as triggered
                             script->ifArgs.idList.idsTriggered[idx] = true;
+                            // The script didn't actually execute, but a step was taken, so let's count it
+                            executed = true;
                             break;
                         }
                         else if (IN_ORDER == script->ifArgs.idList.order)
@@ -733,7 +737,27 @@ bool checkScriptShootWall(ray_t* ray, int32_t x, int32_t y)
  */
 bool checkScriptEnter(ray_t* ray, int32_t x, int32_t y)
 {
-    return checkScriptCell(ray, &ray->scripts[ENTER], x, y);
+    // Check if entering a cell executes a script
+    if (checkScriptCell(ray, &ray->scripts[ENTER], x, y))
+    {
+        // Script executed!
+        return true;
+    }
+    // If no script was executed (i.e. a cell was exited), but there is a pending spawn
+    else if (ray->spawnToExecute)
+    {
+        // Force execute the spawn
+        ray->forceExecute = true;
+        executeScriptEvent(ray, ray->spawnToExecute, NULL);
+        // Clear after execution
+        ray->forceExecute   = false;
+        ray->spawnToExecute = NULL;
+        // Script executed!
+        return true;
+    }
+
+    // Nothing this time
+    return false;
 }
 
 /**
@@ -1044,30 +1068,79 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                 int32_t x = script->thenArgs.cellList.cells[cIdx].x;
                 int32_t y = script->thenArgs.cellList.cells[cIdx].y;
                 // Start opening the door
-                ray->map.tiles[x][y].openingDirection = 1;
-                // Mark it as permanently open
-                ray->map.visitedTiles[(y * ray->map.w) + x] = SCRIPT_DOOR_OPEN;
+                raySetDoorState(ray, x, y, true, true, 0 == cIdx);
             }
-            // Play SFX
-            globalMidiPlayerPlaySong(&ray->sfx_door_open, MIDI_SFX);
             break;
         }
         case CLOSE:
+        case LOCK:
         {
             for (int cIdx = 0; cIdx < script->thenArgs.cellList.numCells; cIdx++)
             {
                 int32_t x = script->thenArgs.cellList.cells[cIdx].x;
                 int32_t y = script->thenArgs.cellList.cells[cIdx].y;
                 // Start closing the door
-                ray->map.tiles[x][y].openingDirection = -1;
+                raySetDoorState(ray, x, y, false, false, false);
+
+                if (LOCK == script->thenOp)
+                {
+                    ray->map.tiles[x][y].type             = BG_DOOR_SCRIPT_LOCKED;
+                    ray->map.tiles[x][y].doorType         = BG_DOOR_SCRIPT_LOCKED;
+                    ray->map.tiles[x][y].openingDirection = 0;
+                    ray->map.tiles[x][y].doorOpen         = 0;
+                }
             }
             break;
         }
         case SPAWN:
         {
             // Start timer to not re-trigger immediately
-            script->resetTimerSec = 90;
-            // Create objects
+            // script->resetTimerSec = 90;
+
+            // If the player is in a dungeon
+            if (6 <= ray->p.mapId && ray->p.mapId <= 9)
+            {
+                bool shouldDeleteEnemies = false;
+                bool doriaSpawn          = false;
+                // Look at all the things this script spawns
+                for (int32_t sIdx = 0; sIdx < script->thenArgs.spawnList.numSpawns; sIdx++)
+                {
+                    if (OBJ_ENEMY_NPC_DORIA == script->thenArgs.spawnList.spawns[sIdx].type)
+                    {
+                        doriaSpawn = true;
+                    }
+                    // If an enemy is spawned
+                    else if (CELL_IS_TYPE(script->thenArgs.spawnList.spawns[sIdx].type, (OBJ | ENEMY)))
+                    {
+                        // Delete other enemies first
+                        shouldDeleteEnemies = true;
+                        break;
+                    }
+                }
+
+                // If this is an enter->spawn script and execution isn't being forced
+                if (!doriaSpawn && !ray->forceExecute && ENTER == script->ifOp)
+                {
+                    // Save this to execute when you leave the cell
+                    ray->spawnToExecute = script;
+                    // Don't execute it yet!
+                    break;
+                }
+                else
+                {
+                    // If enemies should be deleted
+                    if (shouldDeleteEnemies)
+                    {
+                        // Clear out the list
+                        while (ray->enemies.length)
+                        {
+                            heap_caps_free(pop(&ray->enemies));
+                        }
+                    }
+                }
+            }
+
+            // Then create objects
             for (int32_t sIdx = 0; sIdx < script->thenArgs.spawnList.numSpawns; sIdx++)
             {
                 // Get the type
@@ -1220,9 +1293,7 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
         }
         case DIALOG:
         {
-            // 1s cooldown to prevent double-dialog from double-shots
-            script->resetTimerSec = 1;
-            rayShowDialog(ray, script->thenArgs.text, portrait);
+            rayShowCutscene(ray, EMPTY, script->thenArgs.text);
             break;
         }
         case WARP:
@@ -1260,13 +1331,16 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
             ray->p.cameraTarget.x = (CELL_SIZE * script->thenArgs.cell.x);
             ray->p.cameraTarget.y = (CELL_SIZE * (script->thenArgs.cell.y));
 
+            // Mark the new screen as visited when the camera target moves
+            markScreenVisited(ray);
+
             // Also set the actual camera if it's not scripted yet
-            if (false == ray->cameraScripted)
+            if (false == ray->p.cameraScripted)
             {
                 ray->camera = ray->p.cameraTarget;
 
                 // Mark the camera as scripted so it won't follow the player
-                ray->cameraScripted = true;
+                ray->p.cameraScripted = true;
             }
 
             break;
@@ -1294,8 +1368,7 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
 
             if (shouldSave)
             {
-                raySavePlayer(ray);
-                raySaveVisitedTiles(ray);
+                raySaveGame(ray);
             }
             break;
         }

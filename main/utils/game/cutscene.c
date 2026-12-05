@@ -10,6 +10,7 @@
 #include "esp_random.h"
 #include "fs_wsg.h"
 // #include "shapes.h"//uncomment to draw rects around text for debug
+#include "macros.h"
 
 //==============================================================================
 // Function Prototypes
@@ -31,23 +32,24 @@ static cutsceneStyle_t* getCurrentStyle(cutscene_t* cutscene);
  * @brief Required to begin a cutscene.
  *
  * @param cbFunc A callback which is called when this cutscene concludes. Use it to unpause your game loop.
- * @param nextIconIdx The file index of the first of four frames of the nextIcon graphic.
+ * @param nextIconIdx The file index of the first of four frames of the nextIcon graphic or CNFS_NUM_FILES to not draw
+ * an icon
  * @param soundBank 0 for general midi, 1 for MAGFest, 2 for MegaManX
- * @return cutscene_t*
+ * @return cutscene_t* A pointer to the allocated and initialized cutscene
  */
 cutscene_t* initCutscene(cutsceneCb cbFunc, cnfsFileIdx_t nextIconIdx, uint8_t soundBank)
 {
     cutscene_t* cutscene = (cutscene_t*)heap_caps_calloc(1, sizeof(cutscene_t), MALLOC_CAP_SPIRAM);
     cutscene->cbFunc     = cbFunc;
-    cutscene->lines      = heap_caps_calloc(1, sizeof(list_t), MALLOC_CAP_SPIRAM);
-    cutscene->styles     = heap_caps_calloc(1, sizeof(list_t), MALLOC_CAP_SPIRAM);
-    cutscene->sprite     = heap_caps_calloc(1, sizeof(wsg_t), MALLOC_CAP_SPIRAM);
-    cutscene->textBox    = heap_caps_calloc(1, sizeof(wsg_t), MALLOC_CAP_SPIRAM);
     cutscene->soundBank  = soundBank;
-    for (int i = 0; i < 4; i++)
+
+    if (nextIconIdx < CNFS_NUM_FILES)
     {
-        cutscene->nextIcon[i] = heap_caps_calloc(1, sizeof(wsg_t), MALLOC_CAP_SPIRAM);
-        loadWsg(nextIconIdx + i, cutscene->nextIcon[i], true);
+        for (int i = 0; i < 4; i++)
+        {
+            cutscene->nextIcon[i] = heap_caps_calloc(1, sizeof(wsg_t), MALLOC_CAP_SPIRAM);
+            loadWsg(nextIconIdx + i, cutscene->nextIcon[i], true);
+        }
     }
     cutscene->xOffset                = 280; // default start value for antagonists.
     cutscene->nextIconAnimationTimer = 30;
@@ -80,9 +82,9 @@ static void resetCutscene(cutscene_t* cutscene)
     cutscene->a_down     = false;
     cutscene->blinkTimer = 0;
     cutscene->isEnding   = false;
-    while (cutscene->lines->first != NULL)
+    while (cutscene->lines.first != NULL)
     {
-        cutsceneLine_t* line = (cutsceneLine_t*)shift(cutscene->lines);
+        cutsceneLine_t* line = (cutsceneLine_t*)shift(&cutscene->lines);
         free(line->body);
     }
     cutscene->nextIconAnimationTimer = 30;
@@ -170,9 +172,9 @@ static void loadAndPlayRandomCharacterSound(cutsceneStyle_t* style, cutscene_t* 
  */
 void removeAllStyles(cutscene_t* cutscene)
 {
-    while (cutscene->styles->first != NULL)
+    while (cutscene->styles.first != NULL)
     {
-        cutsceneStyle_t* style = (cutsceneStyle_t*)shift(cutscene->styles);
+        cutsceneStyle_t* style = (cutsceneStyle_t*)shift(&cutscene->styles);
         free(style->title);
     }
 }
@@ -232,7 +234,7 @@ void addCutsceneStyle(cutscene_t* cutscene, paletteColor_t textColor, cnfsFileId
     style->slowAttack  = false;
 
     // push to tail
-    push(cutscene->styles, (void*)style);
+    push(&cutscene->styles, (void*)style);
 }
 
 /**
@@ -248,7 +250,7 @@ void addCutsceneStyle(cutscene_t* cutscene, paletteColor_t textColor, cnfsFileId
 void setMidiParams(cutscene_t* cutscene, uint8_t styleIdx, uint8_t instrument, int8_t octaveOvset, uint16_t noteLength,
                    bool slowAttack)
 {
-    cutsceneStyle_t* style = getAtIndex(cutscene->styles, styleIdx);
+    cutsceneStyle_t* style = getAtIndex(&cutscene->styles, styleIdx);
     style->instrument      = instrument;
     style->octaveOvset     = octaveOvset;
     style->noteLength      = noteLength;
@@ -283,6 +285,23 @@ void setSongPitches(cutscene_t* cutscene, int16_t songPitches[8])
 void addCutsceneLine(cutscene_t* cutscene, uint8_t styleIdx, char* body, bool flipHorizontal, int8_t spriteVariation,
                      cutsceneCb cbFunc)
 {
+    insertCutsceneLineAfter(cutscene, NULL, styleIdx, body, flipHorizontal, spriteVariation, cbFunc);
+}
+
+/**
+ * @brief Adds a dialogue line to the cutscene
+ *
+ * @param cutscene Pointer to the cutscene
+ * @param priorLine The line to insert another line after, or NULL
+ * @param styleIdx Index into the styles list
+ * @param body The dialogue text to draw
+ * @param flipHorizontal true to flip the character pose horizontally
+ * @param spriteVariation The specific pose sprite, counted up from the main pose sprite.
+ * @param cbFunc A callback function to fire when A is pressed on this line. Leave NULL to fire nothing.
+ */
+void insertCutsceneLineAfter(cutscene_t* cutscene, node_t* priorLine, uint8_t styleIdx, char* body, bool flipHorizontal,
+                             int8_t spriteVariation, cutsceneCb cbFunc)
+{
     cutsceneLine_t* line = (cutsceneLine_t*)heap_caps_calloc(1, sizeof(cutsceneLine_t), MALLOC_CAP_SPIRAM);
     line->body           = (char*)heap_caps_calloc(strlen(body) + 1, sizeof(char), MALLOC_CAP_SPIRAM);
     strcpy(line->body, body);
@@ -291,11 +310,18 @@ void addCutsceneLine(cutscene_t* cutscene, uint8_t styleIdx, char* body, bool fl
     line->flipHorizontal  = flipHorizontal;
     line->cbFunc          = cbFunc;
 
-    if (cutscene->lines->first == NULL)
+    if (cutscene->lines.first == NULL)
     {
-        cutsceneStyle_t* style = ((cutsceneStyle_t*)getAtIndex(cutscene->styles, line->styleIdx));
-        loadWsg(style->spriteIdx + line->spriteVariation, cutscene->sprite, true);
-        loadWsg(style->textBoxIdx, cutscene->textBox, true);
+        cutsceneStyle_t* style = ((cutsceneStyle_t*)getAtIndex(&cutscene->styles, line->styleIdx));
+        if (style->drawSprite)
+        {
+            loadWsg(style->spriteIdx + line->spriteVariation, &cutscene->sprite, true);
+        }
+
+        if (style->drawTextBox)
+        {
+            loadWsg(style->textBoxIdx, &cutscene->textBox, true);
+        }
 
         if (style->stageLeft)
         {
@@ -304,7 +330,14 @@ void addCutsceneLine(cutscene_t* cutscene, uint8_t styleIdx, char* body, bool fl
     }
 
     // push to tail
-    push(cutscene->lines, (void*)line);
+    if (NULL == priorLine)
+    {
+        push(&cutscene->lines, (void*)line);
+    }
+    else
+    {
+        addAfter(&cutscene->lines, (void*)line, priorLine);
+    }
 }
 
 /**
@@ -339,7 +372,7 @@ static uint8_t getRandomVariationFromStyle(cutsceneStyle_t* style)
  */
 static uint8_t getRandomVariationFromStyleIdx(cutscene_t* cutscene, uint8_t styleIdx)
 {
-    return getRandomVariationFromStyle((cutsceneStyle_t*)getAtIndex(cutscene->styles, styleIdx));
+    return getRandomVariationFromStyle((cutsceneStyle_t*)getAtIndex(&cutscene->styles, styleIdx));
 }
 
 /**
@@ -350,7 +383,7 @@ static uint8_t getRandomVariationFromStyleIdx(cutscene_t* cutscene, uint8_t styl
  */
 static cutsceneStyle_t* getCurrentStyle(cutscene_t* cutscene)
 {
-    return getAtIndex(cutscene->styles, ((cutsceneLine_t*)cutscene->lines->first->val)->styleIdx);
+    return getAtIndex(&cutscene->styles, ((cutsceneLine_t*)cutscene->lines.first->val)->styleIdx);
 }
 
 /**
@@ -361,34 +394,61 @@ static cutsceneStyle_t* getCurrentStyle(cutscene_t* cutscene)
  */
 void updateCutscene(cutscene_t* cutscene, int16_t btnState)
 {
-    if (cutscene->lines->first == NULL)
+    if (cutscene->lines.first == NULL)
     {
         return;
     }
     cutsceneStyle_t* style = getCurrentStyle(cutscene);
+
+    // Don't spend time sliding in or out if there is no sprite
+    if (false == style->drawSprite)
+    {
+        if (cutscene->isEnding)
+        {
+            if (style->stageLeft)
+            {
+                cutscene->xOffset = -281;
+            }
+            else
+            {
+                cutscene->xOffset = 281;
+            }
+        }
+        else
+        {
+            cutscene->xOffset = 0;
+        }
+    }
+
     cutscene->blinkTimer += 8;
     // Extra hold required because sometimes click-unclick-click registers on the hardware from an intended single
     // click.
     if (!cutscene->isEnding && cutscene->xOffset == 0)
     {
-        if (btnState & PB_A && !(cutscene->btnState_previousFrame & PB_A))
+        // Accept button input when the "A" is flashing
+        if ((cutscene->nextIconAnimationTimer > 30) && btnState & PB_A && !(cutscene->btnState_previousFrame & PB_A))
         {
-            if (((cutsceneLine_t*)(cutscene->lines->first->val))->cbFunc != NULL)
+            if (((cutsceneLine_t*)(cutscene->lines.first->val))->cbFunc != NULL)
             {
-                ((cutsceneLine_t*)(cutscene->lines->first->val))->cbFunc();
+                ((cutsceneLine_t*)(cutscene->lines.first->val))->cbFunc();
             }
             // proceed to next cutscene line.
-            if (cutscene->lines->first != NULL
-                && cutscene->lines->first->next != NULL) // There is at least onle line after this one.
+            if (cutscene->lines.first != NULL
+                && cutscene->lines.first->next != NULL) // There is at least onle line after this one.
             {
-                free(((cutsceneLine_t*)shift(cutscene->lines))->body);
+                free(((cutsceneLine_t*)shift(&cutscene->lines))->body);
                 style = getCurrentStyle(cutscene);
 
                 // load the new character sprite into the existing wsg.
-                loadWsg(style->spriteIdx + ((cutsceneLine_t*)cutscene->lines->first->val)->spriteVariation,
-                        cutscene->sprite, true);
-                loadWsg(style->textBoxIdx, cutscene->textBox, true);
-
+                if (style->drawSprite)
+                {
+                    loadWsg(style->spriteIdx + ((cutsceneLine_t*)cutscene->lines.first->val)->spriteVariation,
+                            &cutscene->sprite, true);
+                }
+                if (style->drawTextBox)
+                {
+                    loadWsg(style->textBoxIdx, &cutscene->textBox, true);
+                }
                 loadAndPlayRandomCharacterSound(style, cutscene);
             }
             else // This was the last line.
@@ -496,17 +556,17 @@ void updateCutscene(cutscene_t* cutscene, int16_t btnState)
  */
 void drawCutscene(cutscene_t* cutscene, font_t* font)
 {
-    if (cutscene->lines->first == NULL)
+    if (cutscene->lines.first == NULL)
     {
         return;
     }
 
-    cutsceneLine_t* line   = (cutsceneLine_t*)cutscene->lines->first->val;
-    cutsceneStyle_t* style = getAtIndex(cutscene->styles, line->styleIdx);
+    cutsceneLine_t* line   = (cutsceneLine_t*)cutscene->lines.first->val;
+    cutsceneStyle_t* style = getAtIndex(&cutscene->styles, line->styleIdx);
 
     if (style->drawSprite)
     {
-        drawWsg(cutscene->sprite, cutscene->xOffset, 0, line->flipHorizontal, false, 0);
+        drawWsg(&cutscene->sprite, cutscene->xOffset, 0, line->flipHorizontal, false, 0);
     }
     char variationText[5];
     snprintf(variationText, sizeof(variationText), "%d", line->spriteVariation);
@@ -515,14 +575,17 @@ void drawCutscene(cutscene_t* cutscene, font_t* font)
     {
         if (style->drawTextBox)
         {
-            drawWsgSimple(cutscene->textBox, 0, 137);
+            drawWsgSimple(&cutscene->textBox, 0, 137);
         }
         if (cutscene->nextIconAnimationTimer > 30)
         {
-            drawWsgSimple(cutscene->nextIcon[0], 256, 190);
+            if (cutscene->nextIcon[0])
+            {
+                drawWsgSimple(cutscene->nextIcon[0], 256, 190);
+            }
             if (cutscene->blinkTimer > 0)
             {
-                drawText(font, c253, "A", 260, 190);
+                drawText(font, c000, "A", 260, 198);
             }
         }
         else
@@ -532,7 +595,10 @@ void drawCutscene(cutscene_t* cutscene, font_t* font)
             {
                 iconFrame = 3;
             }
-            drawWsgSimpleScaled(cutscene->nextIcon[iconFrame], 215, 130, 4, 4);
+            if (cutscene->nextIcon[iconFrame])
+            {
+                drawWsgSimple(cutscene->nextIcon[iconFrame], 256, 190);
+            }
         }
     }
 
@@ -543,10 +609,29 @@ void drawCutscene(cutscene_t* cutscene, font_t* font)
         // drawRect(xOff, yOff, 92, 162, c520);
         drawText(font, style->textColor, style->title, xOff, yOff);
 
-        xOff = 13;
-        yOff = 174;
-        // drawRect(xOff, yOff, 252, 240, c520);
-        drawTextWordWrap(font, style->textColor, line->body, &xOff, &yOff, 252, 240);
+        xOff = 17;
+        yOff = 168;
+        // Suppress -Wdiscarded-qualifiers because we know the text being drawn isn't const
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdiscarded-qualifiers"
+        char* extraText = drawTextWordWrap(font, style->textColor, line->body, &xOff, &yOff, 252, 240);
+#pragma GCC diagnostic pop
+
+        // If there's more text to be drawn, insert another line copying this line's parameters
+        if (extraText)
+        {
+            // Null terminate the prior line and skip whitespace for the new line
+            extraText[0] = 0;
+            extraText++;
+
+            // Move callback function to the next line
+            cutsceneCb cbFunc = line->cbFunc;
+            line->cbFunc      = NULL;
+
+            // Insert a new line with the extra text and the same characteristics
+            insertCutsceneLineAfter(cutscene, cutscene->lines.first, line->styleIdx, extraText, line->flipHorizontal,
+                                    line->spriteVariation, cbFunc);
+        }
     }
 }
 
@@ -560,13 +645,14 @@ void deinitCutscene(cutscene_t* cutscene)
 {
     resetCutscene(cutscene);
     removeAllStyles(cutscene);
-    free(cutscene->lines);
-    free(cutscene->styles);
-    for (int i = 0; i < 3; i++)
+    if (cutscene->nextIcon[0])
     {
-        freeWsg(cutscene->nextIcon[i]);
+        for (int i = 0; i < ARRAY_SIZE(cutscene->nextIcon); i++)
+        {
+            freeWsg(cutscene->nextIcon[i]);
+        }
     }
-    freeWsg(cutscene->sprite);
-    freeWsg(cutscene->textBox);
+    freeWsg(&cutscene->sprite);
+    freeWsg(&cutscene->textBox);
     free(cutscene);
 }

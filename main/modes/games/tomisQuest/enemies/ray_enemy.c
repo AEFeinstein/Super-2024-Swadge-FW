@@ -7,6 +7,13 @@
 #include "ray_enemy_box.h"
 #include "ray_enemy_grunt.h"
 #include "ray_enemy_turret.h"
+#include "ray_enemy_npc.h"
+#include "ray_enemy_hyut.h"
+#include "ray_enemy_guard.h"
+#include "ray_enemy_ninja.h"
+#include "ray_enemy_bat.h"
+#include "ray_enemy_wizard.h"
+#include "ray_cutscene.h"
 
 //==============================================================================
 // Function Prototypes
@@ -36,6 +43,14 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
     newObj->c.type = type;
     newObj->c.id   = id;
 
+    // Set initial common state
+    newObj->c.posX = x;
+    newObj->c.posY = y;
+    // Don't set radius
+    newObj->c.spriteMirrored = false;
+    newObj->c.spriteRotation = 0;
+    newObj->c.solidColor     = cTransparent;
+
     switch (type)
     {
         case OBJ_ENEMY_BOX:
@@ -53,6 +68,78 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
             rayInitEnemyTurret(ray, newObj);
             break;
         }
+        case OBJ_ENEMY_NPC_FAIRY_KAITIE:
+        case OBJ_ENEMY_NPC_FAIRY_SABLE:
+        case OBJ_ENEMY_NPC_FAIRY_BEAN:
+        case OBJ_ENEMY_NPC_FAIRY_DACC:
+        case OBJ_ENEMY_NPC_FAIRY_KIKI:
+        case OBJ_ENEMY_NPC_FAIRY_BOUBA:
+        case OBJ_ENEMY_NPC_FAIRY_BARRY:
+        case OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE:
+        case OBJ_ENEMY_NPC_LOOT:
+        case OBJ_ENEMY_NPC_DORIA:
+        case OBJ_ENEMY_NPC_KING_DONUT:
+        case OBJ_ENEMY_NPC_MEGA_PULSE:
+        case OBJ_ENEMY_NPC_CHO:
+        case OBJ_ENEMY_NPC_TRASH_MAN:
+        case OBJ_ENEMY_NPC_EMBER_DEMON:
+        case OBJ_ENEMY_NPC_THE_MAYOR:
+        case OBJ_ENEMY_NPC_FREDWARD:
+        case OBJ_ENEMY_NPC_FAIRY_TOMI:
+        {
+            if (false == rayInitEnemyNpc(ray, newObj, type))
+            {
+                // Don't spawn this NPC
+                heap_caps_free(newObj);
+                return;
+            }
+            break;
+        }
+        case OBJ_ENEMY_NPC_HYUT:
+        {
+            // Need to have visited the DJ Tree and not have the Ewi yet to spawn Hyut
+            if ((ray->p.cutsceneViewed & TQS_DJ_TREE_1) && !ray->p.i.haveEwiOfTime)
+            {
+                rayInitEnemyHyut(ray, newObj);
+            }
+            // Or be in the Shrine of the Great Fairies
+            else if (13 == ray->p.mapId)
+            {
+                if (false == rayInitEnemyNpc(ray, newObj, type))
+                {
+                    // Don't spawn this NPC
+                    heap_caps_free(newObj);
+                    return;
+                }
+            }
+            else
+            {
+                // Hyut already in the party or not ready yet, don't spawn
+                heap_caps_free(newObj);
+                return;
+            }
+            break;
+        }
+        case OBJ_ENEMY_GUARD:
+        {
+            rayInitEnemyGuard(ray, newObj);
+            break;
+        }
+        case OBJ_ENEMY_NINJA:
+        {
+            rayInitEnemyNinja(ray, newObj);
+            break;
+        }
+        case OBJ_ENEMY_BAT:
+        {
+            rayInitEnemyBat(ray, newObj);
+            break;
+        }
+        case OBJ_ENEMY_WIZARD:
+        {
+            rayInitEnemyWizard(ray, newObj);
+            break;
+        }
         default:
         {
             // Unknown enemy
@@ -61,15 +148,9 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
         }
     }
 
-    // Set initial common state
-    newObj->c.posX        = x;
-    newObj->c.posY        = y;
+    // Set bounding box based on assigned sprite
     newObj->c.bound.box.w = TO_FX_FRAC(newObj->c.sprite->w, CELL_SIZE);
     newObj->c.bound.box.h = TO_FX_FRAC(newObj->c.sprite->h, CELL_SIZE);
-    // Don't set radius
-    newObj->c.spriteMirrored = false;
-    newObj->c.spriteRotation = 0;
-    newObj->c.solidColor     = cTransparent;
 
     // Add it to the linked list
     push(&ray->enemies, newObj);
