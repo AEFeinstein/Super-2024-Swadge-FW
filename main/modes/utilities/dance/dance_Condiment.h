@@ -100,9 +100,12 @@ void danceCondiment(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgCo
                 {
                     someLedOn = true;
                 }
-                leds[stripLeds[lIdx]].r = (danceState->stripVals[lIdx] * ARG_R(arg)) / 256;
-                leds[stripLeds[lIdx]].g = (danceState->stripVals[lIdx] * ARG_G(arg)) / 256;
-                leds[stripLeds[lIdx]].b = (danceState->stripVals[lIdx] * ARG_B(arg)) / 256;
+                if (stripLeds[lIdx] < CONFIG_NUM_LEDS)
+                {
+                    leds[stripLeds[lIdx]].r = (danceState->stripVals[lIdx] * ARG_R(arg)) / 256;
+                    leds[stripLeds[lIdx]].g = (danceState->stripVals[lIdx] * ARG_G(arg)) / 256;
+                    leds[stripLeds[lIdx]].b = (danceState->stripVals[lIdx] * ARG_B(arg)) / 256;
+                }
             }
             ledsUpdated = true;
 

@@ -97,7 +97,7 @@ void danceRise(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor, 
                 {
                     // Only set valid LEDs
                     int8_t ledNum = ledsPerLevel[i][lIdx];
-                    if (-1 != ledNum)
+                    if (0 <= ledNum && ledNum < CONFIG_NUM_LEDS)
                     {
                         // Set the LEDs
                         leds[ledNum].r = (danceState->levels[i] * ARG_R(color)) >> 8;
