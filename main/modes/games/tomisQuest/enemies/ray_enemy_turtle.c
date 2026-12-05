@@ -244,8 +244,8 @@ bool rayEnemyTurtleMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             if (state->stateTimer < 0)
             {
                 state->state      = TQ_EN_TURTLE_ST_WALKING;
-                state->stateTimer = 500000;
-                state->stateCounter = 0;
+                state->stateTimer = 50000;
+                state->stateCounter = 9;
                 rayEnemyTurtlePickDirection(ray, enemy);
                 state->speed = TO_FX_FRAC(1, 4);
                 state->vel = fpvMulSc(state->dir, state->speed);
@@ -260,8 +260,8 @@ bool rayEnemyTurtleMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             if (state->stateTimer <= 0)
             {
                 state->state      = TQ_EN_TURTLE_ST_WALKING;
-                state->stateTimer = 500000;
-                state->stateCounter = 0;
+                state->stateTimer = 50000;
+                state->stateCounter = 9;
                 rayEnemyTurtlePickDirection(ray, enemy);
                 state->speed = TO_FX_FRAC(1, 4);
                 state->vel = fpvMulSc(state->dir, state->speed);
@@ -304,9 +304,9 @@ bool rayEnemyTurtleMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 state->speed = -state->speed;
                 state->vel = fpvMulSc(state->dir, state->speed);
                 vec_t v      = {.x = state->vel.x, .y = state->vel.y};
-                    vec_t rv     = rotateVec2d(v, -40 + (esp_random() % 80));
-                    state->vel.x = rv.x;
-                    state->vel.y = rv.y;
+                vec_t rv     = rotateVec2d(v, -50 + (esp_random() % 100));
+                state->vel.x = rv.x;
+                state->vel.y = rv.y;
                 //state->vel.x = -state->vel.x;
                 //state->vel.y = -state->vel.y;
         /*        break;
@@ -332,36 +332,10 @@ void rayEnemyTurtleCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle
 {
     turtleState_t* state = enemy->state;
 
-    if (ray->ps.jumpPos && ray->ps.jumpPos > -64 && ray->ps.jumpVel > 0)
-    {
-        // Check if there's a bounding box intersection
-        rectangle_t enemyBB = rayGetObjBB(&enemy->c);
-        if (rectRectIntersection(player, enemyBB, NULL))
-        {
-            if(state->state != TQ_EN_TURTLE_ST_STUNNED)
-            {
-                state->state = TQ_EN_TURTLE_ST_STUNNED;
-                state->stateTimer = 3000000;
-            }
-            else
-            {
-                state->stateTimer += 500000;
-            }
-
-            ray->ps.jumpVel =  -TO_FX_FRAC(2, 8);
-            ray->ps.vel.x = ray->p.posX - enemy->c.posX;
-            ray->ps.vel.y = ray->p.posY - enemy->c.posY;
-            fastNormVec(&ray->ps.vel.x, &ray->ps.vel.y);
-
-            // Bump player for 250ms
-            ray->ps.bumpTimer = 250000;
-        }
-    } 
-    else if (state->state < TQ_EN_TURTLE_ST_STUNNED /* IDLE or MOVING only*/ && enemy->iFrameTimer <= 0)
+   if (state->state != TQ_EN_TURTLE_ST_STUNNED && enemy->iFrameTimer <= 0)
     {
         checkPlayerEnemyStandardCollision(ray, enemy, player, deltaX, deltaY);
     }
-
     
 }
 
@@ -381,11 +355,6 @@ void rayEnemyTurtleGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bulle
     {
         case OBJ_BULLET_SWORD:
         {
-            // Give the turtle a bump away from the player
-            state->vel.x = enemy->c.posX - ray->p.posX;
-            state->vel.y = enemy->c.posY - ray->p.posY;
-            fastNormVec(&state->vel.x, &state->vel.y);
-            
             if (state->state != TQ_EN_TURTLE_ST_STUNNED)
             {
                 // Give the player a bump away from the enemy
@@ -393,13 +362,18 @@ void rayEnemyTurtleGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bulle
                 ray->ps.vel.y = ray->p.posY - enemy->c.posY;
                 fastNormVec(&ray->ps.vel.x, &ray->ps.vel.y);
 
-                // Bump player for 500ms
-                ray->ps.bumpTimer = 500000;
+                // Bump player for 250ms
+                ray->ps.bumpTimer = 250000;
             }
             else if (enemy->iFrameTimer <= 0)
             {
                 enemy->health--;
                 enemy->iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
+
+                // Give the turtle a bump away from the player
+                state->vel.x = enemy->c.posX - ray->p.posX;
+                state->vel.y = enemy->c.posY - ray->p.posY;
+                fastNormVec(&state->vel.x, &state->vel.y);
 
                 state->state      = TQ_EN_TURTLE_ST_BUMPED;
                 state->stateTimer = 250000;
@@ -413,6 +387,27 @@ void rayEnemyTurtleGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bulle
             break;
         }
         case OBJ_BULLET_BOOMERANG:
+        {
+            if(state->state != TQ_EN_TURTLE_ST_CHARGING && state->state != TQ_EN_TURTLE_ST_ATTACKING)
+            {
+                // Give the turtle a bump away from the player
+                // state->vel.x = enemy->c.posX - ray->p.posX;
+                // state->vel.y = enemy->c.posY - ray->p.posY;
+                // fastNormVec(&state->vel.x, &state->vel.y);
+
+                if(state->state != TQ_EN_TURTLE_ST_STUNNED)
+                {
+                    state->state      = TQ_EN_TURTLE_ST_STUNNED;
+                    state->stateTimer = 5000000;
+                }
+                else
+                {
+                    state->stateTimer += 50000;
+                }
+            }
+            
+            break;
+        }
         case OBJ_BULLET_SHIELD_0:
         case OBJ_BULLET_SHIELD_1:
         case OBJ_BULLET_SHIELD_2:
