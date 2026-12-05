@@ -218,9 +218,10 @@ void drawForeground2d(ray_t* ray)
         }
     }
 
-    drawCommonList(&ray->scenery, camX, camY, cTransparent);
-    drawCommonList(&ray->items, camX, camY, cTransparent);
+    // TODO some special logic to draw Waddledorf above the player (i.e. flying)
     drawCommonList(&ray->enemies, camX, camY, cTransparent);
+    drawCommonList(&ray->items, camX, camY, cTransparent);
+    drawCommonList(&ray->scenery, camX, camY, cTransparent);
 
     for (int bIdx = 0; bIdx < MAX_RAY_BULLETS; bIdx++)
     {

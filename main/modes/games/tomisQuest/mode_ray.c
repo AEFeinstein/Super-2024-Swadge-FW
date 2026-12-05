@@ -161,7 +161,7 @@ const rayMapMetadata_t mapMetadata[] = {
     {
         .name       = "Shrine of the Great Fairies",
         .visitedKey = "tqvsg",
-        .style      = MS_TOWN,
+        .style      = MS_DUNGEON,
         .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = SHRINE_OF_THE_GREAT_FAIRIES_RMH,
     },

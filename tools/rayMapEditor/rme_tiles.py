@@ -156,7 +156,7 @@ class tileType(Enum):
     OBJ_ENEMY_28 = OBJ | ENEMY | 28
     OBJ_ENEMY_29 = OBJ | ENEMY | 29
     OBJ_ENEMY_30 = OBJ | ENEMY | 30
-    OBJ_ENEMY_31 = OBJ | ENEMY | 31
+    OBJ_ENEMY_NPC_FAIRY_TOMI = OBJ | ENEMY | 31
     # Item pickups
     OBJ_ITEM_EWI = OBJ | ITEM | 0
     OBJ_ITEM_BOMB = OBJ | ITEM | 1
@@ -414,7 +414,7 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ENEMY_28,
         tileType.OBJ_ENEMY_29,
         tileType.OBJ_ENEMY_30,
-        tileType.OBJ_ENEMY_31,
+        tileType.OBJ_ENEMY_NPC_FAIRY_TOMI,
         tileType.OBJ_ENEMY_NPC_FAIRY_KAITIE,
         tileType.OBJ_ENEMY_NPC_FAIRY_SABLE,
         tileType.OBJ_ENEMY_NPC_FAIRY_BEAN,

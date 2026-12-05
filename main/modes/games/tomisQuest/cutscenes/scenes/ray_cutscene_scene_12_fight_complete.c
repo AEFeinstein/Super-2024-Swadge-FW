@@ -6,7 +6,20 @@
  */
 static void endScene(void)
 {
-    getRayState()->p.cutsceneViewed |= TQS_FIGHT_COMPLETE;
+    ray_t* ray = getRayState();
+    ray->p.cutsceneViewed |= TQS_FIGHT_COMPLETE;
+    // Switch back to tomi and remove items
+    ray->ps.isTomi                 = true;
+    ray->p.i.haveEwiOfTime         = false;
+    ray->p.i.haveBombs             = false;
+    ray->p.i.haveJumpBoots         = false;
+    ray->p.i.haveShield            = false;
+    ray->p.i.haveBow               = false;
+    ray->p.i.haveBoomerang         = false;
+    ray->p.i.haveTurntables        = false;
+    ray->p.i.haveDoriasLullaby     = false;
+    ray->p.i.haveMayorHouseTrigger = false;
+    ray->p.i.haveShopHeartHolder   = false;
 }
 
 /**
