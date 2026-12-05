@@ -197,6 +197,10 @@ static const jukeboxTrack_t beanCatch[] = {
 
 static const jukeboxTrack_t tomisQuest[] = {
     JUKEBOX_TRACK(ADVENTURE_AWAITS_MID, "Adventure Awaits"),
+    JUKEBOX_TRACK(DORIAS_LULLABY_FIRST_MID, "Doria's Lullaby First"),
+    JUKEBOX_TRACK(DORIAS_LULLABY_FULL_MID, "Doria's Lullaby Full"),
+    JUKEBOX_TRACK(DORIAS_LULLABY_SHORT_MID, "Doria's Lullaby Short"),
+    JUKEBOX_TRACK(SAINTS_MID, "Saints"),
     JUKEBOX_TRACK(R_DOOR_OPEN_MID, "Door Open"),
     JUKEBOX_TRACK(R_E_BLOCK_MID, "Block"),
     JUKEBOX_TRACK(R_E_DAMAGE_MID, "Damage"),
@@ -477,7 +481,7 @@ static const jukeboxMode_t modes[] = {
         .numTracks   = ARRAY_SIZE(tomisQuest),
         .hasMusic    = true,
         .hasSfx      = true,
-        .sfxStartIdx = 1,
+        .sfxStartIdx = 5,
     },
     {
         .name        = "Bean Catch",
