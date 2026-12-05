@@ -580,6 +580,7 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
         // but for 32768Hz, we need to skip every other sample to play it at the "normal" rate
     }
 #endif
+    uint32_t on = (1 << voiceIdx) & (states->attack | states->held | states->decay | states->sustain | states->sustenuto | states->release);
     int32_t sample = 0;
     switch (voice->sample.format)
     {
@@ -614,10 +615,7 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
             // loop if we reach the end of the sample or if the loop endpoint is set and we reach that
             // Check if we are _eligible_ for looping -- that is, not in release state.
             // We might not even have loop points or counts set! But let see anyway.
-            if (voice->sample.loopsRemaining > 0 /*&& !(states->release & (1 << voiceIdx))*/
-                && ((states->attack | states->held | states->decay | states->sustain | states->sustenuto
-                     | states->release)
-                    & (1 << voiceIdx)))
+            if (voice->sample.loopsRemaining > 0 && on)
             {
                 // we are eligible to loop!
                 // now see if we are actually at the end of the lop point...
@@ -630,7 +628,7 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
                         // (e.g. in a 1-loop instrument, we play the sample to the end, decrement loopsRemaining, and
                         // get here immediately) thus, we don't actually use the loop point and continue on to the end
                         // of the samplee
-                        if (voice->sampleTick == voice->sample.length)
+                        if (voice->sampleTick >= voice->sample.length)
                         {
                             // in this case, the loop point is also the end of the sample
                             // so skip 'release' and go straight to done
@@ -652,8 +650,16 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
                     }
                     else
                     {
-                        // Go back to the start
-                        voice->sampleTick = voice->sample.loopStart;
+                        if (on & states->release)
+                        {
+                            // Continue playing the sample, but don't loop anymore
+                            voice->sample.loopsRemaining = 0;
+                        }
+                        else
+                        {
+                            // Go back to the start
+                            voice->sampleTick = voice->sample.loopStart;
+                        }
                     }
                 }
             }
