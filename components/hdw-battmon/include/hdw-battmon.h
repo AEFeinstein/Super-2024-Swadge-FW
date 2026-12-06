@@ -30,6 +30,8 @@
  */
 
 #include <soc/gpio_num.h>
+#include <stdbool.h>
+#include <stdint.h>
 
 void initBattmon(gpio_num_t gpio);
 void deinitBattmon(void);

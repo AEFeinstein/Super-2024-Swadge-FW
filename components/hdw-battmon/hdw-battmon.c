@@ -197,6 +197,8 @@ batteryStatus_t readBatteryStatus(void)
 
     uint32_t rawVoltage    = getCh32v003Vmon();
     uint32_t chargeSignals = getCh32v003Chargemon();
+    ESP_LOGI(TAG, "Fairy VMON raw=%lu, charge=0x%lx",
+         (unsigned long)rawVoltage, (unsigned long)chargeSignals);
 
     bool standbyLow  = (chargeSignals & CH32_CHARGE_STANDBY) != 0;
     bool chargingLow = (chargeSignals & CH32_CHARGE_ACTIVE) != 0;

@@ -140,6 +140,7 @@
 #include "hdw-btn.h"
 #include "font.h"
 #include "settingsManager.h"
+#include "hdw-battmon.h"
 
 typedef struct _menu_t menu_t;
 
@@ -181,7 +182,8 @@ typedef struct _menu_t
     menu_t* parentMenu;       ///< The parent menu, may be NULL if this is not a submenu
     bool showBattery;         ///< true if the battery measurement should be shown. false by default
     int32_t batteryReadTimer; ///< A timer to read the battery every 10s
-    int batteryLevel;         ///< The current battery measurement
+    int batteryLevel;         ///< Legacy battery measurement for older swadges
+    batteryStatus_t batteryStatus; ///< Percentage, charge state, and validity
     uint32_t memCaps;         ///< Where to allocate memory
 } menu_t;
 
