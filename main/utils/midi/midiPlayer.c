@@ -620,7 +620,7 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
                 // we are eligible to loop!
                 // now see if we are actually at the end of the lop point...
                 // voice->sample.loopEnd will be set to length automatically if no loops are set
-                if (voice->sampleTick == voice->sample.loopEnd)
+                if (voice->sampleTick >= voice->sample.loopEnd)
                 {
                     if (!--voice->sample.loopsRemaining)
                     {
