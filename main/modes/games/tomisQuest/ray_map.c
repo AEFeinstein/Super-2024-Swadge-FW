@@ -15,6 +15,7 @@
 #include "ray_tex_manager.h"
 #include "ray_script.h"
 #include "ray_enemy.h"
+#include "ray_cutscene.h"
 
 //==============================================================================
 // Functions
@@ -33,6 +34,9 @@
  */
 void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool spiRam)
 {
+    // Set the map ID
+    ray->p.mapId = mapId;
+
     // Convenience inventory to know what not to spawn
     rayInventory_t* inv = &ray->p.i;
 
@@ -42,7 +46,7 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
     ray->camera.y = 0;
 
     // Clear this flag before loading the map
-    ray->cameraScripted = false;
+    ray->p.cameraScripted = false;
 
     // Pick the allocation type
     uint32_t caps = spiRam ? MALLOC_CAP_SPIRAM : MALLOC_CAP_DEFAULT;
@@ -64,6 +68,11 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
         // Load from the injected file
         fileSize = userLevelLen;
         fileData = userLevel;
+
+        // Always draw the game (skip first cutscene)
+        ray->p.drawGame = true;
+        // Assume we're in a dungeon
+        ray->p.mapId = 6;
     }
     else // Load a map normally from compressed data
     {
@@ -100,7 +109,12 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
         for (uint32_t x = 0; x < map->w; x++)
         {
             // Each tile has a type and object
-            map->tiles[x][y].type     = fileData[fileIdx++];
+            map->tiles[x][y].type = fileData[fileIdx++];
+            // Save initial door type if this is a door
+            if (CELL_IS_TYPE(map->tiles[x][y].type, BG | DOOR))
+            {
+                map->tiles[x][y].doorType = map->tiles[x][y].type;
+            }
             map->tiles[x][y].doorOpen = 0;
             rayMapCellType_t oType    = fileData[fileIdx++];
             rayMapCellType_t cType    = map->tiles[x][y].type;
@@ -111,16 +125,18 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
                 intptr_t location = ((x & 0xFFFF) << 16) | (y & 0xFFFF);
                 push(&ray->map.crackedWalls, (void*)location);
             }
-            else if (BG_DOOR_LOCKED == cType)
+            else if ((BG_DOOR_R_KEY_LOCKED == cType) || //
+                     (BG_DOOR_G_KEY_LOCKED == cType) || //
+                     (BG_DOOR_B_KEY_LOCKED == cType) || //
+                     (BG_DOOR_K_KEY_LOCKED == cType) || //
+                     (BG_DOOR_SCRIPT_LOCKED == cType))
             {
                 // Open doors which were already unlocked
                 if (SCRIPT_DOOR_OPEN == map->visitedTiles[(y * ray->map.w) + x])
                 {
-                    // If the key was already used, open the door
-                    map->tiles[x][y].doorOpen = TO_FX(1);
-
-                    // Turn DOOR into FLOOR
-                    map->tiles[x][y].type = rayGetDefaultFloor();
+                    // Turn locked door into a normal door
+                    map->tiles[x][y].type     = rayGetDefaultDoor();
+                    map->tiles[x][y].doorType = map->tiles[x][y].type;
                 }
             }
 
@@ -159,6 +175,7 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
                                 break;
                             }
                             case OBJ_ITEM_BOMB:
+                            case OBJ_SCENERY_SHOP_BOMB:
                             {
                                 if (inv->haveBombs)
                                 {
@@ -214,6 +231,14 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
                                 }
                                 break;
                             }
+                            case OBJ_SCENERY_SHOP_HEART_CONTAINER:
+                            {
+                                if (ray->p.i.haveShopHeartHolder)
+                                {
+                                    shouldCreate = false;
+                                }
+                                break;
+                            }
                             default:
                             {
                                 // Check previous pickups
@@ -254,34 +279,60 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
     // Load Scripts
     loadScripts(ray, &fileData[fileIdx], fileSize - fileIdx, caps);
 
-    // After loading scripts, check if the player has this thing
-    if (ray->p.i.haveMayorHouseTrigger)
-    {
-        checkScriptHaveThing(ray, MAYOR_HOUSE_TRIGGER, ray->ps.sprite);
-    }
-
     // Only free data which was decompressed
     if (decompressedData)
     {
         heap_caps_free(decompressedData);
     }
 
-    // Get a count of unused small keys
-    ray->ps.keyCount = 0;
+    // After loading scripts, check if the player has this thing
+    if (ray->p.i.haveMayorHouseTrigger)
+    {
+        checkScriptHaveThing(ray, MAYOR_HOUSE_TRIGGER, ray->ps.sprite);
+    }
+
+    // Get a list of unused small keys
+    memset(&ray->ps.keyMask, 0, sizeof(ray->ps.keyMask));
     for (int idx = 0; idx < ARRAY_SIZE(ray->p.i.items); idx++)
     {
         invItem_t* invItem = &ray->p.i.items[idx];
-        if (invItem->occupied &&                         // Has item
-            invItem->mapId == ray->p.mapId &&            // in this map
-            invItem->type == (OBJ_ITEM_KEY & ID_MASK) && // of type key
-            !invItem->keyUsed)                           // not used yet
+        if (invItem->occupied &&       // Has item
+            invItem->mapId == mapId && // in this map
+            !invItem->keyUsed)         // not used yet
         {
-            ray->ps.keyCount++;
+            // Match the type
+            switch (invItem->type)
+            {
+                case (OBJ_ITEM_R_KEY & ID_MASK):
+                {
+                    ray->ps.keyMask.r_key = true;
+                    break;
+                }
+                case (OBJ_ITEM_G_KEY & ID_MASK):
+                {
+                    ray->ps.keyMask.g_key = true;
+                    break;
+                }
+                case (OBJ_ITEM_B_KEY & ID_MASK):
+                {
+                    ray->ps.keyMask.b_key = true;
+                    break;
+                }
+                case (OBJ_ITEM_K_KEY & ID_MASK):
+                {
+                    ray->ps.keyMask.k_key = true;
+                    break;
+                }
+            }
         }
     }
 
+    // For Fredward's dialog
+    ray->ps.firstShopVisit = (ray->p.cutsceneViewed & TQS_FREDWARD) ? false : true;
+    ray->ps.itemPurchased  = false;
+
     // Play this map's music
-    globalMidiPlayerPlaySong(getAtIndex(&ray->bgmSongs, ray->p.mapId), MIDI_BGM);
+    globalMidiPlayerPlaySong(getAtIndex(&ray->bgmSongs, mapId), MIDI_BGM);
 }
 
 /**
@@ -355,19 +406,22 @@ void freeRayMap(rayMap_t* map)
  */
 bool isPassableCell(rayMapCell_t* cell)
 {
-    if (CELL_IS_TYPE(cell->type, BG | WALL))
+    // Never pass through walls or closed doors
+    if (CELL_IS_TYPE(cell->type, BG | WALL) ||
+        // or fully closed doors
+        CELL_IS_TYPE(cell->type, BG | DOOR) ||
+        // or opening doors
+        cell->openingDirection > 0)
     {
-        // Never pass through walls
         return false;
-    }
-    else if (CELL_IS_TYPE(cell->type, BG | DOOR))
-    {
-        // Only pass through at least half open doors
-        return (TO_FX_FRAC(1, 2) < cell->doorOpen);
     }
     else
     {
-        // Always pass through everything else
+        // Always pass through everything else (floors, closing doors, etc.)
+        // The player needs to pass through closing doors in case a script
+        // starts the door closing while the player is in that tile. The door
+        // won't close until the player is out of the way, but the player
+        // needs to be able to get out of the way
         return true;
     }
 }
@@ -395,6 +449,46 @@ void markTileVisited(rayMap_t* map, int16_t x, int16_t y)
         {
             // Mark these cells as visited, don't undo SCRIPT_DOOR_OPEN
             rayTileState_t* ts = &map->visitedTiles[(yIdx * map->w) + xIdx];
+            if (*ts == NOT_VISITED)
+            {
+                *ts = VISITED;
+            }
+        }
+    }
+}
+
+/**
+ * @brief Mark a screen's-worth of tiles as visited, based on the camera target
+ *
+ * @param ray The entire game state
+ */
+void markScreenVisited(ray_t* ray)
+{
+    rayMap_t* map = &ray->map;
+
+    // Camera target is in pixel space, convert to cell indices
+    vec_t min = {
+        .x = ray->p.cameraTarget.x / CELL_SIZE,
+        .y = ray->p.cameraTarget.y / CELL_SIZE,
+    };
+    vec_t max = {
+        .x = min.x + (TFT_WIDTH / CELL_SIZE),
+        .y = min.y + (TFT_HEIGHT / CELL_SIZE),
+    };
+
+    // Clamp all values
+    min.x = CLAMP(min.x, 0, ray->map.w);
+    min.y = CLAMP(min.y, 0, ray->map.h);
+    max.x = CLAMP(max.x, 0, ray->map.w);
+    max.y = CLAMP(max.y, 0, ray->map.h);
+
+    // Mark visible cells as visited
+    for (int16_t y = min.y; y < max.y; y++)
+    {
+        for (int16_t x = min.x; x < max.x; x++)
+        {
+            // Mark these cells as visited, don't undo SCRIPT_DOOR_OPEN
+            rayTileState_t* ts = &map->visitedTiles[(y * map->w) + x];
             if (*ts == NOT_VISITED)
             {
                 *ts = VISITED;
