@@ -17,12 +17,14 @@
 
 #define FAIRY_WIDTH  48
 #define FAIRY_HEIGHT 48
+#define JAR_WIDTH 64
+#define JAR_HEIGHT 64
 
 //==============================================================================
 // Function
 //==============================================================================
 
-void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg, bool drawBottle)
+void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg)
 {
     // Free old image if it exists
     if (wsg->w != 0)
@@ -30,23 +32,19 @@ void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg, bool drawBottle)
         freeWsg(wsg);
     }
 
-    // Make a new canvas.
-    // It should be transparent, but it's a random color for now so we know the code works until we have artwork
-    paletteColor_t color
-        = (fairy->shape + fairy->charm * 10 + fairy->filling * 100 + fairy->pedestal * 1000 + fairy->color * 10000
-           + fairy->wing * 100000 + fairy->ball * 1000000 + fairy->aura * 10000000)
-          % 215;
-    canvasBlankInit(wsg, FAIRY_WIDTH, FAIRY_HEIGHT, color, true);
-
-    // TODO: Layer in all the images in the correct order:
-    // - Pedestal
-    // - Filling
+    canvasBlankInit(wsg, FAIRY_WIDTH, FAIRY_HEIGHT, cTransparent, true);
     // - Wings
-    // - Ball
-    // - Aura
+    // - Ball/Color
+}
+
+void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg)
+{
+    canvasBlankInit(wsg, JAR_WIDTH, JAR_HEIGHT, cTransparent, true);
+    // - Pedestal
     // - Jar
     // - Charm
-    // Handle if uninitialized
+    // - Decoration
+    // - Aura
 }
 
 void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t* font)
@@ -115,7 +113,7 @@ void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t
     snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_CHARM], fcCharmText[fairy->charm]);
     drawText(font, c555, buffer, 12, 84);
     // Filling
-    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_FILLING], fcFillingText[fairy->filling]);
+    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_DECO], fcDecoText[fairy->filling]);
     drawText(font, c555, buffer, 12, 96);
     // Pedestal
     snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_PEDESTAL], fcPedestalText[fairy->pedestal]);
@@ -127,7 +125,7 @@ void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t
     snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_WING], fcWingText[fairy->wing]);
     drawText(font, c555, buffer, 12, 132);
     // Ball
-    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_BALL], fcBallText[fairy->ball]);
+    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_BODY], fcBodyText[fairy->body]);
     drawText(font, c555, buffer, 12, 144);
     // Aura
     snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_AURA], fcAuraText[fairy->aura]);
