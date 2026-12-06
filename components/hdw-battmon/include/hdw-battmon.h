@@ -37,4 +37,21 @@ void powerDownBattmon(void);
 void powerUpBattmon(void);
 int readBattmon(void);
 
+typedef enum
+{
+    BATT_NOT_CHARGING,
+    BATT_CHARGING,
+    BATT_FULL,
+    BATT_UNKNOWN,
+} batteryChargeState_t;
+
+typedef struct
+{
+    uint8_t percent;                 // Always 0 through 100
+    batteryChargeState_t chargeState;
+    bool valid;
+} batteryStatus_t;
+
+batteryStatus_t readBatteryStatus(void);
+
 #endif

@@ -2,18 +2,49 @@
 // Includes
 //==============================================================================
 
+#include <stdint.h>
 #include "esp_log.h"
 #include "esp_adc/adc_oneshot.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "hdw-battmon.h"
 
+#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+    #include "hdw-ch32v003.h"
+#endif
+
+//==============================================================================
+// Defines
+//==============================================================================
+
+// Legacy Swadge battery-monitor thresholds, in millivolts at the ESP ADC input
+#define LEGACY_BATT_EMPTY_MV 452
+#define LEGACY_BATT_FULL_MV  872
+
+#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+
+// These are CH32 ADC readings, not millivolts.
+//
+// Measure getCh32v003Vmon() with the new battery at its safe-empty and
+// fully-charged voltages, then replace both zeroes below.
+//
+// Leaving both values as zero is intentional: the battery status will be
+// marked invalid instead of showing an incorrect percentage.
+#define FAIRY_BATT_EMPTY_RAW 0
+#define FAIRY_BATT_FULL_RAW  0
+
+// Bits returned by getCh32v003Chargemon()
+#define CH32_CHARGE_STANDBY (1u << 0)
+#define CH32_CHARGE_ACTIVE  (1u << 1)
+
+#endif
+
 //==============================================================================
 // Variables
 //==============================================================================
 
 /// @brief Tag for debugging
-const static char* TAG = "BMN";
+static const char* TAG = "BMN";
 
 /// @brief GPIO used for battery monitoring
 static gpio_num_t battMonGpio;
@@ -22,11 +53,11 @@ static gpio_num_t battMonGpio;
 static adc_channel_t battMonChannel;
 /// @brief The handle to monitor the battery voltage
 static adc_oneshot_unit_handle_t adc_handle;
-/// @brief true if calibration was performed, false if it was not
+/// @brief True if calibration was performed, false if it was not
 static bool is_calibrated;
 /// @brief The handle to calibrate the ADC readings
 static adc_cali_handle_t adc_cali_handle = NULL;
-/// @brief true if the ADC is initialized, false if it is not
+/// @brief True if the ADC is initialized, false if it is not
 static bool is_initialized = false;
 
 /// @brief A history of raw ADC readings
@@ -40,6 +71,7 @@ static int voltage[2][10];
 
 static bool adc_calibration_init(adc_unit_t unit, adc_atten_t atten, adc_cali_handle_t* out_handle);
 static void adc_calibration_deinit(adc_cali_handle_t handle);
+static bool batteryPercentFromReading(int reading, int emptyReading, int fullReading, uint8_t* percentOut);
 
 //==============================================================================
 // Functions
@@ -54,7 +86,7 @@ void initBattmon(gpio_num_t gpio)
 {
     if (GPIO_NUM_NC == gpio)
     {
-        // VMON not supported on this platform
+        // VMON is not directly connected to the ESP32 on this hardware
         battMonGpio    = GPIO_NUM_NC;
         is_initialized = false;
         return;
@@ -125,9 +157,9 @@ void powerUpBattmon(void)
 }
 
 /**
- * @brief Read and return the battery voltage
+ * @brief Read the legacy ESP32 ADC battery-monitor value.
  *
- * @return The voltage if read, or -1 if there was an error
+ * @return Calibrated ADC voltage in millivolts, or -1 if unavailable
  */
 int readBattmon(void)
 {
@@ -146,12 +178,90 @@ int readBattmon(void)
 }
 
 /**
- * @brief Initialize analog-to-digital calibration. This is required to get voltage readings rather than raw readings
+ * @brief Read the battery percentage and charging state.
+ * Fairy hardware gets its battery signals from the CH32 coprocessor.
+ * Other hardware uses the legacy ESP32 battery ADC.
  *
- * @param unit The ADC that your ADC raw results are from.
- * @param atten ADC attenuation that your ADC raw results use.
- * @param out_handle The ADC calibration handle is returned through this argument.
- * @return true if the unit was calibrated, false if it was not.
+ * @return Current battery status. valid is false if voltage calibration
+ *         has not been configured or no measurement is available.
+ */
+batteryStatus_t readBatteryStatus(void)
+{
+    batteryStatus_t status = {
+        .percent     = 0,
+        .chargeState = BATT_UNKNOWN,
+        .valid       = false,
+    };
+
+#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+
+    uint32_t rawVoltage    = getCh32v003Vmon();
+    uint32_t chargeSignals = getCh32v003Chargemon();
+
+    bool standbyLow  = (chargeSignals & CH32_CHARGE_STANDBY) != 0;
+    bool chargingLow = (chargeSignals & CH32_CHARGE_ACTIVE) != 0;
+
+    if (chargingLow && !standbyLow)
+    {
+        status.chargeState = BATT_CHARGING;
+    }
+    else if (standbyLow && !chargingLow)
+    {
+        status.chargeState = BATT_FULL;
+    }
+    else if (!chargingLow && !standbyLow)
+    {
+        status.chargeState = BATT_NOT_CHARGING;
+    }
+    else
+    {
+        // Both active-low charger outputs asserted is not a normal state
+        status.chargeState = BATT_UNKNOWN;
+    }
+
+    status.valid = batteryPercentFromReading(rawVoltage, FAIRY_BATT_EMPTY_RAW, FAIRY_BATT_FULL_RAW, &status.percent);
+
+#else
+
+    int measuredMv = readBattmon();
+    if (measuredMv >= 0)
+    {
+        status.valid
+            = batteryPercentFromReading(measuredMv, LEGACY_BATT_EMPTY_MV, LEGACY_BATT_FULL_MV, &status.percent);
+    }
+
+#endif
+
+    return status;
+}
+
+/**
+ * @brief Convert a reading within a known range to a clamped percentage.
+ */
+static bool batteryPercentFromReading(int reading, int emptyReading, int fullReading, uint8_t* percentOut)
+{
+    if ((NULL == percentOut) || (fullReading <= emptyReading))
+    {
+        return false;
+    }
+
+    int percent = (reading - emptyReading) * 100 / (fullReading - emptyReading);
+
+    if (percent < 0)
+    {
+        percent = 0;
+    }
+    else if (percent > 100)
+    {
+        percent = 100;
+    }
+
+    *percentOut = percent;
+    return true;
+}
+
+/**
+ * @brief Initialize analog-to-digital calibration.
  */
 static bool adc_calibration_init(adc_unit_t unit, adc_atten_t atten, adc_cali_handle_t* out_handle)
 {
@@ -163,7 +273,6 @@ static bool adc_calibration_init(adc_unit_t unit, adc_atten_t atten, adc_cali_ha
     // ESP32-C3, ESP32-S3 support this
     if (!calibrated)
     {
-        ESP_LOGI(TAG, "calibration scheme version is %s", "Curve Fitting");
         adc_cali_curve_fitting_config_t cali_config = {
             .unit_id  = unit,
             .atten    = atten,
@@ -176,10 +285,8 @@ static bool adc_calibration_init(adc_unit_t unit, adc_atten_t atten, adc_cali_ha
         }
     }
 #elif ADC_CALI_SCHEME_LINE_FITTING_SUPPORTED
-    // ESP32, ESP32-S2 support this
     if (!calibrated)
     {
-        ESP_LOGI(TAG, "calibration scheme version is %s", "Line Fitting");
         adc_cali_line_fitting_config_t cali_config = {
             .unit_id  = unit,
             .atten    = atten,
