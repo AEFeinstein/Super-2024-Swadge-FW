@@ -8,6 +8,7 @@
 #include "fs_wsg.h"
 #include "nameList.h"
 #include "wsgCanvas.h"
+#include "memory.h"
 
 #include <stdio.h>
 
@@ -21,7 +22,13 @@
 #define JAR_HEIGHT 64
 
 //==============================================================================
-// Function
+// Function Declarions
+//==============================================================================
+
+void setupPalette(wsgPalette_t* pal, fairy_t* fairy);
+
+//==============================================================================
+// Functions
 //==============================================================================
 
 void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg)
@@ -34,7 +41,11 @@ void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg)
 
     canvasBlankInit(wsg, FAIRY_WIDTH, FAIRY_HEIGHT, cTransparent, true);
     // - Wings
+    canvasDrawSimple(wsg, fcWingImages[fairy->wing], 0, 0);
     // - Ball/Color
+    wsgPalette_t pal;
+    setupPalette(&pal, fairy);
+    canvasDrawSimplePal(wsg, fcBodyImage[fairy->body], 8, 8, &pal);
 }
 
 void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg)
@@ -132,4 +143,80 @@ void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t
     drawText(font, c555, buffer, 12, 156);
     // If Uninitialized, note it
     // Print time since last seen
+}
+
+//==============================================================================
+// Static Functions
+//==============================================================================
+
+void setupPalette(wsgPalette_t* pal, fairy_t* fairy)
+{
+    paletteColor_t old[4] = {c111, c222, c333, c444};
+    paletteColor_t new[4];
+    wsgPaletteReset(pal);
+    switch (fairy->color)
+    {
+        case FC_COL_PINK:
+        {
+            new[0] = c312;
+            new[1] = c423;
+            new[2] = c534;
+            new[3] = c555;
+            break;
+        }
+        case FC_COL_RED:
+        {
+            new[0] = c211;
+            new[1] = c311;
+            new[2] = c411;
+            new[3] = c555;
+            break;
+        }
+        case FC_COL_BLUE:
+        {
+            new[0] = c113;
+            new[1] = c224;
+            new[2] = c335;
+            new[3] = c555;
+            break;
+        }
+        case FC_COL_GREEN:
+        {
+            new[0] = c020;
+            new[1] = c030;
+            new[2] = c040;
+            new[3] = c454;
+            break;
+        }
+        case FC_COL_YELLOW:
+        {
+            new[0] = c330;
+            new[1] = c440;
+            new[2] = c550;
+            new[3] = c555;
+            break;
+        }
+        case FC_COL_PURPLE:
+        {
+            new[0] = c203;
+            new[1] = c304;
+            new[2] = c405;
+            new[3] = c545;
+            break;
+        }
+        case FC_COL_ORANGE:
+        {
+            new[0] = c310;
+            new[1] = c420;
+            new[2] = c530;
+            new[3] = c555;
+            break;
+        }
+        default:
+        {
+            memcpy(new, old, 4);
+            break;
+        }
+    }
+    wsgPaletteSetGroup(pal, old, new, 4);
 }
