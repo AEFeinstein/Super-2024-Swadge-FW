@@ -41,8 +41,8 @@
 #define CLOUD_MIN_SPEED_PX_PER_SEC 4
 #define CLOUD_MAX_SPEED_PX_PER_SEC 25
 
-#define BATTERY_LVL_FULL          872 // The battery read value that indicates "full"
-#define BATTERY_LVL_DEAD          452 // The battery read value that indicates "RIP"
+//#define BATTERY_LVL_FULL          872 // The battery read value that indicates "full"
+//#define BATTERY_LVL_DEAD          452 // The battery read value that indicates "RIP"
 #define BATTERY_TOP_INSET         3
 #define BATTERY_SIDE_BOTTOM_INSET 2
 
@@ -438,7 +438,8 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
     if (menu->showBattery)
     {
         // Read battery every 10s
-        RUN_TIMER_EVERY(menu->batteryReadTimer, 10000000, elapsedUs, { menu->batteryLevel = readBattmon(); });
+        RUN_TIMER_EVERY(menu->batteryReadTimer, 10000000, elapsedUs,
+                { menu->batteryStatus = readBatteryStatus(); });
     }
 
     // Run a timer to blink up and down page arrows
@@ -571,40 +572,57 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
     }
 
     if (menu->showBattery)
+{
+    const batteryStatus_t* battery = &menu->batteryStatus;
+
+    // Show an empty gray icon until the raw battery readings are calibrated.
+    uint8_t batteryPct = battery->valid ? battery->percent : 0;
+
+    paletteColor_t meterColor;
+    if (!battery->valid)
     {
-        //  Draw the battery indicator depending on the last read value
-        uint8_t batteryPct;
-        if (menu->batteryLevel <= 0)
-        {
-            batteryPct = 100;
-        }
-        else
-        {
-            batteryPct = (menu->batteryLevel - BATTERY_LVL_DEAD) * 100 / (BATTERY_LVL_FULL - BATTERY_LVL_DEAD);
-        }
+        meterColor = c222;
+    }
+    else if (batteryPct < 30)
+    {
+        meterColor = c400;
+    }
+    else
+    {
+        meterColor = c131;
+    }
 
-        paletteColor_t meterColor;
-        if (batteryPct < 30)
-        {
-            meterColor = c400;
-        }
-        else
-        {
-            meterColor = c131;
-        }
+    int16_t batteryX = TFT_WIDTH - renderer->battery.w - 12;
+    int16_t batteryY = ewiY + (renderer->ewi.h / 2 - renderer->battery.h / 2);
 
-        int16_t batteryX = TFT_WIDTH - renderer->battery.w - 12;
-        int16_t batteryY = ewiY + (renderer->ewi.h / 2 - renderer->battery.h / 2);
-        drawWsgSimple(&renderer->battery, batteryX, batteryY);
+    // Draw the battery outline
+    drawWsgSimple(&renderer->battery, batteryX, batteryY);
 
+    // Draw battery fill when calibrated
+    if (batteryPct > 0)
+    {
         int16_t batteryInnerHeight = renderer->battery.h - BATTERY_TOP_INSET - BATTERY_SIDE_BOTTOM_INSET;
         int16_t filledHeight       = MAX(1, batteryInnerHeight * batteryPct / 100);
+
         drawRectFilled(batteryX + BATTERY_SIDE_BOTTOM_INSET,
                        batteryY + BATTERY_TOP_INSET + (batteryInnerHeight - filledHeight),
                        batteryX + renderer->battery.w - BATTERY_SIDE_BOTTOM_INSET,
                        batteryY + renderer->battery.h - BATTERY_SIDE_BOTTOM_INSET, meterColor);
     }
 
+    // Draw a lightning bolt beside the battery while charging
+    if (battery->chargeState == BATT_CHARGING)
+    {
+        int16_t boltX = batteryX - 7;
+        int16_t boltY = batteryY + 6;
+
+        drawLineFast(boltX + 3, boltY, boltX, boltY + 5, c555);
+        drawLineFast(boltX, boltY + 5, boltX + 3, boltY + 5, c555);
+        drawLineFast(boltX + 3, boltY + 5, boltX + 1, boltY + 10, c555);
+        drawLineFast(boltX + 1, boltY + 10, boltX + 6, boltY + 3, c555);
+        drawLineFast(boltX + 6, boltY + 3, boltX + 3, boltY + 3, c555);
+    }
+}
     setGlobalCharSpacing(1);
 }
 
