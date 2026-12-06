@@ -1059,6 +1059,7 @@ static void jukeboxPlayCurrentTrack(void)
     int64_t guid = jukeboxGetCurrentTrackGuid();
     portableDanceNext(jukebox->portableDances);
     globalMidiPlayerPlaySongCb(&jukebox->midis[guid], jukeboxIsBgm(guid), jukeboxTrackDoneCb);
+    midiGmOn(globalMidiPlayerGet(jukeboxIsBgm(guid)));
 }
 
 /**
