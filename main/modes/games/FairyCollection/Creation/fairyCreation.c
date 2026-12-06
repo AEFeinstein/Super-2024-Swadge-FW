@@ -144,9 +144,9 @@ void fcDrawCreation(fcCreationData_t* fcdd, font_t* font)
             drawText(font, c555, fcCharmText[fcdd->options[fcdd->optionSelection]], 12, 64);
             break;
         }
-        case FC_OPT_FILLING:
+        case FC_OPT_DECO:
         {
-            drawText(font, c555, fcFillingText[fcdd->options[fcdd->optionSelection]], 12, 64);
+            drawText(font, c555, fcDecoText[fcdd->options[fcdd->optionSelection]], 12, 64);
             break;
         }
         case FC_OPT_PEDESTAL:
@@ -164,9 +164,9 @@ void fcDrawCreation(fcCreationData_t* fcdd, font_t* font)
             drawText(font, c555, fcWingText[fcdd->options[fcdd->optionSelection]], 12, 64);
             break;
         }
-        case FC_OPT_BALL:
+        case FC_OPT_BODY:
         {
-            drawText(font, c555, fcBallText[fcdd->options[fcdd->optionSelection]], 12, 64);
+            drawText(font, c555, fcBodyText[fcdd->options[fcdd->optionSelection]], 12, 64);
             break;
         }
         case FC_OPT_AURA:
@@ -199,11 +199,11 @@ static void structToArray(fcCreationData_t* fcdd)
     fcdd->options[FC_OPT_TEAM]     = fcdd->card->team;
     fcdd->options[FC_OPT_SHAPE]    = fcdd->fairy->shape;
     fcdd->options[FC_OPT_CHARM]    = fcdd->fairy->charm;
-    fcdd->options[FC_OPT_FILLING]  = fcdd->fairy->filling;
+    fcdd->options[FC_OPT_DECO]  = fcdd->fairy->filling;
     fcdd->options[FC_OPT_PEDESTAL] = fcdd->fairy->pedestal;
     fcdd->options[FC_OPT_COLOR]    = fcdd->fairy->color;
     fcdd->options[FC_OPT_WING]     = fcdd->fairy->wing;
-    fcdd->options[FC_OPT_BALL]     = fcdd->fairy->ball;
+    fcdd->options[FC_OPT_BODY]     = fcdd->fairy->body;
     fcdd->options[FC_OPT_AURA]     = fcdd->fairy->aura;
 }
 
@@ -215,11 +215,11 @@ static void arrayToStruct(fcCreationData_t* fcdd)
     fcdd->card->team         = fcdd->options[FC_OPT_TEAM];
     fcdd->fairy->shape       = fcdd->options[FC_OPT_SHAPE];
     fcdd->fairy->charm       = fcdd->options[FC_OPT_CHARM];
-    fcdd->fairy->filling     = fcdd->options[FC_OPT_FILLING];
+    fcdd->fairy->filling     = fcdd->options[FC_OPT_DECO];
     fcdd->fairy->pedestal    = fcdd->options[FC_OPT_PEDESTAL];
     fcdd->fairy->color       = fcdd->options[FC_OPT_COLOR];
     fcdd->fairy->wing        = fcdd->options[FC_OPT_WING];
-    fcdd->fairy->ball        = fcdd->options[FC_OPT_BALL];
+    fcdd->fairy->body        = fcdd->options[FC_OPT_BODY];
     fcdd->fairy->aura        = fcdd->options[FC_OPT_AURA];
 }
 

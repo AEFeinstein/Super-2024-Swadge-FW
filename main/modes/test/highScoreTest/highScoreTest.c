@@ -130,11 +130,11 @@ static bool hstMenu(const char* label, bool selected, uint32_t value, menu_t* me
             fairy_t fairy = {
                 .shape    = esp_random() % FC_SHAPE_COUNT,
                 .charm    = esp_random() % FC_CHARM_COUNT,
-                .filling  = esp_random() % FC_FILL_COUNT,
+                .filling  = esp_random() % FC_DECO_COUNT,
                 .pedestal = esp_random() % FC_PED_COUNT,
                 .color    = esp_random() % FC_COL_COUNT,
                 .wing     = esp_random() % FC_WING_COUNT,
-                .ball     = esp_random() % FC_BALL_COUNT,
+                .body     = esp_random() % FC_BODY_COUNT,
                 .aura     = esp_random() % FC_AURA_COUNT,
             };
             memcpy(&scores[0].fairy, &fairy, sizeof(fairy_t));

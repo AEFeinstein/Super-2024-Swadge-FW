@@ -8,6 +8,7 @@
 #include <stdbool.h>
 
 #include "font.h"
+#include "cnfs_image.h"
 
 //==============================================================================
 // Defines
@@ -38,11 +39,11 @@ typedef enum
     FC_OPT_TEAM,
     FC_OPT_SHAPE,
     FC_OPT_CHARM,
-    FC_OPT_FILLING,
+    FC_OPT_DECO,
     FC_OPT_PEDESTAL,
     FC_OPT_COLOR,
     FC_OPT_WING,
-    FC_OPT_BALL,
+    FC_OPT_BODY,
     FC_OPT_AURA,
     FC_OPT_COUNT
 } fcOptionTypes_t;
@@ -185,16 +186,17 @@ typedef enum
 
 typedef enum
 {
-    FC_BALL_CIRCLE,
-    FC_BALL_OVAL,
-    FC_BALL_TWO_SEG,
-    FC_BALL_TOMI,
-    FC_BALL_TEARDROP,
-    FC_BALL_2, // FIXME
-    FC_BALL_3, // FIXME
-    FC_BALL_4, // FIXME
-    FC_BALL_COUNT
-} fcBall_t;
+    FC_BODY_BISECT,
+    FC_BODY_HEART,
+    FC_BODY_OVAL,
+    FC_BODY_ROUND,
+    FC_BODY_SQUARE,
+    FC_BODY_STAR,
+    FC_BODY_TEARDROP,
+    FC_BODY_TOMI,
+    FC_BODY_TRIANGLE,
+    FC_BODY_COUNT
+} fcBody_t;
 
 typedef enum
 {
@@ -222,7 +224,7 @@ typedef struct __attribute__((packed))
     uint8_t pedestal : 3;
     uint8_t color    : 3;
     uint8_t wing     : 3;
-    uint8_t ball     : 3;
+    uint8_t body     : 3;
     uint8_t aura     : 3;
 } fairy_t;
 
@@ -259,5 +261,13 @@ extern const char* const fcDecoText[];
 extern const char* const fcPedestalText[];
 extern const char* const fcColorsText[];
 extern const char* const fcWingText[];
-extern const char* const fcBallText[];
+extern const char* const fcBodyText[];
 extern const char* const fcAuraText[];
+
+extern const cnfsFileIdx_t fcJarImages[];
+extern const cnfsFileIdx_t fcCharmImages[];
+extern const cnfsFileIdx_t fcDecoImages[];
+extern const cnfsFileIdx_t fcPedestalImages[];
+extern const cnfsFileIdx_t fcWingImages[];
+extern const cnfsFileIdx_t fcBallImage[];
+extern const cnfsFileIdx_t fcAuraImages[];
