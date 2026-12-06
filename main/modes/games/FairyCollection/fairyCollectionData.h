@@ -191,7 +191,7 @@ typedef enum
     FC_BODY_OVAL,
     FC_BODY_ROUND,
     FC_BODY_SQUARE,
-    FC_BODY_STAR,
+    //FC_BODY_STAR,
     FC_BODY_TEARDROP,
     FC_BODY_TOMI,
     FC_BODY_TRIANGLE,
@@ -269,5 +269,5 @@ extern const cnfsFileIdx_t fcCharmImages[];
 extern const cnfsFileIdx_t fcDecoImages[];
 extern const cnfsFileIdx_t fcPedestalImages[];
 extern const cnfsFileIdx_t fcWingImages[];
-extern const cnfsFileIdx_t fcBallImage[];
+extern const cnfsFileIdx_t fcBodyImage[];
 extern const cnfsFileIdx_t fcAuraImages[];
