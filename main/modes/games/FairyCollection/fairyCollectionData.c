@@ -53,7 +53,7 @@ const char* const fcWingText[] = {
     "No Wings", "Bat", "Classic", "Crystal", "Dragonfly", "Feather", "Monarch", "Small",
 };
 const char* const fcBodyText[] = {
-    "Bisected", "Heart", "Oval", "Round", "Square", "Star", "Teardrop", "Tomi", "Triangle",
+    "Bisected", "Heart", "Oval", "Round", "Square", /* "Star", */ "Teardrop", "Tomi", "Triangle",
 };
 const char* const fcAuraText[] = {
     "No Aura", "Bubbly", "Ghoulish", "Lovely", "Autumnal", "Musical", "Stinky", "Sudsy",
@@ -81,7 +81,7 @@ const cnfsFileIdx_t fcWingImages[] = {
 };
 const cnfsFileIdx_t fcBodyImage[] = {
     FC_BODY_BISECT_WSG, FC_BODY_HEART_WSG,    FC_BODY_OVAL_WSG, FC_BODY_ROUND_WSG,    FC_BODY_SQUARE_WSG,
-    FC_BODY_STAR_WSG,   FC_BODY_TEARDROP_WSG, FC_BODY_TOMI_WSG, FC_BODY_TRIANGLE_WSG,
+    /* FC_BODY_STAR_WSG, */   FC_BODY_TEARDROP_WSG, FC_BODY_TOMI_WSG, FC_BODY_TRIANGLE_WSG,
 };
 const cnfsFileIdx_t fcAuraImages[] = {
     FC_AURA_BATS_WSG,   FC_AURA_BUBBLES_WSG, FC_AURA_GHOULISH_WSG, FC_AURA_HEARTS_WSG,

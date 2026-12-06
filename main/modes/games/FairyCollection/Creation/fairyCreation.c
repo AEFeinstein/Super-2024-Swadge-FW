@@ -99,6 +99,8 @@ void fcDrawCreation(fcCreationData_t* fcdd, font_t* font)
     {
         nameData_t* nd = getSystemUsername();
         fcDrawFairyCard(fcdd->card, fcdd->fairy, nd, font);
+        fcGenerateFairyImage(fcdd->fairy, &fcdd->fImage);
+        drawWsgSimple(&fcdd->fImage, 200, 180);
         return;
     }
     fillDisplayArea(0, 0, 280, 240, c000);
