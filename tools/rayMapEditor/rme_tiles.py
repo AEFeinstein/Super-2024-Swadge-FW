@@ -134,7 +134,7 @@ class tileType(Enum):
     OBJ_ENEMY_NPC_FAIRY_BOUBA       = OBJ | ENEMY | 9
     OBJ_ENEMY_NPC_FAIRY_BARRY       = OBJ | ENEMY | 10
     OBJ_ENEMY_NPC_HYUT = OBJ | ENEMY | 11
-    OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE = OBJ | ENEMY | 12
+    OBJ_ENEMY_NPC_GREAT_DEJAY_TREE = OBJ | ENEMY | 12
     # Field NPCs
     OBJ_ENEMY_NPC_LOOT = OBJ | ENEMY | 13
     OBJ_ENEMY_NPC_DORIA = OBJ | ENEMY | 14
@@ -156,7 +156,7 @@ class tileType(Enum):
     OBJ_ENEMY_28 = OBJ | ENEMY | 28
     OBJ_ENEMY_29 = OBJ | ENEMY | 29
     OBJ_ENEMY_30 = OBJ | ENEMY | 30
-    OBJ_ENEMY_31 = OBJ | ENEMY | 31
+    OBJ_ENEMY_NPC_FAIRY_TOMI = OBJ | ENEMY | 31
     # Item pickups
     OBJ_ITEM_EWI = OBJ | ITEM | 0
     OBJ_ITEM_BOMB = OBJ | ITEM | 1
@@ -238,8 +238,8 @@ class tileType(Enum):
     OBJ_SCENERY_STATUE = OBJ | SCENERY | 11
     OBJ_SCENERY_CRYSTAL = OBJ | SCENERY | 12
     OBJ_SCENERY_TOMBSTONE = OBJ | SCENERY | 13
-    OBJ_SCENERY_14 = OBJ | SCENERY | 14
-    OBJ_SCENERY_15 = OBJ | SCENERY | 15
+    OBJ_SCENERY_FLOWER = OBJ | SCENERY | 14
+    OBJ_SCENERY_HOUSE = OBJ | SCENERY | 15
     OBJ_SCENERY_16 = OBJ | SCENERY | 16
     OBJ_SCENERY_17 = OBJ | SCENERY | 17
     OBJ_SCENERY_18 = OBJ | SCENERY | 18
@@ -414,7 +414,7 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ENEMY_28,
         tileType.OBJ_ENEMY_29,
         tileType.OBJ_ENEMY_30,
-        tileType.OBJ_ENEMY_31,
+        tileType.OBJ_ENEMY_NPC_FAIRY_TOMI,
         tileType.OBJ_ENEMY_NPC_FAIRY_KAITIE,
         tileType.OBJ_ENEMY_NPC_FAIRY_SABLE,
         tileType.OBJ_ENEMY_NPC_FAIRY_BEAN,
@@ -423,7 +423,7 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ENEMY_NPC_FAIRY_BOUBA,
         tileType.OBJ_ENEMY_NPC_FAIRY_BARRY,
         tileType.OBJ_ENEMY_NPC_HYUT,
-        tileType.OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE,
+        tileType.OBJ_ENEMY_NPC_GREAT_DEJAY_TREE,
         tileType.OBJ_ENEMY_NPC_LOOT,
         tileType.OBJ_ENEMY_NPC_DORIA,
         tileType.OBJ_ENEMY_NPC_KING_DONUT,
@@ -450,8 +450,8 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_SCENERY_STATUE,
         tileType.OBJ_SCENERY_CRYSTAL,
         tileType.OBJ_SCENERY_TOMBSTONE,
-        tileType.OBJ_SCENERY_14,
-        tileType.OBJ_SCENERY_15,
+        tileType.OBJ_SCENERY_FLOWER,
+        tileType.OBJ_SCENERY_HOUSE,
         tileType.OBJ_SCENERY_16,
         tileType.OBJ_SCENERY_17,
         tileType.OBJ_SCENERY_18,

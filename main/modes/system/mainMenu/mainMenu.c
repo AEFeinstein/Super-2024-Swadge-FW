@@ -42,7 +42,7 @@ typedef struct
 static void mainMenuEnterMode(void);
 static void mainMenuExitMode(void);
 static void mainMenuMainLoop(int64_t elapsedUs);
-static bool mainMenuCb(const char* label, bool selected, uint32_t settingVal);
+static bool mainMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu);
 void addSecretsMenu(void);
 #if defined(CONFIG_FACTORY_TEST_NORMAL)
 static void fanfareFinishedCb(void);
@@ -377,12 +377,12 @@ static void mainMenuMainLoop(int64_t elapsedUs)
 #elif defined(CONFIG_FACTORY_TEST_WARNING)
 
     font_t* font         = mainMenu->renderer->menuFont;
-    const char warning[] = "Take me to VR Zone to get flashed please!";
+    const char warning[] = "Take me to VR Zone or http://adam.feinste.in/swadge/fairy to get flashed please!";
     #define INNER_MARGIN 16
     int16_t xOff         = 20 + INNER_MARGIN + 1;
     int16_t yOff         = 54 + INNER_MARGIN + 32 + 1;
-    drawTextWordWrapCentered(font, c000, warning, &xOff, &yOff, //
-                             TFT_WIDTH - 24 - INNER_MARGIN + 1, //
+    drawTextWordWrapCentered(font, c000, warning, &xOff, &yOff,   //
+                             TFT_WIDTH - (20 + INNER_MARGIN + 1), //
                              TFT_HEIGHT - 23 - INNER_MARGIN + 1);
 
     xOff = 20 + INNER_MARGIN;
@@ -412,7 +412,7 @@ static void fanfareFinishedCb(void)
  * @param settingVal The value of the setting, if the menu item is a settings item
  * @return true to go up a menu level, false to remain here
  */
-static bool mainMenuCb(const char* label, bool selected, uint32_t settingVal)
+static bool mainMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu)
 {
     // Stop the buzzer first no matter what, so that it turns off
     // if we scroll away from the BGM or SFX settings.

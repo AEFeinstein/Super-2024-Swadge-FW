@@ -115,9 +115,15 @@ bool rayInitEnemyNpc(ray_t* ray, rayEnemy_t* e, rayMapCellType_t type)
             ns->sprites[1] = loadTexture(ray, HYUT_D_2_WSG, EMPTY);
             break;
         }
-        case OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE:
+        case OBJ_ENEMY_NPC_FAIRY_TOMI:
         {
-            ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE_WSG, OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE);
+            ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_NPC_FAIRY_TOMI_WSG, OBJ_ENEMY_NPC_FAIRY_TOMI);
+            ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_NPC_FAIRY_TOMI_1_WSG, EMPTY);
+            break;
+        }
+        case OBJ_ENEMY_NPC_GREAT_DEJAY_TREE:
+        {
+            ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_NPC_GREAT_DEJAY_TREE_WSG, OBJ_ENEMY_NPC_GREAT_DEJAY_TREE);
             ns->sprites[1] = NULL;
             break;
         }

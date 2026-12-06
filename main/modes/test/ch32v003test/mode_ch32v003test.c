@@ -75,7 +75,12 @@ void ch32v003testEnterMode(void)
 
     // First thing we want to do is wake the ch32v003 up, then we can make it do funny things later.
     // It is normally safe to assume it was already initialized.
-    initial_success = ch32v003RunBinaryAsset(FIRMWARE_CFUN_BIN);
+
+#if defined(CONFIG_HARDWARE_FAIRY_PROTO)
+    initial_success = ch32v003RunBinaryAsset(FIRMWARE_PROTO_CFUN_BIN);
+#elif defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+    initial_success = ch32v003RunBinaryAsset(FIRMWARE_PROD_CFUN_BIN);
+#endif
 
     // Load a font
     font_t* ch32v003testFont = (font_t*)heap_caps_calloc(1, sizeof(font_t), MALLOC_CAP_8BIT);
@@ -132,7 +137,7 @@ void ch32v003testMainLoop(int64_t elapsedUs)
                 case PB_UP:
                 case PB_LEFT:
                 {
-#ifdef CONFIG_HARDWARE_FAIRY_PROTO
+#if (defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
 #else
                     ch32v003testUpdateFramebuffers();
 #endif
@@ -147,7 +152,7 @@ void ch32v003testMainLoop(int64_t elapsedUs)
                 case PB_DOWN:
                 case PB_RIGHT:
                 {
-#ifdef CONFIG_HARDWARE_FAIRY_PROTO
+#if (defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
 #else
                     ch32v003testUpdateFramebuffers();
 #endif

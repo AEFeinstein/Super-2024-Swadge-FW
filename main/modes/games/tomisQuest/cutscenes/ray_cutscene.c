@@ -75,12 +75,13 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
                 initNpcCutsceneBarryTheFairy(ray, ray->cutscene);
                 break;
             }
+            case OBJ_ENEMY_NPC_FAIRY_TOMI:
             case OBJ_ENEMY_NPC_HYUT:
             {
-                // No dialog for Hyut, only scenes
+                // No dialog for these two, only scenes
                 break;
             }
-            case OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE:
+            case OBJ_ENEMY_NPC_GREAT_DEJAY_TREE:
             {
                 initNpcCutsceneGreatDejayTree(ray, ray->cutscene);
                 break;

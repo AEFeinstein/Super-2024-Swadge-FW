@@ -58,6 +58,9 @@
 // The pixel size of each cell
 #define CELL_SIZE 20
 
+// Turntable minigame
+#define MAX_NOTES_PER_TURNTABLE 3
+
 //==============================================================================
 // Enums
 //==============================================================================
@@ -185,7 +188,7 @@ typedef enum __attribute__((packed))
     OBJ_ENEMY_NPC_FAIRY_BOUBA       = (OBJ | ENEMY | 9),
     OBJ_ENEMY_NPC_FAIRY_BARRY       = (OBJ | ENEMY | 10),
     OBJ_ENEMY_NPC_HYUT              = (OBJ | ENEMY | 11),
-    OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE = (OBJ | ENEMY | 12),
+    OBJ_ENEMY_NPC_GREAT_DEJAY_TREE = (OBJ | ENEMY | 12),
     // Field NPCs
     OBJ_ENEMY_NPC_LOOT  = (OBJ | ENEMY | 13),
     OBJ_ENEMY_NPC_DORIA = (OBJ | ENEMY | 14),
@@ -198,16 +201,16 @@ typedef enum __attribute__((packed))
     OBJ_ENEMY_NPC_THE_MAYOR   = (OBJ | ENEMY | 20),
     OBJ_ENEMY_NPC_FREDWARD    = (OBJ | ENEMY | 21),
     // Enemies
-    OBJ_ENEMY_GUARD  = (OBJ | ENEMY | 22),
-    OBJ_ENEMY_NINJA  = (OBJ | ENEMY | 23),
-    OBJ_ENEMY_BAT    = (OBJ | ENEMY | 24),
-    OBJ_ENEMY_WIZARD = (OBJ | ENEMY | 25),
-    OBJ_ENEMY_26     = (OBJ | ENEMY | 26),
-    OBJ_ENEMY_27     = (OBJ | ENEMY | 27),
-    OBJ_ENEMY_28     = (OBJ | ENEMY | 28),
-    OBJ_ENEMY_29     = (OBJ | ENEMY | 29),
-    OBJ_ENEMY_30     = (OBJ | ENEMY | 30),
-    OBJ_ENEMY_31     = (OBJ | ENEMY | 31),
+    OBJ_ENEMY_GUARD          = (OBJ | ENEMY | 22),
+    OBJ_ENEMY_NINJA          = (OBJ | ENEMY | 23),
+    OBJ_ENEMY_BAT            = (OBJ | ENEMY | 24),
+    OBJ_ENEMY_WIZARD         = (OBJ | ENEMY | 25),
+    OBJ_ENEMY_26             = (OBJ | ENEMY | 26),
+    OBJ_ENEMY_27             = (OBJ | ENEMY | 27),
+    OBJ_ENEMY_28             = (OBJ | ENEMY | 28),
+    OBJ_ENEMY_29             = (OBJ | ENEMY | 29),
+    OBJ_ENEMY_30             = (OBJ | ENEMY | 30),
+    OBJ_ENEMY_NPC_FAIRY_TOMI = (OBJ | ENEMY | 31),
     // Item pickups
     OBJ_ITEM_EWI             = (OBJ | ITEM | 0),
     OBJ_ITEM_BOMB            = (OBJ | ITEM | 1),
@@ -290,8 +293,8 @@ typedef enum __attribute__((packed))
     OBJ_SCENERY_STATUE               = (OBJ | SCENERY | 11),
     OBJ_SCENERY_CRYSTAL              = (OBJ | SCENERY | 12),
     OBJ_SCENERY_TOMBSTONE            = (OBJ | SCENERY | 13),
-    OBJ_SCENERY_14                   = (OBJ | SCENERY | 14),
-    OBJ_SCENERY_15                   = (OBJ | SCENERY | 15),
+    OBJ_SCENERY_FLOWER               = (OBJ | SCENERY | 14),
+    OBJ_SCENERY_HOUSE                = (OBJ | SCENERY | 15),
     OBJ_SCENERY_16                   = (OBJ | SCENERY | 16),
     OBJ_SCENERY_17                   = (OBJ | SCENERY | 17),
     OBJ_SCENERY_18                   = (OBJ | SCENERY | 18),
@@ -377,6 +380,7 @@ typedef enum
 typedef enum
 {
     LULLABY = 0, ///< Doria's Lullaby
+    SAINTS  = 1, ///< When the Saints Go Marching In
 } songType_t;
 
 typedef enum
@@ -818,10 +822,41 @@ typedef struct
 typedef struct
 {
     rayScript_t* turntableScript; ///< The script to execute after the turntable minigame
-    // TODO @jarettmillard to add turntable minigame state variables here
-    uint32_t rotationTimer;
-    uint32_t angle;
-    uint32_t turns;
+    uint32_t scoreTimer;
+    int32_t score;
+
+    int64_t nextNoteSpawnUs;
+    uint8_t nextNoteSpawnSide;
+
+    uint32_t bgmOriginalTempo;
+    float bgmTimeScale;
+
+    struct
+    {
+        linearTouch_t touch;
+        linearTouch_t previousTouch;
+        int64_t recordUs; ///< Rotation time of record
+        int16_t catcherAngle;
+
+        struct
+        {
+            uint16_t angle;
+            float distance;    ///< Distance from the center of the note to the center of the turntable
+            int64_t hitTimeUs; ///< Time remaining for the hit image to display
+            int8_t wsgIdx;
+        } notes[MAX_NOTES_PER_TURNTABLE];
+    } tables[2];
+
+    struct
+    {
+        wsg_t turntable;
+        wsg_t recordGrooves;
+        wsg_t knobs;
+        wsg_t knobsMirrored;
+        wsg_t notes[2];
+        wsg_t noteHit;
+        wsg_t meterCorner;
+    } wsg;
 } rayTurntableState_t;
 
 /**
@@ -870,6 +905,7 @@ typedef struct rayGame
     int32_t btnLockoutUs; ///< A timer to block buttons when first showing a dialog
     int32_t blinkTimer;   ///< A timer to blink things on the pause menu
     bool blink;           ///< Boolean for two draw states on the pause menu
+    wsg_t* lullaby_notes; ///< Notes displayed on the pause screen
 
     list_t scripts[NUM_IF_OP_TYPES]; ///< An array of lists of scripts
     uint32_t scriptTimer;            ///< A microsecond timer to check for time based scripts
@@ -899,6 +935,7 @@ typedef struct rayGame
     midiFile_t song_lullaby_first; ///<
     midiFile_t song_lullaby_short; ///<
     midiFile_t song_lullaby_full;  ///<
+    midiFile_t song_saints;        ///<
 
     int32_t ledTimer;     ///< A timer to change LED hue
     int32_t ledHue;       ///< The current LED hue

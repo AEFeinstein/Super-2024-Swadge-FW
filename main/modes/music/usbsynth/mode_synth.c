@@ -25,6 +25,7 @@
 #include "midiUsb.h"
 #include "hashMap.h"
 #include "midiData.h"
+#include "midiUtil.h"
 
 //==============================================================================
 // Defines
@@ -254,7 +255,7 @@ typedef struct
     bool startupDrums;
     bool startSilence;
     const char* longestProgramName;
-    uint8_t lastSamples[VIZ_SAMPLE_COUNT];
+    int16_t lastSamples[VIZ_SAMPLE_COUNT];
     int16_t sampleCount;
     int16_t graphOffset;
     uint8_t graphColor;
@@ -345,7 +346,7 @@ typedef struct
 static void synthEnterMode(void);
 static void synthExitMode(void);
 static void synthMainLoop(int64_t elapsedUs);
-static void synthDacCallback(uint8_t* samples, int16_t len);
+static void synthDacCallback(int16_t* samples, int16_t len);
 static bool synthUsbMidiCbWrapper(midiEvent_t* event);
 
 static void synthSetupPlayer(void);
@@ -376,7 +377,7 @@ static void drawSampleGraphCircular(void);
 static void drawKaraokeLyrics(uint32_t ticks, karaokeInfo_t* karInfo);
 static int writeMidiText(char* dest, size_t n, midiTextInfo_t* text, bool kar);
 static void midiTextCallback(metaEventType_t type, const char* text, uint32_t length);
-static bool synthMenuCb(const char* label, bool selected, uint32_t value);
+static bool synthMenuCb(const char* label, bool selected, uint32_t value, menu_t* menu);
 static void songEndCb(void);
 static void setupShuffle(int numSongs);
 static void prevSong(void);
@@ -1112,11 +1113,12 @@ static const char* const menuItemBankOptions[] = {
     "General MIDI",
     "MAGFest",
     "MMX",
+    "LTTP",
 };
 
 static const char* const menuItemHeadroomOptions[] = {
-    "0%",  "5%",  "10%", "15%", "20%", "25%", "30% (Default)", "35%", "40%", "45%",  "50%",
-    "55%", "60%", "65%", "70%", "75%", "80%", "85%",           "90%", "95%", "100%",
+    "0%",  "6%",  "13%", "19%", "25%", "31%", "38%", "44%",  "50% (default)",
+    "56%", "63%", "69%", "75%", "81%", "88%", "94%", "100%",
 };
 
 static const char* const menuItemChannelsOptions[] = {
@@ -1173,6 +1175,7 @@ static const int32_t menuItemBankValues[] = {
     0,
     1,
     2,
+    3,
 };
 
 static const int32_t menuItemControlSwitchValues[] = {
@@ -1180,30 +1183,8 @@ static const int32_t menuItemControlSwitchValues[] = {
     127,
 };
 
-#define VOL_TO_HEADROOM(pct) ((pct) * 0x4000 / 100)
-
 static const int32_t menuItemHeadroomValues[] = {
-    0,
-    VOL_TO_HEADROOM(10),
-    VOL_TO_HEADROOM(20),
-    VOL_TO_HEADROOM(30),
-    VOL_TO_HEADROOM(40),
-    VOL_TO_HEADROOM(50),
-    MIDI_DEF_HEADROOM,
-    VOL_TO_HEADROOM(70),
-    VOL_TO_HEADROOM(80),
-    VOL_TO_HEADROOM(90),
-    VOL_TO_HEADROOM(100),
-    VOL_TO_HEADROOM(110),
-    VOL_TO_HEADROOM(120),
-    VOL_TO_HEADROOM(130),
-    VOL_TO_HEADROOM(140),
-    VOL_TO_HEADROOM(150),
-    VOL_TO_HEADROOM(160),
-    VOL_TO_HEADROOM(170),
-    VOL_TO_HEADROOM(180),
-    VOL_TO_HEADROOM(190),
-    VOL_TO_HEADROOM(200),
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
 };
 
 static const int32_t menuItemChannelsValues[] = {
@@ -1265,9 +1246,9 @@ static settingParam_t menuItemAutoplayBounds = {
 };
 
 static settingParam_t menuItemHeadroomBounds = {
-    .def = MIDI_DEF_HEADROOM,
-    .min = 0,
-    .max = 0x8000,
+    .def = MIDI_MIX_DEFAULT,
+    .min = MIDI_MIX_0,
+    .max = MIDI_MIX_100,
     .key = nvsKeyHeadroom,
 };
 
@@ -1288,7 +1269,7 @@ static settingParam_t menuItemPercussionBounds = {
 static settingParam_t menuItemBankBounds = {
     .def = 0,
     .min = 0,
-    .max = 2,
+    .max = 3,
     .key = NULL,
 };
 
@@ -1486,7 +1467,7 @@ static void synthEnterMode(void)
 
     if (!readNvs32(nvsKeyHeadroom, &nvsRead))
     {
-        nvsRead = MIDI_DEF_HEADROOM;
+        nvsRead = MIDI_MIX_DEFAULT;
     }
     sd->headroom            = nvsRead;
     sd->midiPlayer.headroom = sd->headroom;
@@ -2201,6 +2182,22 @@ static void addChannelsMenu(menu_t* menu, const synthConfig_t* config)
         hashPut(&sd->menuMap, itemInfo->label, itemInfo);
     }
 
+    for (int z3Idx = 0; z3Idx < z3TimbreCount; z3Idx++)
+    {
+        midiMenuItemInfo_t* itemInfo = &sd->itemInfos[sd->itemInfoCount++];
+        int z3Prog                   = z3TimbreMap[z3Idx];
+        itemInfo->type               = SMT_PROGRAM;
+        itemInfo->bank               = 3;
+        itemInfo->program            = z3Prog;
+        itemInfo->label              = z3Timbres[z3Idx]->name;
+        writeShortName(itemInfo->shortLabel, sizeof(itemInfo->shortLabel), itemInfo->label);
+        wheelMenuSetItemInfo(sd->wheelMenu, itemInfo->label, NULL, z3Idx, NO_SCROLL);
+        wheelMenuSetItemTextIcon(sd->wheelMenu, itemInfo->label, itemInfo->shortLabel);
+        wheelMenuSetItemSize(sd->wheelMenu, itemInfo->label, -1, -1, WM_SHAPE_ROUNDED_RECT);
+
+        hashPut(&sd->menuMap, itemInfo->label, itemInfo);
+    }
+
     // Controllers are pretty complicated so just do those the first time with the rest of their logic
     int totalControls = 0;
 
@@ -2265,6 +2262,8 @@ static void addChannelsMenu(menu_t* menu, const synthConfig_t* config)
     // TODO change icon
     wheelMenuSetItemInfo(sd->wheelMenu, menuItemBankOptions[2], &sd->magfestBankImage, 2, NO_SCROLL);
     wheelMenuSetItemSize(sd->wheelMenu, menuItemBankOptions[2], -1, -1, WM_SHAPE_DEFAULT);
+    wheelMenuSetItemInfo(sd->wheelMenu, menuItemBankOptions[3], &sd->magfestBankImage, 3, NO_SCROLL);
+    wheelMenuSetItemSize(sd->wheelMenu, menuItemBankOptions[3], -1, -1, WM_SHAPE_DEFAULT);
 
     if (0 == (config->percChannelMask & (1 << chIdx)))
     {
@@ -2346,6 +2345,40 @@ static void addChannelsMenu(menu_t* menu, const synthConfig_t* config)
             for (int i = 0; i < mmxTimbreCount; i++)
             {
                 addSingleItemToMenu(menu, mmxTimbres[i]->name);
+            }
+            menu = endSubMenu(menu);
+        }
+        else if (config->banks[chIdx] == 3)
+        {
+            uint8_t program = config->programs[chIdx];
+            int z3TimbreIdx = -1;
+            for (int i = 0; i < z3TimbreCount; i++)
+            {
+                if (program == z3TimbreMap[i])
+                {
+                    z3TimbreIdx = i;
+                    break;
+                }
+            }
+
+            // TODO: change icon
+            chanInstrumentIcon = &sd->magfestBankImage;
+
+            if (z3TimbreIdx >= 0)
+            {
+                snprintf(nameBuffer, 64, "%s%s", menuItemInstrument, z3Timbres[z3TimbreIdx]->name);
+            }
+            else
+            {
+                snprintf(nameBuffer, 64, "%s#%" PRIu8, menuItemInstrument, program);
+                z3TimbreIdx = 0;
+            }
+
+            menu = startSubMenu(menu, nameBuffer);
+
+            for (int i = 0; i < z3TimbreCount; i++)
+            {
+                addSingleItemToMenu(menu, z3Timbres[i]->name);
             }
             menu = endSubMenu(menu);
         }
@@ -3507,14 +3540,14 @@ static void drawPitchWheelRect(uint8_t chIdx, int16_t x, int16_t y, int16_t w, i
     }
 }
 
-static void synthDacCallback(uint8_t* samples, int16_t len)
+static void synthDacCallback(int16_t* samples, int16_t len)
 {
     midiPlayerFillBuffer(&sd->midiPlayer, samples, len);
 
     // Leave the visualizer doing something interesting while paused but not stopped
     if (!sd->midiPlayer.paused || sd->stopped)
     {
-        memcpy(sd->lastSamples, samples, MIN(len, VIZ_SAMPLE_COUNT));
+        memcpy(sd->lastSamples, samples, MIN(len, VIZ_SAMPLE_COUNT) * sizeof(uint16_t));
         sd->sampleCount = MIN(len, VIZ_SAMPLE_COUNT);
     }
 }
@@ -4038,8 +4071,8 @@ static void drawSampleGraph(void)
 
     for (int n = 0; n < 256; n++)
     {
-        int16_t x = (TFT_WIDTH - 256) / 2 + n;
-        int16_t y = TFT_HEIGHT / 2 + ((int16_t)sd->lastSamples[n] - 128) * ((TFT_HEIGHT - 16) / 2) / 128;
+        int x = (TFT_WIDTH - 256) / 2 + n;
+        int y = TFT_HEIGHT / 2 + (int)sd->lastSamples[n] * ((TFT_HEIGHT - 16) / 2) / 32767;
 
         // Top line
         TURBO_SET_PIXEL(x, (TFT_HEIGHT / 2) - (TFT_HEIGHT - 16) / 2, c500);
@@ -4071,13 +4104,13 @@ static void drawSampleGraphCircular(void)
 
     for (int n = 0; n < sd->sampleCount; n++)
     {
-        int16_t sample     = (int16_t)sd->lastSamples[n] - 128;
+        int16_t sample     = sd->lastSamples[n];
         paletteColor_t col = paletteHsvToHex(sd->graphColor++, 255, 255);
 
-        int16_t x
-            = (TFT_WIDTH / 2) + getCos1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 127) / 1024;
+        int16_t x = (TFT_WIDTH / 2)
+                    + getCos1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 32767) / 1024;
         int16_t y = (TFT_HEIGHT / 2)
-                    - getSin1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 127) / 1024;
+                    - getSin1024((n + sd->graphOffset) % 360) * (radiusAvg + sample * radiusAvg / 32767) / 1024;
 
         if (lastX != -1 && lastY != -1)
         {
@@ -4178,7 +4211,7 @@ static void midiTextCallback(metaEventType_t type, const char* text, uint32_t le
     }
 }
 
-static bool synthMenuCb(const char* label, bool selected, uint32_t value)
+static bool synthMenuCb(const char* label, bool selected, uint32_t value, menu_t* menu)
 {
     // printf("synthMenuCb(%s, %s, %" PRIu32 ")\n", label, selected ? "true" : "false", value);
     if (NULL == label)

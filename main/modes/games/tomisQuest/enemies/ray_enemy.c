@@ -75,7 +75,7 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
         case OBJ_ENEMY_NPC_FAIRY_KIKI:
         case OBJ_ENEMY_NPC_FAIRY_BOUBA:
         case OBJ_ENEMY_NPC_FAIRY_BARRY:
-        case OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE:
+        case OBJ_ENEMY_NPC_GREAT_DEJAY_TREE:
         case OBJ_ENEMY_NPC_LOOT:
         case OBJ_ENEMY_NPC_DORIA:
         case OBJ_ENEMY_NPC_KING_DONUT:
@@ -85,6 +85,7 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
         case OBJ_ENEMY_NPC_EMBER_DEMON:
         case OBJ_ENEMY_NPC_THE_MAYOR:
         case OBJ_ENEMY_NPC_FREDWARD:
+        case OBJ_ENEMY_NPC_FAIRY_TOMI:
         {
             if (false == rayInitEnemyNpc(ray, newObj, type))
             {
@@ -100,6 +101,16 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
             if ((ray->p.cutsceneViewed & TQS_DJ_TREE_1) && !ray->p.i.haveEwiOfTime)
             {
                 rayInitEnemyHyut(ray, newObj);
+            }
+            // Or be in the Shrine of the Great Fairies
+            else if (13 == ray->p.mapId)
+            {
+                if (false == rayInitEnemyNpc(ray, newObj, type))
+                {
+                    // Don't spawn this NPC
+                    heap_caps_free(newObj);
+                    return;
+                }
             }
             else
             {

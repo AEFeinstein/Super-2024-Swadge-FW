@@ -29,9 +29,9 @@ static void rayEnterMode(void);
 static void rayExitMode(void);
 static void rayMainLoop(int64_t elapsedUs);
 static void rayBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
-static bool rayMenuCb(const char* label, bool selected, uint32_t settingVal);
+static bool rayMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu);
 static void rayInitMenu(void);
-static void rayInstrumentDacCallback(uint8_t* samples, int16_t len);
+static void rayInstrumentDacCallback(int16_t* samples, int16_t len);
 
 //==============================================================================
 // Const Variables
@@ -55,7 +55,7 @@ const char RAY_NVS_KEY[] = "ray";
  * 1  Fairy Glen
  * 2  Secluded Woods
  * 3  The Clearing
- * 4  The Great DeeJay Tree
+ * 4  The Great DeJay Tree
  * 5  Gaylordia Field
  * 6  Dungeon 1
  * 7  Dungeon 2
@@ -96,11 +96,11 @@ const rayMapMetadata_t mapMetadata[] = {
         .mapFile    = THE_CLEARING_RMH,
     },
     {
-        .name       = "The Great DeeJay Tree",
+        .name       = "The Great DeJay Tree",
         .visitedKey = "tqvdj",
         .style      = MS_FOREST,
         .bgmFile    = ADVENTURE_AWAITS_MID,
-        .mapFile    = THE_GREAT_DEEJAY_TREE_RMH,
+        .mapFile    = THE_GREAT_DEJAY_TREE_RMH,
     },
     {
         .name       = "Gaylordia Field",
@@ -161,7 +161,7 @@ const rayMapMetadata_t mapMetadata[] = {
     {
         .name       = "Shrine of the Great Fairies",
         .visitedKey = "tqvsg",
-        .style      = MS_TOWN,
+        .style      = MS_DUNGEON,
         .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = SHRINE_OF_THE_GREAT_FAIRIES_RMH,
     },
@@ -263,32 +263,33 @@ static void rayEnterMode(void)
     for (int32_t sIdx = 0; sIdx < ARRAY_SIZE(mapMetadata); sIdx++)
     {
         midiFile_t* mapBgm = heap_caps_calloc(1, sizeof(midiFile_t), MALLOC_CAP_8BIT);
-        loadMidiFile(mapMetadata[sIdx].bgmFile, mapBgm, false);
+        loadMidiFile(mapMetadata[sIdx].bgmFile, mapBgm, true);
         push(&ray->bgmSongs, mapBgm);
     }
 
     // Load SFX
-    loadMidiFile(R_DOOR_OPEN_MID, &ray->sfx_door_open, false);
-    loadMidiFile(R_E_DAMAGE_MID, &ray->sfx_e_damage, false);
-    loadMidiFile(R_E_FREEZE_MID, &ray->sfx_e_freeze, false);
-    loadMidiFile(R_P_CHARGE_MID, &ray->sfx_p_charge, false);
-    loadMidiFile(R_P_DAMAGE_MID, &ray->sfx_p_damage, false);
-    loadMidiFile(R_P_SHOOT_MID, &ray->sfx_p_shoot, false);
-    loadMidiFile(R_E_BLOCK_MID, &ray->sfx_e_block, false);
-    loadMidiFile(R_E_DEAD_MID, &ray->sfx_e_dead, false);
-    loadMidiFile(R_ITEM_GET_MID, &ray->sfx_item_get, false);
-    loadMidiFile(R_P_CHARGE_MID, &ray->sfx_p_charge_start, false);
-    loadMidiFile(R_P_MISSILE_MID, &ray->sfx_p_missile, false);
-    loadMidiFile(R_P_ICE_MID, &ray->sfx_p_ice, false);
-    loadMidiFile(R_P_XRAY_MID, &ray->sfx_p_xray, false);
-    loadMidiFile(R_WARP_MID, &ray->sfx_warp, false);
-    loadMidiFile(R_LAVA_DMG_MID, &ray->sfx_lava_dmg, false);
-    loadMidiFile(R_HEALTH_MID, &ray->sfx_health, false);
-    loadMidiFile(R_GAME_OVER_MID, &ray->sfx_game_over, false);
+    loadMidiFile(R_DOOR_OPEN_MID, &ray->sfx_door_open, true);
+    loadMidiFile(R_E_DAMAGE_MID, &ray->sfx_e_damage, true);
+    loadMidiFile(R_E_FREEZE_MID, &ray->sfx_e_freeze, true);
+    loadMidiFile(R_P_CHARGE_MID, &ray->sfx_p_charge, true);
+    loadMidiFile(R_P_DAMAGE_MID, &ray->sfx_p_damage, true);
+    loadMidiFile(R_P_SHOOT_MID, &ray->sfx_p_shoot, true);
+    loadMidiFile(R_E_BLOCK_MID, &ray->sfx_e_block, true);
+    loadMidiFile(R_E_DEAD_MID, &ray->sfx_e_dead, true);
+    loadMidiFile(R_ITEM_GET_MID, &ray->sfx_item_get, true);
+    loadMidiFile(R_P_CHARGE_MID, &ray->sfx_p_charge_start, true);
+    loadMidiFile(R_P_MISSILE_MID, &ray->sfx_p_missile, true);
+    loadMidiFile(R_P_ICE_MID, &ray->sfx_p_ice, true);
+    loadMidiFile(R_P_XRAY_MID, &ray->sfx_p_xray, true);
+    loadMidiFile(R_WARP_MID, &ray->sfx_warp, true);
+    loadMidiFile(R_LAVA_DMG_MID, &ray->sfx_lava_dmg, true);
+    loadMidiFile(R_HEALTH_MID, &ray->sfx_health, true);
+    loadMidiFile(R_GAME_OVER_MID, &ray->sfx_game_over, true);
 
-    loadMidiFile(DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, false);
-    loadMidiFile(DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, false);
-    loadMidiFile(DORIAS_LULLABY_FULL_MID, &ray->song_lullaby_full, false);
+    loadMidiFile(DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, true);
+    loadMidiFile(DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, true);
+    loadMidiFile(DORIAS_LULLABY_FULL_MID, &ray->song_lullaby_full, true);
+    loadMidiFile(SAINTS_MID, &ray->song_saints, true);
 
     // Set the menu as the screen
     raySwitchToScreen(RAY_MENU);
@@ -363,6 +364,7 @@ static void rayExitMode(void)
     unloadMidiFile(&ray->song_lullaby_first);
     unloadMidiFile(&ray->song_lullaby_short);
     unloadMidiFile(&ray->song_lullaby_full);
+    unloadMidiFile(&ray->song_saints);
 
     // Free the game state
     heap_caps_free(ray);
@@ -608,7 +610,6 @@ static void rayMainLoop(int64_t elapsedUs)
             rayTurntableCheckButtons(ray);
 
             // Draw game foreground
-            // TODO @jarettmillard: Remove this if you don't want to draw on top of the game screen
             drawForeground2d(ray);
             update2dCamera(ray, elapsedUs);
 
@@ -702,7 +703,6 @@ static void rayBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h
         case RAY_SHOP_DIALOG:
         case RAY_INSTRUMENT:
         case RAY_GAME:
-        // TODO @jarettmillard: move this if you don't want to draw on top of the game screen
         case RAY_TURNTABLE:
         case RAY_CUTSCENE:
         {
@@ -724,7 +724,7 @@ static void rayBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h
  * @param selected if the menu option was selected
  * @param settingVal The setting value, if this is a setting
  */
-static bool rayMenuCb(const char* label, bool selected, uint32_t settingVal)
+static bool rayMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu)
 {
     if (selected)
     {
@@ -874,6 +874,7 @@ void raySwitchToScreen(rayScreen_t newScreen)
         {
             // Clear turntable state
             memset(&ray->ts, 0, sizeof(ray->ts));
+            rayTurntableInit(ray);
             break;
         }
         case RAY_GAME:
@@ -924,7 +925,7 @@ static void rayInitMenu(void)
  * @param samples A buffer to fill with 8 bit unsigned DAC samples
  * @param len The length of the buffer to fill
  */
-static void rayInstrumentDacCallback(uint8_t* samples, int16_t len)
+static void rayInstrumentDacCallback(int16_t* samples, int16_t len)
 {
     while (len--)
     {

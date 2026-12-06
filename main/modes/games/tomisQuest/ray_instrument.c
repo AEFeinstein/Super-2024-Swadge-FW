@@ -26,6 +26,7 @@ const char str_sing[]    = "Sing Tomi!";
 const char str_listen[]  = "Listen Tomi!";
 const char str_repeat[]  = "Repeat Tomi!";
 const char str_lullaby[] = "Doria's Lullaby";
+const char str_saints[]  = "When the Saints Go Marching In";
 
 //==============================================================================
 // Functions Prototypes
@@ -123,18 +124,33 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                 ray->is.noteHistory <<= 4;
                 ray->is.noteHistory |= noteIdx;
 
-                // Check for songs played, trigger actions
+                // Check for songs played
                 if (0x00744045 == (ray->is.noteHistory & 0xFFFFFFF))
                 {
-                    // Save text to indicate what was played
                     ray->is.lastPlayedSong = str_lullaby;
+                }
+                else if (0x02340234 == (ray->is.noteHistory & 0xFFFFFFFF))
+                {
+                    ray->is.lastPlayedSong = str_saints;
+                }
+                else
+                {
+                    ray->is.lastPlayedSong = NULL;
+                }
 
+                // Trigger actions
+                if (NULL != ray->is.lastPlayedSong)
+                {
                     // Clear note history
                     ray->is.noteHistory = 0xFFFFFFFF;
 
                     // Stop tutorial auto-play
                     ray->instrumentTutorialAutoPlay = false;
                     ray->is.notesActive             = 0;
+
+                    // Clear Oscillators
+                    swSynthSetVolume(&ray->lOsc, 0);
+                    swSynthSetVolume(&ray->rOsc, 0);
 
                     // Switch back to MIDI output
                     globalMidiPlayerStop(true);
@@ -145,9 +161,13 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                     {
                         globalMidiPlayerPlaySongCb(&ray->song_lullaby_first, MIDI_BGM, songOver);
                     }
-                    else
+                    else if (str_lullaby == ray->is.lastPlayedSong)
                     {
                         globalMidiPlayerPlaySongCb(&ray->song_lullaby_short, MIDI_BGM, songOver);
+                    }
+                    else if (str_saints == ray->is.lastPlayedSong)
+                    {
+                        globalMidiPlayerPlaySongCb(&ray->song_saints, MIDI_BGM, songOver);
                     }
                     return;
                 }
@@ -204,34 +224,10 @@ void rayInstrumentRender(ray_t* ray, uint32_t elapsedUs)
         RUN_TIMER_EVERY(ray->instrumentAutoPlayTimer, 100000, elapsedUs, { rayAutoPlayInstrumentNextNote(ray); });
     }
 
-    // Pick the text to draw
-    const char* text = str_sing;
-    if (ray->is.lastPlayedSong)
-    {
-        text = ray->is.lastPlayedSong;
-    }
-    else if (ray->instrumentTutorial)
-    {
-        if (ray->instrumentTutorialAutoPlay)
-        {
-            text = str_listen;
-        }
-        else
-        {
-            text = str_repeat;
-        }
-    }
-
-    // Draw the text
-    const int16_t step = (TFT_HEIGHT / 4);
-    int16_t xOff       = step;
-    int16_t yOff       = 4;
-    font_t* f          = ray->renderer->titleFont;
-    drawTextWordWrapCentered(f, c000, text, &xOff, &yOff, TFT_WIDTH - step, TFT_HEIGHT);
-
     // Draw blocks for the eight notes, four on each side
-    xOff = 0;
-    yOff = 0;
+    int16_t xOff       = 0;
+    int16_t yOff       = 0;
+    const int16_t step = (TFT_HEIGHT / 4);
     for (int i = 0; i < 8; i++)
     {
         // Either draw an outline or fill the box
@@ -254,6 +250,30 @@ void rayInstrumentRender(ray_t* ray, uint32_t elapsedUs)
             xOff = TFT_WIDTH - step;
         }
     }
+
+    // Pick the text to draw
+    const char* text = str_sing;
+    if (ray->is.lastPlayedSong)
+    {
+        text = ray->is.lastPlayedSong;
+    }
+    else if (ray->instrumentTutorial)
+    {
+        if (ray->instrumentTutorialAutoPlay)
+        {
+            text = str_listen;
+        }
+        else
+        {
+            text = str_repeat;
+        }
+    }
+
+    // Draw the text
+    xOff      = step;
+    yOff      = 4;
+    font_t* f = ray->renderer->titleFont;
+    drawTextWordWrapCentered(f, c000, text, &xOff, &yOff, TFT_WIDTH - step, TFT_HEIGHT);
 }
 
 /**
@@ -359,8 +379,13 @@ static void songOver(void)
     // Play this map's music again
     globalMidiPlayerPlaySong(getAtIndex(&ray->bgmSongs, ray->p.mapId), MIDI_BGM);
 
+    songType_t played = LULLABY;
+    if (str_saints == ray->is.lastPlayedSong)
+    {
+        played = SAINTS;
+    }
     // Check for scripts
-    checkScriptSong(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY), LULLABY, NULL);
+    checkScriptSong(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY), played, NULL);
 
     // If this is the tutorial
     if (ray->instrumentTutorial)
