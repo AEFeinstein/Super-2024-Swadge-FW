@@ -10,7 +10,7 @@
 
 const int fairyMaxList[FC_OPT_COUNT] = {
     FC_NUM_YEAR_OPTIONS, FC_AT_COUNT,  FC_CARD_COUNT, FC_NONE,       FC_SHAPE_COUNT, FC_CHARM_COUNT,
-    FC_FILL_COUNT,       FC_PED_COUNT, FC_COL_COUNT,  FC_WING_COUNT, FC_BALL_COUNT,  FC_AURA_COUNT,
+    FC_DECO_COUNT,       FC_PED_COUNT, FC_COL_COUNT,  FC_WING_COUNT, FC_BALL_COUNT,  FC_AURA_COUNT,
 };
 const char* const nvsStrs[] = {
     "fairy-col", "user-fairy", "user-card", "spp-saved", "spp-nextIdx",
@@ -35,26 +35,26 @@ const char* const fcTeamText[] = {
     "Unset",
 };
 const char* const fcShapeText[] = {
-    "Mason Jar", "Mason Jar with Handle", "Small-mouth Jar", "Large Flask", "Erlenmeyer", "Heart", "Unused1", "Unused2",
+    "Cat", "Cube", "Erlenmeyer", "Hourglass", "Jug", "Perfume", "Round", "Star",
 };
 const char* const fcCharmText[] = {
-    "No Charm", "Music Note", "Heart", "Skull", "Smiley", "Controller", "Guitar", "Gem",
+    "Donut", "Fairy", "Frog", "Heart", "Huh", "Hyut", "Stupie", "Skull"
 };
-const char* const fcFillingText[] = {
-    "No filler", "Crystal", "Grass", "Marbles", "Dice", "Seashells", "Paint Supplies", "Toy Cars",
+const char* const fcDecoText[] = {
+    "No decoration", "AV Cables", "Beans", "Dice", "Grass", "Marbles", "Mushrooms", "Paint Supplies",
 };
 const char* const fcPedestalText[] = {
-    "No pedestal", "Wood Plate", "Small Rug", "Doily", "Notebook Page", "Stone", "Tea Plate", "Mushrooms",
+    "Book", "Mat", "Mushroom", "Parchment", "Stone", "Summoning circle", "Tea Plate", "Wood",
 };
 const char* const fcColorsText[] = {
     "Pink", "Red", "Blue", "Green", "Yellow", "Purple", "Gray", "Orange",
 };
 const char* const fcWingText[] = {
-    "No Wings", "Classic", "Round", "Tiny", "Swirly", "Bat", "Curly", "Monarch",
+    "No Wings", "Bat", "Classic", "Crystal", "Dragon", "Feather", "Monarch", "Small",
 };
 const char* const fcBallText[] = {
     "Circular", "Oval", "Two segments", "Tomi", "Teardrop", "UNUSED1", "UNUSED2", "UNUSED3",
 };
 const char* const fcAuraText[] = {
-    "No Aura", "Sparkles", "Musical Notes", "Glow", "Bubbles", "Stink", "UNUSED1", "UNUSED2",
+    "No Aura", "Bubbly", "Ghoulish", "Lovely", "Autumnal", "Musical", "Stinky", "Sudsy",
 };
