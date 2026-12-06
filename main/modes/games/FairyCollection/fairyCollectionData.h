@@ -13,8 +13,7 @@
 // Defines
 //==============================================================================
 
-#define FC_MAX_NUM_FAIRIES 64
-
+#define FC_MAX_NUM_FAIRIES 60
 #define FC_NUM_YEAR_OPTIONS 16
 
 //==============================================================================
@@ -100,53 +99,61 @@ typedef enum
 
 typedef enum
 {
-    FC_SHAPE_CYL_LRG,
-    FC_SHAPE_CYL_LRG_HANDLE,
-    FC_SHAPE_CYL_SML,
-    FC_SHAPE_RND_SML,
+    FC_SHAPE_CAT,
+    FC_SHAPE_CUBE,
     FC_SHAPE_ERLENMEYER,
-    FC_SHAPE_HEART,
-    FC_SHAPE_UNUSED_1,
-    FC_SHAPE_UNUSED_2,
+    FC_SHAPE_HOURGLASS,
+    FC_SHAPE_JUG,
+    FC_SHAPE_PERFUME,
+    FC_SHAPE_ROUND,
+    FC_SHAPE_STAR,
     FC_SHAPE_COUNT
 } fcShape_t;
 
 typedef enum
 {
-    FC_CHARM_NONE,
-    FC_CHARM_MUSIC_NOTE,
+    //FC_CHARM_NONE,
+    FC_CHARM_DONUT,
+    FC_CHARM_FAIRY,
+    FC_CHARM_FROG,
     FC_CHARM_HEART,
+    FC_CHARM_HUH,
+    FC_CHARM_HYUT,
+    //FC_CHARM_MEOWROK,
+    //FC_CHARM_NOTES,
+    //FC_CHARM_SMILE,
+    FC_CHARM_STUPIE,
+    //FC_CHARM_SWORD,
     FC_CHARM_SKULL,
-    FC_CHARM_SMILEY,
-    FC_CHARM_CONTROLLER,
-    FC_CHARM_GUITER,
-    FC_CHARM_GEM,
     FC_CHARM_COUNT
 } fcCharm_t;
 
 typedef enum
 {
-    FC_FILL_NONE,
-    FC_FILL_CRYSTAL,
-    FC_FILL_GRASS,
-    FC_FILL_MARBLE,
-    FC_FILL_DICE,
-    FC_FILL_SEASHELLS,
-    FC_FILL_PAINT,
-    FC_FILL_TOY_CAR,
-    FC_FILL_COUNT
-} fcFilling_t;
+    FC_DECO_NONE,
+    FC_DECO_AV,
+    FC_DECO_BEANS,
+    //FC_DECO_CRYSTALS,
+    FC_DECO_DICE,
+    FC_DECO_GRASS,
+    FC_DECO_MARBLES,
+    FC_DECO_MUSHROOMS,
+    FC_DECO_PAINT,
+    FC_DECO_COUNT
+} fcDecoration_t;
 
 typedef enum
 {
-    FC_PED_NONE,
-    FC_PED_WOOD,
-    FC_PED_RUG,
-    FC_PED_DOILY,
-    FC_PED_NOTEBOOK,
-    FC_PED_STONE,
-    FC_PED_PLATE,
+    //FC_PED_NONE,
+    FC_PED_BOOK,
+    //FC_PED_DOILY,
+    FC_PED_MAT,
     FC_PED_MUSHROOM,
+    FC_PED_PARCHEMENT,
+    FC_PED_STONE,
+    FC_PED_SUMMON,
+    FC_PED_PLATE,
+    FC_PED_WOOD,
     FC_PED_COUNT
 } fcPedestal_t;
 
@@ -166,13 +173,13 @@ typedef enum
 typedef enum
 {
     FC_WING_NONE,
-    FC_WING_NAVI,
-    FC_WING_ROUND,
-    FC_WING_TINY,
-    FC_WING_SWIRLY,
     FC_WING_BAT,
-    FC_WING_CURLY,
+    FC_WING_CLASSIC,
+    FC_WING_CRYSTAL,
+    FC_WING_DRAGON,
+    FC_WING_FEATHER,
     FC_WING_MONARCH,
+    FC_WING_SMALL,
     FC_WING_COUNT
 } fcWing_t;
 
@@ -192,13 +199,14 @@ typedef enum
 typedef enum
 {
     FC_AURA_NONE,
-    FC_AURA_SPARKLE,
-    FC_AURA_MUSIC_NOTES,
-    FC_AURA_GLOW,
-    FC_AURA_BUBBLE,
+    //FC_AURA_BAT,
+    FC_AURA_BUBBLES,
+    FC_AURA_GHOULISH,
+    FC_AURA_HEART,
+    FC_AURA_LEAVES,
+    FC_AURA_NOTES,
     FC_AURA_STINK,
-    FC_AURA_1, // FIXME
-    FC_AURA_2, // FIXME
+    FC_AURA_SUDS,
     FC_AURA_COUNT
 } fcAura_t;
 
@@ -247,7 +255,7 @@ extern const char* const fcCardText[];
 extern const char* const fcTeamText[];
 extern const char* const fcShapeText[];
 extern const char* const fcCharmText[];
-extern const char* const fcFillingText[];
+extern const char* const fcDecoText[];
 extern const char* const fcPedestalText[];
 extern const char* const fcColorsText[];
 extern const char* const fcWingText[];
