@@ -60,10 +60,11 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, int64_t elapsedUs)
     {
         nameData_t nd = {0};
         setUsernameFrom32(&nd, fcspf->spFairies[fcspf->fairyIndex].packedName);
-        fcGenerateFairyImage(&fcspf->spFairies[fcspf->fairyIndex].fairy, &fcspf->fairies[fcspf->fairyIndex]);
+        freeWsg(&fcspf->fairies[fcspf->fairyIndex]);
+        fcGenerateBottleImage(&fcspf->spFairies[fcspf->fairyIndex].fairy, &fcspf->fairies[fcspf->fairyIndex]);
         fcDrawFairyCard(&fcspf->spFairies[fcspf->fairyIndex].pCard, &fcspf->spFairies[fcspf->fairyIndex].fairy, &nd,
                         font);
-        drawWsgSimple(&fcspf->fairies[fcspf->fairyIndex], 200, 180);
+        drawWsgSimpleScaled(&fcspf->fairies[fcspf->fairyIndex], 200, 180, 2, 2);
         return;
     }
     // Draw field

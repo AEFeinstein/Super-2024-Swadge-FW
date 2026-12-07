@@ -5,6 +5,7 @@
 //==============================================================================
 
 #include "fairyCollectionData.h"
+#include "fairyDraw.h"
 #include "wsg.h"
 
 //==============================================================================
@@ -15,8 +16,7 @@ typedef struct
 {
     int optionSelection;
     int options[FC_OPT_COUNT];
-    fairy_t* fairy;
-    wsg_t fImage;
+    fairyWsg_t f;
     profileCard_t* card;
     bool displayFairy;
 } fcCreationData_t;

@@ -10,11 +10,25 @@
 #include "wsg.h"
 
 //==============================================================================
+// Structs
+//==============================================================================
+
+typedef struct
+{
+    fairy_t* fairy;
+    wsg_t imgs[3];
+} fairyWsg_t;
+
+//==============================================================================
 // Function Definitions
 //==============================================================================
+
+void fcGenerateFairyBGImage(fairy_t* fairy, wsg_t* wsg);
 
 void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg);
 
 void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg);
+
+void fcDrawFairy(fairyWsg_t* f, int x, int y, int fx, int fy, bool regenerate);
 
 void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t* font);
