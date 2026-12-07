@@ -18,6 +18,12 @@
 #include "ray_cutscene.h"
 
 //==============================================================================
+// Function Prototypes
+//==============================================================================
+
+static void switchToBgm2(void);
+
+//==============================================================================
 // Functions
 //==============================================================================
 
@@ -331,8 +337,62 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
     ray->ps.firstShopVisit = (ray->p.cutsceneViewed & TQS_FREDWARD) ? false : true;
     ray->ps.itemPurchased  = false;
 
+    // Unload previous music
+    unloadMidiFile(&ray->map_bgm);
+
     // Play this map's music
-    globalMidiPlayerPlaySong(getAtIndex(&ray->bgmSongs, mapId), MIDI_BGM);
+    ray->playingBgm1 = true;
+    loadMidiFile(getRayMapMetadata(ray->p.mapId)->bgmFile, &ray->map_bgm, false);
+
+    rayPlayMapBgm(ray);
+}
+
+/**
+ * @brief Play the currently loaded BGM
+ *
+ * @param ray The entire game state
+ */
+void rayPlayMapBgm(ray_t* ray)
+{
+    if (ray->playingBgm1)
+    {
+        // If there is a BGM2
+        if (getRayMapMetadata(ray->p.mapId)->bgmFile2 < CNFS_NUM_FILES)
+        {
+            // Play with a callback to swap
+            globalMidiPlayerGet(MIDI_BGM)->loop = false;
+            globalMidiPlayerPlaySongCb(&ray->map_bgm, MIDI_BGM, switchToBgm2);
+        }
+        else
+        {
+            // Otherwise play BGM1
+            globalMidiPlayerGet(MIDI_BGM)->loop = true;
+            globalMidiPlayerPlaySongCb(&ray->map_bgm, MIDI_BGM, NULL);
+        }
+    }
+    else
+    {
+        // Already on BGM2, play without callback
+        globalMidiPlayerGet(MIDI_BGM)->loop = true;
+        globalMidiPlayerPlaySongCb(&ray->map_bgm, MIDI_BGM, NULL);
+    }
+}
+
+/**
+ * @brief Switch BGM1 to BGM2
+ */
+static void switchToBgm2(void)
+{
+    ray_t* ray = getRayState();
+
+    // Swap song
+    unloadMidiFile(&ray->map_bgm);
+    loadMidiFile(getRayMapMetadata(ray->p.mapId)->bgmFile2, &ray->map_bgm, false);
+    ray->playingBgm1 = false;
+
+    // Play the new song on loop
+    globalMidiPlayerGet(MIDI_BGM)->loop = true;
+    globalMidiPlayerPlaySong(&ray->map_bgm, MIDI_BGM);
 }
 
 /**

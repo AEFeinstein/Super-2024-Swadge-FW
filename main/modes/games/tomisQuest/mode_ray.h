@@ -612,6 +612,7 @@ typedef struct
 {
     cnfsFileIdx_t mapFile;  ///< The map to load
     cnfsFileIdx_t bgmFile;  ///< The BGM for this map
+    cnfsFileIdx_t bgmFile2; ///< The BGM for this map
     mapStyle_t style;       ///< The style for this map
     const char* name;       ///< The name of this map
     const char* visitedKey; ///< The NVS key to store which tiles have been visited on this map
@@ -913,7 +914,8 @@ typedef struct rayGame
     bool forceExecute;               ///< A flag to force execution of a script
     rayScript_t* spawnToExecute;     ///< The next spawn script to execute
 
-    list_t bgmSongs;
+    midiFile_t map_bgm;
+    bool playingBgm1;
     midiFile_t sfx_door_open;      ///< SFX when a door opens
     midiFile_t sfx_e_damage;       ///< SFX when an enemy takes damage
     midiFile_t sfx_e_freeze;       ///< SFX when an enemy is frozen
