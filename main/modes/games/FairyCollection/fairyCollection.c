@@ -175,21 +175,30 @@ static void fcMainLoop(int64_t elapsedUs)
         }
         case FC_SP:
         {
+            fcDrawSPField(fcd->fcspf, &fcd->font, elapsedUs);
             if (fcRunSPField(fcd->fcspf))
             {
+                for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
+                {
+                    freeWsg(&fcd->fcspf->f[idx].imgs[0]);
+                    freeWsg(&fcd->fcspf->f[idx].imgs[1]);
+                    freeWsg(&fcd->fcspf->f[idx].imgs[2]);
+                }
+
                 fcd->state = FC_MENU;
             }
-            fcDrawSPField(fcd->fcspf, &fcd->font, elapsedUs);
             break;
         }
         case FC_CREATOR:
         {
+            fcDrawCreation(fcd->fcdd, &fcd->font);
             if (fcRunCreation(fcd->fcdd))
             {
+                freeWsg(&fcd->fcdd->f.imgs[0]);
+                freeWsg(&fcd->fcdd->f.imgs[1]);
+                freeWsg(&fcd->fcdd->f.imgs[2]);
                 fcd->state = FC_MENU;
             }
-            fcDrawCreation(fcd->fcdd, &fcd->font);
-            // fcDrawFairy(&fcd->userFairy, 200, 200);
             break;
         }
         default:
@@ -249,6 +258,7 @@ static void loadFromSwadgePass(void)
             fcd->fcspf->spFairies[currIdx].fairy      = spd->data.packet.fairyCol.fairy;
             fcd->fcspf->spFairies[currIdx].pCard      = spd->data.packet.fairyCol.card;
             fcd->fcspf->spFairies[currIdx].packedName = spd->data.packet.username;
+            fcd->fcspf->f[currIdx].fairy = &fcd->fcspf->spFairies[currIdx].fairy;
             setPacketUsedByMode(spd, &fairyCollectionMode, true);
             currIdx++;
             if (currIdx >= FC_MAX_NUM_FAIRIES)
@@ -275,6 +285,20 @@ static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu
         }
         else if (label == fcMenuText[1])
         {
+            // Load proper backgrounds
+            fcd->fcspf->bgImgs = (wsg_t*)heap_caps_calloc(16, sizeof(wsg_t), MALLOC_CAP_8BIT);
+            switch (settingVal)
+            {
+                case 2:
+                default:
+                {
+                    for (int idx = 0; idx < 16; idx++)
+                    {
+                        loadWsg(shelfImgs[idx], &fcd->fcspf->bgImgs[idx], true);
+                    }
+                    break;
+                }
+            }
             fcd->state = FC_SP;
         }
     }

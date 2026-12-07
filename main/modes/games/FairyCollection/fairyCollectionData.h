@@ -271,3 +271,4 @@ extern const cnfsFileIdx_t fcPedestalImages[];
 extern const cnfsFileIdx_t fcWingImages[];
 extern const cnfsFileIdx_t fcBodyImage[];
 extern const cnfsFileIdx_t fcAuraImages[];
+extern const cnfsFileIdx_t shelfImgs[];

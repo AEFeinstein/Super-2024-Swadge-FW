@@ -15,6 +15,8 @@ const int fairyMaxList[FC_OPT_COUNT] = {
 const char* const nvsStrs[] = {
     "fairy-col", "user-fairy", "user-card", "spp-saved", "spp-nextIdx",
 };
+
+// User facing Text
 const char* const fcOptionTypes[] = {
     "Years Attended:", "Type of Attendee:", "Card Background:",  "Team:",
     "Bottle shape:",   "Bottle Charm:",     "Bottle filling:",   "Bottle Pedestal:",
@@ -59,6 +61,7 @@ const char* const fcAuraText[] = {
     "No Aura", "Bubbly", "Ghoulish", "Lovely", "Autumnal", "Musical", "Stinky", "Sudsy",
 };
 
+// Images
 const cnfsFileIdx_t fcJarImages[] = {
     FC_JAR_CAT_WSG, FC_JAR_CUBE_WSG,    FC_JAR_ERLENMEYER_WSG, FC_JAR_HOURGLASS_WSG,
     FC_JAR_JUG_WSG, FC_JAR_PERFUME_WSG, FC_JAR_ROUND_WSG,      FC_JAR_STAR_WSG,
@@ -86,4 +89,12 @@ const cnfsFileIdx_t fcBodyImage[] = {
 const cnfsFileIdx_t fcAuraImages[] = {
     /* FC_AURA_BATS_WSG, */   FC_AURA_BUBBLES_WSG, FC_AURA_GHOULISH_WSG, FC_AURA_HEARTS_WSG,
     FC_AURA_LEAVES_WSG, FC_AURA_NOTES_WSG,   FC_AURA_STINK_WSG,    FC_AURA_SUDS_WSG,
+};
+
+// Backgrounds
+const cnfsFileIdx_t shelfImgs[] = {
+    SHELF_BACKGROUND_0_WSG,  SHELF_BACKGROUND_1_WSG,  SHELF_BACKGROUND_2_WSG,  SHELF_BACKGROUND_3_WSG,
+    SHELF_BACKGROUND_4_WSG,  SHELF_BACKGROUND_5_WSG,  SHELF_BACKGROUND_6_WSG,  SHELF_BACKGROUND_7_WSG,
+    SHELF_BACKGROUND_8_WSG,  SHELF_BACKGROUND_9_WSG,  SHELF_BACKGROUND_10_WSG, SHELF_BACKGROUND_11_WSG,
+    SHELF_BACKGROUND_12_WSG, SHELF_BACKGROUND_13_WSG, SHELF_BACKGROUND_14_WSG, SHELF_BACKGROUND_15_WSG,
 };

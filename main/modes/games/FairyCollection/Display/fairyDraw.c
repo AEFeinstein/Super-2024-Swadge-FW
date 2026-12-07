@@ -100,6 +100,13 @@ void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg)
 
 void fcDrawFairy(fairyWsg_t* f, int x, int y, int fx, int fy, bool regenerate)
 {
+    if (f->fairy == NULL)
+    {
+        fairy_t fairy = {.pedestal = FC_PED_WOOD, .aura = FC_AURA_NONE};
+        fcGenerateFairyBGImage(&fairy, &f->imgs[FC_IMG_LAYER_BG]);
+        drawWsgSimple(&f->imgs[FC_IMG_LAYER_BG], x, y);
+        return;
+    }
     if (regenerate)
     {
         fcGenerateFairyBGImage(f->fairy, &f->imgs[FC_IMG_LAYER_BG]);
