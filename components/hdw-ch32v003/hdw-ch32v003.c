@@ -139,6 +139,13 @@ int initCh32v003(int swdio_pin)
     return 0;
 }
 
+/**
+ * @brief Minichlink function for writing half-words on the ch32v003
+ *
+ * @param iss The flashing interface
+ * @param address_to_write The memory address to write
+ * @param data The data to be writen
+ */
 static int WriteHalfWord(struct SWIOState* iss, uint32_t address_to_write, uint16_t data)
 {
     int ret       = 0;
@@ -164,7 +171,14 @@ static int WriteHalfWord(struct SWIOState* iss, uint32_t address_to_write, uint1
     return ret;
 }
 
-static int ReadHalfWord(struct SWIOState* iss, uint32_t address_to_write, uint16_t* data)
+/**
+ * @brief Minichlink function for reading half-words on the ch32v003
+ *
+ * @param iss The flashing interface
+ * @param address_to_write The memory address to read
+ * @param data The data to return
+ */
+static int ReadHalfWord(struct SWIOState* iss, uint32_t address_to_read, uint16_t* data)
 {
     int ret       = 0;
     iss->statetag = STTAG("XXXX");
@@ -176,7 +190,7 @@ static int ReadHalfWord(struct SWIOState* iss, uint32_t address_to_write, uint16
     MCFWriteReg32(iss, DMPROGBUF0, 0x00049403); // lh x8, 0(x9)
     MCFWriteReg32(iss, DMPROGBUF1, 0x00100073); // c.ebreak
 
-    MCFWriteReg32(iss, DMDATA0, address_to_write);
+    MCFWriteReg32(iss, DMDATA0, address_to_read);
     MCFWriteReg32(iss, DMCOMMAND, 0x00231009); // Copy data to x9
     MCFWriteReg32(iss, DMCOMMAND, 0x00241000); // Only execute.
     MCFWriteReg32(iss, DMCOMMAND, 0x00221008); // Read x8 into DATA0.
