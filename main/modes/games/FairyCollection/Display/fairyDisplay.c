@@ -11,12 +11,14 @@
 //==============================================================================
 
 #define NUM_COLS     5
-#define NUM_ROWS     4
-#define NUM_PAGES    3
+//#define NUM_ROWS     4
+//#define NUM_PAGES    3
 #define NUM_PER_PAGE 20
 
 #define X_PADDING 40
 #define Y_PADDING 40
+
+#define CURSOR_SPEED 32
 
 //==============================================================================
 // Functions
@@ -36,19 +38,55 @@ bool fcRunSPField(fcspField_t* fcspf)
             }
             else if (evt.button & PB_LEFT)
             {
-                fcspf->xPos -= 32;
+                fcspf->cursorX -= CURSOR_SPEED;
+                if (fcspf->cursorX < X_PADDING)
+                {
+                    fcspf->xPos -= X_PADDING - fcspf->cursorX;
+                    if (fcspf->xPos < 0)
+                    {
+                        fcspf->xPos = 0;
+                    }
+                    fcspf->cursorX = X_PADDING;
+                }
             }
             else if (evt.button & PB_RIGHT)
             {
-                fcspf->xPos += 32;
+                fcspf->cursorX += CURSOR_SPEED;
+                if (fcspf->cursorX > TFT_WIDTH - X_PADDING)
+                {
+                    fcspf->xPos += fcspf->cursorX - (TFT_WIDTH - X_PADDING);
+                    if(fcspf->xPos > TFT_WIDTH)
+                    {
+                        fcspf->xPos = TFT_WIDTH;
+                    }
+                    fcspf->cursorX = TFT_WIDTH - X_PADDING;
+                }
             }
             else if (evt.button & PB_UP)
             {
-                fcspf->yPos -= 32;
+                fcspf->cursorY -= CURSOR_SPEED;
+                if (fcspf->cursorY < Y_PADDING)
+                {
+                    fcspf->yPos -= Y_PADDING - fcspf->cursorY;
+                    if (fcspf->yPos < 0)
+                    {
+                        fcspf->yPos = 0; 
+                    }
+                    fcspf->cursorY = Y_PADDING;
+                }
             }
             else if (evt.button & PB_DOWN)
             {
-                fcspf->yPos += 32;
+                fcspf->cursorY += CURSOR_SPEED;
+                if (fcspf->cursorY > TFT_HEIGHT - Y_PADDING)
+                {
+                    fcspf->yPos += fcspf->cursorY - (TFT_HEIGHT - Y_PADDING);
+                    if(fcspf->yPos > TFT_HEIGHT)
+                    {
+                        fcspf->yPos = TFT_HEIGHT;
+                    }
+                    fcspf->cursorY = TFT_HEIGHT - Y_PADDING;
+                }
             }
             else if (evt.button & PB_A)
             {
@@ -94,5 +132,5 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, int64_t elapsedUs)
         fcDrawFairy(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], x - fcspf->xPos, y - fcspf->yPos, 0, 0, false);
     }
     // Draw cursor
-    //drawWsgSimple();
+    drawWsgSimple(&fcspf->cursor, fcspf->cursorX, fcspf->cursorY);
 }
