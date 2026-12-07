@@ -74,6 +74,7 @@ typedef struct
 {
     // Resources
     font_t font;
+    font_t smallFont;
 
     // Data
     fairy_t userFairy;
@@ -132,7 +133,8 @@ static void fcEnterMode(void)
     fcd        = (fairyCollectionData_t*)heap_caps_calloc(1, sizeof(fairyCollectionData_t), MALLOC_CAP_8BIT);
     fcd->fcdd  = (fcCreationData_t*)heap_caps_calloc(1, sizeof(fcCreationData_t), MALLOC_CAP_8BIT);
     fcd->fcspf = (fcspField_t*)heap_caps_calloc(1, sizeof(fcspField_t), MALLOC_CAP_8BIT);
-    loadFont(IBM_VGA_8_FONT, &fcd->font, true);
+    loadFont(PIX_ROMANA_FONT, &fcd->font, true);
+    loadFont(IBM_VGA_8_FONT, &fcd->smallFont, true);
     loadUserFairy();
     fcInitCreation(fcd->fcdd, &fcd->userFairy, &fcd->userCard);
     loadFromSwadgePass();
@@ -153,6 +155,7 @@ static void fcExitMode(void)
 {
     deinitMenuZorldoRenderer(fcd->zr);
     deinitMenu(fcd->menu);
+    freeFont(&fcd->smallFont);
     freeFont(&fcd->font);
     free(fcd->fcspf);
     free(fcd->fcdd);
@@ -175,7 +178,7 @@ static void fcMainLoop(int64_t elapsedUs)
         }
         case FC_SP:
         {
-            fcDrawSPField(fcd->fcspf, &fcd->font, elapsedUs);
+            fcDrawSPField(fcd->fcspf, &fcd->font, &fcd->smallFont, elapsedUs);
             if (fcRunSPField(fcd->fcspf))
             {
                 for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
@@ -286,22 +289,7 @@ static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu
         else if (label == fcMenuText[1])
         {
             // Load proper backgrounds
-            fcd->fcspf->bgImgs = (wsg_t*)heap_caps_calloc(16, sizeof(wsg_t), MALLOC_CAP_8BIT);
-            switch (settingVal)
-            {
-                case 2:
-                default:
-                {
-                    for (int idx = 0; idx < 16; idx++)
-                    {
-                        loadWsg(shelfImgs[idx], &fcd->fcspf->bgImgs[idx], true);
-                    }
-                    break;
-                }
-            }
-            loadWsg(FC_HAND_OPEN_WSG, &fcd->fcspf->cursor, true);
-            fcd->fcspf->cursorX = TFT_WIDTH / 2;
-            fcd->fcspf->cursorY = TFT_HEIGHT / 2;
+            fcInitSPField(fcd->fcspf, settingVal);
             fcd->state = FC_SP;
         }
     }

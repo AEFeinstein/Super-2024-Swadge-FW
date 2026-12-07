@@ -10,19 +10,56 @@
 // Defines
 //==============================================================================
 
-#define NUM_COLS     5
-//#define NUM_ROWS     4
-//#define NUM_PAGES    3
-#define NUM_PER_PAGE 20
-
-#define X_PADDING 40
-#define Y_PADDING 40
-
-#define CURSOR_SPEED 32
+#define NUM_COLS 5
+// #define NUM_ROWS     4
+#define NUM_PAGES     3
+#define X_PADDING     40
+#define Y_PADDING     40
+#define CURSOR_SPEED  32
+#define BUTTON_HEIGHT 32
+#define BUTTON_WIDTH  100
 
 //==============================================================================
 // Functions
 //==============================================================================
+
+void fcInitSPField(fcspField_t* fcspf, int settingVal)
+{
+    fcspf->bgImgs = (wsg_t*)heap_caps_calloc(16, sizeof(wsg_t), MALLOC_CAP_8BIT);
+    switch (settingVal)
+    {
+        case 2:
+        default:
+        {
+            for (int idx = 0; idx < 16; idx++)
+            {
+                loadWsg(shelfImgs[idx], &fcspf->bgImgs[idx], true);
+            }
+            break;
+        }
+    }
+    loadWsg(FC_HAND_OPEN_WSG, &fcspf->cursor, true);
+    fcspf->cursorX = TFT_WIDTH / 2;
+    fcspf->cursorY = TFT_HEIGHT / 2;
+    for (int idx = 0; idx < NUM_PER_PAGE; idx++)
+    {
+        fcspf->jarRects[idx].height = JAR_HEIGHT;
+        fcspf->jarRects[idx].width  = JAR_WIDTH;
+        fcspf->jarRects[idx].pos.x  = X_PADDING + (idx % NUM_COLS) * (JAR_WIDTH + X_PADDING - 1);
+        fcspf->jarRects[idx].pos.y  = Y_PADDING + (idx / NUM_COLS) * (JAR_WIDTH + Y_PADDING - 1);
+    }
+    // FIXME: Button positions are wrong
+    fcspf->buttons[0].height = BUTTON_HEIGHT;
+    fcspf->buttons[0].width  = BUTTON_WIDTH;
+    fcspf->buttons[0].pos.x  = X_PADDING;
+    fcspf->buttons[0].pos.y  = (TFT_HEIGHT * 2) - (Y_PADDING + BUTTON_HEIGHT);
+    fcspf->buttons[1].height = BUTTON_HEIGHT;
+    fcspf->buttons[1].width  = BUTTON_WIDTH;
+    fcspf->buttons[1].pos.x  = (TFT_WIDTH * 2) - (X_PADDING + BUTTON_WIDTH);
+    fcspf->buttons[1].pos.y  = (TFT_HEIGHT * 2) - (Y_PADDING + BUTTON_HEIGHT);
+    fcspf->cursorRect.height = fcspf->cursor.h;
+    fcspf->cursorRect.width  = fcspf->cursor.w;
+}
 
 bool fcRunSPField(fcspField_t* fcspf)
 {
@@ -55,7 +92,7 @@ bool fcRunSPField(fcspField_t* fcspf)
                 if (fcspf->cursorX > TFT_WIDTH - X_PADDING)
                 {
                     fcspf->xPos += fcspf->cursorX - (TFT_WIDTH - X_PADDING);
-                    if(fcspf->xPos > TFT_WIDTH)
+                    if (fcspf->xPos > TFT_WIDTH)
                     {
                         fcspf->xPos = TFT_WIDTH;
                     }
@@ -70,7 +107,7 @@ bool fcRunSPField(fcspField_t* fcspf)
                     fcspf->yPos -= Y_PADDING - fcspf->cursorY;
                     if (fcspf->yPos < 0)
                     {
-                        fcspf->yPos = 0; 
+                        fcspf->yPos = 0;
                     }
                     fcspf->cursorY = Y_PADDING;
                 }
@@ -81,7 +118,7 @@ bool fcRunSPField(fcspField_t* fcspf)
                 if (fcspf->cursorY > TFT_HEIGHT - Y_PADDING)
                 {
                     fcspf->yPos += fcspf->cursorY - (TFT_HEIGHT - Y_PADDING);
-                    if(fcspf->yPos > TFT_HEIGHT)
+                    if (fcspf->yPos > TFT_HEIGHT)
                     {
                         fcspf->yPos = TFT_HEIGHT;
                     }
@@ -90,11 +127,33 @@ bool fcRunSPField(fcspField_t* fcspf)
             }
             else if (evt.button & PB_A)
             {
-                // TODO: Find whats under the cursor, act accordingly
-                // - Nothing: Do nothing
-                // - Fairy: draw card
-                // - Fwd/back buttons: Go to a different page
-                fcspf->drawCard = true;
+                vec_t temp;
+                fcspf->cursorRect.pos.x = fcspf->cursorX + fcspf->xPos;
+                fcspf->cursorRect.pos.y = fcspf->cursorY + fcspf->yPos;
+                for (int idx = 0; idx < NUM_PER_PAGE; idx++)
+                {
+                    if (rectRectIntersection(fcspf->cursorRect, fcspf->jarRects[idx], &temp))
+                    {
+                        fcspf->fairyIndex = NUM_PER_PAGE * fcspf->pageNum + idx;
+                        fcspf->drawCard   = true;
+                    }
+                }
+                if (rectRectIntersection(fcspf->cursorRect, fcspf->buttons[0], &temp))
+                {
+                    fcspf->pageNum--;
+                    if (fcspf->pageNum < 0)
+                    {
+                        fcspf->pageNum = NUM_PAGES - 1;
+                    }
+                }
+                if (rectRectIntersection(fcspf->cursorRect, fcspf->buttons[1], &temp))
+                {
+                    fcspf->pageNum++;
+                    if (fcspf->pageNum >= NUM_PAGES)
+                    {
+                        fcspf->pageNum = 0;
+                    }
+                }
             }
             else if (evt.button & PB_B)
             {
@@ -105,7 +164,7 @@ bool fcRunSPField(fcspField_t* fcspf)
     return false;
 }
 
-void fcDrawSPField(fcspField_t* fcspf, font_t* font, int64_t elapsedUs)
+void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* smallFont, int64_t elapsedUs)
 {
     if (fcspf->drawCard)
     {
@@ -113,7 +172,7 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, int64_t elapsedUs)
         setUsernameFrom32(&nd, fcspf->spFairies[fcspf->fairyIndex].packedName);
         fcspf->f->fairy = &fcspf->spFairies[fcspf->fairyIndex].fairy;
         fcDrawFairyCard(&fcspf->spFairies[fcspf->fairyIndex].pCard, &fcspf->spFairies[fcspf->fairyIndex].fairy, &nd,
-                        font);
+                        smallFont);
         return;
     }
     // Draw field
@@ -131,6 +190,12 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, int64_t elapsedUs)
         int y = Y_PADDING + (idx / NUM_COLS) * (JAR_WIDTH + Y_PADDING - 1);
         fcDrawFairy(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], x - fcspf->xPos, y - fcspf->yPos, 0, 0, false);
     }
+    // Draw text
+    char buffer[32];
+    snprintf(buffer, sizeof(buffer) - 1, "Page %" PRId16 "/%" PRId16, fcspf->pageNum + 1, NUM_PAGES);
+    drawText(font, c550, buffer, (TFT_WIDTH - (textWidth(font, buffer) / 2)) - fcspf->xPos,
+             (TFT_HEIGHT * 2 - 42) - fcspf->yPos);
+    // TODO: Draw buttons
     // Draw cursor
     drawWsgSimple(&fcspf->cursor, fcspf->cursorX, fcspf->cursorY);
 }
