@@ -10,19 +10,13 @@
 // Defines
 //==============================================================================
 
-#define NUM_COLS 8
+#define NUM_COLS     5
+#define NUM_ROWS     4
+#define NUM_PAGES    3
+#define NUM_PER_PAGE 20
 
-#define BOX_WIDTH    24
-#define BOX_X_OFFSET 23
-#define BOX_Y_OFFSET 3
-#define X_SPACING    6
-#define Y_SPACING    6
-
-//==============================================================================
-// Function declarations
-//==============================================================================
-
-static int menu2DNavigate(buttonEvt_t* evt, int selection, int colLim, int maxVal);
+#define X_PADDING 40
+#define Y_PADDING 40
 
 //==============================================================================
 // Functions
@@ -36,14 +30,33 @@ bool fcRunSPField(fcspField_t* fcspf)
         // Selection
         if (evt.down)
         {
-            fcspf->fairyIndex = menu2DNavigate(&evt, fcspf->fairyIndex, NUM_COLS, FC_MAX_NUM_FAIRIES);
-            if (fcspf->drawingFairy)
+            if (fcspf->drawCard)
             {
-                fcspf->drawingFairy = false;
+                fcspf->drawCard = false;
+            }
+            else if (evt.button & PB_LEFT)
+            {
+                fcspf->xPos -= 32;
+            }
+            else if (evt.button & PB_RIGHT)
+            {
+                fcspf->xPos += 32;
+            }
+            else if (evt.button & PB_UP)
+            {
+                fcspf->yPos -= 32;
+            }
+            else if (evt.button & PB_DOWN)
+            {
+                fcspf->yPos += 32;
             }
             else if (evt.button & PB_A)
             {
-                fcspf->drawingFairy = true;
+                // TODO: Find whats under the cursor, act accordingly
+                // - Nothing: Do nothing
+                // - Fairy: draw card
+                // - Fwd/back buttons: Go to a different page
+                fcspf->drawCard = true;
             }
             else if (evt.button & PB_B)
             {
@@ -56,96 +69,30 @@ bool fcRunSPField(fcspField_t* fcspf)
 
 void fcDrawSPField(fcspField_t* fcspf, font_t* font, int64_t elapsedUs)
 {
-    if (fcspf->drawingFairy)
+    if (fcspf->drawCard)
     {
         nameData_t nd = {0};
         setUsernameFrom32(&nd, fcspf->spFairies[fcspf->fairyIndex].packedName);
-        freeWsg(&fcspf->fairies[fcspf->fairyIndex]);
-        fcGenerateBottleImage(&fcspf->spFairies[fcspf->fairyIndex].fairy, &fcspf->fairies[fcspf->fairyIndex]);
+        fcspf->f->fairy = &fcspf->spFairies[fcspf->fairyIndex].fairy;
         fcDrawFairyCard(&fcspf->spFairies[fcspf->fairyIndex].pCard, &fcspf->spFairies[fcspf->fairyIndex].fairy, &nd,
                         font);
-        drawWsgSimpleScaled(&fcspf->fairies[fcspf->fairyIndex], 200, 180, 2, 2);
         return;
     }
     // Draw field
-    // - Background
-    // - Fairies in a grid
-
-    // FIXME: Test code for MAGCon
-    fillDisplayArea(0, 0, 280, 240, c110);
-    for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
+    for (int y = 0; y < 4; y++)
     {
-        paletteColor_t col = c050;
-        if (idx == fcspf->fairyIndex)
+        for (int x = 0; x < 4; x++)
         {
-            col = c550;
-        }
-        else if (!fcspf->spFairies[idx].pCard.initialized)
-        {
-            col = c500;
-        }
-        int xOff = BOX_X_OFFSET + ((idx % NUM_COLS) * (BOX_WIDTH + X_SPACING));
-        int yOff = BOX_Y_OFFSET + ((idx / NUM_COLS) * (BOX_WIDTH + Y_SPACING));
-        drawRectFilled(xOff, yOff, xOff + BOX_WIDTH, yOff + BOX_WIDTH, col);
-    }
-}
-
-//==============================================================================
-// Static functions
-//==============================================================================
-
-static int menu2DNavigate(buttonEvt_t* evt, int selection, int colLim, int maxVal)
-{
-    int outVal = selection;
-    if (evt->button & PB_RIGHT)
-    {
-        outVal++;
-        if (outVal % colLim == 0)
-        {
-            outVal -= colLim;
-        }
-        if (outVal >= maxVal)
-        {
-            outVal = (maxVal / colLim) * colLim;
+            drawWsgSimple(&fcspf->bgImgs[(y * 4) + x], (x * 140) - fcspf->xPos, (y * 120) - fcspf->yPos);
         }
     }
-    else if (evt->button & PB_LEFT)
+    // Draw fairies
+    for (int idx = 0; idx < NUM_PER_PAGE; idx++)
     {
-        outVal--;
-        if (outVal == -1 || outVal % colLim == colLim - 1)
-        {
-            outVal += colLim;
-        }
-        if (outVal >= maxVal)
-        {
-            outVal = maxVal - 1;
-        }
+        int x = X_PADDING + (idx % NUM_COLS) * (JAR_WIDTH + X_PADDING - 1);
+        int y = Y_PADDING + (idx / NUM_COLS) * (JAR_WIDTH + Y_PADDING - 1);
+        fcDrawFairy(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], x - fcspf->xPos, y - fcspf->yPos, 0, 0, false);
     }
-    else if (evt->button & PB_DOWN)
-    {
-        outVal += colLim;
-        if (outVal >= maxVal)
-        {
-            outVal %= maxVal;
-            outVal += maxVal % colLim;
-            if (outVal > colLim - 1)
-            {
-                outVal -= colLim;
-            }
-        }
-    }
-    else if (evt->button & PB_UP)
-    {
-        outVal -= colLim;
-        if (outVal < 0)
-        {
-            outVal += maxVal;
-            outVal -= maxVal % colLim;
-            if (outVal + colLim < maxVal)
-            {
-                outVal += colLim;
-            }
-        }
-    }
-    return outVal;
+    // Draw cursor
+    //drawWsgSimple();
 }

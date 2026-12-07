@@ -5,6 +5,7 @@
 //==============================================================================
 
 #include "fairyCollectionData.h"
+#include "fairyDraw.h"
 #include "wsg.h"
 
 //==============================================================================
@@ -14,10 +15,15 @@
 typedef struct
 {
     savedProfile_t spFairies[FC_MAX_NUM_FAIRIES];
-    wsg_t jars [FC_MAX_NUM_FAIRIES];
-    wsg_t fairies [FC_MAX_NUM_FAIRIES];
+    fairyWsg_t f[FC_MAX_NUM_FAIRIES];
+    wsg_t* bgImgs;
+    int xPos;
+    int yPos;
+    int cursorX;
+    int cursorY;
+    int pageNum;
     int fairyIndex;
-    bool drawingFairy;
+    bool drawCard;
 } fcspField_t;
 
 //==============================================================================
