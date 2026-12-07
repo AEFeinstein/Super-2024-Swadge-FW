@@ -17,10 +17,9 @@ typedef struct
     savedProfile_t spFairies[FC_MAX_NUM_FAIRIES];
     fairyWsg_t f[FC_MAX_NUM_FAIRIES];
     wsg_t* bgImgs;
-    int xPos;
-    int yPos;
-    int cursorX;
-    int cursorY;
+    wsg_t cursor;
+    int xPos, yPos;
+    int cursorX, cursorY;
     int pageNum;
     int fairyIndex;
     bool drawCard;

@@ -299,6 +299,9 @@ static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu
                     break;
                 }
             }
+            loadWsg(FC_HAND_OPEN_WSG, &fcd->fcspf->cursor, true);
+            fcd->fcspf->cursorX = TFT_WIDTH / 2;
+            fcd->fcspf->cursorY = TFT_HEIGHT / 2;
             fcd->state = FC_SP;
         }
     }
