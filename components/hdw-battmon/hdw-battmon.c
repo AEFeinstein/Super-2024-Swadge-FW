@@ -23,15 +23,10 @@
 
 #if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
 
-// These are CH32 ADC readings, not millivolts.
-//
-// Measure getCh32v003Vmon() with the new battery at its safe-empty and
-// fully-charged voltages, then replace both zeroes below.
-//
-// Leaving both values as zero is intentional: the battery status will be
-// marked invalid instead of showing an incorrect percentage.
-#define FAIRY_BATT_EMPTY_RAW 0
-#define FAIRY_BATT_FULL_RAW  0
+//Fairy Rechargeable battery-monitor thresholds, measured using benchtop power supply @2.94V & 4.2V
+//This was the lowest the Swadge still functioned, i increased the numbers slightly for a buffer. Battery Datasheet gives Minimum discharge cutoff @2.75V.
+#define FAIRY_BATT_EMPTY_RAW 600
+#define FAIRY_BATT_FULL_RAW  700
 
 // Bits returned by getCh32v003Chargemon()
 #define CH32_CHARGE_STANDBY (1u << 0)
