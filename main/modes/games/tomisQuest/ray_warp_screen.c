@@ -57,7 +57,7 @@ void rayWarpScreenRender(ray_t* ray, uint32_t elapsedUs)
         // ray->sfx_warp.shouldLoop = false;
         globalMidiPlayerStop(true);
         // Play music
-        rayPlayMapBgm(ray);
+        globalMidiPlayerPlaySong(getAtIndex(&ray->bgmSongs, ray->p.mapId), MIDI_BGM);
     }
 }
 

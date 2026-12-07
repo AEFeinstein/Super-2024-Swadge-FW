@@ -5,7 +5,6 @@
 #include "ray_instrument.h"
 #include "ray_script.h"
 #include "ray_player.h"
-#include "ray_map.h"
 
 //==============================================================================
 // Const data
@@ -378,7 +377,7 @@ static void songOver(void)
     ray_t* ray = getRayState();
 
     // Play this map's music again
-    rayPlayMapBgm(ray);
+    globalMidiPlayerPlaySong(getAtIndex(&ray->bgmSongs, ray->p.mapId), MIDI_BGM);
 
     songType_t played = LULLABY;
     if (str_saints == ray->is.lastPlayedSong)

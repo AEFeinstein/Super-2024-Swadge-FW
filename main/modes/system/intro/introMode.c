@@ -622,7 +622,7 @@ static void introEnterMode(void)
 #endif
 
     // Load the test MIDI file
-    loadMidiFile(TQM_ADVENTURE_AWAITS_MID, &iv->song, true);
+    loadMidiFile(ADVENTURE_AWAITS_MID, &iv->song, true);
 
     // Init CC
     InitColorChord(&iv->end, &iv->dd);

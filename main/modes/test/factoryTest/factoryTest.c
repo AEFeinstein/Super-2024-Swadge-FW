@@ -213,7 +213,7 @@ void testEnterMode(void)
     setMicGainSetting(MAX_MIC_GAIN);
 
     // Play a song
-    loadMidiFile(TQM_ADVENTURE_AWAITS_MID, &test->song, true);
+    loadMidiFile(ADVENTURE_AWAITS_MID, &test->song, true);
     switchToSpeaker();
     midiPlayer_t* player = globalMidiPlayerGet(MIDI_BGM);
     midiGmOn(player);

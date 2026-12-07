@@ -71,112 +71,98 @@ const rayMapMetadata_t mapMetadata[] = {
         .name       = "Tomi's House",
         .visitedKey = "tqvth",
         .style      = MS_FOREST,
-        .bgmFile    = TQM_OVERTURE_MID,
-        .bgmFile2   = CNFS_NUM_FILES,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = TOMIS_HOUSE_RMH,
     },
     {
         .name       = "Fairy Glen",
         .visitedKey = "tqvfg",
         .style      = MS_FOREST,
-        .bgmFile    = TQM_FAIRY_GLEN_MID,
-        .bgmFile2   = CNFS_NUM_FILES,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = FAIRY_GLEN_RMH,
     },
     {
         .name       = "Secluded Woods",
         .visitedKey = "tqvsw",
         .style      = MS_FOREST,
-        .bgmFile    = TQM_SECLUDED_FOREST_MID,
-        .bgmFile2   = CNFS_NUM_FILES,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = SECLUDED_WOODS_RMH,
     },
     {
         .name       = "The Clearing",
         .visitedKey = "tqvtc",
         .style      = MS_FOREST,
-        .bgmFile    = TQM_COMBAT_MID,
-        .bgmFile2   = CNFS_NUM_FILES,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = THE_CLEARING_RMH,
     },
     {
         .name       = "The Great DeeJay Tree",
         .visitedKey = "tqvdj",
         .style      = MS_FOREST,
-        .bgmFile    = TQM_GREAT_DEJAY_TREE_MID,
-        .bgmFile2   = CNFS_NUM_FILES,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = THE_GREAT_DEEJAY_TREE_RMH,
     },
     {
         .name       = "Gaylordia Field",
         .visitedKey = "tqvgf",
         .style      = MS_FIELD,
-        .bgmFile    = TQM_ADVENTURE_AWAITS_MID,
-        .bgmFile2   = CNFS_NUM_FILES,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = GAYLORDIA_FIELD_RMH,
     },
     {
         .name       = "Dungeon 1",
         .visitedKey = "tqvd1",
         .style      = MS_DUNGEON,
-        .bgmFile    = TQM_DUNGEON_INTRO_MID,
-        .bgmFile2   = TQM_DUNGEON_LOOP_1_MID,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = DUNGEON_1_RMH,
     },
     {
         .name       = "Dungeon 2",
         .visitedKey = "tqvd2",
         .style      = MS_DUNGEON,
-        .bgmFile    = TQM_DUNGEON_INTRO_MID,
-        .bgmFile2   = TQM_DUNGEON_LOOP_2_MID,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = DUNGEON_2_RMH,
     },
     {
         .name       = "Dungeon 3",
         .visitedKey = "tqvd3",
         .style      = MS_DUNGEON,
-        .bgmFile    = TQM_DUNGEON_INTRO_MID,
-        .bgmFile2   = TQM_DUNGEON_LOOP_3_MID,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = DUNGEON_3_RMH,
     },
     {
         .name       = "Dungeon 4",
         .visitedKey = "tqvd4",
         .style      = MS_DUNGEON,
-        .bgmFile    = TQM_DUNGEON_INTRO_MID,
-        .bgmFile2   = TQM_CRYPT_MID,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = DUNGEON_4_RMH,
     },
     {
         .name       = "Town Square",
         .visitedKey = "tqvts",
         .style      = MS_TOWN,
-        .bgmFile    = TQM_GAYLORDIA_MID,
-        .bgmFile2   = CNFS_NUM_FILES,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = TOWN_SQUARE_RMH,
     },
     {
         .name       = "Fredward's Item Shop",
         .visitedKey = "tqvis",
         .style      = MS_BUILDING,
-        .bgmFile    = TQM_FREDWARD_MID,
-        .bgmFile2   = CNFS_NUM_FILES,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = FREDWARDS_ITEM_SHOP_RMH,
     },
     {
         .name       = "Mayor's House",
         .visitedKey = "tqvmh",
         .style      = MS_BUILDING,
-        .bgmFile    = TQM_MAYORS_HOUSE_MID,
-        .bgmFile2   = CNFS_NUM_FILES,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = MAYORS_HOUSE_RMH,
     },
     {
         .name       = "Shrine of the Great Fairies",
         .visitedKey = "tqvsg",
         .style      = MS_DUNGEON,
-        .bgmFile    = TQM_HANK_WADDLEDORF_MID,
-        .bgmFile2   = CNFS_NUM_FILES,
+        .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = SHRINE_OF_THE_GREAT_FAIRIES_RMH,
     },
 };
@@ -273,6 +259,14 @@ static void rayEnterMode(void)
     // Set BGM to loop
     globalMidiPlayerGet(MIDI_BGM)->loop = true;
 
+    // Load songs
+    for (int32_t sIdx = 0; sIdx < ARRAY_SIZE(mapMetadata); sIdx++)
+    {
+        midiFile_t* mapBgm = heap_caps_calloc(1, sizeof(midiFile_t), MALLOC_CAP_8BIT);
+        loadMidiFile(mapMetadata[sIdx].bgmFile, mapBgm, true);
+        push(&ray->bgmSongs, mapBgm);
+    }
+
     // Load SFX
     loadMidiFile(R_DOOR_OPEN_MID, &ray->sfx_door_open, true);
     loadMidiFile(R_E_DAMAGE_MID, &ray->sfx_e_damage, true);
@@ -292,10 +286,10 @@ static void rayEnterMode(void)
     loadMidiFile(R_HEALTH_MID, &ray->sfx_health, true);
     loadMidiFile(R_GAME_OVER_MID, &ray->sfx_game_over, true);
 
-    loadMidiFile(TQM_DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, true);
-    loadMidiFile(TQM_DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, true);
-    loadMidiFile(TQM_DORIAS_LULLABY_REPRISE_MID, &ray->song_lullaby_full, true);
-    loadMidiFile(TQM_SAINTS_MID, &ray->song_saints, true);
+    loadMidiFile(DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, true);
+    loadMidiFile(DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, true);
+    loadMidiFile(DORIAS_LULLABY_FULL_MID, &ray->song_lullaby_full, true);
+    loadMidiFile(SAINTS_MID, &ray->song_saints, true);
 
     // Set the menu as the screen
     raySwitchToScreen(RAY_MENU);
@@ -340,8 +334,13 @@ static void rayExitMode(void)
     // Free the textures
     freeAllTex(ray);
 
-    // Free BGM
-    unloadMidiFile(&ray->map_bgm);
+    // Free songs
+    while (ray->bgmSongs.length)
+    {
+        midiFile_t* bgm = pop(&ray->bgmSongs);
+        unloadMidiFile(bgm);
+        heap_caps_free(bgm);
+    }
 
     // Free SFX
     unloadMidiFile(&ray->sfx_door_open);
