@@ -784,6 +784,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
                                       0, 0);
             voice->wave.oscillator.chorus = (timbre->effects.chorus) >> 3;
             voice->envelope               = timbre->envelope;
+            voice->reverbSend             = timbre->effects.reverb;
             break;
         }
 
@@ -792,6 +793,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
             voice->type = VOICE_WAVE_FUNC;
             swSynthInitOscillator(&voice->wave.oscillator, SHAPE_NOISE, 0, 0);
             voice->envelope = timbre->envelope;
+            voice->reverbSend             = timbre->effects.reverb;
             break;
         }
 
@@ -800,6 +802,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
             voice->type = VOICE_WAVE_FUNC;
             swSynthInitOscillator(&voice->wave.oscillator, timbre->shape, 0, 0);
             voice->envelope = timbre->envelope;
+            voice->reverbSend             = timbre->effects.reverb;
             break;
         }
 
@@ -859,6 +862,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
             // anyone!!
             voice->sample.loopsRemaining = sampleDef->loop ? sampleDef->loop : UINT32_MAX;
             voice->sample.error          = 0;
+            voice->reverbSend            = timbre->effects.reverb;
             memcpy(&voice->envelope, sampleEnvelope, sizeof(envelope_t));
             break;
         }
@@ -868,7 +872,8 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
             voice->type          = VOICE_PLAY_FUNC;
             voice->playFunc.func = timbre->playFunc.func;
             memset(voice->playFunc.scratch, 0, sizeof(voice->playFunc.scratch));
-            voice->envelope = timbre->envelope;
+            voice->envelope   = timbre->envelope;
+            voice->reverbSend = timbre->effects.reverb;
             break;
         }
     }
@@ -1570,7 +1575,9 @@ int32_t midiPlayerStep(midiPlayer_t* player)
     }
 
     int32_t sample   = 0;
+    //< The sample output to mix, created by a voice
     int32_t voiceOut = 0;
+    //< The sample output to send to the reverb buffer, multiplied by its channel's reverb-send coefficient
     int32_t reverbOut = 0;
     // Handle ADSR transitions, etc. for all voices and get a sample
     uint32_t activeVoices = player->poolVoiceStates.on | player->poolVoiceStates.held
@@ -1583,11 +1590,7 @@ int32_t midiPlayerStep(midiPlayer_t* player)
         uint8_t voiceIdx   = __builtin_ctz(activeVoices);
         sample += voiceOut = midiStepVoice(player->channels, &player->poolVoiceStates, voiceIdx,
                                            &player->poolVoices[voiceIdx], &player->percSpecialStates);
-        uint8_t chIdx = player->poolVoices[voiceIdx].channel;
-        if (chIdx < MIDI_CHANNEL_COUNT && player->reverbDelay) {
-            // TODO: Figure out how to do this without branching twice
-            reverbOut = (voiceOut * player->channels[chIdx].timbre.effects.reverb) / 127;
-        }
+        reverbOut += voiceOut * player->poolVoices[voiceIdx].reverbSend / 127;
         activeVoices &= ~(1 << voiceIdx);
     }
 
@@ -1601,11 +1604,7 @@ int32_t midiPlayerStep(midiPlayer_t* player)
         uint8_t voiceIdx = __builtin_ctz(activeVoices);
         sample += voiceOut = midiStepVoice(player->channels, &player->percVoiceStates, voiceIdx, &player->percVoices[voiceIdx],
                                 &player->percSpecialStates);
-        uint8_t chIdx = player->percVoices[voiceIdx].channel;
-        if (chIdx < MIDI_CHANNEL_COUNT && player->reverbDelay) {
-            // TODO: Figure out how to do this without branching twice
-            reverbOut += (voiceOut * player->channels[chIdx].timbre.effects.reverb) / 127;
-        }
+        reverbOut += voiceOut * player->percVoices[voiceIdx].reverbSend / 127;
         activeVoices &= ~(1 << voiceIdx);
     }
 
@@ -1617,18 +1616,24 @@ int32_t midiPlayerStep(midiPlayer_t* player)
         player->forceCheckEvents = true;
     }
 
-    if (player->reverbDelay) {
-        sample += player->reverbBuffer[player->reverbReadPos];
-        player->reverbBuffer[player->reverbWritePos] = reverbOut + (player->reverbBuffer[player->reverbReadPos] * player->reverbDecay / 127);
-        player->reverbReadPos = (player->reverbReadPos + 1) % player->reverbDelay;
-        player->reverbWritePos = (player->reverbWritePos + 1) % player->reverbDelay;
+    if (MIDI_REVERB_BUFFER_SIZE) {
+        //< The incoming output from the reverb buffer taps
+        int32_t reverbIn = 0;
+        for (int n = 0; n < MIDI_REVERB_TAP_COUNT; n++)
+        {
+            reverbIn += player->reverbBuffer[(MIDI_REVERB_BUFFER_SIZE + player->reverbPos - player->reverbTaps[n]) % MIDI_REVERB_BUFFER_SIZE] * player->reverbTapCoefficients[n] / 127;
+        }
+        sample += reverbIn;
+
+        player->reverbBuffer[player->reverbPos] = CLAMP(reverbOut + reverbIn, -32768, 32767);
+        player->reverbPos = (player->reverbPos + 1) % MIDI_REVERB_BUFFER_SIZE;
     }
 
     // Apply the global volume value
     sample *= player->volume;
     sample /= UINT14_MAX;
 
-    if (player->songEnding && !anyVoices/* && (!player->reverbDelay || !player->reverbBuffer[player->reverbWritePos])*/)
+    if (player->songEnding && !anyVoices)
     {
         midiSongEnd(player);
     }
@@ -2489,11 +2494,11 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
         // Reverb delay MSB (12)
         case MCC_EFFECT_1_MSB:
         {
-            // NOTE: Reverb delay is GLOBAL, not per channel.
-            player->reverbDelay = ((val & 0x7F) << 7) | (player->reverbDelay & 0x7F);
-            if (player->reverbDelay > MIDI_REVERB_BUFFER_SIZE)
+            // Sets the "Reverb Send" value
+            player->channels[channel].timbre.effects.reverb = ((val & 0x7F) << 7) | (player->channels[channel].timbre.effects.reverb & 0x7F);
+            if (player->channels[channel].timbre.effects.reverb > 127)
             {
-                player->reverbDelay = MIDI_REVERB_BUFFER_SIZE;
+                player->channels[channel].timbre.effects.reverb = 127;
             }
             break;
         }
@@ -2518,11 +2523,11 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
         // Reverb delay LSB (44)
         case MCC_EFFECT_1_LSB:
         {
-            // NOTE: Reverb delay is GLOBAL, not per channel.
-            player->reverbDelay = (player->reverbDelay & 0x3F80) | (val & 0x7F);
-            if (player->reverbDelay > MIDI_REVERB_BUFFER_SIZE)
+            // Sets the "Reverb Send" value
+            player->channels[channel].timbre.effects.reverb = (player->channels[channel].timbre.effects.reverb & 0x3F80) | (val & 0x7F);
+            if (player->channels[channel].timbre.effects.reverb > 127)
             {
-                player->reverbDelay = MIDI_REVERB_BUFFER_SIZE;
+                player->channels[channel].timbre.effects.reverb = 127;
             }
             break;
         }

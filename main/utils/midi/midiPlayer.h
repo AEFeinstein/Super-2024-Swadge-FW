@@ -84,7 +84,8 @@
 // The maximum volume setting for globalMidiPlayerSetVolume()
 #define MAX_VOLUME 13
 // The maximum length of the reverb buffer
-#define MIDI_REVERB_BUFFER_SIZE 8192
+#define MIDI_REVERB_BUFFER_SIZE 32000
+#define MIDI_REVERB_TAP_COUNT 4
 
 #define MIDI_TRUE         0x7F
 #define MIDI_FALSE        0x00
@@ -471,7 +472,7 @@ typedef struct
     /// @brief The number of chorused voices to mix
     uint8_t chorus;
 
-    /// @brief The strength of reverb
+    /// @brief The strength of reverb, 0-127
     uint8_t reverb;
 } timbreEffects_t;
 
@@ -634,6 +635,9 @@ typedef struct
 
     /// @brief The method for obtaining the next audio sample
     voiceType_t type;
+
+    /// @brief The amount of reverb to send to the reverb output
+    uint8_t reverbSend;
 
     union
     {
@@ -845,19 +849,13 @@ typedef struct
     bool forceCheckEvents;
 
     /// @brief Buffer containing global reverb samples
-    int32_t reverbBuffer[MIDI_REVERB_BUFFER_SIZE];
+    int16_t reverbBuffer[MIDI_REVERB_BUFFER_SIZE];
 
-    /// @brief The number of samples before the buffer loops
-    uint16_t reverbDelay;
+    /// @brief The position of the reverb read/write head
+    uint16_t reverbPos;
 
-    /// @brief The strength of reverb after each 'echo'
-    uint8_t reverbDecay;
-
-    /// @brief The position to write the next reverb sample at
-    uint16_t reverbWritePos;
-
-    /// @brief The position to read the rext reverb sample from
-    uint16_t reverbReadPos;
+    uint16_t reverbTaps[MIDI_REVERB_TAP_COUNT];
+    uint8_t reverbTapCoefficients[MIDI_REVERB_TAP_COUNT];
 } midiPlayer_t;
 
 /**
