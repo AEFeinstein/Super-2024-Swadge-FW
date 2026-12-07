@@ -35,17 +35,23 @@ menu "Swadge Configuration"
 			depends on IDF_TARGET_ESP32S3
 			help
 				Build for the prototype (green) Fairy Swadge (2027)
+            select HARDWARE_FAIRY
 		config HARDWARE_FAIRY_SAMPLE
 			bool "HARDWARE_FAIRY_SAMPLE"
 			depends on IDF_TARGET_ESP32S3
 			help
 				Build for the sample (purple) Fairy Swadge (2027)
+            select HARDWARE_FAIRY
 		config HARDWARE_FAIRY_PRODUCTION
 			bool "HARDWARE_FAIRY_PRODUCTION"
 			depends on IDF_TARGET_ESP32S3
 			help
 				Build for the production Fairy Swadge (2027)
+            select HARDWARE_FAIRY
 	endchoice
+
+    config HARDWARE_FAIRY
+        bool
 
 	choice DEBUG_OUTPUT_TYPE
 		prompt "Select Debug Output"

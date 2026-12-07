@@ -52,7 +52,7 @@ int ch32v003Resume(void);
 void ch32v003Tick(void);
 void ch32v003Teardown(void);
 
-#if (HW_FAIRY)
+#ifdef CONFIG_HARDWARE_FAIRY
 
 uint32_t getCh32v003Buttons(void);
 uint16_t* getCh32v003Touches(void);

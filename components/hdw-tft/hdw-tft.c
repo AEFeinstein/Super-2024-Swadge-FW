@@ -247,16 +247,15 @@ void initTFT(spi_host_device_t spiHost, gpio_num_t sclk, gpio_num_t mosi, gpio_n
     esp_lcd_panel_invert_color(panel_handle, false);
     // NOTE: the following call would override settings set by esp_lcd_panel_swap_xy() and esp_lcd_panel_mirror()
     // Both of the prior functions write to the 0x36 register
-    esp_lcd_panel_io_tx_param(
-        tft_io_handle, 0x36,
-        (uint8_t[]) {
-    #if !(HW_FAIRY)
-            0xE8 //  MX,  MY, MV, !ML, !BGR, !MH, 0, 0  (Memory Access Control)
+    esp_lcd_panel_io_tx_param(tft_io_handle, 0x36,
+                              (uint8_t[]){
+    #ifndef CONFIG_HARDWARE_FAIRY
+                                  0xE8 //  MX,  MY, MV, !ML, !BGR, !MH, 0, 0  (Memory Access Control)
     #else
-            0x28 // !MY, !MX, MV, !ML, !BGR, !MH, 0, 0  (Memory Access Control)
+                                  0x28 // !MY, !MX, MV, !ML, !BGR, !MH, 0, 0  (Memory Access Control)
     #endif
-        },
-        1);
+                              },
+                              1);
     esp_lcd_panel_io_tx_param(tft_io_handle, 0x35, (uint8_t[]){0x00}, 1); // "tear effect" testing sync pin.
 #elif defined(CONFIG_ST7735_128x160)
     esp_lcd_panel_io_tx_param(tft_io_handle, 0xB1, (uint8_t[]){0x05, 0x3C, 0x3C}, 3);

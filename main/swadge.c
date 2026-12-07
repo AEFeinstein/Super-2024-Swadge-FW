@@ -255,11 +255,6 @@
     #define RTC_DATA_ATTR
 #endif
 
-#if (defined(CONFIG_HARDWARE_FAIRY_SAMPLE) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION) \
-     || defined(CONFIG_HARDWARE_FAIRY_PROTO))
-    #define HW_FAIRY 1
-#endif
-
 //==============================================================================
 // Variables
 //==============================================================================
@@ -419,7 +414,7 @@ void app_main(void)
         initCh32v003(GPIO_CH32_PROG);
     }
 
-#if !(HW_FAIRY)
+#ifndef CONFIG_HARDWARE_FAIRY
     // Init buttons and touch pads
     gpio_num_t pushButtons[] = {
         GPIO_BTN_UP,    // Up
@@ -458,7 +453,7 @@ void app_main(void)
     };
     initTouchLinear(linearCfg, ARRAY_SIZE(linearCfg));
 
-#elif HW_FAIRY
+#elif defined(CONFIG_HARDWARE_FAIRY)
 
     // Fairy has two linear touch strips
 
@@ -595,13 +590,13 @@ void app_main(void)
             checkEspNowRxQueue();
         }
 
-#if (HW_FAIRY)
+#ifdef CONFIG_HARDWARE_FAIRY
         // This pulls all data from the ch32v003, like button presses, touch, etc.
         // and, it provides printf if need be.
         ch32v003Tick();
 
         // Have the ESP poll the CH32 for button input
-        // checkCh32Buttons();
+        checkCh32Buttons();
 #endif
 
         // Only draw to the TFT every frameRateUs
