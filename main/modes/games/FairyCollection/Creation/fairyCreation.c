@@ -31,7 +31,7 @@ static void saveFairyToNVS(fcCreationData_t* fcdd);
 
 void fcInitCreation(fcCreationData_t* fcdd, fairy_t* fairy, profileCard_t* card)
 {
-    fcdd->fairy = fairy;
+    fcdd->f.fairy = fairy;
     fcdd->card  = card;
     structToArray(fcdd);
 }
@@ -98,9 +98,8 @@ void fcDrawCreation(fcCreationData_t* fcdd, font_t* font)
     if (fcdd->displayFairy)
     {
         nameData_t* nd = getSystemUsername();
-        fcDrawFairyCard(fcdd->card, fcdd->fairy, nd, font);
-        fcGenerateFairyImage(fcdd->fairy, &fcdd->fImage);
-        drawWsgSimple(&fcdd->fImage, 200, 180);
+        fcDrawFairyCard(fcdd->card, fcdd->f.fairy, nd, font);
+        fcDrawFairy(&fcdd->f, 100, 160, 0, 0, true);
         return;
     }
     fillDisplayArea(0, 0, 280, 240, c000);
@@ -199,14 +198,14 @@ static void structToArray(fcCreationData_t* fcdd)
     fcdd->options[FC_OPT_ATTENDEE] = fcdd->card->attendeeType;
     fcdd->options[FC_OPT_CARD]     = fcdd->card->cardBG;
     fcdd->options[FC_OPT_TEAM]     = fcdd->card->team;
-    fcdd->options[FC_OPT_SHAPE]    = fcdd->fairy->shape;
-    fcdd->options[FC_OPT_CHARM]    = fcdd->fairy->charm;
-    fcdd->options[FC_OPT_DECO]  = fcdd->fairy->filling;
-    fcdd->options[FC_OPT_PEDESTAL] = fcdd->fairy->pedestal;
-    fcdd->options[FC_OPT_COLOR]    = fcdd->fairy->color;
-    fcdd->options[FC_OPT_WING]     = fcdd->fairy->wing;
-    fcdd->options[FC_OPT_BODY]     = fcdd->fairy->body;
-    fcdd->options[FC_OPT_AURA]     = fcdd->fairy->aura;
+    fcdd->options[FC_OPT_SHAPE]    = fcdd->f.fairy->shape;
+    fcdd->options[FC_OPT_CHARM]    = fcdd->f.fairy->charm;
+    fcdd->options[FC_OPT_DECO]     = fcdd->f.fairy->filling;
+    fcdd->options[FC_OPT_PEDESTAL] = fcdd->f.fairy->pedestal;
+    fcdd->options[FC_OPT_COLOR]    = fcdd->f.fairy->color;
+    fcdd->options[FC_OPT_WING]     = fcdd->f.fairy->wing;
+    fcdd->options[FC_OPT_BODY]     = fcdd->f.fairy->body;
+    fcdd->options[FC_OPT_AURA]     = fcdd->f.fairy->aura;
 }
 
 static void arrayToStruct(fcCreationData_t* fcdd)
@@ -215,14 +214,14 @@ static void arrayToStruct(fcCreationData_t* fcdd)
     fcdd->card->attendeeType = fcdd->options[FC_OPT_ATTENDEE];
     fcdd->card->cardBG       = fcdd->options[FC_OPT_CARD];
     fcdd->card->team         = fcdd->options[FC_OPT_TEAM];
-    fcdd->fairy->shape       = fcdd->options[FC_OPT_SHAPE];
-    fcdd->fairy->charm       = fcdd->options[FC_OPT_CHARM];
-    fcdd->fairy->filling     = fcdd->options[FC_OPT_DECO];
-    fcdd->fairy->pedestal    = fcdd->options[FC_OPT_PEDESTAL];
-    fcdd->fairy->color       = fcdd->options[FC_OPT_COLOR];
-    fcdd->fairy->wing        = fcdd->options[FC_OPT_WING];
-    fcdd->fairy->body        = fcdd->options[FC_OPT_BODY];
-    fcdd->fairy->aura        = fcdd->options[FC_OPT_AURA];
+    fcdd->f.fairy->shape    = fcdd->options[FC_OPT_SHAPE];
+    fcdd->f.fairy->charm    = fcdd->options[FC_OPT_CHARM];
+    fcdd->f.fairy->filling  = fcdd->options[FC_OPT_DECO];
+    fcdd->f.fairy->pedestal = fcdd->options[FC_OPT_PEDESTAL];
+    fcdd->f.fairy->color    = fcdd->options[FC_OPT_COLOR];
+    fcdd->f.fairy->wing     = fcdd->options[FC_OPT_WING];
+    fcdd->f.fairy->body     = fcdd->options[FC_OPT_BODY];
+    fcdd->f.fairy->aura     = fcdd->options[FC_OPT_AURA];
 }
 
 static void saveFairyToNVS(fcCreationData_t* fcdd)
@@ -230,7 +229,7 @@ static void saveFairyToNVS(fcCreationData_t* fcdd)
     fcdd->card->initialized = true;
     arrayToStruct(fcdd);
     size_t size = sizeof(fairy_t);
-    writeNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], fcdd->fairy, size);
+    writeNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], fcdd->f.fairy, size);
     size = sizeof(profileCard_t);
     writeNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_CARD], fcdd->card, size);
 }
