@@ -13,7 +13,12 @@
 // Defines
 //==============================================================================
 
+#define FAIRY_WIDTH   48
+#define FAIRY_HEIGHT  48
 #define JAR_WIDTH 64
+#define BOTTLE_OFFSET 10
+#define PED_OFFSET    6
+#define JAR_HEIGHT    (64 + BOTTLE_OFFSET + PED_OFFSET)
 
 //==============================================================================
 // Structs

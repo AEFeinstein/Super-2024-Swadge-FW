@@ -7,6 +7,13 @@
 #include "fairyCollectionData.h"
 #include "fairyDraw.h"
 #include "wsg.h"
+#include "geometry.h"
+
+//==============================================================================
+// Defines
+//==============================================================================
+
+#define NUM_PER_PAGE 20
 
 //==============================================================================
 // Struct
@@ -16,6 +23,9 @@ typedef struct
 {
     savedProfile_t spFairies[FC_MAX_NUM_FAIRIES];
     fairyWsg_t f[FC_MAX_NUM_FAIRIES];
+    rectangle_t jarRects[NUM_PER_PAGE];
+    rectangle_t cursorRect;
+    rectangle_t buttons[2];
     wsg_t* bgImgs;
     wsg_t cursor;
     int xPos, yPos;
@@ -29,6 +39,8 @@ typedef struct
 // Function definitions
 //==============================================================================
 
+void fcInitSPField(fcspField_t* fcspf, int settingVal);
+
 bool fcRunSPField(fcspField_t* fcspf);
 
-void fcDrawSPField(fcspField_t* fcspf, font_t* font, int64_t elapsedUs);
+void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* smallFont, int64_t elapsedUs);
