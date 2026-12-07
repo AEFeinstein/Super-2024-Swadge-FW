@@ -157,7 +157,7 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
     {
         addCutsceneLine(cutscene, CS_STYLE_GDJT, "Hello Tomi! I didn't expect to see you back home so soon.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Don't get the wrong idea, you.  I'm just back for my, uh...", false, TOMI_ANGRY, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "...heart container.", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "...heart holder.", false, TOMI_EMBARASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyaaaa!", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_GDJT, "There is nothing wrong with regrouping at home if you need more time, Tomi.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Nope! No no, I'm doing great!", false, TOMI_SHOCKED, NULL);
