@@ -16,10 +16,23 @@
 // Constants
 //==============================================================================
 
-#define FAIRY_WIDTH  48
-#define FAIRY_HEIGHT 48
-#define JAR_WIDTH 64
-#define JAR_HEIGHT 64
+#define FAIRY_WIDTH   48
+#define FAIRY_HEIGHT  48
+#define JAR_WIDTH     64
+#define BOTTLE_OFFSET 10
+#define PED_OFFSET    6
+#define JAR_HEIGHT    (64 + BOTTLE_OFFSET + PED_OFFSET)
+
+//==============================================================================
+// Enums
+//==============================================================================
+
+typedef enum
+{
+    FC_IMG_LAYER_BG,
+    FC_IMG_LAYER_FAIRY,
+    FC_IMG_LAYER_JAR,
+} fcLayer_t;
 
 //==============================================================================
 // Function Declarions
@@ -31,6 +44,22 @@ void setupPalette(wsgPalette_t* pal, fairy_t* fairy);
 // Functions
 //==============================================================================
 
+void fcGenerateFairyBGImage(fairy_t* fairy, wsg_t* wsg)
+{
+    if (wsg->w != 0)
+    {
+        freeWsg(wsg);
+    }
+    canvasBlankInit(wsg, JAR_WIDTH, JAR_HEIGHT, cTransparent, true);
+    // - Aura
+    if (fairy->aura != 0)
+    {
+        canvasDrawSimple(wsg, fcAuraImages[fairy->aura - 1], 0, BOTTLE_OFFSET);
+    }
+    // - Pedestal
+    canvasDrawSimple(wsg, fcPedestalImages[fairy->pedestal], 0, BOTTLE_OFFSET + PED_OFFSET);
+}
+
 void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg)
 {
     // Free old image if it exists
@@ -38,10 +67,12 @@ void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg)
     {
         freeWsg(wsg);
     }
-
     canvasBlankInit(wsg, FAIRY_WIDTH, FAIRY_HEIGHT, cTransparent, true);
     // - Wings
-    canvasDrawSimple(wsg, fcWingImages[fairy->wing], 0, 0);
+    if (fairy->wing != 0)
+    {
+        canvasDrawSimple(wsg, fcWingImages[fairy->wing - 1], 0, 0);
+    }
     // - Ball/Color
     wsgPalette_t pal;
     setupPalette(&pal, fairy);
@@ -50,12 +81,34 @@ void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg)
 
 void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg)
 {
+    if (wsg->w != 0)
+    {
+        freeWsg(wsg);
+    }
     canvasBlankInit(wsg, JAR_WIDTH, JAR_HEIGHT, cTransparent, true);
-    // - Pedestal
     // - Jar
+    canvasDrawSimple(wsg, fcJarImages[fairy->shape], 0, BOTTLE_OFFSET);
     // - Charm
+    canvasDrawSimple(wsg, FC_CORK_WSG, 23, 8);
+    canvasDrawSimple(wsg, fcCharmImages[fairy->charm], 24, 0);
     // - Decoration
-    // - Aura
+    if (fairy->filling != 0)
+    {
+        canvasDrawSimple(wsg, fcDecoImages[fairy->filling - 1], 0, BOTTLE_OFFSET);
+    }
+}
+
+void fcDrawFairy(fairyWsg_t* f, int x, int y, int fx, int fy, bool regenerate)
+{
+    if (regenerate)
+    {
+        fcGenerateFairyBGImage(f->fairy, &f->imgs[FC_IMG_LAYER_BG]);
+        fcGenerateFairyImage(f->fairy, &f->imgs[FC_IMG_LAYER_FAIRY]);
+        fcGenerateBottleImage(f->fairy, &f->imgs[FC_IMG_LAYER_JAR]);
+    }
+    drawWsgSimple(&f->imgs[FC_IMG_LAYER_BG], x, y);
+    drawWsgSimple(&f->imgs[FC_IMG_LAYER_FAIRY], x + fx + 12, y + fy + 31);
+    drawWsgSimple(&f->imgs[FC_IMG_LAYER_JAR], x, y);
 }
 
 void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t* font)
