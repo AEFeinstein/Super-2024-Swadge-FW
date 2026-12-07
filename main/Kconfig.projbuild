@@ -34,7 +34,12 @@ menu "Swadge Configuration"
 			bool "HARDWARE_FAIRY_PROTO"
 			depends on IDF_TARGET_ESP32S3
 			help
-				Build for the prototype Fairy Swadge (2027)
+				Build for the prototype (green) Fairy Swadge (2027)
+		config HARDWARE_FAIRY_SAMPLE
+			bool "HARDWARE_FAIRY_SAMPLE"
+			depends on IDF_TARGET_ESP32S3
+			help
+				Build for the sample (purple) Fairy Swadge (2027)
 		config HARDWARE_FAIRY_PRODUCTION
 			bool "HARDWARE_FAIRY_PRODUCTION"
 			depends on IDF_TARGET_ESP32S3
@@ -82,7 +87,7 @@ menu "Swadge Configuration"
 		default 8 if HARDWARE_WAVEBIRD
 		default 9 if HARDWARE_GUNSHIP || HARDWARE_HOTDOG_PROTO || HARDWARE_HOTDOG_PRODUCTION
 		default 6 if HARDWARE_PULSE
-		default 14 if HARDWARE_FAIRY_PROTO
+		default 14 if HARDWARE_FAIRY_PROTO || HARDWARE_FAIRY_SAMPLE || HARDWARE_FAIRY_PRODUCTION
 
 	choice BUILD_TYPE
 		prompt "Select Build Type"

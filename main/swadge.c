@@ -255,6 +255,11 @@
     #define RTC_DATA_ATTR
 #endif
 
+#if (defined(CONFIG_HARDWARE_FAIRY_SAMPLE) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION) \
+     || defined(CONFIG_HARDWARE_FAIRY_PROTO))
+    #define HW_FAIRY 1
+#endif
+
 //==============================================================================
 // Variables
 //==============================================================================
@@ -414,7 +419,7 @@ void app_main(void)
         initCh32v003(GPIO_CH32_PROG);
     }
 
-#if !(defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
+#if !(HW_FAIRY)
     // Init buttons and touch pads
     gpio_num_t pushButtons[] = {
         GPIO_BTN_UP,    // Up
@@ -431,7 +436,7 @@ void app_main(void)
     // On the ch32v003, buttons are exported from the ch32v003 driver.
     #if defined(CONFIG_HARDWARE_FAIRY_PROTO)
     ch32v003RunBinaryAsset(FIRMWARE_PROTO_CFUN_BIN);
-    #elif defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+    #elif (defined(CONFIG_HARDWARE_FAIRY_SAMPLE) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
     ch32v003RunBinaryAsset(FIRMWARE_PROD_CFUN_BIN);
     #endif
     initButtons(NULL, 0);
@@ -453,7 +458,7 @@ void app_main(void)
     };
     initTouchLinear(linearCfg, ARRAY_SIZE(linearCfg));
 
-#elif (defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
+#elif HW_FAIRY
 
     // Fairy has two linear touch strips
 
@@ -462,7 +467,7 @@ void app_main(void)
         GPIO_TOUCH_8, GPIO_TOUCH_4,  GPIO_TOUCH_5, GPIO_TOUCH_6, GPIO_TOUCH_7,
         GPIO_TOUCH_3, GPIO_TOUCH_14, GPIO_TOUCH_9, GPIO_TOUCH_2, GPIO_TOUCH_1,
     };
-    #elif defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+    #elif (defined(CONFIG_HARDWARE_FAIRY_SAMPLE) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
     touch_pad_t touchPads[] = {
         GPIO_TOUCH_8, GPIO_TOUCH_7,  GPIO_TOUCH_6, GPIO_TOUCH_5, GPIO_TOUCH_4,
         GPIO_TOUCH_3, GPIO_TOUCH_14, GPIO_TOUCH_9, GPIO_TOUCH_2, GPIO_TOUCH_1,
@@ -590,13 +595,13 @@ void app_main(void)
             checkEspNowRxQueue();
         }
 
-#if (defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
+#if (HW_FAIRY)
         // This pulls all data from the ch32v003, like button presses, touch, etc.
         // and, it provides printf if need be.
         ch32v003Tick();
 
         // Have the ESP poll the CH32 for button input
-        checkCh32Buttons();
+        // checkCh32Buttons();
 #endif
 
         // Only draw to the TFT every frameRateUs
