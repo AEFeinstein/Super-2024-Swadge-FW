@@ -1097,6 +1097,23 @@ uint16_t midiGetParameterValue(midiPlayer_t* player, uint8_t channel, bool regis
 void midiPitchWheel(midiPlayer_t* player, uint8_t channel, uint16_t value);
 
 /**
+ * @brief Configure the player's reverb profile
+ *
+ * The MIDI player may have up to \ref MIDI_REVERB_TAP_COUNT reverb taps configured.
+ * Each tap will read the audio that was output \c offset samples ago, multiply it
+ * by \c{coefficient / 127}, and add it to the current outgoing audio sample.
+ *
+ * For example, a single tap with an offset of \c 16000 and a coefficient of \c 127 would
+ * cause audio to loop every half second, at 100% volume.
+ *
+ * @param player The MIDI player
+ * @param tapCount The number of 'taps' provided
+ * @param tapOffsets A list of delay offsets, as a number of samples, to read from the reverb buffer
+ * @param tapCoefficients A list of coefficients, which controls the volume of its respective offset's sample
+ */
+void midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t* tapOffsets, const uint8_t* tapCoefficients);
+
+/**
  * @brief Change the MIDI playback tempo
  *
  * @param player The player to change the tempo of

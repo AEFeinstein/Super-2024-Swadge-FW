@@ -1481,12 +1481,6 @@ void midiPlayerInit(midiPlayer_t* player)
     // Zero out EVERYTHING
     memset(player, 0, sizeof(midiPlayer_t));
 
-    // TODO: un-hardcode
-    // 1/8 of a second of reverb delay
-    player->reverbDelay = 1024;
-    // each echo is roughly 75% as loud
-    player->reverbDecay = 96;
-
     // Set up the values which must be non-zero
     midiPlayerReset(player);
 }
@@ -1767,6 +1761,9 @@ void midiAllSoundOff(midiPlayer_t* player)
         chan->held          = false;
         chan->sustenuto     = false;
     }
+
+    player->reverbPos = 0;
+    memset(player->reverbBuffer, 0, sizeof(player->reverbBuffer));
 }
 
 void midiResetChannelControllers(midiPlayer_t* player, uint8_t channel)
@@ -2855,6 +2852,15 @@ void midiPitchWheel(midiPlayer_t* player, uint8_t channel, uint16_t value)
 
         // Next!
         playingVoices &= ~voiceBit;
+    }
+}
+
+void midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t* tapOffsets, const uint8_t* tapCoefficients)
+{
+    for (int n = 0; n < tapCount && n < MIDI_REVERB_TAP_COUNT; n++)
+    {
+        player->reverbTaps[n] = tapOffsets[n];
+        player->reverbTapCoefficients[n] = MIN(tapCoefficients[n], 127);
     }
 }
 
