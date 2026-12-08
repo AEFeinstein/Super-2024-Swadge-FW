@@ -95,7 +95,7 @@ const rayMapMetadata_t mapMetadata[] = {
         .name       = "The Clearing",
         .visitedKey = "tqvtc",
         .style      = MS_FOREST,
-        .bgmFile    = TQM_COMBAT_MID,
+        .bgmFile    = TQM_FAIRY_GLEN_MID,
         .bgmFile2   = CNFS_NUM_FILES,
         .mapFile    = THE_CLEARING_RMH,
     },
