@@ -14,7 +14,7 @@
 // Defines
 //==============================================================================
 
-#define FC_MAX_NUM_FAIRIES 60
+#define FC_MAX_NUM_FAIRIES  60
 #define FC_NUM_YEAR_OPTIONS 16
 
 //==============================================================================
@@ -33,20 +33,28 @@ typedef enum
 
 typedef enum
 {
-    FC_OPT_YEAR,
-    FC_OPT_ATTENDEE,
-    FC_OPT_CARD,
-    FC_OPT_TEAM,
     FC_OPT_SHAPE,
-    FC_OPT_CHARM,
-    FC_OPT_DECO,
     FC_OPT_PEDESTAL,
+    FC_OPT_DECO,
+    FC_OPT_CHARM,
+    FC_OPT_BODY,
     FC_OPT_COLOR,
     FC_OPT_WING,
-    FC_OPT_BODY,
     FC_OPT_AURA,
+    FC_OPT_ATTENDEE,
+    FC_OPT_YEAR,
+    FC_OPT_CARD,
+    FC_OPT_TEAM,
     FC_OPT_COUNT
 } fcOptionTypes_t;
+
+typedef enum
+{
+    FC_BG_GREENHOUSE,
+    FC_BG_FOREST,
+    FC_BG_BOOKSHELF,
+    FC_BG_LAB,
+} fcBGOptionsEnum;
 
 typedef enum
 {
@@ -113,18 +121,18 @@ typedef enum
 
 typedef enum
 {
-    //FC_CHARM_NONE,
+    // FC_CHARM_NONE,
     FC_CHARM_DONUT,
     FC_CHARM_FAIRY,
     FC_CHARM_FROG,
     FC_CHARM_HEART,
     FC_CHARM_HUH,
     FC_CHARM_HYUT,
-    //FC_CHARM_MEOWROK,
-    //FC_CHARM_NOTES,
-    //FC_CHARM_SMILE,
+    // FC_CHARM_MEOWROK,
+    // FC_CHARM_NOTES,
+    // FC_CHARM_SMILE,
     FC_CHARM_STUPIE,
-    //FC_CHARM_SWORD,
+    // FC_CHARM_SWORD,
     FC_CHARM_SKULL,
     FC_CHARM_COUNT
 } fcCharm_t;
@@ -134,7 +142,7 @@ typedef enum
     FC_DECO_NONE,
     FC_DECO_AV,
     FC_DECO_BEANS,
-    //FC_DECO_CRYSTALS,
+    // FC_DECO_CRYSTALS,
     FC_DECO_DICE,
     FC_DECO_GRASS,
     FC_DECO_MARBLES,
@@ -145,9 +153,9 @@ typedef enum
 
 typedef enum
 {
-    //FC_PED_NONE,
+    // FC_PED_NONE,
     FC_PED_BOOK,
-    //FC_PED_DOILY,
+    // FC_PED_DOILY,
     FC_PED_MAT,
     FC_PED_MUSHROOM,
     FC_PED_PARCHEMENT,
@@ -191,7 +199,7 @@ typedef enum
     FC_BODY_OVAL,
     FC_BODY_ROUND,
     FC_BODY_SQUARE,
-    //FC_BODY_STAR,
+    // FC_BODY_STAR,
     FC_BODY_TEARDROP,
     FC_BODY_TOMI,
     FC_BODY_TRIANGLE,
@@ -201,7 +209,7 @@ typedef enum
 typedef enum
 {
     FC_AURA_NONE,
-    //FC_AURA_BAT,
+    // FC_AURA_BAT,
     FC_AURA_BUBBLES,
     FC_AURA_GHOULISH,
     FC_AURA_HEART,
@@ -271,4 +279,3 @@ extern const cnfsFileIdx_t fcPedestalImages[];
 extern const cnfsFileIdx_t fcWingImages[];
 extern const cnfsFileIdx_t fcBodyImage[];
 extern const cnfsFileIdx_t fcAuraImages[];
-extern const cnfsFileIdx_t shelfImgs[];

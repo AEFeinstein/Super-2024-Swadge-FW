@@ -14,9 +14,10 @@
 
 typedef struct
 {
-    int optionSelection;
+    int selection;
+    int optionSel;
     int options[FC_OPT_COUNT];
+    wsg_t* tabImgs;
     fairyWsg_t f;
     profileCard_t* card;
-    bool displayFairy;
 } fcCreationData_t;
