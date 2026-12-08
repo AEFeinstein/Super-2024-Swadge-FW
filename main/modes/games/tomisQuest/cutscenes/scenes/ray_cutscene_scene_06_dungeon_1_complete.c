@@ -44,6 +44,7 @@ static void getShield(void)
 static void endScene(void)
 {
     getRayState()->p.cutsceneViewed |= TQS_DUNGEON_1_COMPLETE;
+    resumeMapMusic();
 }
 
 /**
@@ -63,6 +64,8 @@ bool initCutsceneDungeon1Complete(ray_t* ray, cutscene_t* cutscene, const char* 
         {
             return true;
         }
+
+        playDoriaMusic(ray);
 
         // Initialize Styles
 

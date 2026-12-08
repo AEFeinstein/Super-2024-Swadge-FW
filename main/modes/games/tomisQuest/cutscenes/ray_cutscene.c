@@ -8,6 +8,7 @@
 #include "ray_script.h"
 #include "ray_pause.h"
 #include "cutscene.h"
+#include "ray_map.h"
 
 static void rayCutsceneCb(void);
 
@@ -24,8 +25,9 @@ static void rayCutsceneCb(void);
  */
 void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
 {
-    // Pause music and switch to the cutscene
-    globalMidiPlayerPauseAll();
+    // Quiet BGM during cutscenes
+    ray->preCutsceneVolume = globalMidiPlayerGet(MIDI_BGM)->volume;
+    globalMidiPlayerGet(MIDI_BGM)->volume /= 3;
     raySwitchToScreen(RAY_CUTSCENE);
 
     // Initialize the cutscene
@@ -239,7 +241,8 @@ void rayCutsceneRender(ray_t* ray, uint32_t elapsedUs)
         // Switch back to the game. This will free memory
         ray->cutsceneDone = false;
         raySwitchToScreen(RAY_GAME);
-        globalMidiPlayerResumeAll();
+        // Return BGM to normal volume
+        globalMidiPlayerGet(MIDI_BGM)->volume = ray->preCutsceneVolume;
     }
     else
     {
@@ -325,4 +328,16 @@ void deleteDoria(void)
 
         eNode = next;
     }
+}
+
+/**
+ * @brief Swap back to map music
+ */
+void resumeMapMusic(void)
+{
+    ray_t* ray = getRayState();
+    unloadMidiFile(&ray->map_bgm);
+    loadMidiFile(getRayMapMetadata(ray->p.mapId)->bgmFile, &ray->map_bgm, false);
+    ray->playingBgm1 = true;
+    rayPlayMapBgm(ray);
 }
