@@ -87,7 +87,7 @@ void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg)
     }
 }
 
-void fcDrawFairy(fairyWsg_t* f, int x, int y, int fx, int fy, bool regenerate)
+void fcDrawFairy(fairyWsg_t* f, int x, int y, int fx, int fy, int scale, bool regenerate)
 {
     if (f->fairy == NULL)
     {
@@ -102,9 +102,9 @@ void fcDrawFairy(fairyWsg_t* f, int x, int y, int fx, int fy, bool regenerate)
         fcGenerateFairyImage(f->fairy, &f->imgs[FC_IMG_LAYER_FAIRY]);
         fcGenerateBottleImage(f->fairy, &f->imgs[FC_IMG_LAYER_JAR]);
     }
-    drawWsgSimple(&f->imgs[FC_IMG_LAYER_BG], x, y);
-    drawWsgSimple(&f->imgs[FC_IMG_LAYER_FAIRY], x + fx + 12, y + fy + 31);
-    drawWsgSimple(&f->imgs[FC_IMG_LAYER_JAR], x, y);
+    drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_BG], x, y, scale - 1, scale - 1);
+    drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_FAIRY], x + (fx + 12) * scale, y + (fy + 31) * scale, scale - 1, scale - 1);
+    drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_JAR], x, y, scale - 1, scale - 1);
 }
 
 void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t* font)
