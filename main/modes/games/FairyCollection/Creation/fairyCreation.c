@@ -76,7 +76,6 @@ bool fcRunCreation(fcCreationData_t* fcdd)
             if (evt.button & PB_A)
             {
                 saveFairyToNVS(fcdd);
-                /* fcdd->displayFairy = true; */
             }
             else if (evt.button & PB_B)
             {
@@ -96,13 +95,6 @@ bool fcRunCreation(fcCreationData_t* fcdd)
 
 void fcDrawCreation(fcCreationData_t* fcdd, font_t* font)
 {
-    /*     if (fcdd->displayFairy)
-        {
-            nameData_t* nd = getSystemUsername();
-            fcDrawFairyCard(fcdd->card, fcdd->f.fairy, nd, font);
-            fcDrawFairy(&fcdd->f, 100, 160, 0, 0, true);
-            return;
-        } */
     fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c445);
     // Draw tabs
     for (int idx = 0; idx < 8; idx++)
@@ -114,93 +106,12 @@ void fcDrawCreation(fcCreationData_t* fcdd, font_t* font)
             drawWsgSimple(&fcdd->tabImgs[13], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
         }
     }
+    // Draw centerline
     drawLineFast(TFT_WIDTH / 2, 0, TFT_WIDTH / 2, TFT_HEIGHT, c000);
     // Draw Fairy/bottle
     fcDrawFairy(&fcdd->f, TFT_WIDTH / 2 + FAIRY_OFFSET, TFT_HEIGHT / 2 - JAR_HEIGHT, 0, 0, 2, true);
-
-    /* drawText(font, c444, fcOptionTypes[fcdd->optionSelection], 12, 32);
-    switch (fcdd->optionSelection)
-    {
-        case FC_OPT_YEAR:
-        {
-            char buffer[32];
-            if (fcdd->options[fcdd->optionSelection] == 15)
-            {
-                snprintf(buffer, sizeof(buffer) - 1, "15+");
-            }
-            else
-            {
-                snprintf(buffer, sizeof(buffer) - 1, "%" PRId16, fcdd->options[fcdd->optionSelection] + 1);
-            }
-            drawText(font, c555, buffer, 12, 64);
-            break;
-        }
-        case FC_OPT_ATTENDEE:
-        {
-            drawText(font, c555, fcAttendeeText[fcdd->options[fcdd->optionSelection]], 12, 64);
-            break;
-        }
-        case FC_OPT_CARD:
-        {
-            drawText(font, c555, fcCardText[fcdd->options[fcdd->optionSelection]], 12, 64);
-            break;
-        }
-        case FC_OPT_TEAM:
-        {
-            drawText(font, c555, fcTeamText[fcdd->options[fcdd->optionSelection]], 12, 64);
-            break;
-        }
-        case FC_OPT_SHAPE:
-        {
-            drawText(font, c555, fcShapeText[fcdd->options[fcdd->optionSelection]], 12, 64);
-            break;
-        }
-        case FC_OPT_CHARM:
-        {
-            drawText(font, c555, fcCharmText[fcdd->options[fcdd->optionSelection]], 12, 64);
-            break;
-        }
-        case FC_OPT_DECO:
-        {
-            drawText(font, c555, fcDecoText[fcdd->options[fcdd->optionSelection]], 12, 64);
-            break;
-        }
-        case FC_OPT_PEDESTAL:
-        {
-            drawText(font, c555, fcPedestalText[fcdd->options[fcdd->optionSelection]], 12, 64);
-            break;
-        }
-        case FC_OPT_COLOR:
-        {
-            drawText(font, c555, fcColorsText[fcdd->options[fcdd->optionSelection]], 12, 64);
-            break;
-        }
-        case FC_OPT_WING:
-        {
-            drawText(font, c555, fcWingText[fcdd->options[fcdd->optionSelection]], 12, 64);
-            break;
-        }
-        case FC_OPT_BODY:
-        {
-            drawText(font, c555, fcBodyText[fcdd->options[fcdd->optionSelection]], 12, 64);
-            break;
-        }
-        case FC_OPT_AURA:
-        {
-            drawText(font, c555, fcAuraText[fcdd->options[fcdd->optionSelection]], 12, 64);
-            break;
-        }
-        default:
-        {
-            break;
-        }
-    }
-    char buffer[32];
-    snprintf(buffer, sizeof(buffer) - 1, "Option Idx: %" PRId16, fcdd->optionSelection);
-    drawText(font, c055, buffer, 12, TFT_HEIGHT - 60);
-    snprintf(buffer, sizeof(buffer) - 1, "Option Setting: %" PRId16, fcdd->options[fcdd->optionSelection]);
-    drawText(font, c055, buffer, 12, TFT_HEIGHT - 40);
-    drawText(font, c550, "Press A to save", 12, TFT_HEIGHT - 20); */
+    // Draw options
+    
 }
 
 //==============================================================================
