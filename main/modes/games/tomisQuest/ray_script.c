@@ -844,9 +844,10 @@ bool checkScriptTime(ray_t* ray, uint32_t elapsedUs)
  * @param x The X cell location where the song was played
  * @param y The Y cell location where the song was played
  * @param song The song that was played
+ * @param dryRun true to not execute the script, no matter what
  * @return true if a script executed, false if it didn't
  */
-bool checkScriptSong(ray_t* ray, int32_t x, int32_t y, songType_t song, wsg_t* portrait)
+bool checkScriptSong(ray_t* ray, int32_t x, int32_t y, songType_t song, bool dryRun, wsg_t* portrait)
 {
     bool executed = false;
     // Iterate over all nodes
@@ -868,8 +869,12 @@ bool checkScriptSong(ray_t* ray, int32_t x, int32_t y, songType_t song, wsg_t* p
                          && script->ifArgs.playSong.cells[0].y <= y && y <= script->ifArgs.playSong.cells[1].y))
                     || (2 != script->ifArgs.playSong.numCells))
                 {
-                    // In bounds or no bounds given
-                    executeScriptEvent(ray, script, portrait);
+                    executed = true;
+                    if (!dryRun)
+                    {
+                        // In bounds or no bounds given
+                        executeScriptEvent(ray, script, portrait);
+                    }
                 }
             }
         }

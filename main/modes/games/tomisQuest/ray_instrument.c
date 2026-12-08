@@ -164,7 +164,18 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                     }
                     else if (str_lullaby == ray->is.lastPlayedSong)
                     {
-                        globalMidiPlayerPlaySongCb(&ray->song_lullaby_short, MIDI_BGM, songOver);
+                        // If the player is in town and the lullaby will trigger a script
+                        if (10 == ray->p.mapId
+                            && checkScriptSong(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY), LULLABY, true, NULL))
+                        {
+                            // Play the whole reprise
+                            globalMidiPlayerPlaySongCb(&ray->song_lullaby_reprise, MIDI_BGM, songOver);
+                        }
+                        else
+                        {
+                            // Otherwise play the short version
+                            globalMidiPlayerPlaySongCb(&ray->song_lullaby_short, MIDI_BGM, songOver);
+                        }
                     }
                     else if (str_saints == ray->is.lastPlayedSong)
                     {
@@ -386,7 +397,7 @@ static void songOver(void)
         played = SAINTS;
     }
     // Check for scripts
-    checkScriptSong(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY), played, NULL);
+    checkScriptSong(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY), played, false, NULL);
 
     // If this is the tutorial
     if (ray->instrumentTutorial)

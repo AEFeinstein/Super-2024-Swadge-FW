@@ -294,7 +294,7 @@ static void rayEnterMode(void)
 
     loadMidiFile(TQM_DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, true);
     loadMidiFile(TQM_DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, true);
-    loadMidiFile(TQM_DORIAS_LULLABY_REPRISE_MID, &ray->song_lullaby_full, true);
+    loadMidiFile(TQM_DORIAS_LULLABY_REPRISE_MID, &ray->song_lullaby_reprise, true);
     loadMidiFile(TQM_SAINTS_MID, &ray->song_saints, true);
 
     // Set the menu as the screen
@@ -364,7 +364,7 @@ static void rayExitMode(void)
 
     unloadMidiFile(&ray->song_lullaby_first);
     unloadMidiFile(&ray->song_lullaby_short);
-    unloadMidiFile(&ray->song_lullaby_full);
+    unloadMidiFile(&ray->song_lullaby_reprise);
     unloadMidiFile(&ray->song_saints);
 
     // Free the game state
