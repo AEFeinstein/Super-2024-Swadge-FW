@@ -18,6 +18,18 @@
 #define CURSOR_SPEED  32
 #define BUTTON_HEIGHT 32
 #define BUTTON_WIDTH  100
+#define BUTTON_OFFSET 20
+
+//==============================================================================
+// Functions
+//==============================================================================
+
+static const cnfsFileIdx_t shelfImgs[] = {
+    SHELF_BACKGROUND_0_WSG,  SHELF_BACKGROUND_1_WSG,  SHELF_BACKGROUND_2_WSG,  SHELF_BACKGROUND_3_WSG,
+    SHELF_BACKGROUND_4_WSG,  SHELF_BACKGROUND_5_WSG,  SHELF_BACKGROUND_6_WSG,  SHELF_BACKGROUND_7_WSG,
+    SHELF_BACKGROUND_8_WSG,  SHELF_BACKGROUND_9_WSG,  SHELF_BACKGROUND_10_WSG, SHELF_BACKGROUND_11_WSG,
+    SHELF_BACKGROUND_12_WSG, SHELF_BACKGROUND_13_WSG, SHELF_BACKGROUND_14_WSG, SHELF_BACKGROUND_15_WSG,
+};
 
 //==============================================================================
 // Functions
@@ -28,7 +40,7 @@ void fcInitSPField(fcspField_t* fcspf, int settingVal)
     fcspf->bgImgs = (wsg_t*)heap_caps_calloc(16, sizeof(wsg_t), MALLOC_CAP_8BIT);
     switch (settingVal)
     {
-        case 2:
+        case FC_BG_BOOKSHELF:
         default:
         {
             for (int idx = 0; idx < 16; idx++)
@@ -52,11 +64,11 @@ void fcInitSPField(fcspField_t* fcspf, int settingVal)
     fcspf->buttons[0].height = BUTTON_HEIGHT;
     fcspf->buttons[0].width  = BUTTON_WIDTH;
     fcspf->buttons[0].pos.x  = X_PADDING;
-    fcspf->buttons[0].pos.y  = (TFT_HEIGHT * 2) - (Y_PADDING + BUTTON_HEIGHT);
+    fcspf->buttons[0].pos.y  = (TFT_HEIGHT * 2) - (BUTTON_OFFSET + BUTTON_HEIGHT);
     fcspf->buttons[1].height = BUTTON_HEIGHT;
     fcspf->buttons[1].width  = BUTTON_WIDTH;
     fcspf->buttons[1].pos.x  = (TFT_WIDTH * 2) - (X_PADDING + BUTTON_WIDTH);
-    fcspf->buttons[1].pos.y  = (TFT_HEIGHT * 2) - (Y_PADDING + BUTTON_HEIGHT);
+    fcspf->buttons[1].pos.y  = (TFT_HEIGHT * 2) - (BUTTON_OFFSET + BUTTON_HEIGHT);
     fcspf->cursorRect.height = fcspf->cursor.h;
     fcspf->cursorRect.width  = fcspf->cursor.w;
 }
@@ -188,7 +200,7 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* smallFont, int64_t 
     {
         int x = X_PADDING + (idx % NUM_COLS) * (JAR_WIDTH + X_PADDING - 1);
         int y = Y_PADDING + (idx / NUM_COLS) * (JAR_WIDTH + Y_PADDING - 1);
-        fcDrawFairy(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], x - fcspf->xPos, y - fcspf->yPos, 0, 0, false);
+        fcDrawFairy(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], x - fcspf->xPos, y - fcspf->yPos, 0, 0, 1, false);
     }
     // Draw text
     char buffer[32];
