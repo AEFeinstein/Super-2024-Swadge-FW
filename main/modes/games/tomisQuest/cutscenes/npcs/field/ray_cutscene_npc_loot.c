@@ -1,5 +1,6 @@
 #include "ray_cutscene.h"
 #include "ray_cutscene_npc_loot.h"
+#include "ray_map.h"
 
 /**
  * @brief Add a cutscene style for Loot
@@ -17,6 +18,21 @@ void addCutsceneStyleLoot(cutscene_t* cutscene)
 static void endDialog2(void)
 {
     getRayState()->p.cutsceneViewed |= TQS_LOOT_2;
+    resumeMapMusic();
+}
+
+/**
+ * @brief Play Loot's theme
+ *
+ * @param ray The entire game state
+ */
+void playLootMusic(ray_t* ray)
+{
+    // Swap to Loot music
+    unloadMidiFile(&ray->map_bgm);
+    loadMidiFile(TQM_LOOT_MID, &ray->map_bgm, false);
+    ray->playingBgm1 = true;
+    rayPlayMapBgm(ray);
 }
 
 /**
@@ -44,7 +60,7 @@ void initNpcCutsceneLoot(ray_t* ray, cutscene_t* cutscene)
     if (!ray->p.i.haveShield)
     {
         addCutsceneLine(cutscene, CS_STYLE_LOOT, "hmhmmMMMmmm... Maahh meeee Mmayyy Mooh Mooo....!", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "(I think he's vocalizing?)", false, TOMI_SUSPICIOUS, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "(I think he's vocalizing?)", false, TOMI_SUSPICIOUS, resumeMapMusic);
     }
     // After getting shield, before getting boomerang
     else if (!ray->p.i.haveBoomerang)
@@ -59,7 +75,7 @@ void initNpcCutsceneLoot(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_LOOT, "A path within a forest scary", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_LOOT, "The house of a certain dignitary", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_LOOT, "La la, na na naaa, hey heyy, doo do doo", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I liked it up until the singalong part.", false, TOMI_BORED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I liked it up until the singalong part.", false, TOMI_BORED, resumeMapMusic);
     }
     // After getting boomerang, before getting lullaby (dialog 1)
     else if (!(ray->p.cutsceneViewed & TQS_LOOT_2))
@@ -89,7 +105,7 @@ void initNpcCutsceneLoot(ray_t* ray, cutscene_t* cutscene)
     // After getting boomerang, before getting lullaby (dialog 2)
     else if (!ray->p.i.haveDoriasLullaby)
     {
-        addCutsceneLine(cutscene, CS_STYLE_LOOT, "OH! I get it now! \"It'll come back to me eventually!\" HAHAHAHAHA!!", false, 0, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_LOOT, "OH! I get it now! \"It'll come back to me eventually!\" HAHAHAHAHA!!", false, 0, resumeMapMusic);
     }
     // Final dialog
     else
@@ -103,7 +119,7 @@ void initNpcCutsceneLoot(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_LOOT, "Will never disappear", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_LOOT, "I've seen that Square before...", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Loot... Do you worry about committing copyright infringement?", false, TOMI_SUSPICIOUS, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_LOOT, "All the time!", false, 0, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_LOOT, "All the time!", false, 0, resumeMapMusic);
     }
 
     // clang-format on

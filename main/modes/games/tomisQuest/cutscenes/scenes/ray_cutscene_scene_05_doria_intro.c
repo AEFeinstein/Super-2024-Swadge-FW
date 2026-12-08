@@ -18,6 +18,7 @@ static void getBoots(void)
 static void endScene(void)
 {
     getRayState()->p.cutsceneViewed |= TQS_DORIA_INTRO;
+    resumeMapMusic();
 }
 
 /**
@@ -37,6 +38,8 @@ bool initCutsceneDoriaIntro(ray_t* ray, cutscene_t* cutscene, const char* title)
         {
             return true;
         }
+
+        playDoriaMusic(ray);
 
         // Initialize Styles
 
