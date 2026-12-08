@@ -18,6 +18,7 @@ typedef struct
     int32_t animTimer;      ///< Timer for animation
     int32_t spriteIdx;      ///< Index for sprite rotation
     int32_t spriteCycleIdx; ///< Index for animation
+    bool setSong;
 } hyutState_t;
 
 //==============================================================================
@@ -142,9 +143,25 @@ bool rayEnemyHyutMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     // Casted pointer for convenience
     hyutState_t* state = enemy->state;
 
-    // Return if dead for cleanup
-    if (state->deathTimer >= 30 * 1000000)
+    if (!state->setSong)
     {
+        state->setSong = true;
+
+        unloadMidiFile(&ray->map_bgm);
+        loadMidiFile(TQM_HYUT_ENCOUNTER_MID, &ray->map_bgm, false);
+        ray->playingBgm1 = true;
+        rayPlayMapBgm(ray);
+    }
+
+    // Return if dead for cleanup
+    if (state->deathTimer >= 20 * 1000000)
+    {
+        // Swap song
+        unloadMidiFile(&ray->map_bgm);
+        loadMidiFile(TQM_SECLUDED_FOREST_MID, &ray->map_bgm, false);
+        ray->playingBgm1 = true;
+        rayPlayMapBgm(ray);
+
         return true;
     }
     else
