@@ -12,14 +12,6 @@
 #include "menu.h"
 
 //==============================================================================
-// Defines
-//==============================================================================
-
-/* #define FAIRY_GRID_SIZE   60
-#define FAIRY_GRID_WIDTH  (FAIRY_GRID_SIZE * 8)
-#define FAIRY_GRID_HEIGHT (FAIRY_GRID_SIZE * (MAX_NUM_SWADGE_PASSES / 8 + 1)) */
-
-//==============================================================================
 // Consts
 //==============================================================================
 
@@ -37,10 +29,10 @@ static const char* const fcBGOptions[] = {
     "Lab",
 };
 static const int32_t fcBGOptionVals[] = {
-    0,
-    1,
-    2,
-    3,
+    FC_BG_GREENHOUSE,
+    FC_BG_FOREST,
+    FC_BG_BOOKSHELF,
+    FC_BG_LAB,
 };
 const settingParam_t opts = {
     .min = 0,
@@ -197,6 +189,7 @@ static void fcMainLoop(int64_t elapsedUs)
             fcDrawCreation(fcd->fcdd, &fcd->font);
             if (fcRunCreation(fcd->fcdd))
             {
+                fcDeInitCreation(&fcd->fcdd);
                 freeWsg(&fcd->fcdd->f.imgs[0]);
                 freeWsg(&fcd->fcdd->f.imgs[1]);
                 freeWsg(&fcd->fcdd->f.imgs[2]);
