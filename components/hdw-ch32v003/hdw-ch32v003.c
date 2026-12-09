@@ -40,6 +40,12 @@
 #define GPIO_VAR_ENABLE_W1TS (*GPIO_VAR_ENABLE_W1TS_R)
 #define GPIO_VAR_IN          (*GPIO_VAR_IN_R)
 
+// For manual option control.
+#define FLASH_CTLR_OPTWRE ((uint32_t)0x00000200) /* Option Bytes Write Enable */
+#define FLASH_CTLR_OPTER  ((uint32_t)0x00000020) /* Option Byte Erase */
+#define FLASH_CTLR_STRT   ((uint32_t)0x00000040) /* Start */
+#define FLASH_CTLR_OPTPG  ((uint32_t)0x00000010) /* Option Byte Programming */
+
 static uint32_t SWIO_PIN;
 static uint32_t SWCLK_PIN = 64;
 
@@ -75,7 +81,7 @@ const uint8_t* cnfsGetFile(int index, size_t* size);
 // Variables
 //==============================================================================
 
-#if !(defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
+#ifndef CONFIG_HARDWARE_FAIRY
 
 // Coordinate map is used any time you want to do custom work with the 003's framebuffer.
 const uint16_t Coordmap[8 * 16] = {
@@ -131,6 +137,74 @@ int initCh32v003(int swdio_pin)
         GPIO_VAR_IN_R          = &GPIO.in1.val;
     }
     return 0;
+}
+
+/**
+ * @brief Minichlink function for writing half-words on the ch32v003
+ *
+ * @param iss The flashing interface
+ * @param address_to_write The memory address to write
+ * @param data The data to be writen
+ */
+static int WriteHalfWord(struct SWIOState* iss, uint32_t address_to_write, uint16_t data)
+{
+    int ret       = 0;
+    iss->statetag = STTAG("XXXX");
+
+    MCFWriteReg32(iss, DMABSTRACTAUTO, 0x00000000); // Disable Autoexec.
+
+    // Different address, so we don't need to re-write all the program regs.
+    // sh x8,0(x9)  // Write to the address.
+    MCFWriteReg32(iss, DMPROGBUF0, 0x00849023);
+    MCFWriteReg32(iss, DMPROGBUF1, 0x00100073); // c.ebreak
+
+    MCFWriteReg32(iss, DMDATA0, address_to_write);
+    MCFWriteReg32(iss, DMCOMMAND, 0x00231009); // Copy data to x9
+    MCFWriteReg32(iss, DMDATA0, data);
+    MCFWriteReg32(iss, DMCOMMAND, 0x00271008); // Copy data to x8, and execute program.
+
+    ret |= WaitForDoneOp(iss);
+    iss->currentstateval = -1;
+
+    if (ret)
+        fprintf(stderr, "Fault on DefaultWriteHalfWord");
+    return ret;
+}
+
+/**
+ * @brief Minichlink function for reading half-words on the ch32v003
+ *
+ * @param iss The flashing interface
+ * @param address_to_write The memory address to read
+ * @param data The data to return
+ */
+static int ReadHalfWord(struct SWIOState* iss, uint32_t address_to_read, uint16_t* data)
+{
+    int ret       = 0;
+    iss->statetag = STTAG("XXXX");
+
+    MCFWriteReg32(iss, DMABSTRACTAUTO, 0x00000000); // Disable Autoexec.
+
+    // Different address, so we don't need to re-write all the program regs.
+    // lh x8,0(x9)  // Write to the address.
+    MCFWriteReg32(iss, DMPROGBUF0, 0x00049403); // lh x8, 0(x9)
+    MCFWriteReg32(iss, DMPROGBUF1, 0x00100073); // c.ebreak
+
+    MCFWriteReg32(iss, DMDATA0, address_to_read);
+    MCFWriteReg32(iss, DMCOMMAND, 0x00231009); // Copy data to x9
+    MCFWriteReg32(iss, DMCOMMAND, 0x00241000); // Only execute.
+    MCFWriteReg32(iss, DMCOMMAND, 0x00221008); // Read x8 into DATA0.
+
+    ret |= WaitForDoneOp(iss);
+    iss->currentstateval = -1;
+
+    if (ret)
+        fprintf(stderr, "Fault on DefaultReadHalfWord");
+
+    uint32_t rr;
+    ret |= MCFReadReg32(iss, DMDATA0, &rr);
+    *data = rr;
+    return ret;
 }
 
 /**
@@ -215,6 +289,7 @@ int ch32v003WriteMemory(const uint8_t* binary, uint32_t length, uint32_t offset)
  */
 int ch32v003WriteFlash(const uint8_t* buf, int sz)
 {
+    uint32_t debug;
     int overallretrycount = 0;
 
 overallretry:
@@ -249,10 +324,18 @@ overallretry:
         // 0x20df5aa5 = Disable Bootloader, Enable PD7 as GPIO
         // 0x00ff5aa5 = Enable Bootloader, Enable PD7 as GPIO
         static const uint8_t target_options[64]
-            = {0xa5, 0x5a, 0xdf, 0x20, 0x00, 0xff, 0x00, 0xff, 0xff, 0x00, 0xff, 0x00, 0xff, 0x00, 0xff, 0x00};
+            = {0xa5, 0x5a, 0xff, 0x00, 0x00, 0xff, 0x00, 0xff, 0xff, 0x00, 0xff, 0x00, 0xff, 0x00, 0xff, 0x00};
 
         if (memcmp(&option, target_options, 4))
         {
+            WriteWord(&swioContext, 0x40022010 /*FLASH_CTLR*/, FLASH_CTLR_OPTER | FLASH_CTLR_OPTWRE);
+            WriteWord(&swioContext, 0x40022010 /*FLASH_CTLR*/, FLASH_CTLR_OPTER | FLASH_CTLR_OPTWRE | FLASH_CTLR_STRT);
+
+            WaitForFlash(&swioContext);
+
+            ReadWord(&swioContext, 0x40022010, &debug); // Check to see if option writing is unlocked.
+            ESP_LOGI("ch32v003", "FLASH->CTLR Debug: %08lx (if 1<<9 == 0, bad, 1 = can program option bytes.)", debug);
+
             ESP_LOGI("ch32v003", "Option bytes (%08lx) disagrees with target (%02x%02x%02x%02x).  Writing.", option,
                      target_options[3], target_options[2], target_options[1], target_options[0]);
 
@@ -260,15 +343,46 @@ overallretry:
 
             WaitForFlash(&swioContext);
 
-            uint32_t rw;
-            ReadWord(&swioContext, 0x40022010, &rw); // FLASH->CTLR = 0x40022010
-            rw &= ((uint32_t)0xFFFFFFDF);            // CR_OPTER_Reset
-            rw |= ((uint32_t)0x00000010);            // CR_OPTPG_Set;
-            ReadWord(&swioContext, 0x40022010, &rw); // FLASH->CTLR = 0x40022010
+            int i;
+            for (i = 0; i < 8; i++)
+            {
+                // OBPG = FLASH_CTLR_OPTPG
+                WriteWord(&swioContext, 0x40022010 /*FLASH_CTLR*/, FLASH_CTLR_OPTPG | FLASH_CTLR_OPTWRE);
+                WriteWord(&swioContext, 0x40022010 /*FLASH_CTLR*/,
+                          FLASH_CTLR_OPTPG | FLASH_CTLR_STRT | FLASH_CTLR_OPTWRE);
+                uint32_t writeaddy = i * 2 + 0x1FFFF800;
+                uint16_t writeword = target_options[i * 2 + 0] | (target_options[i * 2 + 1] << 8);
+                WriteHalfWord(&swioContext, writeaddy, writeword);
+                WaitForFlash(&swioContext);
 
-            Write64Block(&swioContext, 0x1FFFF800, target_options);
+                uint16_t verify = 0;
+                ReadHalfWord(&swioContext, writeaddy, &verify);
+                if (verify != writeword)
+                {
+                    ESP_LOGE("ch32v003", "Warning when writing option bytes at %08lx, %04x != %04x", writeaddy,
+                             writeword, verify);
+                }
+                ReadWord(&swioContext, 0x1FFFF80c, &debug);
 
+                uint32_t temp;
+                ReadWord(&swioContext, 0x4002200c, &temp);
+                if (temp & 0x10)
+                {
+                    ESP_LOGE("ch32v003", "WRPTRERR is set.  Write failed");
+                }
+            }
+
+            // Turn off OPTPG, OPTWRE.
+            WriteWord(&swioContext, 0x40022010 /*FLASH_CTLR*/, 0);
+            WaitForFlash(&swioContext);
             esp_rom_delay_us(20000);
+
+            ReadWord(&swioContext, 0x4002201c, &debug); // FLASH_OBR
+            ESP_LOGI("ch32v003", "FLASH_OBR = %08lx", debug);
+            if (debug & 0x2)
+            {
+                ESP_LOGI("ch32v003", "*** CH32V003 FLASH IS STILL LOCKED ***");
+            }
 
             // do full-chip-erase.
             EraseFlash(&swioContext, 0, 0, 1);
@@ -276,7 +390,7 @@ overallretry:
             // We will have to do this again if the chip was locked.
 
             // Actually write the option bytes.
-            Write64Block(&swioContext, 0x1FFFF800, target_options);
+            // Write64Block(&swioContext, 0x1FFFF800, target_options);
 
             uint32_t flobr = 0xaaaaaaaa;
             ReadWord(&swioContext, 0x4002201C, &flobr); // FLASH_OBR
@@ -347,7 +461,7 @@ overallretry:
         if (retry == 10)
         {
             ch32v003Teardown();
-            ESP_LOGE("ch32v003", "Failed to write to ch32v003\n");
+            ESP_LOGE("ch32v003", "Failed to write to ch32v003");
         }
     }
 
@@ -537,7 +651,7 @@ void ch32v003Tick(void)
                 ((!!(b & 0x04)) << 6) | // PB_START
                 ((!!(b & 0x20)) << 7);  // PB_SELECT
 
-#if (defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
+#ifdef CONFIG_HARDWARE_FAIRY
             MCFWriteReg32(dev, DMDATA0, 1);
 #else
             MCFWriteReg32(dev, DMDATA0, 0);
@@ -596,7 +710,7 @@ void ch32v003Teardown(void)
     memset(&swioContext, 0, sizeof(swioContext));
 }
 
-#if !(defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
+#ifndef CONFIG_HARDWARE_FAIRY
 
 /**
  * @brief Halt the processor, and write to RAM a greyscale asset image.

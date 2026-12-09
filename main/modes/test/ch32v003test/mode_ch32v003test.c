@@ -79,7 +79,7 @@ void ch32v003testEnterMode(void)
 
 #if defined(CONFIG_HARDWARE_FAIRY_PROTO)
     initial_success = ch32v003RunBinaryAsset(FIRMWARE_PROTO_CFUN_BIN);
-#elif defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+#elif defined(CONFIG_HARDWARE_FAIRY_PRODUCTION) || defined(CONFIG_HARDWARE_FAIRY_SAMPLE)
     initial_success = ch32v003RunBinaryAsset(FIRMWARE_PROD_CFUN_BIN);
 #endif
 
@@ -138,7 +138,7 @@ void ch32v003testMainLoop(int64_t elapsedUs)
                 case PB_UP:
                 case PB_LEFT:
                 {
-#if (defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
+#ifdef CONFIG_HARDWARE_FAIRY
 #else
 // commenting out for backwards compatibility
 //                    ch32v003testUpdateFramebuffers();
@@ -154,7 +154,7 @@ void ch32v003testMainLoop(int64_t elapsedUs)
                 case PB_DOWN:
                 case PB_RIGHT:
                 {
-#if (defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
+#ifdef CONFIG_HARDWARE_FAIRY
 #else
 // commenting out for backwards compatibility
 //                    ch32v003testUpdateFramebuffers();

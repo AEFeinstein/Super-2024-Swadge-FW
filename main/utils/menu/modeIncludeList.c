@@ -39,7 +39,6 @@ void modeListSetMenu(menu_t* menu)
     addSingleItemToMenu(menu, beancatchMode.modeName);
     addSingleItemToMenu(menu, gottaGoMode.modeName);
     addSingleItemToMenu(menu, gossipStoneMode.modeName); // Talky Rocky name is after Gotta Go alphabetically
-    addSingleItemToMenu(menu, roboRunnerMode.modeName);
     addSingleItemToMenu(menu, bombadeetleMode.modeName);
     addSingleItemToMenu(menu, rayMode.modeName);
     menu = endSubMenu(menu);
@@ -82,6 +81,7 @@ void modeListAddSecretMenuModes(menu_t* menu)
     addSingleItemToMenu(menu, trophyTestMode.modeName);
     addSingleItemToMenu(menu, nameTestMode.modeName);
     addSingleItemToMenu(menu, canvasTestMode.modeName);
+    addSingleItemToMenu(menu, roboRunnerMode.modeName);
     addSingleItemToMenu(menu, modeCh32v003test.modeName);
 }
 
