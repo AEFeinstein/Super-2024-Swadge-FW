@@ -9,6 +9,7 @@
 #include "nameList.h"
 #include "wsgCanvas.h"
 #include "memory.h"
+#include "shapes.h"
 
 #include <stdio.h>
 
@@ -65,7 +66,7 @@ void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg)
     // - Ball/Color
     wsgPalette_t pal;
     setupPalette(&pal, fairy);
-    canvasDrawSimplePal(wsg, fcBodyImage[fairy->body], 8, 8, &pal);
+    canvasDrawSimplePal(wsg, fcBodyImage[fairy->body], 14, 14, &pal);
 }
 
 void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg)
@@ -103,7 +104,8 @@ void fcDrawFairy(fairyWsg_t* f, int x, int y, int fx, int fy, int scale, bool re
         fcGenerateBottleImage(f->fairy, &f->imgs[FC_IMG_LAYER_JAR]);
     }
     drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_BG], x, y, scale - 1, scale - 1);
-    drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_FAIRY], x + (fx + 12) * scale, y + (fy + 31) * scale, scale - 1, scale - 1);
+    drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_FAIRY], x + (fx + 12) * scale, y + (fy + 31) * scale, scale - 1,
+                        scale - 1);
     drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_JAR], x, y, scale - 1, scale - 1);
 }
 
@@ -124,7 +126,36 @@ void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t
     // FIXME: Just drawing all of the text until graphics are around
     // Card
     fillDisplayArea(0, 0, 280, 240, c111);
-    char buffer[64];
+
+// Draw crad from rects
+#define CARD_X           30
+#define CARD_Y           16
+#define CARD_LENGTH      220
+#define CARD_HEIGHT      180
+#define CARD_BUFFER_SIDE 10
+#define CARD_BUFFER_TOP  16
+#define CARD_USER_X_OFF  8 // Not what emily posted
+#define CARD_USER_WIDTH  130
+#define CARD_USER_HEIGHT 16
+#define CARD_USER_BUFFER 0
+#define CARD_SEEN_HEIGHT 32
+
+    drawRectFilled(CARD_X, CARD_Y, CARD_X + CARD_LENGTH, CARD_Y + CARD_HEIGHT, c544);
+    drawRect(CARD_X + CARD_BUFFER_SIDE, CARD_Y + CARD_BUFFER_TOP, CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH,
+             CARD_Y + CARD_BUFFER_TOP + JAR_HEIGHT, c553);
+    drawRect(CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH + CARD_USER_X_OFF, CARD_Y + CARD_BUFFER_TOP,
+             CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH + CARD_USER_X_OFF + CARD_USER_WIDTH,
+             CARD_Y + CARD_BUFFER_TOP + CARD_USER_HEIGHT, c553);
+    drawRect(CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH + CARD_USER_X_OFF,
+             CARD_Y + CARD_BUFFER_TOP + CARD_USER_HEIGHT + CARD_USER_BUFFER,
+             CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH + CARD_USER_X_OFF + CARD_USER_WIDTH,
+             CARD_Y + CARD_BUFFER_TOP + CARD_USER_HEIGHT + CARD_USER_BUFFER + CARD_SEEN_HEIGHT, c553);
+    drawRect(CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH + CARD_USER_X_OFF,
+             CARD_Y + CARD_BUFFER_TOP + CARD_USER_HEIGHT + CARD_USER_BUFFER,
+             CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH + CARD_USER_X_OFF + CARD_USER_WIDTH,
+             CARD_Y + CARD_BUFFER_TOP + CARD_USER_HEIGHT + CARD_USER_BUFFER + CARD_SEEN_HEIGHT, c553);
+
+    /* char buffer[64];
     // Name
     snprintf(buffer, sizeof(buffer) - 1, "Username: %s", nd->nameBuffer);
     drawText(font, c555, buffer, 12, 12);
@@ -191,7 +222,7 @@ void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t
     snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_AURA], fcAuraText[fairy->aura]);
     drawText(font, c555, buffer, 12, 156);
     // If Uninitialized, note it
-    // Print time since last seen
+    // Print time since last seen */
 }
 
 //==============================================================================
