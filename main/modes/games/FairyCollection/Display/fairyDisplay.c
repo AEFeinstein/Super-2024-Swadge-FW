@@ -19,6 +19,7 @@
 #define BUTTON_HEIGHT 32
 #define BUTTON_WIDTH  100
 #define BUTTON_OFFSET 20
+#define SHELF_OFFSET  15
 
 //==============================================================================
 // Functions
@@ -31,7 +32,8 @@ static const cnfsFileIdx_t shelfDay[] = {
     FC_BG_SHELF_DAY_8_WSG,  FC_BG_SHELF_DAY_9_WSG,  FC_BG_SHELF_DAY_10_WSG, FC_BG_SHELF_DAY_11_WSG,
     FC_BG_SHELF_DAY_12_WSG, FC_BG_SHELF_DAY_13_WSG, FC_BG_SHELF_DAY_14_WSG, FC_BG_SHELF_DAY_15_WSG,
 };
-static const cnfsFileIdx_t shelfNight[] = { // FIXME: Add correct images 
+static const cnfsFileIdx_t shelfNight[] = {
+    // FIXME: Add correct images
     FC_BG_SHELF_DAY_0_WSG,  FC_BG_SHELF_DAY_1_WSG,  FC_BG_SHELF_DAY_2_WSG,  FC_BG_SHELF_DAY_3_WSG,
     FC_BG_SHELF_DAY_4_WSG,  FC_BG_SHELF_DAY_5_WSG,  FC_BG_SHELF_DAY_6_WSG,  FC_BG_SHELF_DAY_7_WSG,
     FC_BG_SHELF_DAY_8_WSG,  FC_BG_SHELF_DAY_9_WSG,  FC_BG_SHELF_DAY_10_WSG, FC_BG_SHELF_DAY_11_WSG,
@@ -79,17 +81,20 @@ void fcInitSPField(fcspField_t* fcspf, int settingVal, bool night)
     fcspf->cursorY = TFT_HEIGHT / 2;
     for (int idx = 0; idx < NUM_PER_PAGE; idx++)
     {
+        // Fairy WSGs
+        fcGenerateFairy(&fcspf->f[idx]);
+        // Jar collision
         fcspf->jarRects[idx].height = JAR_HEIGHT;
         fcspf->jarRects[idx].width  = JAR_WIDTH;
         fcspf->jarRects[idx].pos.x  = X_PADDING + (idx % NUM_COLS) * (JAR_WIDTH + X_PADDING - 1);
-        fcspf->jarRects[idx].pos.y  = Y_PADDING + (idx / NUM_COLS) * (JAR_WIDTH + Y_PADDING - 1);
+        fcspf->jarRects[idx].pos.y  = Y_PADDING - SHELF_OFFSET + (idx / NUM_COLS) * (JAR_WIDTH + Y_PADDING - 1);
     }
     fcspf->buttons[0].height = BUTTON_HEIGHT;
     fcspf->buttons[0].width  = BUTTON_WIDTH;
     fcspf->buttons[0].pos.x  = X_PADDING;
     fcspf->buttons[0].pos.y  = (TFT_HEIGHT * 2) - (BUTTON_OFFSET + BUTTON_HEIGHT);
     fcspf->buttons[1].height = BUTTON_HEIGHT;
-    fcspf->buttons[1].width  = BUTTON_WIDTH;
+    fcspf->buttons[1].width  = BUTTON_WIDTH + 1; // Pointer far right position is technically not intersecting.
     fcspf->buttons[1].pos.x  = (TFT_WIDTH * 2) - (X_PADDING + BUTTON_WIDTH);
     fcspf->buttons[1].pos.y  = (TFT_HEIGHT * 2) - (BUTTON_OFFSET + BUTTON_HEIGHT);
     fcspf->cursorRect.height = fcspf->cursor.h;
@@ -175,18 +180,38 @@ bool fcRunSPField(fcspField_t* fcspf)
                 }
                 if (rectRectIntersection(fcspf->cursorRect, fcspf->buttons[0], &temp))
                 {
+                    for (int idx = 0; idx < NUM_PER_PAGE; idx++)
+                    {
+                        fcFreeFairyImgs(&fcspf->f[idx + fcspf->pageNum * NUM_PER_PAGE]);
+                    }
                     fcspf->pageNum--;
                     if (fcspf->pageNum < 0)
                     {
                         fcspf->pageNum = NUM_PAGES - 1;
                     }
+                    // Regen fairies
+                    for (int idx = 0; idx < NUM_PER_PAGE; idx++)
+                    {
+                        // Fairy WSGs
+                        fcGenerateFairy(&fcspf->f[idx + fcspf->pageNum * NUM_PER_PAGE]);
+                    }
                 }
                 if (rectRectIntersection(fcspf->cursorRect, fcspf->buttons[1], &temp))
                 {
+                    for (int idx = 0; idx < NUM_PER_PAGE; idx++)
+                    {
+                        fcFreeFairyImgs(&fcspf->f[idx + fcspf->pageNum * NUM_PER_PAGE]);
+                    }
                     fcspf->pageNum++;
                     if (fcspf->pageNum >= NUM_PAGES)
                     {
                         fcspf->pageNum = 0;
+                    }
+                    // Regen fairies
+                    for (int idx = 0; idx < NUM_PER_PAGE; idx++)
+                    {
+                        // Fairy WSGs
+                        fcGenerateFairy(&fcspf->f[idx + fcspf->pageNum * NUM_PER_PAGE]);
                     }
                 }
             }
@@ -206,8 +231,7 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* smallFont, int64_t 
         nameData_t nd = {0};
         setUsernameFrom32(&nd, fcspf->spFairies[fcspf->fairyIndex].packedName);
         fcspf->f->fairy = &fcspf->spFairies[fcspf->fairyIndex].fairy;
-        fcDrawFairyCard(&fcspf->spFairies[fcspf->fairyIndex].pCard, &fcspf->spFairies[fcspf->fairyIndex].fairy, &nd,
-                        smallFont);
+        fcDrawFairyCard(fcspf->f, smallFont, &nd);
         return;
     }
     // Draw field
@@ -223,7 +247,7 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* smallFont, int64_t 
     for (int idx = 0; idx < NUM_PER_PAGE; idx++)
     {
         int x = X_PADDING + (idx % NUM_COLS) * (JAR_WIDTH + X_PADDING - 1);
-        int y = Y_PADDING - 15 + (idx / NUM_COLS) * (JAR_WIDTH + Y_PADDING - 1);
+        int y = Y_PADDING - SHELF_OFFSET + (idx / NUM_COLS) * (JAR_WIDTH + Y_PADDING - 1);
         fcFairyAnimate(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], elapsedUs);
         fcDrawFairy(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], x - fcspf->xPos, y - fcspf->yPos, 1, false);
     }

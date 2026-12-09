@@ -20,6 +20,15 @@
 #include "wsgCanvas.h"
 
 //==============================================================================
+// Defines
+//==============================================================================
+
+#define CARD_CORNER    30
+#define FAIRY_OFFSET   (CARD_CORNER + 12)
+#define INFO_BOX_X     (FAIRY_OFFSET + 64 + 14)
+#define INFO_BOX_Y_OFF 26
+
+//==============================================================================
 // Enums
 //==============================================================================
 
@@ -35,6 +44,7 @@ typedef enum
 //==============================================================================
 
 void setupPalette(wsgPalette_t* pal, fairy_t* fairy);
+void genNullFairy(drawFairy_t* f);
 
 //==============================================================================
 // Functions
@@ -101,7 +111,28 @@ void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg)
     }
 }
 
-void fcFairyAnimate(fairyWsg_t* f, int64_t elapsedUs)
+void fcGenerateFairy(drawFairy_t* f)
+{
+    loadWsg(fcCardImages[f->pCard.cardBG], &f->cardImg, true);
+    if (f->fairy == NULL)
+    {
+        genNullFairy(f);
+        return;
+    }
+    fcGenerateFairyBGImage(f->fairy, &f->imgs[FC_IMG_LAYER_BG]);
+    fcGenerateFairyImage(f->fairy, &f->imgs[FC_IMG_LAYER_FAIRY]);
+    fcGenerateBottleImage(f->fairy, &f->imgs[FC_IMG_LAYER_JAR]);
+}
+
+void fcFreeFairyImgs(drawFairy_t* f)
+{
+    freeWsg(&f->cardImg);
+    freeWsg(&f->imgs[0]);
+    freeWsg(&f->imgs[1]);
+    freeWsg(&f->imgs[2]);
+}
+
+void fcFairyAnimate(drawFairy_t* f, int64_t elapsedUs)
 {
     if (!f->animInit)
     {
@@ -142,20 +173,17 @@ void fcFairyAnimate(fairyWsg_t* f, int64_t elapsedUs)
     }
 }
 
-void fcDrawFairy(fairyWsg_t* f, int x, int y, int scale, bool regenerate)
+void fcDrawFairy(drawFairy_t* f, int x, int y, int scale, bool regenerate)
 {
     if (f->fairy == NULL)
     {
-        fairy_t fairy = {.pedestal = FC_PED_WOOD, .aura = FC_AURA_NONE};
-        fcGenerateFairyBGImage(&fairy, &f->imgs[FC_IMG_LAYER_BG]);
+        genNullFairy(f);
         drawWsgSimple(&f->imgs[FC_IMG_LAYER_BG], x, y);
         return;
     }
     if (regenerate)
     {
-        fcGenerateFairyBGImage(f->fairy, &f->imgs[FC_IMG_LAYER_BG]);
-        fcGenerateFairyImage(f->fairy, &f->imgs[FC_IMG_LAYER_FAIRY]);
-        fcGenerateBottleImage(f->fairy, &f->imgs[FC_IMG_LAYER_JAR]);
+        fcGenerateFairy(f);
     }
     drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_BG], x, y, scale - 1, scale - 1);
     drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_FAIRY], x + (f->x + 12) * scale, y + (f->y + 33) * scale, scale - 1,
@@ -163,7 +191,7 @@ void fcDrawFairy(fairyWsg_t* f, int x, int y, int scale, bool regenerate)
     drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_JAR], x, y, scale - 1, scale - 1);
 }
 
-void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t* font)
+void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
 {
     // TODO: Draw cards
     // Don't draw bg, use whatever is left in buffer
@@ -175,37 +203,15 @@ void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t
     // - Attendee type
     // - Username
     // If uninitialized, only draw a jar
-    
+
     // Card
-    fillDisplayArea(0, 0, 280, 240, c111);
 
-// Draw crad from rects
-#define CARD_X           30
-#define CARD_Y           16
-#define CARD_LENGTH      220
-#define CARD_HEIGHT      180
-#define CARD_BUFFER_SIDE 10
-#define CARD_BUFFER_TOP  16
-#define CARD_USER_X_OFF  8 // Not what emily posted
-#define CARD_USER_WIDTH  130
-#define CARD_USER_HEIGHT 16
-#define CARD_USER_BUFFER 0
-#define CARD_SEEN_HEIGHT 32
-
-    drawRectFilled(CARD_X, CARD_Y, CARD_X + CARD_LENGTH, CARD_Y + CARD_HEIGHT, c544);
-    drawRect(CARD_X + CARD_BUFFER_SIDE, CARD_Y + CARD_BUFFER_TOP, CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH,
-             CARD_Y + CARD_BUFFER_TOP + JAR_HEIGHT, c553);
-    drawRect(CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH + CARD_USER_X_OFF, CARD_Y + CARD_BUFFER_TOP,
-             CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH + CARD_USER_X_OFF + CARD_USER_WIDTH,
-             CARD_Y + CARD_BUFFER_TOP + CARD_USER_HEIGHT, c553);
-    drawRect(CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH + CARD_USER_X_OFF,
-             CARD_Y + CARD_BUFFER_TOP + CARD_USER_HEIGHT + CARD_USER_BUFFER,
-             CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH + CARD_USER_X_OFF + CARD_USER_WIDTH,
-             CARD_Y + CARD_BUFFER_TOP + CARD_USER_HEIGHT + CARD_USER_BUFFER + CARD_SEEN_HEIGHT, c553);
-    drawRect(CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH + CARD_USER_X_OFF,
-             CARD_Y + CARD_BUFFER_TOP + CARD_USER_HEIGHT + CARD_USER_BUFFER,
-             CARD_X + CARD_BUFFER_SIDE + JAR_WIDTH + CARD_USER_X_OFF + CARD_USER_WIDTH,
-             CARD_Y + CARD_BUFFER_TOP + CARD_USER_HEIGHT + CARD_USER_BUFFER + CARD_SEEN_HEIGHT, c553);
+    drawWsgSimple(&f->cardImg, CARD_CORNER, CARD_CORNER);
+    fcDrawFairy(f, FAIRY_OFFSET, FAIRY_OFFSET, 1, false);
+    drawText(font, c500, "Name-text-example-069", INFO_BOX_X, FAIRY_OFFSET + 2);
+    drawText(font, c500, "Years Wasted", INFO_BOX_X, FAIRY_OFFSET + INFO_BOX_Y_OFF + 2);
+    drawText(font, c500, "+1000", INFO_BOX_X, FAIRY_OFFSET + INFO_BOX_Y_OFF + 12 + 2);
+    drawText(font, c500, "Attendee Type:", INFO_BOX_X + 1, FAIRY_OFFSET + INFO_BOX_Y_OFF + 42 + 4);
 
     /* char buffer[64];
     // Name
@@ -351,4 +357,10 @@ void setupPalette(wsgPalette_t* pal, fairy_t* fairy)
         }
     }
     wsgPaletteSetGroup(pal, old, new, 4);
+}
+
+void genNullFairy(drawFairy_t* f)
+{
+    fairy_t fairy = {.pedestal = FC_PED_WOOD, .aura = FC_AURA_NONE};
+    fcGenerateFairyBGImage(&fairy, &f->imgs[FC_IMG_LAYER_BG]);
 }
