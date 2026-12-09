@@ -348,6 +348,7 @@ typedef enum
     SHOP      = 15, ///< Try to buy an object
     GET_THING = 16, ///< Get a thing
     LOCK      = 17, ///< Close doors and lock them
+    BGM       = 18, ///< Change the BGM
 } thenOp_t;
 
 /**
@@ -580,6 +581,11 @@ typedef struct
         {
             thing_t thing; ///< The thing to get
         } getThing;
+
+        struct
+        {
+            cnfsFileIdx_t file;
+        } midi;
 
     } thenArgs;
 

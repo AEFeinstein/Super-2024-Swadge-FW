@@ -108,6 +108,7 @@ These are the actions that occur when a script is triggered
 | SHOP      | 15    | COST, TYPE  | Attempt to spend `COST` MPoints to get `TYPE`                                                                                             |
 | GET_THING | 16    | \[THING\]   | Immediately receive the given thing                                                                                                       |
 | LOCK      | 17    | \[CELLs\]   | Close all doors on the given cells and lock them (i.e. transform into `BG_DOOR_SCRIPT_LOCKED`)                                            |
+| BGM       | 18    | MIDI        | Start playing the given MIDI as background music                                                                                          |
 
 ### Script Element Syntax
 
@@ -127,8 +128,9 @@ Arguments, arrays, CELLs, and SPAWNs all have different delimiters to make parsi
 | TEXT      | `abc`           | Not quoted, cannot use the characters `(` or `)`                |
 | TIME      | `0`             | Integer from 0 to 2147483647, in seconds                        |
 | MAP       | `0`             | Integer corresponding to the map                                |
-| SONG      | `abc`           | `LULLABY` or other song                                         |
+| SONG      | `abc`           | `LULLABY` or other song the player has played                   |
 | THING     | `abc`           | `MAYOR_HOUSE_TRIGGER` or other thing                            |
+| MIDI      | `abc`           | A MIDI to play, see `midiType`                                  |
 
 ### Script Examples
 
