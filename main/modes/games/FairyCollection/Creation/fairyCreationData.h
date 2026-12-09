@@ -9,12 +9,26 @@
 #include "wsg.h"
 
 //==============================================================================
+// Enums
+//==============================================================================
+
+typedef enum
+{
+    CS_FAIRY,
+    CS_NAME,
+    CS_YEARS,
+    CS_ATTENDEE,
+    CS_SAVE,
+    CS_CARD,
+} CreatorState_t;
+
+//==============================================================================
 // Struct
 //==============================================================================
 
 typedef struct
 {
-    int selection;
+    CreatorState_t state;
     int optionSel;
     int options[FC_OPT_COUNT];
     wsg_t* tabImgs;
