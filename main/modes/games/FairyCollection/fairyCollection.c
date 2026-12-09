@@ -128,7 +128,6 @@ static void fcEnterMode(void)
     loadFont(PIX_ROMANA_FONT, &fcd->font, true);
     loadFont(IBM_VGA_8_FONT, &fcd->smallFont, true);
     loadUserFairy();
-    fcInitCreation(fcd->fcdd, &fcd->userFairy, &fcd->userCard);
     loadFromSwadgePass();
 
     // Init menu
@@ -189,7 +188,7 @@ static void fcMainLoop(int64_t elapsedUs)
             fcDrawCreation(fcd->fcdd, &fcd->font);
             if (fcRunCreation(fcd->fcdd))
             {
-                fcDeInitCreation(&fcd->fcdd);
+                fcDeInitCreation(fcd->fcdd);
                 freeWsg(&fcd->fcdd->f.imgs[0]);
                 freeWsg(&fcd->fcdd->f.imgs[1]);
                 freeWsg(&fcd->fcdd->f.imgs[2]);
@@ -207,6 +206,12 @@ static void fcMainLoop(int64_t elapsedUs)
             break;
         }
     }
+    // TODO: Handle Audioscape
+    // - Day theme/ night theme
+    //   - Music
+    //   - BGs have day and night images, swap depending on time of day 
+    // - Need to load time from RTC
+    // - Define time system for fairies
 }
 
 static void fcAddToSwadgePassPacket(struct swadgePassPacket* packet)
@@ -277,6 +282,7 @@ static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu
     {
         if (label == fcMenuText[0])
         {
+            fcInitCreation(fcd->fcdd, &fcd->userFairy, &fcd->userCard);
             fcd->state = FC_CREATOR;
         }
         else if (label == fcMenuText[1])
