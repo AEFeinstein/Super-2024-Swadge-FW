@@ -185,7 +185,7 @@ static void fcMainLoop(int64_t elapsedUs)
         }
         case FC_CREATOR:
         {
-            fcDrawCreation(fcd->fcdd, &fcd->smallFont);
+            fcDrawCreation(fcd->fcdd, &fcd->smallFont, elapsedUs);
             if (fcRunCreation(fcd->fcdd))
             {
                 fcDeInitCreation(fcd->fcdd);

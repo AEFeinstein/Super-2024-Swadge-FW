@@ -16,4 +16,4 @@ void fcDeInitCreation(fcCreationData_t* fcdd);
 
 bool fcRunCreation(fcCreationData_t* fcdd);
 
-void fcDrawCreation(fcCreationData_t* fcdd, font_t* font);
+void fcDrawCreation(fcCreationData_t* fcdd, font_t* font, int64_t elapsedUs);
