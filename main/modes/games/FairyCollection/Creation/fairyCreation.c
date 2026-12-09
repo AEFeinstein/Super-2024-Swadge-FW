@@ -49,7 +49,7 @@ static void structToArray(fcCreationData_t* fcdd);
 static void arrayToStruct(fcCreationData_t* fcdd);
 static void saveFairyToNVS(fcCreationData_t* fcdd);
 static int menu2DNavigate(buttonEvt_t* evt, int selection, int colLim, int maxVal);
-static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font);
+static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elapsedUs);
 
 //==============================================================================
 // Functions
@@ -156,7 +156,7 @@ bool fcRunCreation(fcCreationData_t* fcdd)
     return false;
 }
 
-void fcDrawCreation(fcCreationData_t* fcdd, font_t* font)
+void fcDrawCreation(fcCreationData_t* fcdd, font_t* font, int64_t elapsedUs)
 {
     switch (fcdd->state)
     {
@@ -167,7 +167,7 @@ void fcDrawCreation(fcCreationData_t* fcdd, font_t* font)
         // TODO: Add Save button
         default:
         {
-            drawFairyCreator(fcdd, font);
+            drawFairyCreator(fcdd, font, elapsedUs);
             break;
         }
     }
@@ -275,7 +275,7 @@ static int menu2DNavigate(buttonEvt_t* evt, int selection, int colLim, int maxVa
     return outVal;
 }
 
-static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font)
+static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elapsedUs)
 {
     fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c223);
     // Draw Left tabs
@@ -296,18 +296,18 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font)
     // Draw centerline
     drawLineFast(TFT_WIDTH / 2, 0, TFT_WIDTH / 2, TFT_HEIGHT, c000);
     // Draw Fairy/bottle
-    // TODO: Animate
-    fcDrawFairy(&fcdd->f, TFT_WIDTH / 2 + FAIRY_OFFSET, TFT_HEIGHT / 2 - JAR_HEIGHT, 0, 0, 2, true);
+    fcFairyAnimate(&fcdd->f, elapsedUs);
+    fcDrawFairy(&fcdd->f, TFT_WIDTH / 2 + FAIRY_OFFSET, TFT_HEIGHT / 2 - JAR_HEIGHT, 2, true);
     // Draw options
     int optCenter = (TFT_WIDTH / 4 + (fcdd->tabImgs[0].w + TAB_EXTEND) / 2);
     for (int idx = 0; idx < MAX_OPTIONS; idx++)
     {
         if (fcdd->touched || !fcdd->firstTouch)
         {
-            // Draw touch strip + arrow pointing to it instead
+            // TODO: Draw touch strip + arrow pointing to it
             int16_t xStart = (fcdd->tabImgs[0].w + TAB_EXTEND) + 2;
             int16_t yStart = TFT_HEIGHT / 2 - 24;
-            drawTextWordWrapCentered(font, c555, "Use touch strips on either side to select options", &xStart, &yStart,
+            drawTextWordWrapCentered(font, c555, "Use touch strips on either side to select options!", &xStart, &yStart,
                                      TFT_WIDTH / 2, TFT_HEIGHT);
             break;
         }

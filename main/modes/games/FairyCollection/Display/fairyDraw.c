@@ -3,15 +3,21 @@
 //==============================================================================
 
 #include "fairyDraw.h"
+
+// C
+#include <stdio.h>
+
+// ESP
 #include "esp_random.h"
+
+// Swadge
 #include "fill.h"
 #include "fs_wsg.h"
-#include "nameList.h"
-#include "wsgCanvas.h"
 #include "memory.h"
+#include "nameList.h"
 #include "shapes.h"
-
-#include <stdio.h>
+#include "trigonometry.h"
+#include "wsgCanvas.h"
 
 //==============================================================================
 // Enums
@@ -47,8 +53,14 @@ void fcGenerateFairyBGImage(fairy_t* fairy, wsg_t* wsg)
         canvasDrawSimple(wsg, fcAuraImages[fairy->aura], 0, BOTTLE_OFFSET);
     }
     // - Pedestal
-    // FIXME: Draw pedestals at the correct position under the jar
-    canvasDrawSimple(wsg, fcPedestalImages[fairy->pedestal], 0, BOTTLE_OFFSET + PED_OFFSET);
+    if (fairy->pedestal == FC_PED_PARCHEMENT || fairy->pedestal == FC_PED_PLATE)
+    {
+        canvasDrawSimple(wsg, fcPedestalImages[fairy->pedestal], 0, PED_OFFSET - 8);
+    }
+    else
+    {
+        canvasDrawSimple(wsg, fcPedestalImages[fairy->pedestal], 0, PED_OFFSET);
+    }
 }
 
 void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg)
@@ -89,7 +101,48 @@ void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg)
     }
 }
 
-void fcDrawFairy(fairyWsg_t* f, int x, int y, int fx, int fy, int scale, bool regenerate)
+void fcFairyAnimate(fairyWsg_t* f, int64_t elapsedUs)
+{
+    if (!f->animInit)
+    {
+        // Initialize some vars
+        // 1-5 seconds per full rotation
+        f->xAng     = esp_random() % 360;
+        f->xMax     = esp_random() % 3;
+        f->xStep    = (1000000 + (esp_random() % 4000000)) / 360;
+        f->yAng     = esp_random() % 360;
+        f->yMax     = esp_random() % 3;
+        f->yStep    = (1000000 + (esp_random() % 4000000)) / 360;
+        f->animInit = true;
+    }
+    // Otherwise, animate
+    // X
+    f->xAccum += elapsedUs;
+    while (f->xAccum >= f->xStep)
+    {
+        f->xAccum -= f->xStep;
+        f->xAng++;
+        if (f->xAng >= 360)
+        {
+            f->xAng = 0;
+        }
+        f->x = (getSin1024(f->xAng) * f->xMax) >> 10;
+    }
+    // y
+    f->yAccum += elapsedUs;
+    while (f->yAccum >= f->yStep)
+    {
+        f->yAccum -= f->yStep;
+        f->yAng++;
+        if (f->yAng >= 360)
+        {
+            f->yAng = 0;
+        }
+        f->y = (getSin1024(f->yAng) * f->yMax) >> 10;
+    }
+}
+
+void fcDrawFairy(fairyWsg_t* f, int x, int y, int scale, bool regenerate)
 {
     if (f->fairy == NULL)
     {
@@ -105,7 +158,7 @@ void fcDrawFairy(fairyWsg_t* f, int x, int y, int fx, int fy, int scale, bool re
         fcGenerateBottleImage(f->fairy, &f->imgs[FC_IMG_LAYER_JAR]);
     }
     drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_BG], x, y, scale - 1, scale - 1);
-    drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_FAIRY], x + (fx + 12) * scale, y + (fy + 31) * scale, scale - 1,
+    drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_FAIRY], x + (f->x + 12) * scale, y + (f->y + 33) * scale, scale - 1,
                         scale - 1);
     drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_JAR], x, y, scale - 1, scale - 1);
 }
