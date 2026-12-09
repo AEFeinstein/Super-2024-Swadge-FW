@@ -24,24 +24,36 @@
 // Functions
 //==============================================================================
 
-// TODO: Split into background/middleground
-static const cnfsFileIdx_t shelfImgs[] = {
-    SHELF_BACKGROUND_0_WSG,  SHELF_BACKGROUND_1_WSG,  SHELF_BACKGROUND_2_WSG,  SHELF_BACKGROUND_3_WSG,
-    SHELF_BACKGROUND_4_WSG,  SHELF_BACKGROUND_5_WSG,  SHELF_BACKGROUND_6_WSG,  SHELF_BACKGROUND_7_WSG,
-    SHELF_BACKGROUND_8_WSG,  SHELF_BACKGROUND_9_WSG,  SHELF_BACKGROUND_10_WSG, SHELF_BACKGROUND_11_WSG,
-    SHELF_BACKGROUND_12_WSG, SHELF_BACKGROUND_13_WSG, SHELF_BACKGROUND_14_WSG, SHELF_BACKGROUND_15_WSG,
+// WARNING: All of these need to be the same size!
+static const cnfsFileIdx_t shelfDay[] = {
+    FC_BG_SHELF_DAY_0_WSG,  FC_BG_SHELF_DAY_1_WSG,  FC_BG_SHELF_DAY_2_WSG,  FC_BG_SHELF_DAY_3_WSG,
+    FC_BG_SHELF_DAY_4_WSG,  FC_BG_SHELF_DAY_5_WSG,  FC_BG_SHELF_DAY_6_WSG,  FC_BG_SHELF_DAY_7_WSG,
+    FC_BG_SHELF_DAY_8_WSG,  FC_BG_SHELF_DAY_9_WSG,  FC_BG_SHELF_DAY_10_WSG, FC_BG_SHELF_DAY_11_WSG,
+    FC_BG_SHELF_DAY_12_WSG, FC_BG_SHELF_DAY_13_WSG, FC_BG_SHELF_DAY_14_WSG, FC_BG_SHELF_DAY_15_WSG,
 };
+static const cnfsFileIdx_t shelfNight[] = { // FIXME: Add correct images 
+    FC_BG_SHELF_DAY_0_WSG,  FC_BG_SHELF_DAY_1_WSG,  FC_BG_SHELF_DAY_2_WSG,  FC_BG_SHELF_DAY_3_WSG,
+    FC_BG_SHELF_DAY_4_WSG,  FC_BG_SHELF_DAY_5_WSG,  FC_BG_SHELF_DAY_6_WSG,  FC_BG_SHELF_DAY_7_WSG,
+    FC_BG_SHELF_DAY_8_WSG,  FC_BG_SHELF_DAY_9_WSG,  FC_BG_SHELF_DAY_10_WSG, FC_BG_SHELF_DAY_11_WSG,
+    FC_BG_SHELF_DAY_12_WSG, FC_BG_SHELF_DAY_13_WSG, FC_BG_SHELF_DAY_14_WSG, FC_BG_SHELF_DAY_15_WSG,
+};
+static const cnfsFileIdx_t shelfMiddle[] = {
+    FC_BG_SHELF_MIDDLE_0_WSG,  FC_BG_SHELF_MIDDLE_1_WSG,  FC_BG_SHELF_MIDDLE_2_WSG,  FC_BG_SHELF_MIDDLE_3_WSG,
+    FC_BG_SHELF_MIDDLE_4_WSG,  FC_BG_SHELF_MIDDLE_5_WSG,  FC_BG_SHELF_MIDDLE_6_WSG,  FC_BG_SHELF_MIDDLE_7_WSG,
+    FC_BG_SHELF_MIDDLE_8_WSG,  FC_BG_SHELF_MIDDLE_9_WSG,  FC_BG_SHELF_MIDDLE_10_WSG, FC_BG_SHELF_MIDDLE_11_WSG,
+    FC_BG_SHELF_MIDDLE_12_WSG, FC_BG_SHELF_MIDDLE_13_WSG, FC_BG_SHELF_MIDDLE_14_WSG, FC_BG_SHELF_MIDDLE_15_WSG,
+};
+
+// TODO: Add rest of backgrounds (Day, night, middle)
 
 //==============================================================================
 // Functions
 //==============================================================================
 
-void fcInitSPField(fcspField_t* fcspf, int settingVal)
+void fcInitSPField(fcspField_t* fcspf, int settingVal, bool night)
 {
-    fcspf->bgImgs = (wsg_t*)heap_caps_calloc(16, sizeof(wsg_t), MALLOC_CAP_8BIT);
-    // TODO: Add more backgrounds
-    // TODO: Add in time based backgrounds
-    // TODO: Split backgrounds into back- and middle-ground
+    fcspf->bgImgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(shelfDay), sizeof(wsg_t), MALLOC_CAP_8BIT);
+    fcspf->mgImgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(shelfMiddle), sizeof(wsg_t), MALLOC_CAP_8BIT);
     switch (settingVal)
     {
         case FC_BG_BOOKSHELF:
@@ -49,7 +61,15 @@ void fcInitSPField(fcspField_t* fcspf, int settingVal)
         {
             for (int idx = 0; idx < 16; idx++)
             {
-                loadWsg(shelfImgs[idx], &fcspf->bgImgs[idx], true);
+                if (night)
+                {
+                    loadWsg(shelfNight[idx], &fcspf->bgImgs[idx], true);
+                }
+                else
+                {
+                    loadWsg(shelfDay[idx], &fcspf->bgImgs[idx], true);
+                }
+                loadWsg(shelfMiddle[idx], &fcspf->mgImgs[idx], true);
             }
             break;
         }
@@ -196,15 +216,16 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* smallFont, int64_t 
         for (int x = 0; x < 4; x++)
         {
             drawWsgSimple(&fcspf->bgImgs[(y * 4) + x], (x * 140) - fcspf->xPos, (y * 120) - fcspf->yPos);
+            drawWsgSimple(&fcspf->mgImgs[(y * 4) + x], (x * 140) - fcspf->xPos, (y * 120) - fcspf->yPos);
         }
     }
     // Draw fairies
     for (int idx = 0; idx < NUM_PER_PAGE; idx++)
     {
         int x = X_PADDING + (idx % NUM_COLS) * (JAR_WIDTH + X_PADDING - 1);
-        int y = Y_PADDING + (idx / NUM_COLS) * (JAR_WIDTH + Y_PADDING - 1);
+        int y = Y_PADDING - 15 + (idx / NUM_COLS) * (JAR_WIDTH + Y_PADDING - 1);
         fcFairyAnimate(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], elapsedUs);
-        fcDrawFairy(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], x - fcspf->xPos, y - fcspf->yPos,1, false);
+        fcDrawFairy(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], x - fcspf->xPos, y - fcspf->yPos, 1, false);
     }
     // Draw text
     char buffer[32];
