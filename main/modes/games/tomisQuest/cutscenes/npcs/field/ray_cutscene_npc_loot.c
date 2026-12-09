@@ -51,6 +51,8 @@ void initNpcCutsceneLoot(ray_t* ray, cutscene_t* cutscene)
 #define CS_STYLE_LOOT (CS_STYLE_HYUT + 1)
     addCutsceneStyleLoot(cutscene);
 
+    playLootMusic(ray);
+
     // clang-format off
 
     // After visiting Loot, before getting shield
