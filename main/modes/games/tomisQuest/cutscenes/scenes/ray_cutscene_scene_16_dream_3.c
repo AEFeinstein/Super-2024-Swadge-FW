@@ -1,5 +1,6 @@
 #include <string.h>
 #include "ray_cutscene_scene_16_dream_3.h"
+#include "ray_map.h"
 
 /**
  * @brief Callback to mark this scene as viewed
@@ -26,6 +27,8 @@ bool initCutsceneDream3(ray_t* ray, cutscene_t* cutscene, const char* title)
         {
             return true;
         }
+
+        raySwapMapBgm(ray, TQM_DREAM_3_MID);
 
         // Initialize Styles
 

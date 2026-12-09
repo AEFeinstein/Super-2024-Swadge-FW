@@ -29,10 +29,7 @@ static void endDialog2(void)
 void playLootMusic(ray_t* ray)
 {
     // Swap to Loot music
-    unloadMidiFile(&ray->map_bgm);
-    loadMidiFile(TQM_LOOT_MID, &ray->map_bgm, false);
-    ray->playingBgm1 = true;
-    rayPlayMapBgm(ray);
+    raySwapMapBgm(ray, TQM_LOOT_MID);
 }
 
 /**
