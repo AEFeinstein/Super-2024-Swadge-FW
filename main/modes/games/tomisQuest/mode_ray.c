@@ -823,7 +823,7 @@ void raySwitchToScreen(rayScreen_t newScreen)
 
     // Clear the cutscene, just in case
     // Don't clear during the instrument tutorial, which is in the middle of a cutscene
-    if (NULL != ray->cutscene && false == ray->instrumentTutorial)
+    if (RAY_CUTSCENE != newScreen && NULL != ray->cutscene && false == ray->instrumentTutorial)
     {
         deinitCutscene(ray->cutscene);
         ray->cutscene = NULL;
