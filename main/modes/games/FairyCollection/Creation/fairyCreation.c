@@ -25,14 +25,19 @@
 // Consts
 //==============================================================================
 
-const cnfsFileIdx_t tabImages[] = {
+static const cnfsFileIdx_t tabImages[] = {
     FC_ICON_TAB_WSG,  FC_ICON_JAR_WSG,   FC_ICON_PED_WSG,  FC_ICON_FILLING_WSG, FC_ICON_CHARM_WSG,
     FC_ICON_BODY_WSG, FC_ICON_COLOR_WSG, FC_ICON_WING_WSG, FC_ICON_AURA_WSG,    FC_ICON_ATTENDEE_WSG,
     FC_ICON_TIME_WSG, FC_ICON_CARD_WSG,  FC_ICON_NAME_WSG, FC_ICON_TAB_HI_WSG,
 };
 
-const cnfsFileIdx_t* imgArrs[] = {
-    fcJarImages, fcPedestalImages, fcDecoImages, fcCharmImages, fcBodyImage, tabImages, fcWingImages, fcAuraImages,
+static const cnfsFileIdx_t colorImages[] = {
+    FC_COLOR_PINK_WSG,   FC_COLOR_RED_WSG,    FC_COLOR_BLUE_WSG, FC_COLOR_GREEN_WSG,
+    FC_COLOR_YELLOW_WSG, FC_COLOR_PURPLE_WSG, FC_COLOR_GRAY_WSG, FC_COLOR_ORANGE_WSG,
+};
+
+static const cnfsFileIdx_t* imgArrs[] = {
+    fcJarImages, fcPedestalImages, fcDecoImages, fcCharmImages, fcBodyImage, colorImages, fcWingImages, fcAuraImages,
 };
 
 //==============================================================================
@@ -44,6 +49,7 @@ static void structToArray(fcCreationData_t* fcdd);
 static void arrayToStruct(fcCreationData_t* fcdd);
 static void saveFairyToNVS(fcCreationData_t* fcdd);
 static int menu2DNavigate(buttonEvt_t* evt, int selection, int colLim, int maxVal);
+static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font);
 
 //==============================================================================
 // Functions
@@ -62,6 +68,7 @@ void fcInitCreation(fcCreationData_t* fcdd, fairy_t* fairy, profileCard_t* card)
     loadWsg(FC_HAND_OPEN_WSG, &fcdd->pointer, true);
     structToArray(fcdd);
     fcdd->firstTouch = false;
+    fcdd->state      = CS_FAIRY;
 }
 
 void fcDeInitCreation(fcCreationData_t* fcdd)
@@ -84,94 +91,84 @@ void fcDeInitCreation(fcCreationData_t* fcdd)
 
 bool fcRunCreation(fcCreationData_t* fcdd)
 {
-    buttonEvt_t evt;
-    while (checkButtonQueueWrapper(&evt))
+    switch (fcdd->state)
     {
-        // Buttons
-        if (evt.down)
+        // TODO: Add card selection
+        // TODO: Add years selection
+        // TODO: Add attendee type selection
+        // TODO: Add name selection
+        // TODO: Add Save button
+        case CS_YEARS:
         {
-            fcdd->selection = menu2DNavigate(&evt, fcdd->selection, 2, MAX_OPTIONS);
-            if (evt.button & PB_A)
+            buttonEvt_t evt;
+            while (checkButtonQueueWrapper(&evt))
             {
-                saveFairyToNVS(fcdd);
             }
-            else if (evt.button & PB_B)
+            break;
+        }
+        case CS_FAIRY:
+        default:
+        {
+            buttonEvt_t evt;
+            while (checkButtonQueueWrapper(&evt))
             {
-                return true;
+                // Buttons
+                if (evt.down)
+                {
+                    fcdd->options[fcdd->optionSel]
+                        = menu2DNavigate(&evt, fcdd->options[fcdd->optionSel], 2, MAX_OPTIONS);
+                    if (evt.button & PB_A)
+                    {
+                        arrayToStruct(fcdd);
+                    }
+                    else if (evt.button & PB_B)
+                    {
+                        return true;
+                    }
+                    break;
+                }
+            }
+            // Touch strip selection
+            linearTouch_t touches[2] = {0};
+            getTouchLinear(touches, ARRAY_SIZE(touches));
+            if (touches[0].touched)
+            {
+                // Set selection
+                fcdd->optionSel  = touches[0].position >> 7;
+                fcdd->touched    = true;
+                fcdd->firstTouch = true;
+            }
+            else if (!touches[0].touched && fcdd->touched)
+            {
+                fcdd->touched = false;
+                for (int idx = 0; idx < MAX_OPTIONS; idx++)
+                {
+                    loadWsg(imgArrs[fcdd->optionSel][idx], &fcdd->optionImgs[idx], true);
+                }
+            }
+            if (touches[1].touched)
+            {
+                fcdd->state = 1 + touches[1].position / 204;
             }
         }
     }
-    // Touch strip selection
-    linearTouch_t touches[2] = {0};
-    getTouchLinear(touches, ARRAY_SIZE(touches));
-    if (touches[0].touched)
-    {
-        // Set selection
-        fcdd->optionSel = touches[0].position >> 7;
-        fcdd->touched   = true;
-        fcdd->firstTouch = true;
-    }
-    else if (!touches[0].touched && fcdd->touched)
-    {
-        fcdd->touched = false;
-        for (int idx = 0; idx < MAX_OPTIONS; idx++)
-        {
-            loadWsg(imgArrs[fcdd->optionSel][idx], &fcdd->optionImgs[idx], true);
-        }
-    }
+
     return false;
 }
 
 void fcDrawCreation(fcCreationData_t* fcdd, font_t* font)
 {
-    fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c445);
-    // Draw tabs
-    for (int idx = 0; idx < 8; idx++)
+    switch (fcdd->state)
     {
-        if (fcdd->optionSel == idx)
+        // TODO: Add card selection
+        // TODO: Add years selection
+        // TODO: Add attendee type selection
+        // TODO: Add name selection
+        // TODO: Add Save button
+        default:
         {
-            drawWsgSimple(&fcdd->tabImgs[0], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
-            drawWsgSimple(&fcdd->tabImgs[0], TAB_EXTEND, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
-            drawWsgSimple(&fcdd->tabImgs[idx + 1], TAB_EXTEND, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
-        }
-        else
-        {
-            drawWsgSimple(&fcdd->tabImgs[0], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
-            drawWsgSimple(&fcdd->tabImgs[idx + 1], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
-        }
-    }
-    // Draw centerline
-    drawLineFast(TFT_WIDTH / 2, 0, TFT_WIDTH / 2, TFT_HEIGHT, c000);
-    // Draw Fairy/bottle
-    fcDrawFairy(&fcdd->f, TFT_WIDTH / 2 + FAIRY_OFFSET, TFT_HEIGHT / 2 - JAR_HEIGHT, 0, 0, 2, true);
-    // Draw options
-    int optCenter = (TFT_WIDTH / 4 + (fcdd->tabImgs[0].w + TAB_EXTEND) / 2);
-    for (int idx = 0; idx < MAX_OPTIONS; idx++)
-    {
-        if (fcdd->touched || !fcdd->firstTouch)
-        {
-            // Draw touch strip + arrow pointing to it instead
-
+            drawFairyCreator(fcdd, font);
             break;
-        }
-        int x_start = optCenter + ((idx % 2 == 1) ? TFT_WIDTH / 8 : -TFT_WIDTH / 8) - fcdd->optionImgs[idx].h / 2;
-        int y_start = (TFT_HEIGHT / 4) * (idx / 2) + TFT_HEIGHT / 8 - fcdd->optionImgs[idx].h / 2;
-        if (fcdd->optionSel > 2 && fcdd->optionSel < 6)
-        {
-            drawWsgSimple(&fcdd->optionImgs[idx], x_start, y_start);
-        }
-        else
-        {
-            x_start += fcdd->optionImgs[idx].w / 4;
-            y_start += fcdd->optionImgs[idx].h / 4;
-            drawWsgSimpleHalf(&fcdd->optionImgs[idx], x_start, y_start);
-        }
-        // Draw part selection
-        if (idx == fcdd->selection)
-        {
-            drawWsgSimple(&fcdd->pointer,
-                          optCenter + ((idx % 2 == 1) ? TFT_WIDTH / 8 : -TFT_WIDTH / 8) + 8,
-                          (TFT_HEIGHT / 4) * (idx / 2) + TFT_HEIGHT / 8 - 12);
         }
     }
 }
@@ -276,4 +273,63 @@ static int menu2DNavigate(buttonEvt_t* evt, int selection, int colLim, int maxVa
         }
     }
     return outVal;
+}
+
+static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font)
+{
+    fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c223);
+    // Draw Left tabs
+    for (int idx = 0; idx < 8; idx++)
+    {
+        if (fcdd->optionSel == idx)
+        {
+            drawWsgSimple(&fcdd->tabImgs[0], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
+            drawWsgSimple(&fcdd->tabImgs[0], TAB_EXTEND, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
+            drawWsgSimple(&fcdd->tabImgs[idx + 1], TAB_EXTEND, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
+        }
+        else
+        {
+            drawWsgSimple(&fcdd->tabImgs[0], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
+            drawWsgSimple(&fcdd->tabImgs[idx + 1], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
+        }
+    }
+    // Draw centerline
+    drawLineFast(TFT_WIDTH / 2, 0, TFT_WIDTH / 2, TFT_HEIGHT, c000);
+    // Draw Fairy/bottle
+    // TODO: Animate
+    fcDrawFairy(&fcdd->f, TFT_WIDTH / 2 + FAIRY_OFFSET, TFT_HEIGHT / 2 - JAR_HEIGHT, 0, 0, 2, true);
+    // Draw options
+    int optCenter = (TFT_WIDTH / 4 + (fcdd->tabImgs[0].w + TAB_EXTEND) / 2);
+    for (int idx = 0; idx < MAX_OPTIONS; idx++)
+    {
+        if (fcdd->touched || !fcdd->firstTouch)
+        {
+            // Draw touch strip + arrow pointing to it instead
+            int16_t xStart = (fcdd->tabImgs[0].w + TAB_EXTEND) + 2;
+            int16_t yStart = TFT_HEIGHT / 2 - 24;
+            drawTextWordWrapCentered(font, c555, "Use touch strips on either side to select options", &xStart, &yStart,
+                                     TFT_WIDTH / 2, TFT_HEIGHT);
+            break;
+        }
+        int x_start = optCenter + ((idx % 2 == 1) ? TFT_WIDTH / 8 : -TFT_WIDTH / 8) - fcdd->optionImgs[idx].w / 2;
+        int y_start = (TFT_HEIGHT / 4) * (idx / 2) + TFT_HEIGHT / 8 - fcdd->optionImgs[idx].h / 2;
+        if (fcdd->optionSel > 2 && fcdd->optionSel < 6)
+        {
+            drawWsgSimple(&fcdd->optionImgs[idx], x_start, y_start);
+        }
+        else
+        {
+            x_start += fcdd->optionImgs[idx].w / 4;
+            y_start += fcdd->optionImgs[idx].h / 4;
+            drawWsgSimpleHalf(&fcdd->optionImgs[idx], x_start, y_start);
+        }
+        // Draw part selection
+        if (idx == fcdd->options[fcdd->optionSel])
+        {
+            drawWsgSimple(&fcdd->pointer, optCenter + ((idx % 2 == 1) ? TFT_WIDTH / 8 : -TFT_WIDTH / 8) + 8,
+                          (TFT_HEIGHT / 4) * (idx / 2) + TFT_HEIGHT / 8 - 12);
+        }
+    }
+    // TODO: Draw right tabs
+    // Draw Right tabs
 }

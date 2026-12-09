@@ -185,7 +185,7 @@ static void fcMainLoop(int64_t elapsedUs)
         }
         case FC_CREATOR:
         {
-            fcDrawCreation(fcd->fcdd, &fcd->font);
+            fcDrawCreation(fcd->fcdd, &fcd->smallFont);
             if (fcRunCreation(fcd->fcdd))
             {
                 fcDeInitCreation(fcd->fcdd);
@@ -206,12 +206,7 @@ static void fcMainLoop(int64_t elapsedUs)
             break;
         }
     }
-    // TODO: Handle Audioscape
-    // - Day theme/ night theme
-    //   - Music
-    //   - BGs have day and night images, swap depending on time of day 
-    // - Need to load time from RTC
-    // - Define time system for fairies
+    // TODO: Handle audio - Day and night are seperate
 }
 
 static void fcAddToSwadgePassPacket(struct swadgePassPacket* packet)
@@ -259,7 +254,7 @@ static void loadFromSwadgePass(void)
             fcd->fcspf->spFairies[currIdx].fairy      = spd->data.packet.fairyCol.fairy;
             fcd->fcspf->spFairies[currIdx].pCard      = spd->data.packet.fairyCol.card;
             fcd->fcspf->spFairies[currIdx].packedName = spd->data.packet.username;
-            fcd->fcspf->f[currIdx].fairy = &fcd->fcspf->spFairies[currIdx].fairy;
+            fcd->fcspf->f[currIdx].fairy              = &fcd->fcspf->spFairies[currIdx].fairy;
             setPacketUsedByMode(spd, &fairyCollectionMode, true);
             currIdx++;
             if (currIdx >= FC_MAX_NUM_FAIRIES)

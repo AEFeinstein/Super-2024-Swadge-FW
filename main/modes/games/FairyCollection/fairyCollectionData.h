@@ -238,7 +238,7 @@ typedef struct __attribute__((packed))
 
 typedef struct __attribute__((packed))
 {
-    int32_t sinceLastSeen;
+    int32_t sinceLastSeen; // FIXME: Delete this and add tiem to SP packet instead.
     uint8_t years        : 4; // 1-15, 15+
     uint8_t attendeeType : 4;
     uint8_t cardBG       : 4;
