@@ -175,9 +175,7 @@ static void fcMainLoop(int64_t elapsedUs)
             {
                 for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
                 {
-                    freeWsg(&fcd->fcspf->f[idx].imgs[0]);
-                    freeWsg(&fcd->fcspf->f[idx].imgs[1]);
-                    freeWsg(&fcd->fcspf->f[idx].imgs[2]);
+                    fcFreeFairyImgs(&fcd->fcspf->f[idx]);
                 }
 
                 fcd->state = FC_MENU;
@@ -190,9 +188,7 @@ static void fcMainLoop(int64_t elapsedUs)
             if (fcRunCreation(fcd->fcdd))
             {
                 fcDeInitCreation(fcd->fcdd);
-                freeWsg(&fcd->fcdd->f.imgs[0]);
-                freeWsg(&fcd->fcdd->f.imgs[1]);
-                freeWsg(&fcd->fcdd->f.imgs[2]);
+                fcFreeFairyImgs(&fcd->fcdd->f);
                 fcd->state = FC_MENU;
             }
             break;

@@ -78,15 +78,15 @@ typedef enum
 } fcAttendeeType_t;
 
 typedef enum
-{   // FIXME: Add proper card names here 
+{                    // FIXME: Add proper card names here
     FC_CARD_SCROLLS, // Paper
     FC_CARD_PACMAN,
     FC_CARD_SHEET_MUSIC,
-    FC_CARD_4, 
-    FC_CARD_5, 
-    FC_CARD_6, 
-    FC_CARD_7, 
-    FC_CARD_8, 
+    FC_CARD_4,
+    FC_CARD_5,
+    FC_CARD_6,
+    FC_CARD_7,
+    FC_CARD_8,
     FC_CARD_RED,
     FC_CARD_ORANGE,
     FC_CARD_YELLOW,
@@ -279,3 +279,4 @@ extern const cnfsFileIdx_t fcPedestalImages[];
 extern const cnfsFileIdx_t fcWingImages[];
 extern const cnfsFileIdx_t fcBodyImage[];
 extern const cnfsFileIdx_t fcAuraImages[];
+extern const cnfsFileIdx_t fcCardImages[];

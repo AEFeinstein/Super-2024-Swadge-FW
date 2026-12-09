@@ -28,7 +28,9 @@
 typedef struct
 {
     fairy_t* fairy;
+    profileCard_t pCard;
     wsg_t imgs[3];
+    wsg_t cardImg;
     // Animation
     int x, y;               // Position
     int xMax, yMax;         // Max deviation
@@ -36,20 +38,50 @@ typedef struct
     int64_t xStep, yStep;   // Rate of change
     int64_t xAccum, yAccum; // step accumulators
     bool animInit;          // If animations are initialized
-} fairyWsg_t;
+} drawFairy_t;
 
 //==============================================================================
 // Function Definitions
 //==============================================================================
 
+/// @brief Generates the back layer of the jar
+/// @param f fairy data
+/// @param wsg WSG to save to
 void fcGenerateFairyBGImage(fairy_t* fairy, wsg_t* wsg);
 
+/// @brief Generates only the fairy if required
+/// @param f fairy data
+/// @param wsg WSG to save to
 void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg);
 
+/// @brief Generates the front layer of the jar
+/// @param f fairy data
+/// @param wsg WSG to save to
 void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg);
 
-void fcFairyAnimate(fairyWsg_t* f, int64_t elapsedUs);
+/// @brief Generates all fairy images and the ID card bg
+/// @param f fairy data
+void fcGenerateFairy(drawFairy_t* f);
 
-void fcDrawFairy(fairyWsg_t* f, int x, int y, int scale, bool regenerate);
+/// @brief Frees all generated images
+/// @param f fairy data
+void fcFreeFairyImgs(drawFairy_t* f);
 
-void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t* font);
+/// @brief Runs the animation code on the fairy
+/// @param f fairy data
+/// @param elapsedUs time since last frame in us
+void fcFairyAnimate(drawFairy_t* f, int64_t elapsedUs);
+
+/// @brief Draws the fairy at the specified location
+/// @param f Fairy data
+/// @param x x coord
+/// @param y y coord
+/// @param scale Scale to draw at
+/// @param regenerate If the images should be re-rendered. Use if the fairy is updating
+void fcDrawFairy(drawFairy_t* f, int x, int y, int scale, bool regenerate);
+
+/// @brief Draws the profile card
+/// @param f fairy data
+/// @param font font to use
+/// @param nd Name data
+void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd);

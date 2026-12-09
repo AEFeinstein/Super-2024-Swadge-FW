@@ -22,7 +22,7 @@
 typedef struct
 {
     savedProfile_t spFairies[FC_MAX_NUM_FAIRIES];
-    fairyWsg_t f[FC_MAX_NUM_FAIRIES];
+    drawFairy_t f[FC_MAX_NUM_FAIRIES];
     rectangle_t jarRects[NUM_PER_PAGE];
     rectangle_t cursorRect;
     rectangle_t buttons[2];
