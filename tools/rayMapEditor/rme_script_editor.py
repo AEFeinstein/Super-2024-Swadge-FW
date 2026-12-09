@@ -17,6 +17,7 @@ kCost: str = "cost"
 kObj: str = "obj"
 kSong: str = "song"
 kThing: str = "thing"
+kMidi: str = "midi"
 
 
 class ifOpType(Enum):
@@ -45,6 +46,7 @@ class thenOpType(Enum):
     SHOP = 15
     GET_THING = 16
     LOCK = 17
+    BGM = 18
 
 
 class orderType(Enum):
@@ -69,6 +71,35 @@ class songType(Enum):
 
 class thingType(Enum):
     MAYOR_HOUSE_TRIGGER = 0
+
+class midiType(Enum):
+    TQM_ADVENTURE_AWAITS = 0
+    TQM_COMBAT = 1
+    TQM_CRYPT = 2
+    TQM_DORIAS_LULLABY_FIRST = 3
+    TQM_DORIAS_LULLABY_REPRISE = 4
+    TQM_DORIAS_LULLABY_SHORT = 5
+    TQM_DORIAS_THEME = 6
+    TQM_DREAM_1 = 7
+    TQM_DREAM_2 = 8
+    TQM_DREAM_3 = 9
+    TQM_DUNGEON_CLEAR = 10
+    TQM_DUNGEON_INTRO = 11
+    TQM_DUNGEON_LOOP_1 = 12
+    TQM_DUNGEON_LOOP_2 = 13
+    TQM_DUNGEON_LOOP_3 = 14
+    TQM_FAIRY_GLEN = 15
+    TQM_FREDWARD = 16
+    TQM_GAYLORDIA = 17
+    TQM_GREAT_DEJAY_TREE = 18
+    TQM_GREAT_FAIRIES = 19
+    TQM_HANK_WADDLEDORF = 20
+    TQM_HYUT_ENCOUNTER = 21
+    TQM_LOOT = 22
+    TQM_MAYORS_HOUSE = 23
+    TQM_OVERTURE = 24
+    TQM_SAINTS = 25
+    TQM_SECLUDED_FOREST = 26
 
 
 class spawn:
@@ -213,6 +244,12 @@ class rme_script:
                 return type[1]
         return None
 
+    def __parseMidi(self, midi: str) -> midiType:
+        for type in midiType.__members__.items():
+            if midi == type[0]:
+                return type[1]
+        return None
+
     def __parseOneTime(self, order: str) -> oneTimeType:
         # Either ONCE or ALWAYS
         for type in oneTimeType.__members__.items():
@@ -331,6 +368,8 @@ class rme_script:
             thenArgArray.append(str(self.thenArgs[kObj].name))
         if kThing in self.thenArgs.keys():
             thenArgArray.append(self.thenArgs[kThing].name)
+        if kMidi in self.thenArgs.keys():
+            thenArgArray.append(self.thenArgs[kMidi].name)
 
         # Stitch it all together
         return (
@@ -492,6 +531,10 @@ class rme_script:
                 # Parse the args
                 self.thenArgs[kThing] = self.__parseThing(argParts[0])
 
+            elif thenOpType.BGM == self.thenOp:
+                # Parse the args
+                self.thenArgs[kMidi] = self.__parseMidi(argParts[0])
+
             else:
                 self.resetScript()
                 return False
@@ -574,6 +617,8 @@ class rme_script:
             bytes.append(self.thenArgs[kObj].value)
         if kThing in self.thenArgs.keys():
             bytes.append(self.thenArgs[kThing].value)
+        if kMidi in self.thenArgs.keys():
+            bytes.append(self.thenArgs[kMidi].value)
 
         return bytes
 
@@ -762,6 +807,8 @@ class rme_script:
             # Read the thing
             self.thenArgs[kThing] = thingType._value2member_map_[bytes[idx]]
             idx = idx + 1
+        elif thenOpType.BGM == self.thenOp:
+            self.thenArgs[kMidi] = midiType._value2member_map_[bytes[idx]]
         else:
             self.resetScript()
             return
