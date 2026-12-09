@@ -103,3 +103,7 @@ const cnfsFileIdx_t fcAuraImages[] = {
     FC_AURA_STINK_WSG,
     FC_AURA_SUDS_WSG,
 };
+const cnfsFileIdx_t fcCardImages[] = {
+    // FIXME: Add all cards
+    FC_CARD_TEMPLATE_WSG,
+};
