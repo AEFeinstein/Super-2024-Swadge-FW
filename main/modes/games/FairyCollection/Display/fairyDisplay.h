@@ -27,6 +27,7 @@ typedef struct
     rectangle_t cursorRect;
     rectangle_t buttons[2];
     wsg_t* bgImgs;
+    wsg_t* mgImgs;
     wsg_t cursor;
     int xPos, yPos;
     int cursorX, cursorY;
@@ -39,7 +40,7 @@ typedef struct
 // Function definitions
 //==============================================================================
 
-void fcInitSPField(fcspField_t* fcspf, int settingVal);
+void fcInitSPField(fcspField_t* fcspf, int settingVal, bool night);
 
 bool fcRunSPField(fcspField_t* fcspf);
 

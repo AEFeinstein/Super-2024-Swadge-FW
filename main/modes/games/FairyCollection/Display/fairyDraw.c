@@ -165,7 +165,7 @@ void fcDrawFairy(fairyWsg_t* f, int x, int y, int scale, bool regenerate)
 
 void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t* font)
 {
-    // TODO:
+    // TODO: Draw cards
     // Don't draw bg, use whatever is left in buffer
     // Draw card
     // Draw Fairy in top corner
@@ -175,9 +175,7 @@ void fcDrawFairyCard(profileCard_t* card, fairy_t* fairy, nameData_t* nd, font_t
     // - Attendee type
     // - Username
     // If uninitialized, only draw a jar
-
-    // FIXME: Draw some things animating
-    // FIXME: Just drawing all of the text until graphics are around
+    
     // Card
     fillDisplayArea(0, 0, 280, 240, c111);
 

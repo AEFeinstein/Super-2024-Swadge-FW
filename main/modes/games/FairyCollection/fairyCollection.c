@@ -81,6 +81,7 @@ typedef struct
     fcState_t state;
     fcCreationData_t* fcdd;
     fcspField_t* fcspf;
+    bool night;
 } fairyCollectionData_t;
 
 //==============================================================================
@@ -283,7 +284,7 @@ static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu
         else if (label == fcMenuText[1])
         {
             // Load proper backgrounds
-            fcInitSPField(fcd->fcspf, settingVal);
+            fcInitSPField(fcd->fcspf, settingVal, fcd->night);
             fcd->state = FC_SP;
         }
     }
