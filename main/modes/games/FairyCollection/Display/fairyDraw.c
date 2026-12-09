@@ -44,9 +44,10 @@ void fcGenerateFairyBGImage(fairy_t* fairy, wsg_t* wsg)
     // - Aura
     if (fairy->aura != 0)
     {
-        canvasDrawSimple(wsg, fcAuraImages[fairy->aura - 1], 0, BOTTLE_OFFSET);
+        canvasDrawSimple(wsg, fcAuraImages[fairy->aura], 0, BOTTLE_OFFSET);
     }
     // - Pedestal
+    // FIXME: Draw pedestals at the correct position under the jar
     canvasDrawSimple(wsg, fcPedestalImages[fairy->pedestal], 0, BOTTLE_OFFSET + PED_OFFSET);
 }
 
@@ -61,12 +62,12 @@ void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg)
     // - Wings
     if (fairy->wing != 0)
     {
-        canvasDrawSimple(wsg, fcWingImages[fairy->wing - 1], 0, 0);
+        canvasDrawSimple(wsg, fcWingImages[fairy->wing], 0, 0);
     }
     // - Ball/Color
     wsgPalette_t pal;
     setupPalette(&pal, fairy);
-    canvasDrawSimplePal(wsg, fcBodyImage[fairy->body], 14, 14, &pal);
+    canvasDrawSimplePal(wsg, fcBodyImage[fairy->body], 8, 8, &pal);
 }
 
 void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg)
@@ -84,7 +85,7 @@ void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg)
     // - Decoration
     if (fairy->filling != 0)
     {
-        canvasDrawSimple(wsg, fcDecoImages[fairy->filling - 1], 0, BOTTLE_OFFSET);
+        canvasDrawSimple(wsg, fcDecoImages[fairy->filling], 0, BOTTLE_OFFSET);
     }
 }
 

@@ -24,6 +24,7 @@
 // Functions
 //==============================================================================
 
+// TODO: Split into background/middleground
 static const cnfsFileIdx_t shelfImgs[] = {
     SHELF_BACKGROUND_0_WSG,  SHELF_BACKGROUND_1_WSG,  SHELF_BACKGROUND_2_WSG,  SHELF_BACKGROUND_3_WSG,
     SHELF_BACKGROUND_4_WSG,  SHELF_BACKGROUND_5_WSG,  SHELF_BACKGROUND_6_WSG,  SHELF_BACKGROUND_7_WSG,
@@ -38,6 +39,9 @@ static const cnfsFileIdx_t shelfImgs[] = {
 void fcInitSPField(fcspField_t* fcspf, int settingVal)
 {
     fcspf->bgImgs = (wsg_t*)heap_caps_calloc(16, sizeof(wsg_t), MALLOC_CAP_8BIT);
+    // TODO: Add more backgrounds
+    // TODO: Add in time based backgrounds
+    // TODO: Split backgrounds into back- and middle-ground
     switch (settingVal)
     {
         case FC_BG_BOOKSHELF:
@@ -60,7 +64,6 @@ void fcInitSPField(fcspField_t* fcspf, int settingVal)
         fcspf->jarRects[idx].pos.x  = X_PADDING + (idx % NUM_COLS) * (JAR_WIDTH + X_PADDING - 1);
         fcspf->jarRects[idx].pos.y  = Y_PADDING + (idx / NUM_COLS) * (JAR_WIDTH + Y_PADDING - 1);
     }
-    // FIXME: Button positions are wrong
     fcspf->buttons[0].height = BUTTON_HEIGHT;
     fcspf->buttons[0].width  = BUTTON_WIDTH;
     fcspf->buttons[0].pos.x  = X_PADDING;
@@ -200,6 +203,7 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* smallFont, int64_t 
     {
         int x = X_PADDING + (idx % NUM_COLS) * (JAR_WIDTH + X_PADDING - 1);
         int y = Y_PADDING + (idx / NUM_COLS) * (JAR_WIDTH + Y_PADDING - 1);
+        // TODO: Animate fairies
         fcDrawFairy(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], x - fcspf->xPos, y - fcspf->yPos, 0, 0, 1, false);
     }
     // Draw text
