@@ -337,13 +337,26 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
     ray->ps.firstShopVisit = (ray->p.cutsceneViewed & TQS_FREDWARD) ? false : true;
     ray->ps.itemPurchased  = false;
 
+    raySwapMapBgm(ray, getRayMapMetadata(ray->p.mapId)->bgmFile);
+}
+
+/**
+ * @brief Swap to the given MIDI BGM file
+ *
+ * @param ray The entire game state
+ * @param file The MIDI file to play
+ */
+void raySwapMapBgm(ray_t* ray, cnfsFileIdx_t file)
+{
     // Unload previous music
     unloadMidiFile(&ray->map_bgm);
 
-    // Play this map's music
-    ray->playingBgm1 = true;
-    loadMidiFile(getRayMapMetadata(ray->p.mapId)->bgmFile, &ray->map_bgm, false);
+    // Load new music
+    loadMidiFile(file, &ray->map_bgm, false);
 
+    // Play new BGM
+    ray->playingBgm1                    = true;
+    globalMidiPlayerGet(MIDI_BGM)->loop = true;
     rayPlayMapBgm(ray);
 }
 

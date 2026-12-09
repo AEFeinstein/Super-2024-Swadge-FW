@@ -1555,10 +1555,7 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
         }
         case BGM:
         {
-            unloadMidiFile(&ray->map_bgm);
-            loadMidiFile(script->thenArgs.midi.file, &ray->map_bgm, false);
-            ray->playingBgm1 = true;
-            rayPlayMapBgm(ray);
+            raySwapMapBgm(ray, script->thenArgs.midi.file);
             break;
         }
     }

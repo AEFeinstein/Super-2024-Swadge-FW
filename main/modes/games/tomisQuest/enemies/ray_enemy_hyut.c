@@ -147,20 +147,14 @@ bool rayEnemyHyutMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     {
         state->setSong = true;
 
-        unloadMidiFile(&ray->map_bgm);
-        loadMidiFile(TQM_HYUT_ENCOUNTER_MID, &ray->map_bgm, false);
-        ray->playingBgm1 = true;
-        rayPlayMapBgm(ray);
+        raySwapMapBgm(ray, TQM_HYUT_ENCOUNTER_MID);
     }
 
     // Return if dead for cleanup
     if (state->deathTimer >= 20 * 1000000)
     {
         // Swap song
-        unloadMidiFile(&ray->map_bgm);
-        loadMidiFile(TQM_SECLUDED_FOREST_MID, &ray->map_bgm, false);
-        ray->playingBgm1 = true;
-        rayPlayMapBgm(ray);
+        raySwapMapBgm(ray, TQM_SECLUDED_FOREST_MID);
 
         return true;
     }

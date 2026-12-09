@@ -34,8 +34,5 @@ void initNpcCutsceneDoria(ray_t* ray, cutscene_t* cutscene)
 void playDoriaMusic(ray_t* ray)
 {
     // Swap to Doria music
-    unloadMidiFile(&ray->map_bgm);
-    loadMidiFile(TQM_DORIAS_THEME_MID, &ray->map_bgm, false);
-    ray->playingBgm1 = true;
-    rayPlayMapBgm(ray);
+    raySwapMapBgm(ray, TQM_DORIAS_THEME_MID);
 }

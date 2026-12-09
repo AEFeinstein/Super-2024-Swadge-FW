@@ -336,8 +336,5 @@ void deleteDoria(void)
 void resumeMapMusic(void)
 {
     ray_t* ray = getRayState();
-    unloadMidiFile(&ray->map_bgm);
-    loadMidiFile(getRayMapMetadata(ray->p.mapId)->bgmFile, &ray->map_bgm, false);
-    ray->playingBgm1 = true;
-    rayPlayMapBgm(ray);
+    raySwapMapBgm(ray, getRayMapMetadata(ray->p.mapId)->bgmFile);
 }

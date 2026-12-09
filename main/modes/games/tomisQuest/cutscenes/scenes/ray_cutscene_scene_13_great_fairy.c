@@ -1,5 +1,6 @@
 #include <string.h>
 #include "ray_cutscene_scene_13_great_fairy.h"
+#include "ray_map.h"
 
 /**
  * @brief Get a trophy for finishing the game
@@ -15,6 +16,30 @@ static void getTrophy(void)
 static void endScene(void)
 {
     getRayState()->p.cutsceneViewed |= TQS_GREAT_FAIRY;
+}
+
+/**
+ * @brief Callback to stop BGM
+ */
+static void stopBgm(void)
+{
+    globalMidiPlayerStop(false);
+}
+
+/**
+ * @brief Callback to start playing Dream Denied BGM
+ */
+static void swapBgmDreamDenied(void)
+{
+    raySwapMapBgm(getRayState(), TQM_DREAM_DENIED_MID);
+}
+
+/**
+ * @brief Callback to start playing Dream 1
+ */
+static void swapBgmDream1(void)
+{
+    raySwapMapBgm(getRayState(), TQM_DREAM_1_MID);
 }
 
 /**
@@ -34,6 +59,10 @@ bool initCutsceneGreatFairy(ray_t* ray, cutscene_t* cutscene, const char* title)
         {
             return true;
         }
+
+        // Switch to Great Fairy Music
+        // TODO maybe after Waddledorf dies instead
+        raySwapMapBgm(ray, TQM_GREAT_FAIRIES_MID);
 
         // Initialize Styles
 
@@ -67,11 +96,12 @@ bool initCutsceneGreatFairy(ray_t* ray, cutscene_t* cutscene, const char* title)
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "...Yes?", false, TOMI_CALM, NULL);
         addCutsceneLine(cutscene, CS_STYLE_GFS, "Congratulations! Thank you for playing!", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "...Uhhh, yeah?", false, TOMI_SUSPICIOUS, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "The Great Fairies start to flicker away.", false, 0, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "The Great Fairies start to flicker away.", false, 0, stopBgm);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "So, uhh, what happens now? Where are you going?", false, TOMI_SUSPICIOUS, NULL);
         addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "The Fairies disappear.", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Hello? Great Fairies?", false, TOMI_PLEADING, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Hello? Great Fairies?", false, TOMI_PLEADING, swapBgmDreamDenied);
         // [The room is empty. Tomi goes into the next room, where there is a singular Great Fairy.]
+        // TODO add room
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "You!", false, TOMI_FIREDUP, NULL);
         addCutsceneLine(cutscene, CS_STYLE_GF, "Oh, hey - the exit is back the way you came in.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "...When do I get to be a Great Fairy like you?", false, TOMI_FIREDUP, NULL);
@@ -96,7 +126,7 @@ bool initCutsceneGreatFairy(ray_t* ray, cutscene_t* cutscene, const char* title)
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "But... No... No... This wasn't how this was supposed to happen... I was supposed to... This was...", false, TOMI_PLEADING_TEARS, NULL);
         addCutsceneLine(cutscene, CS_STYLE_GF, "...", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "If I don't get to be a Great Fairy, what was the point of all this?", false, TOMI_PLEADING_TEARS, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_GF, "Oh, Tomi...", false, 0, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_GF, "Oh, Tomi...", false, 0, swapBgmDream1);
         // [The other Great Fairies Reappear.]
         addCutsceneLine(cutscene, CS_STYLE_GFS, "Tomi, please understand. One cannot achieve greatness by simply following the path others have laid out for them.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "...?", false, TOMI_PLEADING_TEARS, NULL);
