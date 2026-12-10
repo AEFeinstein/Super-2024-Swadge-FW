@@ -182,7 +182,7 @@ void initDac(gpio_num_t spk_gpio, gpio_num_t shdn_gpio, fnDacCallback_t cb)
         ESP_ERROR_CHECK(dac_continuous_register_event_callback(dac_handle, &cbs, dacIsrQueue));
     }
 #else
-    i2s_chan_config_t tx_chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_AUTO, I2S_ROLE_MASTER);
+    i2s_chan_config_t tx_chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
     ESP_ERROR_CHECK(i2s_new_channel(&tx_chan_cfg, &dac_chan, NULL));
 
     i2s_pdm_tx_config_t tx_pdm_cfg = {
@@ -311,7 +311,8 @@ void dacStop(void)
     if (dac_chan && dacWriting)
     {
         i2s_channel_disable(dac_chan);
-        dacWriting = false;
+        dacWriting          = false;
+        numSamplesRequested = 0;
     }
 #endif
 }
@@ -339,7 +340,7 @@ void dacPoll(void)
         }
     }
 #else
-    if (numSamplesRequested)
+    if (dacWriting && numSamplesRequested)
     {
         DisableISR();
         uint32_t nmCnt = numSamplesRequested;

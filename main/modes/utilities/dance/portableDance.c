@@ -23,13 +23,13 @@ static void setDanceIndex(portableDance_t* dance, uint8_t danceIndex, bool wings
 
 static const char nvsKeyDanceSplit[]           = "dance_split";
 static const char nvsKeyDanceuseArgColor[]     = "dance_use_color";
-static const char nvsKeyDanceWinguseArgColor[] = "dance_wing_use_color";
+static const char nvsKeyDanceWinguseArgColor[] = "w_use_color";
 static const char nvsKeyDanceIndex[]           = "dance_index";
 static const char nvsKeyDanceSpeed[]           = "dance_speed";
 static const char nvsKeyDanceColor[]           = "dance_color";
-static const char nvsKeyWingDanceIndex[]       = "wing_dance_index";
-static const char nvsKeyWingDanceSpeed[]       = "wing_dance_speed";
-static const char nvsKeyDanceWingColor[]       = "wing_dance_color";
+static const char nvsKeyWingDanceIndex[]       = "w_dance_index";
+static const char nvsKeyWingDanceSpeed[]       = "w_dance_speed";
+static const char nvsKeyDanceWingColor[]       = "w_dance_color";
 
 //==============================================================================
 // Functions
@@ -163,25 +163,28 @@ void portableDanceMainLoop(portableDance_t* dance, int64_t elapsedUs)
                                                                                    : bodyDance->dance->arg,
                                dance->resetDance, dance->useArgColor, bodyDance->bodyState);
 
-        if (updateCount != getLedUpdateCount())
+        uint32_t bodyCount = getLedUpdateCount();
+        if (updateCount != bodyCount)
         {
             memcpy(dance->bodyLeds, getLedState(), BODY_LED_COUNT * sizeof(led_t));
             ledsUpdated = true;
         }
+        updateCount = bodyCount;
 
-        updateCount              = getLedUpdateCount();
         ledDanceOpt_t* wingDance = &dance->dances[dance->wingDanceIndex];
         wingDance->dance->func((int32_t)elapsedUs * DANCE_SPEED_MULT / dance->wingSpeed,
                                (wingDance->dance->userColor && dance->winguseArgColor) ? dance->wingColor
                                                                                        : wingDance->dance->arg,
                                dance->resetDance, dance->winguseArgColor, wingDance->wingState);
 
-        if (updateCount != getLedUpdateCount())
+        uint32_t wingCount = getLedUpdateCount();
+        if (updateCount != wingCount)
         {
             memcpy(&dance->wingLeds[BODY_LED_COUNT], &getLedState()[BODY_LED_COUNT],
                    (CONFIG_NUM_LEDS - BODY_LED_COUNT) * sizeof(led_t));
             ledsUpdated = true;
         }
+        updateCount = wingCount;
 
         if (ledsUpdated)
         {
