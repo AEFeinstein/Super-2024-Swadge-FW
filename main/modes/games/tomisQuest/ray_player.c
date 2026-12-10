@@ -599,12 +599,20 @@ void animatePlayer(ray_t* ray, uint32_t elapsedUs)
         }
         else // is Hyut
         {
-            ray->ps.spriteCycleIdx++;
-            if (ray->ps.spriteCycleIdx >= ARRAY_SIZE(walkCycleIdxs))
+            if (ray->btnState & (PB_UP | PB_DOWN | PB_LEFT | PB_RIGHT))
             {
-                ray->ps.spriteCycleIdx = 0;
+                ray->ps.spriteCycleIdx++;
+                if (ray->ps.spriteCycleIdx >= ARRAY_SIZE(walkCycleIdxs))
+                {
+                    ray->ps.spriteCycleIdx = 0;
+                }
+                ray->ps.sprite = ray->ps.spritesHyut[ray->ps.spriteIdx][walkCycleIdxs[ray->ps.spriteCycleIdx]];
             }
-            ray->ps.sprite = ray->ps.spritesHyut[ray->ps.spriteIdx][walkCycleIdxs[ray->ps.spriteCycleIdx]];
+            else
+            {
+                ray->ps.spriteCycleIdx = 1;
+                ray->ps.sprite         = ray->ps.spritesHyut[ray->ps.spriteIdx][walkCycleIdxs[ray->ps.spriteCycleIdx]];
+            }
         }
     });
 }
