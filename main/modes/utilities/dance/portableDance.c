@@ -171,7 +171,7 @@ void portableDanceMainLoop(portableDance_t* dance, int64_t elapsedUs)
         }
         updateCount = bodyCount;
 
-        wingDance = &dance->dances[dance->wingDanceIndex];
+        ledDanceOpt_t* wingDance = &dance->dances[dance->wingDanceIndex];
         wingDance->dance->func((int32_t)elapsedUs * DANCE_SPEED_MULT / dance->wingSpeed,
                                (wingDance->dance->userColor && dance->winguseArgColor) ? dance->wingColor
                                                                                        : wingDance->dance->arg,
