@@ -87,7 +87,6 @@ const cnfsFileIdx_t fcBodyImage[] = {
     FC_BODY_HEART_WSG,
     FC_BODY_OVAL_WSG,
     FC_BODY_ROUND_WSG,
-    /* CIRCLE_BODY_V_3_WSG, */
     FC_BODY_SQUARE_WSG,
     /* FC_BODY_STAR_WSG, */ FC_BODY_TEARDROP_WSG,
     FC_BODY_TOMI_WSG,
