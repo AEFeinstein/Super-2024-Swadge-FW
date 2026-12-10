@@ -23,11 +23,6 @@
 // Defines
 //==============================================================================
 
-#define CARD_CORNER    30
-#define FAIRY_OFFSET   (CARD_CORNER + 12)
-#define INFO_BOX_X     (FAIRY_OFFSET + 64 + 14)
-#define INFO_BOX_Y_OFF 26
-
 //==============================================================================
 // Enums
 //==============================================================================
@@ -40,7 +35,7 @@ typedef enum
 } fcLayer_t;
 
 //==============================================================================
-// Function Declarions
+// Function Declarations
 //==============================================================================
 
 void setupPalette(wsgPalette_t* pal, fairy_t* fairy);
@@ -63,7 +58,7 @@ void fcGenerateFairyBGImage(fairy_t* fairy, wsg_t* wsg)
         canvasDrawSimple(wsg, fcAuraImages[fairy->aura], 0, BOTTLE_OFFSET);
     }
     // - Pedestal
-    if (fairy->pedestal == FC_PED_PARCHEMENT || fairy->pedestal == FC_PED_PLATE)
+    if (fairy->pedestal == FC_PED_PARCHMENT || fairy->pedestal == FC_PED_PLATE)
     {
         canvasDrawSimple(wsg, fcPedestalImages[fairy->pedestal], 0, PED_OFFSET - 8);
     }
@@ -206,81 +201,94 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
 
     // Card
 
-    drawWsgSimple(&f->cardImg, CARD_CORNER, CARD_CORNER);
-    fcDrawFairy(f, FAIRY_OFFSET, FAIRY_OFFSET, 1, false);
-    drawText(font, c500, "Name-text-example-069", INFO_BOX_X, FAIRY_OFFSET + 2);
-    drawText(font, c500, "Years Wasted", INFO_BOX_X, FAIRY_OFFSET + INFO_BOX_Y_OFF + 2);
-    drawText(font, c500, "+1000", INFO_BOX_X, FAIRY_OFFSET + INFO_BOX_Y_OFF + 12 + 2);
-    drawText(font, c500, "Attendee Type:", INFO_BOX_X + 1, FAIRY_OFFSET + INFO_BOX_Y_OFF + 42 + 4);
+#define CARD_CORNER     30
+#define NAME_BOX_CORNER (10 + CARD_CORNER)
+#define FAIRY_OFFSET    (CARD_CORNER + 33)
 
-    /* char buffer[64];
+    drawWsgSimple(&f->cardImg, CARD_CORNER, CARD_CORNER);
+
     // Name
-    snprintf(buffer, sizeof(buffer) - 1, "Username: %s", nd->nameBuffer);
-    drawText(font, c555, buffer, 12, 12);
-    // Years attended
-    if (card->years == 15)
-    {
-        snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_YEAR], "15+");
-    }
-    else
-    {
-        snprintf(buffer, sizeof(buffer) - 1, "%s %" PRId16, fcOptionTypes[FC_OPT_YEAR], card->years + 1);
-    }
-    drawText(font, c555, buffer, 12, 24);
-    // Attendee
-    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_ATTENDEE], fcAttendeeText[card->attendeeType]);
-    drawText(font, c555, buffer, 12, 36);
-    // Card
-    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_CARD], fcCardText[card->cardBG]);
-    drawText(font, c555, buffer, 12, 48);
+    drawText(font, c500, "Name-text-example-069",
+             NAME_BOX_CORNER + 1 + (100 - textWidth(font, "Name-text-example-069") / 2), NAME_BOX_CORNER + 1);
+
+    // Fairy
+    fcDrawFairy(f, NAME_BOX_CORNER, FAIRY_OFFSET, 1, false);
+
     // Team
-    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_TEAM], fcTeamText[card->team]);
-    paletteColor_t col = c555;
-    switch (card->team)
+    paletteColor_t colorBG, colorText;
+    switch (f->pCard.team)
     {
-        case FC_RED:
+        case FC_BLUE:
         {
-            col = c500;
+            colorBG   = c003;
+            colorText = c445;
             break;
         }
         case FC_YELLOW:
         {
-            col = c550;
+            colorBG   = c330;
+            colorText = c554;
             break;
         }
-        case FC_BLUE:
+        case FC_RED:
+        default:
         {
-            col = c005;
+            colorBG   = c300;
+            colorText = c544;
             break;
         }
     }
-    drawText(font, col, buffer, 12, 60);
-    // Shape
-    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_SHAPE], fcShapeText[fairy->shape]);
-    drawText(font, c555, buffer, 12, 72);
-    // Charm
-    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_CHARM], fcCharmText[fairy->charm]);
-    drawText(font, c555, buffer, 12, 84);
-    // Filling
-    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_DECO], fcDecoText[fairy->filling]);
-    drawText(font, c555, buffer, 12, 96);
-    // Pedestal
-    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_PEDESTAL], fcPedestalText[fairy->pedestal]);
-    drawText(font, c555, buffer, 12, 108);
-    // Colors
-    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_COLOR], fcColorsText[fairy->color]);
-    drawText(font, c555, buffer, 12, 120);
-    // Wing
-    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_WING], fcWingText[fairy->wing]);
-    drawText(font, c555, buffer, 12, 132);
-    // Ball
-    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_BODY], fcBodyText[fairy->body]);
-    drawText(font, c555, buffer, 12, 144);
-    // Aura
-    snprintf(buffer, sizeof(buffer) - 1, "%s %s", fcOptionTypes[FC_OPT_AURA], fcAuraText[fairy->aura]);
-    drawText(font, c555, buffer, 12, 156);
-    // If Uninitialized, note it
-    // Print time since last seen */
+    drawRectFilled(NAME_BOX_CORNER, 143 + CARD_CORNER + font->height + 2, NAME_BOX_CORNER + 64, 170 + CARD_CORNER,
+                   colorBG);
+    char buffer[32];
+    snprintf(buffer, sizeof(buffer) - 1, "Team");
+    drawText(font, colorBG, buffer, NAME_BOX_CORNER + 1, 144 + CARD_CORNER);
+    switch (f->pCard.team)
+    {
+        case FC_BLUE:
+        {
+            snprintf(buffer, sizeof(buffer) - 1, "Blue");
+            break;
+        }
+        case FC_RED:
+        {
+            snprintf(buffer, sizeof(buffer) - 1, "Red");
+            break;
+        }
+        case FC_YELLOW:
+        default:
+        {
+            snprintf(buffer, sizeof(buffer) - 1, "Yellow");
+            break;
+        }
+    }
+    drawText(font, colorText, buffer, NAME_BOX_CORNER + 63 - textWidth(font, buffer),
+             169 + CARD_CORNER - (1 + font->height));
+
+    // Time since last seen:
+    // FIXME: I hate my life, what's a posix?
+    // TODO: Ask emboooly if she wants all numbers at once or if she only cares about the largest unit
+    snprintf(buffer, sizeof(buffer) - 1, "Seen: %" PRId16 "D:%" PRId16 "H:%" PRId16 "M", 34, 21, 67);
+    drawText(font, c000, buffer, CARD_CORNER + 84 + 1, CARD_CORNER + 33 + 1);
+
+    // Attendee type
+    snprintf(buffer, sizeof(buffer) - 1, "%s", fcAttendeeText[f->pCard.attendeeType]);
+    drawText(font, c000, buffer, CARD_CORNER + 84 + 1, CARD_CORNER + 56 + 1);
+
+    // Attendee years
+    if (f->pCard.years == FC_NUM_YEAR_OPTIONS - 1)
+    {
+        snprintf(buffer, sizeof(buffer) - 1, "Num Years: 15+");
+    }
+    else if (f->pCard.years == 0)
+    {
+        snprintf(buffer, sizeof(buffer) - 1, "First timer!");
+    }
+    else
+    {
+        snprintf(buffer, sizeof(buffer) - 1, "Num Years: %" PRId16, f->pCard.years);
+    }
+    drawText(font, c000, buffer, CARD_CORNER + 84 + 1, CARD_CORNER + 79 + 1);
 }
 
 //==============================================================================
