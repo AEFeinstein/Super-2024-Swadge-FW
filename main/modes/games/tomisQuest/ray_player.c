@@ -278,12 +278,14 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
             {
                 // Move left
                 deltaX -= TO_FX(1);
+                ray->ps.facingRight = false;
             }
             // Else if the right button is held
             else if (ray->btnState & PB_RIGHT)
             {
                 // Move backwards
                 deltaX += TO_FX(1);
+                ray->ps.facingRight = true;
             }
         }
 

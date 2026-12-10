@@ -279,7 +279,8 @@ void drawForeground2d(ray_t* ray)
     {
         pSpriteY += ray->ps.bob;
     }
-    drawWsgSolid(ray->ps.sprite, pSpriteX, pSpriteY + TO_PX(ray->ps.jumpPos), false, false, ray->ps.fallAngle,
+    bool facingDir = ray->ps.isTomi ? !ray->ps.facingRight : false;
+    drawWsgSolid(ray->ps.sprite, pSpriteX, pSpriteY + TO_PX(ray->ps.jumpPos), facingDir, false, ray->ps.fallAngle,
                  playerSolidColor);
     // rectangle_t bb = rayGetPlayerBB(ray);
     // drawRect(TO_PX(bb.pos.x) - camX,            //
