@@ -311,7 +311,8 @@ void dacStop(void)
     if (dac_chan && dacWriting)
     {
         i2s_channel_disable(dac_chan);
-        dacWriting = false;
+        dacWriting          = false;
+        numSamplesRequested = 0;
     }
 #endif
 }
@@ -339,7 +340,7 @@ void dacPoll(void)
         }
     }
 #else
-    if (numSamplesRequested)
+    if (dacWriting && numSamplesRequested)
     {
         DisableISR();
         uint32_t nmCnt = numSamplesRequested;
