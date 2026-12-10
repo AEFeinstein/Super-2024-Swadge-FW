@@ -261,4 +261,7 @@ void freeAllTex(ray_t* ray)
         freeWsg(&lTex->texture);
         heap_caps_free(lTex);
     }
+
+    // This one is loaded and unloaded for the warp screen, so it's not actually managed by loadTexture()
+    freeWsg(&ray->warpBg);
 }

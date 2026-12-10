@@ -22,8 +22,8 @@
  */
 void drawWarpBackground(int16_t x, int16_t y, int16_t w, int16_t h)
 {
-    // Draw black screen
-    fillDisplayArea(x, y, x + w, y + h, c000);
+    int32_t idx = (y * w) + x;
+    memcpy(&getPxTftFramebuffer()[idx], &getRayState()->warpBg.px[idx], w * h);
 }
 
 /**
@@ -35,18 +35,22 @@ void drawWarpBackground(int16_t x, int16_t y, int16_t w, int16_t h)
 void rayWarpScreenRender(ray_t* ray, uint32_t elapsedUs)
 {
     // Draw text with the destination name
-    font_t* font       = ray->renderer->titleFont;
-    char warpText[128] = {0};
-    snprintf(warpText, sizeof(warpText) - 1, "Traveling to %s", getRayMapMetadata(ray->warpDestMapId)->name);
+    font_t* font = ray->renderer->titleFont;
+    // char warpText[128] = {0};
+    // snprintf(warpText, sizeof(warpText) - 1, "Traveling to %s", getRayMapMetadata(ray->warpDestMapId)->name);
     int16_t xOff = 20;
     int16_t yOff = (TFT_HEIGHT) / 2 - ((3 * font->height) / 2);
-    drawTextWordWrapCentered(font, c555, warpText, &xOff, &yOff, TFT_WIDTH - xOff, TFT_HEIGHT);
+    drawTextWordWrapCentered(font, c550, getRayMapMetadata(ray->warpDestMapId)->name, &xOff, &yOff, TFT_WIDTH - xOff,
+                             TFT_HEIGHT);
 
     // Decrement the timer
     ray->warpTimerUs -= elapsedUs;
     // If it expired
     if (ray->warpTimerUs <= 0)
     {
+        // Free the background
+        freeWsg(&ray->warpBg);
+
         // Return to the game
         raySwitchToScreen(RAY_GAME);
         // Do the warp

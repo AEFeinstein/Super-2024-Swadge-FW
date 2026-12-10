@@ -883,11 +883,15 @@ void raySwitchToScreen(rayScreen_t newScreen)
             rayTurntableInit(ray);
             break;
         }
+        case RAY_WARP_SCREEN:
+        {
+            loadWsg(CLOCK_BG_WSG, &ray->warpBg, true);
+            break;
+        }
         case RAY_GAME:
         case RAY_SHOP_DIALOG:
         case RAY_DIALOG:
         case RAY_PAUSE:
-        case RAY_WARP_SCREEN:
         case RAY_DEATH_SCREEN:
         case RAY_CREDITS:
         default:
