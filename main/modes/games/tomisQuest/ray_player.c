@@ -482,6 +482,18 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
         ray->ps.swordActive   = false;
         ray->ps.shieldTimerUs = 0;
         ray->ps.shieldZone    = -1;
+
+        // Cancel touchpad states
+        memset(&ray->ps.ts, 0, sizeof(ray->ps.ts));
+
+        // Cancel timer to enter RAY_INSTRUMENT
+        ray->ps.pbaDown       = false;
+        ray->ps.pbaDownTimeUs = 0;
+
+        // Cancel any bumps
+        ray->ps.vel.x     = 0;
+        ray->ps.vel.y     = 0;
+        ray->ps.bumpTimer = 0;
     }
 
     // Run the fall timer if active
