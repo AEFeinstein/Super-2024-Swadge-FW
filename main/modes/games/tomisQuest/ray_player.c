@@ -372,9 +372,9 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
             ray->p.dirX = deltaX;
             ray->p.dirY = deltaY;
 
-            // Should move 1/6 units every 40000uS
-            deltaX = (int32_t)(deltaX * elapsedUs) / (int32_t)(40000 * 6);
-            deltaY = (int32_t)(deltaY * elapsedUs) / (int32_t)(40000 * 6);
+            // Should move 1/5 units every 44000uS
+            deltaX = (int32_t)(deltaX * elapsedUs) / (int32_t)(44000 * 5);
+            deltaY = (int32_t)(deltaY * elapsedUs) / (int32_t)(44000 * 5);
 
             // Save the old cell to check for crossing cell boundaries
             int16_t oldCellX = FROM_FX(ray->p.posX);
