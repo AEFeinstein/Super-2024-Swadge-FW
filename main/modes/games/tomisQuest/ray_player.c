@@ -242,6 +242,18 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
             }
         }
     }
+}
+
+/**
+ * @brief Move the player based on the saved button state
+ *
+ * @param ray The entire game state
+ * @param elapsedUs The elapsed time since this function was last called
+ */
+void rayPlayerMove(ray_t* ray, uint32_t elapsedUs)
+{
+    // Don't accept input or move while falling
+    bool acceptInput = (ray->ps.fallTimerUs <= 0);
 
     if (acceptInput)
     {
@@ -495,7 +507,16 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
         ray->ps.vel.y     = 0;
         ray->ps.bumpTimer = 0;
     }
+}
 
+/**
+ * @brief Run timers associated with the player
+ *
+ * @param ray The entire game state
+ * @param elapsedUs The elapsed time since this function was last called
+ */
+void rayPlayerRunTimers(ray_t* ray, uint32_t elapsedUs)
+{
     // Run the fall timer if active
     if (ray->ps.fallTimerUs > 0)
     {
@@ -566,8 +587,6 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
     {
         ray->ps.iFrameTimer -= elapsedUs;
     }
-
-    animatePlayer(ray, elapsedUs);
 }
 
 /**
@@ -576,7 +595,7 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
  * @param ray The whole game state
  * @param elapsedUs The time since this function was last called
  */
-void animatePlayer(ray_t* ray, uint32_t elapsedUs)
+void rayPlayerAnimate(ray_t* ray, uint32_t elapsedUs)
 {
     RUN_TIMER_EVERY(ray->ps.animTimer, 250000, elapsedUs, {
         if (ray->ps.isTomi)
@@ -630,12 +649,12 @@ void animatePlayer(ray_t* ray, uint32_t elapsedUs)
 }
 
 /**
- * @brief Check touchpad inputs for the player. This will change the player's loadout
+ * @brief Check touchpad inputs for the player.
  *
  * @param ray The entire game state
  * @param elapsedUs The elapsed time since this function was last called
  */
-void rayPlayerCheckJoystick(ray_t* ray, uint32_t elapsedUs)
+void rayPlayerCheckTouch(ray_t* ray, uint32_t elapsedUs)
 {
     // Don't check for touches while jumping or falling
     if (rayPlayerIsJumping(ray) || ray->ps.fallTimerUs > 0)
@@ -948,61 +967,6 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
         // Play SFX
         globalMidiPlayerPlaySong(&ray->sfx_item_get, MIDI_SFX);
     }
-}
-
-/**
- * @brief Check if a player should take damage for standing in lava
- *
- * @param ray The entire game state
- * @param elapsedUs The elapsed time since this function was last called
- */
-void rayPlayerCheckFloorEffect(ray_t* ray, uint32_t elapsedUs)
-{
-    // If the player is in lava without the lava suit
-    // if ((!ray->p.i.lavaSuit) && (BG_FLOOR_LAVA == ray->map.tiles[FROM_FX(ray->p.posX)][FROM_FX(ray->p.posY)].type))
-    // {
-    //     // Run a timer to take lava damage
-    //     ray->floorEffectTimer += elapsedUs;
-    //     if (ray->floorEffectTimer <= US_PER_FLOOR_EFFECT)
-    //     {
-    //         ray->floorEffectTimer -= US_PER_FLOOR_EFFECT;
-    //         rayPlayerDecrementHealth(ray, 1);
-    //     }
-
-    //     // If the player is entering lava
-    //     if (false == ray->playerInLava)
-    //     {
-    //         ray->playerInLava = true;
-    //         // Start looping SFX
-    //         // ray->sfx_lava_dmg.shouldLoop = true;
-    //         // globalMidiPlayerPlaySong(&ray->sfx_lava_dmg, MIDI_SFX);
-    //     }
-    // }
-    // else if (BG_FLOOR_HEAL == ray->map.tiles[FROM_FX(ray->p.posX)][FROM_FX(ray->p.posY)].type)
-    // {
-    //     // Run a timer to heal
-    //     ray->floorEffectTimer += elapsedUs;
-    //     if (ray->floorEffectTimer <= US_PER_FLOOR_EFFECT)
-    //     {
-    //         ray->floorEffectTimer -= US_PER_FLOOR_EFFECT;
-    //         rayPlayerDecrementHealth(ray, -1);
-    //     }
-
-    //     if (false == ray->playerInHealth)
-    //     {
-    //         ray->playerInHealth = true;
-    //     }
-    // }
-    // else if (true == ray->playerInLava)
-    // {
-    //     ray->playerInLava = false;
-    //     // Stop looping SFX
-    //     // ray->sfx_lava_dmg.shouldLoop = true;
-    // }
-    // else if (true == ray->playerInHealth)
-    // {
-    //     ray->playerInHealth = false;
-    // }
 }
 
 /**
