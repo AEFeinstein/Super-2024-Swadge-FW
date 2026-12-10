@@ -550,14 +550,20 @@ static void rayMainLoop(int64_t elapsedUs)
             // Only run this code when the camera is settled
             if (ray->camera.x == ray->p.cameraTarget.x && ray->camera.y == ray->p.cameraTarget.y)
             {
-                // Check buttons for the player and move player accordingly
+                // Check buttons for the player and save button state
                 rayPlayerCheckButtons(ray, elapsedUs);
 
-                // Check the joystick for the player and update loadout accordingly
-                rayPlayerCheckJoystick(ray, elapsedUs);
+                // Check the touch strips and save touch state
+                rayPlayerCheckTouch(ray, elapsedUs);
 
-                // Check for floor effects
-                rayPlayerCheckFloorEffect(ray, elapsedUs);
+                // Move the player in the game
+                rayPlayerMove(ray, elapsedUs);
+
+                // Update timers for the player
+                rayPlayerRunTimers(ray, elapsedUs);
+
+                // Animate the player
+                rayPlayerAnimate(ray, elapsedUs);
 
                 // Move objects including enemies and bullets
                 moveRayObjects(ray, elapsedUs);
@@ -567,7 +573,6 @@ static void rayMainLoop(int64_t elapsedUs)
 
                 // Check for time-based scripts
                 checkScriptTime(ray, elapsedUs);
-                // Update the camera position
 
                 // If the player has died
                 if (0 >= ray->p.health)

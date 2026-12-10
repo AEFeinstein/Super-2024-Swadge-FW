@@ -228,7 +228,7 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
 void rayInstrumentRender(ray_t* ray, uint32_t elapsedUs)
 {
     // Animate Tomi
-    animatePlayer(ray, elapsedUs);
+    rayPlayerAnimate(ray, elapsedUs);
 
     // Run a timer to play demo songs
     if (ray->instrumentTutorialAutoPlay)
