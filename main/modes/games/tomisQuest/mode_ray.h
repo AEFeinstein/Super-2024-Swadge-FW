@@ -893,6 +893,7 @@ typedef struct rayGame
     q24_8 warpDestPosX;    ///< The player's X position
     q24_8 warpDestPosY;    ///< The player's Y position
     int32_t warpTimerUs;   ///< Timer to display warp screen
+    wsg_t warpBg;          ///< Background for the warp screen
 
     bool shouldShowCredits; ///< Set to true to show credits from the game
 
