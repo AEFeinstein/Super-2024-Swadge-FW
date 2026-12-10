@@ -29,6 +29,8 @@
 #define NAME_BOX_WIDTH  100
 #define TEAM_BOX_TOP    143
 #define TEAM_BOX_HEIGHT 27
+#define TEXT_OFFSET     23
+#define TEXT_BOX_OFFSET 84
 
 //==============================================================================
 // Enums
@@ -260,11 +262,11 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
     // FIXME: I hate my life, what's a posix?
     // TODO: Ask emboooly if she wants all numbers at once or if she only cares about the largest unit
     snprintf(buffer, sizeof(buffer) - 1, "Seen: %" PRId16 "D:%" PRId16 "H:%" PRId16 "M", 34, 21, 67);
-    drawText(font, c000, buffer, CARD_CORNER + 84 + 1, CARD_CORNER + 33 + 1);
+    drawText(font, c000, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 1 + 1);
 
     // Attendee type
     snprintf(buffer, sizeof(buffer) - 1, "%s", fcAttendeeText[f->pCard.attendeeType]);
-    drawText(font, c000, buffer, CARD_CORNER + 84 + 1, CARD_CORNER + 56 + 1);
+    drawText(font, c000, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 2 + 1);
 
     // Attendee years
     if (f->pCard.years == FC_NUM_YEAR_OPTIONS - 1)
@@ -279,7 +281,7 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
     {
         snprintf(buffer, sizeof(buffer) - 1, "Num Years: %" PRId16, f->pCard.years);
     }
-    drawText(font, c000, buffer, CARD_CORNER + 84 + 1, CARD_CORNER + 79 + 1);
+    drawText(font, c000, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 3 + 1);
 }
 
 //==============================================================================
