@@ -23,6 +23,13 @@
 // Defines
 //==============================================================================
 
+#define CARD_CORNER     30
+#define NAME_BOX_CORNER (10 + CARD_CORNER)
+#define FAIRY_OFFSET    (CARD_CORNER + 33)
+#define NAME_BOX_WIDTH  100
+#define TEAM_BOX_TOP    143
+#define TEAM_BOX_HEIGHT 27
+
 //==============================================================================
 // Enums
 //==============================================================================
@@ -84,7 +91,7 @@ void fcGenerateFairyImage(fairy_t* fairy, wsg_t* wsg)
     // - Ball/Color
     wsgPalette_t pal;
     setupPalette(&pal, fairy);
-    canvasDrawSimplePal(wsg, fcBodyImage[fairy->body], 8, 8, &pal);
+    canvasDrawSimplePal(wsg, fcBodyImage[fairy->body], 12, 12, &pal);
 }
 
 void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg)
@@ -188,28 +195,12 @@ void fcDrawFairy(drawFairy_t* f, int x, int y, int scale, bool regenerate)
 
 void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
 {
-    // TODO: Draw cards
-    // Don't draw bg, use whatever is left in buffer
-    // Draw card
-    // Draw Fairy in top corner
-    // Draw text
-    // - Color team text appropriately
-    // - Years attended
-    // - Attendee type
-    // - Username
-    // If uninitialized, only draw a jar
-
-    // Card
-
-#define CARD_CORNER     30
-#define NAME_BOX_CORNER (10 + CARD_CORNER)
-#define FAIRY_OFFSET    (CARD_CORNER + 33)
-
     drawWsgSimple(&f->cardImg, CARD_CORNER, CARD_CORNER);
 
     // Name
     drawText(font, c500, "Name-text-example-069",
-             NAME_BOX_CORNER + 1 + (100 - textWidth(font, "Name-text-example-069") / 2), NAME_BOX_CORNER + 1);
+             NAME_BOX_CORNER + 1 + (NAME_BOX_WIDTH - textWidth(font, "Name-text-example-069") / 2),
+             NAME_BOX_CORNER + 1);
 
     // Fairy
     fcDrawFairy(f, NAME_BOX_CORNER, FAIRY_OFFSET, 1, false);
@@ -238,11 +229,11 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
             break;
         }
     }
-    drawRectFilled(NAME_BOX_CORNER, 143 + CARD_CORNER + font->height + 2, NAME_BOX_CORNER + 64, 170 + CARD_CORNER,
-                   colorBG);
+    drawRectFilled(NAME_BOX_CORNER, TEAM_BOX_TOP + CARD_CORNER + font->height + 2, NAME_BOX_CORNER + JAR_WIDTH,
+                   TEAM_BOX_TOP + TEAM_BOX_HEIGHT + CARD_CORNER, colorBG);
     char buffer[32];
     snprintf(buffer, sizeof(buffer) - 1, "Team");
-    drawText(font, colorBG, buffer, NAME_BOX_CORNER + 1, 144 + CARD_CORNER);
+    drawText(font, colorBG, buffer, NAME_BOX_CORNER + 1, TEAM_BOX_TOP + 1 + CARD_CORNER);
     switch (f->pCard.team)
     {
         case FC_BLUE:
@@ -262,7 +253,7 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
             break;
         }
     }
-    drawText(font, colorText, buffer, NAME_BOX_CORNER + 63 - textWidth(font, buffer),
+    drawText(font, colorText, buffer, NAME_BOX_CORNER + JAR_WIDTH - (1 + textWidth(font, buffer)),
              169 + CARD_CORNER - (1 + font->height));
 
     // Time since last seen:

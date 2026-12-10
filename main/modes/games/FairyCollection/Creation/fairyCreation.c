@@ -313,9 +313,14 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
         }
         int x_start = optCenter + ((idx % 2 == 1) ? TFT_WIDTH / 8 : -TFT_WIDTH / 8) - fcdd->optionImgs[idx].w / 2;
         int y_start = (TFT_HEIGHT / 4) * (idx / 2) + TFT_HEIGHT / 8 - fcdd->optionImgs[idx].h / 2;
-        if (fcdd->optionSel > 2 && fcdd->optionSel < 6)
+        if (fcdd->optionSel == 3 && fcdd->optionSel == 5)
         {
             drawWsgSimple(&fcdd->optionImgs[idx], x_start, y_start);
+        } else if (fcdd->optionSel == 4)
+        {
+            x_start -= fcdd->optionImgs[idx].w / 4;
+            y_start -= fcdd->optionImgs[idx].h / 4;
+            drawWsgSimpleScaledUp(&fcdd->optionImgs[idx], x_start, y_start, 2, 2);
         }
         else
         {
