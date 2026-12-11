@@ -317,6 +317,12 @@ static void clockMainLoop(int64_t elapsedUs)
         tmTime->tm_hour -= 12;
     }
 
+    // Hour 0 should be displayed as 12 (midnight)
+    if (0 == tmTime->tm_hour)
+    {
+        tmTime->tm_hour = 12;
+    }
+
     // Convert the time integers into a char array
     char timeDigits[64];
     snprintf(timeDigits, sizeof(timeDigits) - 1, "%02d%02d%02d", //
