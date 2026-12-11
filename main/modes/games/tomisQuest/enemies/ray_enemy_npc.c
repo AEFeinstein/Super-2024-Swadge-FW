@@ -124,7 +124,7 @@ bool rayInitEnemyNpc(ray_t* ray, rayEnemy_t* e, rayMapCellType_t type)
         case OBJ_ENEMY_NPC_GREAT_DEJAY_TREE:
         {
             ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_NPC_GREAT_DEJAY_TREE_WSG, OBJ_ENEMY_NPC_GREAT_DEJAY_TREE);
-            ns->sprites[1] = NULL;
+            ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_NPC_GREAT_DEJAY_TREE_1_WSG, EMPTY);
             break;
         }
         case OBJ_ENEMY_NPC_LOOT:
