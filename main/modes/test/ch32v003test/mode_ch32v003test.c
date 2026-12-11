@@ -23,7 +23,8 @@
 void ch32v003testEnterMode(void);
 void ch32v003testExitMode(void);
 void ch32v003testMainLoop(int64_t elapsedUs);
-void ch32v003testUpdateFramebuffers(void);
+// commenting out for backwards compatibility
+// void ch32v003testUpdateFramebuffers(void);
 int uprintf(const char* fmt, ...);
 
 //==============================================================================
@@ -139,7 +140,8 @@ void ch32v003testMainLoop(int64_t elapsedUs)
                 {
 #ifdef CONFIG_HARDWARE_FAIRY
 #else
-                    ch32v003testUpdateFramebuffers();
+// commenting out for backwards compatibility
+//                    ch32v003testUpdateFramebuffers();
 #endif
                     ch32v003test->mode--;
                     if (ch32v003test->mode < 0)
@@ -154,7 +156,8 @@ void ch32v003testMainLoop(int64_t elapsedUs)
                 {
 #ifdef CONFIG_HARDWARE_FAIRY
 #else
-                    ch32v003testUpdateFramebuffers();
+// commenting out for backwards compatibility
+//                    ch32v003testUpdateFramebuffers();
 #endif
                     ch32v003test->mode++;
                     if (ch32v003test->mode >= MAX_MODES)

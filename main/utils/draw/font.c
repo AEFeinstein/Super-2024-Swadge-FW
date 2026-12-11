@@ -27,7 +27,7 @@ typedef enum
 
 static const char* drawTextWordWrapFlags(const font_t* font, paletteColor_t color, const char* text, int16_t xStart,
                                          int16_t yStart, int16_t* xOff, int16_t* yOff, int16_t xMax, int16_t yMax,
-                                         uint16_t flags);
+                                         uint16_t flags, uint16_t* maxLineWidth);
 
 static void drawCharBoundsPrivate(paletteColor_t color, paletteColor_t middleColor, paletteColor_t outerColor, int h,
                                   const font_ch_t* ch, int16_t xOff, int16_t yOff, int16_t xMin, int16_t yMin,
@@ -262,7 +262,7 @@ uint16_t textWidth(const font_t* font, const char* text)
 
 static const char* drawTextWordWrapFlags(const font_t* font, paletteColor_t color, const char* text, int16_t xStart,
                                          int16_t yStart, int16_t* xOff, int16_t* yOff, int16_t xMax, int16_t yMax,
-                                         uint16_t flags)
+                                         uint16_t flags, uint16_t* maxLineWidth)
 {
     const char* textPtr = text;
     int16_t textX = *xOff, textY = *yOff;
@@ -329,13 +329,23 @@ static const char* drawTextWordWrapFlags(const font_t* font, paletteColor_t colo
             }
         }
 
+        uint16_t lineWidth = 0;
+        if ((flags & (TEXT_MEASURE | TEXT_CENTER)) || maxLineWidth || textY + font->height < 0 || textY > TFT_HEIGHT)
+        {
+            lineWidth = textWidth(font, buf);
+        }
+        if (maxLineWidth && lineWidth > *maxLineWidth)
+        {
+            *maxLineWidth = lineWidth;
+        }
+
         // the line must have enough space for the rest of the buffer
         // print the line, and advance the text pointer and offset
         if (!(flags & TEXT_MEASURE) && textY + font->height >= 0 && textY <= TFT_HEIGHT)
         {
             if (flags & TEXT_CENTER)
             {
-                int16_t tWidth  = textWidth(font, buf);
+                int16_t tWidth  = lineWidth;
                 int16_t cOffset = xStart + (xMax - xStart - tWidth) / 2;
                 textX           = drawText(font, color, buf, cOffset, textY);
             }
@@ -348,7 +358,7 @@ static const char* drawTextWordWrapFlags(const font_t* font, paletteColor_t colo
         {
             // drawText returns the next text position, which is gCharSpacing px past the last char
             // textWidth returns, well, the text width, so add gCharSpacing to account for the last pixel
-            textX = textWidth(font, buf) + gCharSpacing;
+            textX = lineWidth + gCharSpacing;
         }
 
         // Reset for the next line
@@ -527,7 +537,7 @@ static void drawCharBoundsPrivate(paletteColor_t color, paletteColor_t middleCol
 const char* drawTextWordWrap(const font_t* font, paletteColor_t color, const char* text, int16_t* xOff, int16_t* yOff,
                              int16_t xMax, int16_t yMax)
 {
-    return drawTextWordWrapFlags(font, color, text, *xOff, *yOff, xOff, yOff, xMax, yMax, TEXT_DRAW);
+    return drawTextWordWrapFlags(font, color, text, *xOff, *yOff, xOff, yOff, xMax, yMax, TEXT_DRAW, NULL);
 }
 
 /**
@@ -552,13 +562,14 @@ const char* drawTextWordWrap(const font_t* font, paletteColor_t color, const cha
 const char* drawTextWordWrapCentered(const font_t* font, paletteColor_t color, const char* text, int16_t* xOff,
                                      int16_t* yOff, int16_t xMax, int16_t yMax)
 {
-    return drawTextWordWrapFlags(font, color, text, *xOff, *yOff, xOff, yOff, xMax, yMax, TEXT_DRAW | TEXT_CENTER);
+    return drawTextWordWrapFlags(font, color, text, *xOff, *yOff, xOff, yOff, xMax, yMax, TEXT_DRAW | TEXT_CENTER,
+                                 NULL);
 }
 
 const char* drawTextWordWrapFixed(const font_t* font, paletteColor_t color, const char* text, int16_t xStart,
                                   int16_t yStart, int16_t* xOff, int16_t* yOff, int16_t xMax, int16_t yMax)
 {
-    return drawTextWordWrapFlags(font, color, text, xStart, yStart, xOff, yOff, xMax, yMax, TEXT_DRAW);
+    return drawTextWordWrapFlags(font, color, text, xStart, yStart, xOff, yOff, xMax, yMax, TEXT_DRAW, NULL);
 }
 
 /**
@@ -574,8 +585,26 @@ uint16_t textWordWrapHeight(const font_t* font, const char* text, int16_t width,
 {
     int16_t xEnd = 0;
     int16_t yEnd = 0;
-    drawTextWordWrapFlags(font, cTransparent, text, 0, 0, &xEnd, &yEnd, width, maxHeight, TEXT_MEASURE);
+    drawTextWordWrapFlags(font, cTransparent, text, 0, 0, &xEnd, &yEnd, width, maxHeight, TEXT_MEASURE, NULL);
     return yEnd + font->height + gCharSpacing;
+}
+
+/**
+ * @brief Return the width of the widest line in a word-wrapped text block
+ *
+ * @param font The font to use when measuring the text
+ * @param text The text to measure, as a null-terminated string
+ * @param width The maximum x-coordinate at which any text may be drawn
+ * @param maxHeight The maximum y-coordinate at which text may be drawn
+ * @return The width of the widest line in the word-wrapped text block
+ */
+uint16_t textWordWrapWidth(const font_t* font, const char* text, int16_t width, int16_t maxHeight)
+{
+    int16_t xEnd          = 0;
+    int16_t yEnd          = 0;
+    uint16_t maxLineWidth = 0;
+    drawTextWordWrapFlags(font, cTransparent, text, 0, 0, &xEnd, &yEnd, width, maxHeight, TEXT_MEASURE, &maxLineWidth);
+    return maxLineWidth;
 }
 
 /**

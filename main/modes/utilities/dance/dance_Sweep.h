@@ -102,11 +102,11 @@ void danceSweep(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor,
             for (int32_t lIdx = 0; lIdx < ARRAY_SIZE(ledOrder[0]); lIdx++)
             {
                 int8_t numLed = ledOrder[sIdx][lIdx];
-                if (0 <= numLed)
+                if (0 <= numLed && numLed < CONFIG_NUM_LEDS)
                 {
-                    leds[ledOrder[sIdx][lIdx]].r = (danceState->stripVals[sIdx] * ARG_R(color)) / 256;
-                    leds[ledOrder[sIdx][lIdx]].g = (danceState->stripVals[sIdx] * ARG_G(color)) / 256;
-                    leds[ledOrder[sIdx][lIdx]].b = (danceState->stripVals[sIdx] * ARG_B(color)) / 256;
+                    leds[numLed].r = (danceState->stripVals[sIdx] * ARG_R(color)) / 256;
+                    leds[numLed].g = (danceState->stripVals[sIdx] * ARG_G(color)) / 256;
+                    leds[numLed].b = (danceState->stripVals[sIdx] * ARG_B(color)) / 256;
                 }
             }
             ledsUpdated = true;
