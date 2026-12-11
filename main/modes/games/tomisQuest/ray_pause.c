@@ -11,6 +11,7 @@
 //==============================================================================
 
 static void rayPauseRenderLocalMap(ray_t* ray, uint32_t elapsedUs);
+static void rayPauseRenderControls(ray_t* ray, uint32_t elapsedUs);
 static void rayPauseRenderSong(ray_t* ray, uint32_t elapsedUs);
 static void drawPlayerIndicator(ray_t* ray, int16_t cX, int16_t cY);
 
@@ -42,25 +43,42 @@ void rayPauseCheckButtons(ray_t* ray)
     buttonEvt_t evt;
     while (checkButtonQueueWrapper(&evt))
     {
+        int32_t numScreens = RP_NUM_SCREENS;
+        if (!ray->p.i.haveDoriasLullaby)
+        {
+            numScreens--;
+        }
+
         // If A was pressed
         if (evt.down)
         {
+            // Reset the instrument auto play
+            ray->instrumentAutoPlayIdx   = 0;
+            ray->instrumentAutoPlayTimer = 0;
+
             switch (evt.button)
             {
                 case PB_UP:
-                case PB_DOWN:
-                case PB_LEFT:
                 case PB_RIGHT:
                 case PB_A:
+                {
+                    ray->pauseScreen++;
+                    if (ray->pauseScreen < 0 || (ray->pauseScreen >= numScreens))
+                    {
+                        ray->pauseScreen = 0;
+                    }
+                    break;
+                }
+                case PB_DOWN:
+                case PB_LEFT:
                 case PB_B:
                 {
-                    int32_t numScreens = RP_NUM_SCREENS;
-                    if (!ray->p.i.haveDoriasLullaby)
+                    // Switch between pause screens
+                    ray->pauseScreen--;
+                    if (ray->pauseScreen < 0 || (ray->pauseScreen >= numScreens))
                     {
-                        numScreens--;
+                        ray->pauseScreen = numScreens - 1;
                     }
-                    // Switch between local map and world map
-                    ray->pauseScreen = (ray->pauseScreen + 1) % numScreens;
                     break;
                 }
                 case PB_START:
@@ -100,6 +118,11 @@ void rayPauseRender(ray_t* ray, uint32_t elapsedUs)
             rayPauseRenderLocalMap(ray, elapsedUs);
             break;
         }
+        case RP_CONTROLS_REMINDER:
+        {
+            rayPauseRenderControls(ray, elapsedUs);
+            break;
+        }
         case RP_SONG_REMINDER:
         {
             rayPauseRenderSong(ray, elapsedUs);
@@ -107,20 +130,17 @@ void rayPauseRender(ray_t* ray, uint32_t elapsedUs)
         }
     }
 
-    if (ray->p.i.haveDoriasLullaby)
+    if (ray->blink)
     {
-        if (ray->blink)
-        {
 #define TRIANGLE_OFFSET_X 20
 #define TRIANGLE_OFFSET_Y 0
-            drawTriangleOutlined(TFT_WIDTH - TRIANGLE_OFFSET_X - 16, TFT_HEIGHT - TRIANGLE_OFFSET_Y - 4,
-                                 TFT_WIDTH - TRIANGLE_OFFSET_X - 4, TFT_HEIGHT - TRIANGLE_OFFSET_Y - 10,
-                                 TFT_WIDTH - TRIANGLE_OFFSET_X - 16, TFT_HEIGHT - TRIANGLE_OFFSET_Y - 16, c100, c542);
+        drawTriangleOutlined(TFT_WIDTH - TRIANGLE_OFFSET_X - 16, TFT_HEIGHT - TRIANGLE_OFFSET_Y - 4,
+                             TFT_WIDTH - TRIANGLE_OFFSET_X - 4, TFT_HEIGHT - TRIANGLE_OFFSET_Y - 10,
+                             TFT_WIDTH - TRIANGLE_OFFSET_X - 16, TFT_HEIGHT - TRIANGLE_OFFSET_Y - 16, c100, c542);
 
-            drawTriangleOutlined(TRIANGLE_OFFSET_X + 16, TFT_HEIGHT - TRIANGLE_OFFSET_Y - 4, TRIANGLE_OFFSET_X + 4,
-                                 TFT_HEIGHT - TRIANGLE_OFFSET_Y - 10, TRIANGLE_OFFSET_X + 16,
-                                 TFT_HEIGHT - TRIANGLE_OFFSET_Y - 16, c100, c542);
-        }
+        drawTriangleOutlined(TRIANGLE_OFFSET_X + 16, TFT_HEIGHT - TRIANGLE_OFFSET_Y - 4, TRIANGLE_OFFSET_X + 4,
+                             TFT_HEIGHT - TRIANGLE_OFFSET_Y - 10, TRIANGLE_OFFSET_X + 16,
+                             TFT_HEIGHT - TRIANGLE_OFFSET_Y - 16, c100, c542);
     }
 }
 
@@ -205,6 +225,99 @@ static void rayPauseRenderLocalMap(ray_t* ray, uint32_t elapsedUs)
     int16_t cX = cellOffX + FROM_FX(cellSize * ray->p.posX);
     int16_t cY = cellOffY + FROM_FX(cellSize * ray->p.posY);
     drawPlayerIndicator(ray, cX, cY);
+}
+
+/**
+ * @brief Render control hints on the pause menu
+ *
+ * @param ray The entire game state
+ * @param elapsedUs The time since this was last called
+ */
+static void rayPauseRenderControls(ray_t* ray, uint32_t elapsedUs)
+{
+    font_t* f = ray->renderer->menuFont;
+
+    // Draw title
+    const char helpTitle[] = "Controls";
+    int16_t tWidth         = textWidth(f, helpTitle);
+    int16_t xTStart        = (TFT_WIDTH - tWidth) / 2;
+    int16_t yTStart        = 5;
+    drawText(f, c555, helpTitle, (TFT_WIDTH - tWidth) / 2, yTStart);
+
+    int16_t lineY = yTStart + f->height;
+    drawLineFast(xTStart, lineY, xTStart + tWidth, lineY, c555);
+
+    int16_t xMargin = 3;
+    int16_t xOff    = xMargin;
+    int16_t yOff    = 30;
+    int16_t xMax    = TFT_WIDTH - xOff;
+    int16_t yMax    = TFT_HEIGHT;
+
+    paletteColor_t colors[] = {c545, c554, c455};
+    int16_t cIdx            = 0;
+
+    // Always draw the instruction to sing
+    xOff = 5;
+    drawTextWordWrap(f, colors[cIdx], "Hold 'A' to start singing and tap zones on both touch strips sing!", &xOff,
+                     &yOff, xMax, yMax);
+    xOff = xMargin;
+    yOff += f->height + 2;
+    cIdx = (cIdx + 1) % ARRAY_SIZE(colors);
+
+    // Draw other instructions based on obtained items
+    if (ray->p.i.haveEwiOfTime)
+    {
+        drawTextWordWrap(f, colors[cIdx], "Tap 'A' to swing the Ewi of Time!", &xOff, &yOff, xMax, yMax);
+        xOff = xMargin;
+        yOff += f->height + 2;
+        cIdx = (cIdx + 1) % ARRAY_SIZE(colors);
+    }
+    if (ray->p.i.haveJumpBoots)
+    {
+        drawTextWordWrap(f, colors[cIdx], "Tap 'B' to jump!", &xOff, &yOff, xMax, yMax);
+        xOff = xMargin;
+        yOff += f->height + 2;
+        cIdx = (cIdx + 1) % ARRAY_SIZE(colors);
+    }
+    if (ray->p.i.haveBombs)
+    {
+        drawTextWordWrap(f, colors[cIdx], "Drag up on the right touch strip to set a bomb!", &xOff, &yOff, xMax, yMax);
+        xOff = xMargin;
+        yOff += f->height + 2;
+        cIdx = (cIdx + 1) % ARRAY_SIZE(colors);
+    }
+    if (ray->p.i.haveBow)
+    {
+        drawTextWordWrap(f, colors[cIdx], "Pull down on the right touch strip to fire an arrow!", &xOff, &yOff, xMax,
+                         yMax);
+        xOff = xMargin;
+        yOff += f->height + 2;
+        cIdx = (cIdx + 1) % ARRAY_SIZE(colors);
+    }
+    if (ray->p.i.haveBoomerang)
+    {
+        drawTextWordWrap(f, colors[cIdx], "Tap on the right touch strip to throw a boomerang!", &xOff, &yOff, xMax,
+                         yMax);
+        xOff = xMargin;
+        yOff += f->height + 2;
+        cIdx = (cIdx + 1) % ARRAY_SIZE(colors);
+    }
+    if (ray->p.i.haveShield)
+    {
+        drawTextWordWrap(f, colors[cIdx], "Tap zones on the left touch strip for different color shields!", &xOff,
+                         &yOff, xMax, yMax);
+        xOff = xMargin;
+        yOff += f->height + 2;
+        cIdx = (cIdx + 1) % ARRAY_SIZE(colors);
+    }
+    if (ray->p.i.haveTurntables)
+    {
+        xOff = 11;
+        drawTextWordWrap(f, colors[cIdx], "Slash turntables to play a DJ mini-game!", &xOff, &yOff, xMax, yMax);
+        xOff = xMargin;
+        yOff += f->height + 2;
+        cIdx = (cIdx + 1) % ARRAY_SIZE(colors);
+    }
 }
 
 /**
