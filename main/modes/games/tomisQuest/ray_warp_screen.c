@@ -48,8 +48,12 @@ void rayWarpScreenRender(ray_t* ray, uint32_t elapsedUs)
     font_t* font = ray->renderer->titleFont;
     // char warpText[128] = {0};
     // snprintf(warpText, sizeof(warpText) - 1, "Traveling to %s", getRayMapMetadata(ray->warpDestMapId)->name);
-    int16_t xOff = 20;
-    int16_t yOff = (TFT_HEIGHT) / 2 - ((3 * font->height) / 2);
+    int16_t xOff = 1 + 20;
+    int16_t yOff = 1 + (TFT_HEIGHT) / 2 - ((3 * font->height) / 2);
+    drawTextWordWrapCentered(font, c000, getRayMapMetadata(ray->warpDestMapId)->name, &xOff, &yOff,
+                             2 + TFT_WIDTH - xOff, 1 + TFT_HEIGHT);
+    xOff = 20;
+    yOff = (TFT_HEIGHT) / 2 - ((3 * font->height) / 2);
     drawTextWordWrapCentered(font, c550, getRayMapMetadata(ray->warpDestMapId)->name, &xOff, &yOff, TFT_WIDTH - xOff,
                              TFT_HEIGHT);
 

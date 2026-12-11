@@ -219,9 +219,9 @@ void drawForeground2d(ray_t* ray)
     }
 
     // TODO some special logic to draw Waddledorf above the player (i.e. flying)
-    drawCommonList(&ray->enemies, camX, camY, cTransparent);
+    drawCommonList(&ray->scenery, camX, camY, cTransparent); // Scenery first to push boxes on top of flowers
     drawCommonList(&ray->items, camX, camY, cTransparent);
-    drawCommonList(&ray->scenery, camX, camY, cTransparent);
+    drawCommonList(&ray->enemies, camX, camY, cTransparent);
 
     for (int bIdx = 0; bIdx < MAX_RAY_BULLETS; bIdx++)
     {
@@ -333,10 +333,11 @@ void drawForeground2d(ray_t* ray)
 
     // Draw hearts
     wsg_t* heart      = getTexByType(ray, OBJ_ITEM_HEART);
+    wsg_t* emptyHeart = getTexByType(ray, OBJ_ITEM_HEART_EMPTY);
     int16_t yHeartOff = (CELL_SIZE - heart->h) / 2;
-    for (int i = 0; i < ray->p.health; i++)
+    for (int i = 0; i < ray->p.maxHealth; i++)
     {
-        drawWsgSimple(heart, xOff, yHeartOff);
+        drawWsgSimple((i < ray->p.health) ? heart : emptyHeart, xOff, yHeartOff);
         xOff += heart->w + X_SPACING;
     }
 
@@ -351,7 +352,7 @@ void drawForeground2d(ray_t* ray)
     sprintf(mpointCount, "%" PRIu32, ray->p.mpoints);
     font_t* font = ray->renderer->menuFont;
     xOff -= textWidth(font, mpointCount);
-    drawText(font, c555, mpointCount, xOff, (mpoint->h - font->height) / 2);
+    drawTextShadow(font, c555, c000, mpointCount, xOff, (mpoint->h - font->height) / 2);
 
     // Mpoint Icon
     xOff -= (X_SPACING + mpoint->w);

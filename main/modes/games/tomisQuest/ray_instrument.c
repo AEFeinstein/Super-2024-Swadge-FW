@@ -282,10 +282,13 @@ void rayInstrumentRender(ray_t* ray, uint32_t elapsedUs)
     }
 
     // Draw the text
-    xOff      = step;
-    yOff      = 4;
+    xOff      = step + 1;
+    yOff      = 4 + 1;
     font_t* f = ray->renderer->titleFont;
-    drawTextWordWrapCentered(f, c000, text, &xOff, &yOff, TFT_WIDTH - step, TFT_HEIGHT);
+    drawTextWordWrapCentered(f, c000, text, &xOff, &yOff, TFT_WIDTH - step + 1, TFT_HEIGHT + 1);
+    xOff = step;
+    yOff = 4;
+    drawTextWordWrapCentered(f, c555, text, &xOff, &yOff, TFT_WIDTH - step, TFT_HEIGHT);
 }
 
 /**
