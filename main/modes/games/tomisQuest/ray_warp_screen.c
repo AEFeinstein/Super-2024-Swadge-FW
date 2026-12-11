@@ -34,6 +34,16 @@ void drawWarpBackground(int16_t x, int16_t y, int16_t w, int16_t h)
  */
 void rayWarpScreenRender(ray_t* ray, uint32_t elapsedUs)
 {
+    // Check buttons
+    buttonEvt_t evt = {0};
+    while (checkButtonQueueWrapper(&evt))
+    {
+        if (evt.down && evt.button & (PB_A | PB_B))
+        {
+            ray->warpTimerUs = 0;
+        }
+    }
+
     // Draw text with the destination name
     font_t* font = ray->renderer->titleFont;
     // char warpText[128] = {0};
