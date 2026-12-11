@@ -266,7 +266,7 @@ static const jukeboxTrack_t legacyBigBug[] = {
     JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_BOUNCE_MID, "Bounce"),
     JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_BREAK_2_MID, "Break 2"),
     JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_BREAK_3_MID, "Break 3"),
-    JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_BRK_1UP_MID, "Bug Captured"),
+    JUKEBOX_TRACK(LEGACY_BIGBUG_SOUNDS_R_ITEM_GET_MID, "Bug Captured"),
     JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_BRK_TALLY_MID, "Tally"),
     JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_DROP_BOMB_MID, "Drop Bomb"),
     JUKEBOX_TRACK(LEGACY_BIGBUG_FROM_BREAKOUT_SND_WAVE_BALL_MID, "Wave Ball"),
@@ -290,7 +290,7 @@ static const jukeboxTrack_t legacyBreakout[] = {
     JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_BGM_PIXEL_MID, "Pixel"),
     JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_BGM_SKILL_MID, "Skill"),
     JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_BGM_CRAZY_MID, "Crazy"),
-    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_BGM_FINALE_MID, "Finale"),
+    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_BGM_FINALE_MID, "Reactor, Single Channel"),
     JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_HIGH_SCORE_MID, "High Score"),
     JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_GAME_OVER_MID, "Game Over"),
     JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_BRK_LVL_CLEAR_MID, "Level Clear"),
@@ -298,7 +298,7 @@ static const jukeboxTrack_t legacyBreakout[] = {
     JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_BREAK_MID, "Break"),
     JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_BREAK_2_MID, "Break 2"),
     JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_BREAK_3_MID, "Break 3"),
-    JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_BRK_1UP_MID, "1-Up"),
+    JUKEBOX_TRACK(R_ITEM_GET_MID, "1-Up"),
     JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_BRK_DIE_MID, "Die"),
     JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_DETONATE_MID, "Detonate"),
     JUKEBOX_TRACK(LEGACY_BREAKOUT_SOUNDS_SND_DROP_BOMB_MID, "Drop Bomb"),
@@ -394,7 +394,7 @@ static const jukeboxTrack_t legacyPlatformer[] = {
     JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_PAUSE_MID, "Pause"),
     JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_POWER_UP_MID, "Power Up"),
     JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_SQUISH_MID, "Squish"),
-    JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_TALLY_MID, "Tally"),
+    JUKEBOX_TRACK(LEGACY_PANGO_SOUNDS_SND_TALLY_MID, "Tally"),
     JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_WARP_MID, "Warp"),
     JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_WAVE_BALL_MID, "Wave Ball"),
     JUKEBOX_TRACK(LEGACY_PLATFORMER_SOUNDS_SND_LEVEL_CLEAR_MID, "Level Clear"),
@@ -439,7 +439,7 @@ static const jukeboxTrack_t legacyLumbers[] = {
     JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_ENEMY_DEATH_MID, "Enemy Death"),
     JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_ENEMY_FLIP_MID, "Enemy Flip"),
     JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_JUMP_MID, "Jump"),
-    JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_PEAR_MID, "Pear"),
+    JUKEBOX_TRACK(R_LAVA_DMG_MID, "Pear"),
     JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_POWERUP_MID, "Power Up"),
     JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_UPGRADE_MID, "Upgrade"),
     JUKEBOX_TRACK(LEGACY_LUMBERS_L_SFX_WATER_MID, "Water"),
@@ -462,164 +462,198 @@ static const jukeboxTrack_t legacySwadgeHero[] = {
     JUKEBOX_TRACK(LEGACY_SWADGE_HERO_SONGS_SH_WAKEMAN_MID, "Wakeman"),
 };
 
+static const jukeboxTrack_t legacyRay[] = {
+    JUKEBOX_TRACK(LEGACY_RAY_SOUNDS_BGM_BASE_0_MID, "Station Zero"),
+    JUKEBOX_TRACK(LEGACY_RAY_SOUNDS_BGM_JUNGLE_0_MID, "Vinegrasp"),
+    JUKEBOX_TRACK(LEGACY_RAY_SOUNDS_BGM_CAVE_0_MID, "Floriss"),
+    JUKEBOX_TRACK(LEGACY_RAY_SOUNDS_BGM_BASE_1_MID, "Station One"),
+    JUKEBOX_TRACK(LEGACY_RAY_SOUNDS_BGM_CAVE_1_MID, "Scalderia"),
+    JUKEBOX_TRACK(LEGACY_RAY_SOUNDS_BGM_JUNGLE_1_MID, "Mosspire"),
+    JUKEBOX_TRACK(LEGACY_RAY_SOUNDS_BGM_RAY_BOSS_MID, "Meta Studley (Boss)"),
+    JUKEBOX_TRACK(LEGACY_RAY_SOUNDS_BGM_CREDITS_MID, "Credits"),
+    JUKEBOX_TRACK(R_DOOR_OPEN_MID, "Door Open"),
+    JUKEBOX_TRACK(R_E_BLOCK_MID, "Block"),
+    JUKEBOX_TRACK(R_E_DAMAGE_MID, "Damage"),
+    JUKEBOX_TRACK(R_E_DEAD_MID, "Dead"),
+    JUKEBOX_TRACK(R_E_FREEZE_MID, "Freeze"),
+    JUKEBOX_TRACK(R_GAME_OVER_MID, "Game Over"),
+    JUKEBOX_TRACK(R_HEALTH_MID, "Health"),
+    JUKEBOX_TRACK(R_ITEM_GET_MID, "Item Get"),
+    JUKEBOX_TRACK(R_LAVA_DMG_MID, "Lava Damage"),
+    JUKEBOX_TRACK(R_P_CHARGE_MID, "Player Charge"),
+    JUKEBOX_TRACK(R_P_CHARGE_START_MID, "Player Charge Start"),
+    JUKEBOX_TRACK(R_P_DAMAGE_MID, "Player Damage"),
+    JUKEBOX_TRACK(R_P_ICE_MID, "Player Ice"),
+    JUKEBOX_TRACK(R_P_MISSILE_MID, "Player Missile"),
+    JUKEBOX_TRACK(R_P_SHOOT_MID, "Player Shoot"),
+    JUKEBOX_TRACK(R_P_XRAY_MID, "Player X-Ray"),
+    JUKEBOX_TRACK(R_WARP_MID, "Warp"),
+};
+
 #undef JUKEBOX_TRACK
 
-static const jukeboxMode_t modes[] = {
-    {
-        .name      = "Intro",
-        .mode      = &introMode,
-        .tracks    = tutorial,
-        .numTracks = ARRAY_SIZE(tutorial),
-        .hasMusic  = true,
-        .hasSfx    = false,
-    },
-    {
-        .name        = "Tomi's Quest",
-        .mode        = &rayMode,
-        .tracks      = tomisQuest,
-        .numTracks   = ARRAY_SIZE(tomisQuest),
-        .hasMusic    = true,
-        .hasSfx      = true,
-        .sfxStartIdx = 5,
-    },
-    {
-        .name        = "Bean Catch",
-        .mode        = &beancatchMode,
-        .tracks      = beanCatch,
-        .numTracks   = ARRAY_SIZE(beanCatch),
-        .hasMusic    = false,
-        .hasSfx      = true,
-        .sfxStartIdx = 0,
-    },
-    {
-        .name      = "Gotta Go",
-        .mode      = &gottaGoMode,
-        .tracks    = gottaGo,
-        .numTracks = ARRAY_SIZE(gottaGo),
-        .hasMusic  = true,
-        .hasSfx    = false,
-    },
-    {
-        .name      = "Talky Rocky",
-        .mode      = &gossipStoneMode,
-        .tracks    = talkyRocky,
-        .numTracks = ARRAY_SIZE(talkyRocky),
-        .hasMusic  = true,
-        .hasSfx    = false,
-    },
-    {
-        .name      = "Robo Runner",
-        .mode      = &roboRunnerMode,
-        .tracks    = roboRunner,
-        .numTracks = ARRAY_SIZE(roboRunner),
-        .hasMusic  = true,
-        .hasSfx    = false,
-    },
-    {
-        .name      = "Main Menu",
-        .mode      = &mainMenuMode,
-        .tracks    = mainMenu,
-        .numTracks = ARRAY_SIZE(mainMenu),
-        .hasMusic  = true,
-        .hasSfx    = false,
-    },
-    {
-        .name        = "Mega Pulse Ex (2026)",
-        .tracks      = legacyPlatformer,
-        .numTracks   = ARRAY_SIZE(legacyPlatformer),
-        .hasMusic    = true,
-        .hasSfx      = true,
-        .sfxStartIdx = 28,
-    },
-    {
-        .name        = "Vector Tanks (2026)",
-        .tracks      = legacyArtillery,
-        .numTracks   = ARRAY_SIZE(legacyArtillery),
-        .hasMusic    = true,
-        .hasSfx      = false,
-        .sfxStartIdx = ARRAY_SIZE(legacyArtillery),
-    },
-    {
-        .name        = "Cosplay Crunch (2026)",
-        .tracks      = legacyCosCrunch,
-        .numTracks   = ARRAY_SIZE(legacyCosCrunch),
-        .hasMusic    = true,
-        .hasSfx      = true,
-        .sfxStartIdx = 2,
-    },
-    {
-        .name        = "Dance Network (2026)",
-        .tracks      = legacyDanceNetwork,
-        .numTracks   = ARRAY_SIZE(legacyDanceNetwork),
-        .hasMusic    = true,
-        .hasSfx      = false,
-        .sfxStartIdx = ARRAY_SIZE(legacyDanceNetwork),
-    },
-    {
-        .name        = "Pango (2025)",
-        .tracks      = legacyPango,
-        .numTracks   = ARRAY_SIZE(legacyPango),
-        .hasMusic    = true,
-        .hasSfx      = true,
-        .sfxStartIdx = 7,
-    },
-    {
-        .name        = "Big Bug (2025)",
-        .tracks      = legacyBigBug,
-        .numTracks   = ARRAY_SIZE(legacyBigBug),
-        .hasMusic    = true,
-        .hasSfx      = true,
-        .sfxStartIdx = 6,
-    },
-    {
-        .name        = "Chowa Grove (2025)",
-        .tracks      = legacyCGrove,
-        .numTracks   = ARRAY_SIZE(legacyCGrove),
-        .hasMusic    = true,
-        .hasSfx      = false,
-        .sfxStartIdx = ARRAY_SIZE(legacyCGrove),
-    },
-    {
-        .name        = "Mascot Madness (2025)",
-        .tracks      = legacyFinder,
-        .numTracks   = ARRAY_SIZE(legacyFinder),
-        .hasMusic    = true,
-        .hasSfx      = true,
-        .sfxStartIdx = 6,
-    },
-    {
-        .name        = "Swadge Hero (2025)",
-        .tracks      = legacySwadgeHero,
-        .numTracks   = ARRAY_SIZE(legacySwadgeHero),
-        .hasMusic    = true,
-        .hasSfx      = false,
-        .sfxStartIdx = ARRAY_SIZE(legacySwadgeHero),
-    },
-    {
-        .name        = "2048 (2025)",
-        .tracks      = legacy2048,
-        .numTracks   = ARRAY_SIZE(legacy2048),
-        .hasMusic    = true,
-        .hasSfx      = true,
-        .sfxStartIdx = 1,
-    },
-    {
-        .name        = "Galactic Brickdown (2024)",
-        .tracks      = legacyBreakout,
-        .numTracks   = ARRAY_SIZE(legacyBreakout),
-        .hasMusic    = true,
-        .hasSfx      = true,
-        .sfxStartIdx = 7,
-    },
-    {
-        .name        = "Lumber Jacks (2024)",
-        .tracks      = legacyLumbers,
-        .numTracks   = ARRAY_SIZE(legacyLumbers),
-        .hasMusic    = true,
-        .hasSfx      = true,
-        .sfxStartIdx = 6,
-    },
-};
+static const jukeboxMode_t modes[] = {{
+                                          .name      = "Intro",
+                                          .mode      = &introMode,
+                                          .tracks    = tutorial,
+                                          .numTracks = ARRAY_SIZE(tutorial),
+                                          .hasMusic  = true,
+                                          .hasSfx    = false,
+                                      },
+                                      {
+                                          .name        = "Tomi's Quest",
+                                          .mode        = &rayMode,
+                                          .tracks      = tomisQuest,
+                                          .numTracks   = ARRAY_SIZE(tomisQuest),
+                                          .hasMusic    = true,
+                                          .hasSfx      = true,
+                                          .sfxStartIdx = 5,
+                                      },
+                                      {
+                                          .name        = "Bean Catch",
+                                          .mode        = &beancatchMode,
+                                          .tracks      = beanCatch,
+                                          .numTracks   = ARRAY_SIZE(beanCatch),
+                                          .hasMusic    = false,
+                                          .hasSfx      = true,
+                                          .sfxStartIdx = 0,
+                                      },
+                                      {
+                                          .name      = "Gotta Go",
+                                          .mode      = &gottaGoMode,
+                                          .tracks    = gottaGo,
+                                          .numTracks = ARRAY_SIZE(gottaGo),
+                                          .hasMusic  = true,
+                                          .hasSfx    = false,
+                                      },
+                                      {
+                                          .name      = "Talky Rocky",
+                                          .mode      = &gossipStoneMode,
+                                          .tracks    = talkyRocky,
+                                          .numTracks = ARRAY_SIZE(talkyRocky),
+                                          .hasMusic  = true,
+                                          .hasSfx    = false,
+                                      },
+                                      {
+                                          .name      = "Robo Runner",
+                                          .mode      = &roboRunnerMode,
+                                          .tracks    = roboRunner,
+                                          .numTracks = ARRAY_SIZE(roboRunner),
+                                          .hasMusic  = true,
+                                          .hasSfx    = false,
+                                      },
+                                      {
+                                          .name      = "Main Menu",
+                                          .mode      = &mainMenuMode,
+                                          .tracks    = mainMenu,
+                                          .numTracks = ARRAY_SIZE(mainMenu),
+                                          .hasMusic  = true,
+                                          .hasSfx    = false,
+                                      },
+                                      {
+                                          .name        = "Mega Pulse Ex (2026)",
+                                          .tracks      = legacyPlatformer,
+                                          .numTracks   = ARRAY_SIZE(legacyPlatformer),
+                                          .hasMusic    = true,
+                                          .hasSfx      = true,
+                                          .sfxStartIdx = 28,
+                                      },
+                                      {
+                                          .name        = "Vector Tanks (2026)",
+                                          .tracks      = legacyArtillery,
+                                          .numTracks   = ARRAY_SIZE(legacyArtillery),
+                                          .hasMusic    = true,
+                                          .hasSfx      = false,
+                                          .sfxStartIdx = ARRAY_SIZE(legacyArtillery),
+                                      },
+                                      {
+                                          .name        = "Cosplay Crunch (2026)",
+                                          .tracks      = legacyCosCrunch,
+                                          .numTracks   = ARRAY_SIZE(legacyCosCrunch),
+                                          .hasMusic    = true,
+                                          .hasSfx      = true,
+                                          .sfxStartIdx = 2,
+                                      },
+                                      {
+                                          .name        = "Dance Network (2026)",
+                                          .tracks      = legacyDanceNetwork,
+                                          .numTracks   = ARRAY_SIZE(legacyDanceNetwork),
+                                          .hasMusic    = true,
+                                          .hasSfx      = false,
+                                          .sfxStartIdx = ARRAY_SIZE(legacyDanceNetwork),
+                                      },
+                                      {
+                                          .name        = "Pango (2025)",
+                                          .tracks      = legacyPango,
+                                          .numTracks   = ARRAY_SIZE(legacyPango),
+                                          .hasMusic    = true,
+                                          .hasSfx      = true,
+                                          .sfxStartIdx = 7,
+                                      },
+                                      {
+                                          .name        = "Big Bug (2025)",
+                                          .tracks      = legacyBigBug,
+                                          .numTracks   = ARRAY_SIZE(legacyBigBug),
+                                          .hasMusic    = true,
+                                          .hasSfx      = true,
+                                          .sfxStartIdx = 6,
+                                      },
+                                      {
+                                          .name        = "Chowa Grove (2025)",
+                                          .tracks      = legacyCGrove,
+                                          .numTracks   = ARRAY_SIZE(legacyCGrove),
+                                          .hasMusic    = true,
+                                          .hasSfx      = false,
+                                          .sfxStartIdx = ARRAY_SIZE(legacyCGrove),
+                                      },
+                                      {
+                                          .name        = "Mascot Madness (2025)",
+                                          .tracks      = legacyFinder,
+                                          .numTracks   = ARRAY_SIZE(legacyFinder),
+                                          .hasMusic    = true,
+                                          .hasSfx      = true,
+                                          .sfxStartIdx = 6,
+                                      },
+                                      {
+                                          .name        = "Swadge Hero (2025)",
+                                          .tracks      = legacySwadgeHero,
+                                          .numTracks   = ARRAY_SIZE(legacySwadgeHero),
+                                          .hasMusic    = true,
+                                          .hasSfx      = false,
+                                          .sfxStartIdx = ARRAY_SIZE(legacySwadgeHero),
+                                      },
+                                      {
+                                          .name        = "2048 (2025)",
+                                          .tracks      = legacy2048,
+                                          .numTracks   = ARRAY_SIZE(legacy2048),
+                                          .hasMusic    = true,
+                                          .hasSfx      = true,
+                                          .sfxStartIdx = 1,
+                                      },
+                                      {
+                                          .name        = "Galactic Brickdown (2024)",
+                                          .tracks      = legacyBreakout,
+                                          .numTracks   = ARRAY_SIZE(legacyBreakout),
+                                          .hasMusic    = true,
+                                          .hasSfx      = true,
+                                          .sfxStartIdx = 7,
+                                      },
+                                      {
+                                          .name        = "Lumber Jacks (2024)",
+                                          .tracks      = legacyLumbers,
+                                          .numTracks   = ARRAY_SIZE(legacyLumbers),
+                                          .hasMusic    = true,
+                                          .hasSfx      = true,
+                                          .sfxStartIdx = 6,
+                                      },
+                                      {
+                                          .name        = "Magtroid Pocket (2024)",
+                                          .tracks      = legacyRay,
+                                          .numTracks   = ARRAY_SIZE(legacyRay),
+                                          .hasMusic    = true,
+                                          .hasSfx      = true,
+                                          .sfxStartIdx = 8,
+                                      }};
 
 /*==============================================================================
  * Variables
@@ -680,7 +714,7 @@ static void jukeboxEnterMode(void)
     {
         push(jukebox->uiItems[UI_PLAYBACK].options, jukeboxIndexToListValue(i));
     }
-    //default is Autoplay when entering the mode
+    // default is Autoplay when entering the mode
     jukebox->uiItems[UI_PLAYBACK].cur = jukebox->uiItems[UI_PLAYBACK].options->first->next;
 
     // UI_CATEGORY always has options: ALL, MUSIC, SFX
@@ -695,7 +729,7 @@ static void jukeboxEnterMode(void)
 
     // default is a random track when entering the mode
     int randTrack = esp_random() % (jukebox->uiItems[UI_TRACK].options->length);
-    for(int i = 0; i < randTrack; i++)
+    for (int i = 0; i < randTrack; i++)
     {
         jukebox->uiItems[UI_TRACK].cur = jukebox->uiItems[UI_TRACK].cur->next;
     }
@@ -1174,16 +1208,15 @@ static void jukeboxMainLoop(int64_t elapsedUs)
         int64_t selectedCategory = jukeboxListValueToIndex(jukebox->uiItems[UI_CATEGORY].cur->val);
         int64_t selectedMode     = jukeboxListValueToIndex(jukebox->uiItems[UI_MODE].cur->val);
         snprintf(str, sizeof(str), "%s %s\n", str_playback, playbacks[selectedPlayback]);
-        int16_t x        = CORNER_OFFSET;
-        int16_t y        = CORNER_OFFSET + 5;
-        drawWsgSimple(&jukebox->buttonWsgs[4 + ((jukebox->buttonState & PB_UP) != 0)],
-                          (TFT_WIDTH >> 1) - 7, 2);
+        int16_t x = CORNER_OFFSET;
+        int16_t y = CORNER_OFFSET + 5;
+        drawWsgSimple(&jukebox->buttonWsgs[4 + ((jukebox->buttonState & PB_UP) != 0)], (TFT_WIDTH >> 1) - 7, 2);
         int16_t boxWidth = textWordWrapWidth(&jukebox->radiostars, str, TFT_WIDTH - CORNER_OFFSET * 2, 25);
         drawTextWordWrapCentered(&jukebox->radiostars, selectedItem == UI_PLAYBACK ? c555 : c444, str, &x, &y,
                                  TFT_WIDTH - CORNER_OFFSET, CORNER_OFFSET + 30);
         if (selectedItem == UI_PLAYBACK)
         {
-            //Left, Right, Up, Down
+            // Left, Right, Up, Down
             drawWsgSimple(&jukebox->buttonWsgs[0 + ((jukebox->buttonState & PB_LEFT) != 0)],
                           (TFT_WIDTH >> 1) - (boxWidth >> 1) - 20, y - 15);
             drawWsgSimple(&jukebox->buttonWsgs[2 + ((jukebox->buttonState & PB_RIGHT) != 0)],
@@ -1239,8 +1272,7 @@ static void jukeboxMainLoop(int64_t elapsedUs)
             // drawWsgSimple(&jukebox->buttonWsgs[4 + ((jukebox->buttonState & PB_UP) != 0)],
             //               (TFT_WIDTH >> 1) - 7, y - 30);
         }
-        drawWsgSimple(&jukebox->buttonWsgs[6 + ((jukebox->buttonState & PB_DOWN) != 0)],
-                        (TFT_WIDTH >> 1) - 7, y+5);
+        drawWsgSimple(&jukebox->buttonWsgs[6 + ((jukebox->buttonState & PB_DOWN) != 0)], (TFT_WIDTH >> 1) - 7, y + 5);
     }
     else
     {
@@ -1271,7 +1303,7 @@ static void jukeboxMainLoop(int64_t elapsedUs)
     drawTextWordWrapCentered(&jukebox->radiostars, c555, btnText, &x, &y, x + 100, 240);
 
     jukeboxPlayback_t playback = (jukeboxPlayback_t)jukeboxListValueToIndex(jukebox->uiItems[UI_PLAYBACK].cur->val);
-    if(!jukebox->isPlaying || PLAYBACK_SHUFFLE==playback || PLAYBACK_AUTOPLAY==playback)
+    if (!jukebox->isPlaying || PLAYBACK_SHUFFLE == playback || PLAYBACK_AUTOPLAY == playback)
     {
         // Draw B text (skip)
         x = 40;
