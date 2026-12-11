@@ -308,6 +308,8 @@ void beancatchEnterMode(void)
     // Allocate mode memory
     beancatch = (beancatch_t*)heap_caps_calloc(1, sizeof(beancatch_t), MALLOC_CAP_8BIT);
 
+    setFrameRateUs(16666);
+
     // beancatch->wsgs = heap_caps_calloc(BC_WSG_SIZE, sizeof(wsg_t), MALLOC_CAP_8BIT);
 
     for (uint16_t i = 0; i < BC_WSG_SIZE; i++)
@@ -789,6 +791,7 @@ void bcUpdateMissClear(void)
     if (beancatch->frameCounter > 238)
     {
         beancatch->strikes = 0;
+        beancatch->halfStrike = false;
         bcResumeTempState();
         return;
     }
