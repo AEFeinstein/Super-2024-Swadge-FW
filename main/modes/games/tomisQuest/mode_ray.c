@@ -282,7 +282,7 @@ static void rayEnterMode(void)
     loadMidiFile(R_P_SHOOT_MID, &ray->sfx_p_shoot, true);
     loadMidiFile(R_E_BLOCK_MID, &ray->sfx_e_block, true);
     loadMidiFile(R_E_DEAD_MID, &ray->sfx_e_dead, true);
-    loadMidiFile(R_ITEM_GET_MID, &ray->sfx_item_get, true);
+    loadMidiFile(TQM_TREASURE_GET_MID, &ray->sfx_item_get, true);
     loadMidiFile(R_P_CHARGE_MID, &ray->sfx_p_charge_start, true);
     loadMidiFile(R_P_MISSILE_MID, &ray->sfx_p_missile, true);
     loadMidiFile(R_P_ICE_MID, &ray->sfx_p_ice, true);
