@@ -296,7 +296,7 @@ static void swadgeModeEspNowRecvCb(const esp_now_recv_info_t* esp_now_info, cons
 static void swadgeModeEspNowSendCb(const uint8_t* mac_addr, esp_now_send_status_t status);
 static void setSwadgeMode(void* swadgeMode);
 static void initOptionalPeripherals(void);
-static void dacCallback(uint8_t* samples, int16_t len);
+static void dacCallback(int16_t* samples, int16_t len);
 
 //==============================================================================
 // Functions
@@ -414,7 +414,7 @@ void app_main(void)
         initCh32v003(GPIO_CH32_PROG);
     }
 
-#if !defined(CONFIG_HARDWARE_FAIRY_PROTO)
+#ifndef CONFIG_HARDWARE_FAIRY
     // Init buttons and touch pads
     gpio_num_t pushButtons[] = {
         GPIO_BTN_UP,    // Up
@@ -429,7 +429,11 @@ void app_main(void)
     initButtons(pushButtons, ARRAY_SIZE(pushButtons));
 #else
     // On the ch32v003, buttons are exported from the ch32v003 driver.
-    ch32v003RunBinaryAsset(FIRMWARE_CFUN_BIN);
+    #if defined(CONFIG_HARDWARE_FAIRY_PROTO)
+    ch32v003RunBinaryAsset(FIRMWARE_PROTO_CFUN_BIN);
+    #elif (defined(CONFIG_HARDWARE_FAIRY_SAMPLE) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
+    ch32v003RunBinaryAsset(FIRMWARE_PROD_CFUN_BIN);
+    #endif
     initButtons(NULL, 0);
 #endif
 
@@ -449,13 +453,21 @@ void app_main(void)
     };
     initTouchLinear(linearCfg, ARRAY_SIZE(linearCfg));
 
-#elif defined(CONFIG_HARDWARE_FAIRY_PROTO)
+#elif defined(CONFIG_HARDWARE_FAIRY)
 
     // Fairy has two linear touch strips
+
+    #if defined(CONFIG_HARDWARE_FAIRY_PROTO)
     touch_pad_t touchPads[] = {
         GPIO_TOUCH_8, GPIO_TOUCH_4,  GPIO_TOUCH_5, GPIO_TOUCH_6, GPIO_TOUCH_7,
         GPIO_TOUCH_3, GPIO_TOUCH_14, GPIO_TOUCH_9, GPIO_TOUCH_2, GPIO_TOUCH_1,
     };
+    #elif (defined(CONFIG_HARDWARE_FAIRY_SAMPLE) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION))
+    touch_pad_t touchPads[] = {
+        GPIO_TOUCH_8, GPIO_TOUCH_7,  GPIO_TOUCH_6, GPIO_TOUCH_5, GPIO_TOUCH_4,
+        GPIO_TOUCH_3, GPIO_TOUCH_14, GPIO_TOUCH_9, GPIO_TOUCH_2, GPIO_TOUCH_1,
+    };
+    #endif
     initTouchPads(touchPads, ARRAY_SIZE(touchPads), 0.2f, true);
 
     static const uint8_t leftIdxs[]           = {0, 1, 2, 3, 4};
@@ -578,7 +590,7 @@ void app_main(void)
             checkEspNowRxQueue();
         }
 
-#if defined(CONFIG_HARDWARE_FAIRY_PROTO)
+#ifdef CONFIG_HARDWARE_FAIRY
         // This pulls all data from the ch32v003, like button presses, touch, etc.
         // and, it provides printf if need be.
         ch32v003Tick();
@@ -742,8 +754,6 @@ static void initOptionalPeripherals(void)
     }
     else
     {
-        setDacShutdown(false);
-
         // Otherwise initialize the battery monitor as a oneshot ADC
         initBattmon(GPIO_VMON);
 
@@ -751,7 +761,7 @@ static void initOptionalPeripherals(void)
         // Initialize the speaker. The DAC uses the same DMA controller for continuous output,
         // so it can't be initialized at the same time as the microphone
         initDac(GPIO_SPK, GPIO_SPK_SHDN, dacCallback);
-        dacStart();
+        setDacShutdown(false);
         initGlobalMidiPlayer();
     }
 
@@ -763,12 +773,16 @@ static void initOptionalPeripherals(void)
     }
 
     // Init accelerometer
+    initAccelerometer(GPIO_I2C_SDA, // SDA
+                      GPIO_I2C_SCL, // SCL
+                      GPIO_PULLUP_ENABLE);
     if (cSwadgeMode->usesAccelerometer)
     {
-        initAccelerometer(GPIO_I2C_SDA, // SDA
-                          GPIO_I2C_SCL, // SCL
-                          GPIO_PULLUP_ENABLE);
         accelIntegrate();
+    }
+    else
+    {
+        powerDownAccel();
     }
 
     // Init the temperature sensor
@@ -1019,7 +1033,7 @@ uint32_t getFrameRateUs(void)
  * @param samples
  * @param len
  */
-void dacCallback(uint8_t* samples, int16_t len)
+void dacCallback(int16_t* samples, int16_t len)
 {
     // If there is a DAC callback for the current mode
     if (cSwadgeModeInit && cSwadgeMode->fnDacCb)

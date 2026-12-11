@@ -19,6 +19,7 @@
 #include "2d_renderer.h"
 #include "ray_shop_dialog.h"
 #include "ray_turntable.h"
+#include "ray_cutscene.h"
 
 //==============================================================================
 // Function Prototypes
@@ -30,7 +31,7 @@ static void rayMainLoop(int64_t elapsedUs);
 static void rayBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
 static bool rayMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu);
 static void rayInitMenu(void);
-static void rayInstrumentDacCallback(uint8_t* samples, int16_t len);
+static void rayInstrumentDacCallback(int16_t* samples, int16_t len);
 
 //==============================================================================
 // Const Variables
@@ -160,13 +161,56 @@ const rayMapMetadata_t mapMetadata[] = {
     {
         .name       = "Shrine of the Great Fairies",
         .visitedKey = "tqvsg",
-        .style      = MS_TOWN,
+        .style      = MS_DUNGEON,
         .bgmFile    = ADVENTURE_AWAITS_MID,
         .mapFile    = SHRINE_OF_THE_GREAT_FAIRIES_RMH,
     },
 };
 
 const char TOMIS_QUEST_FINISHED[] = "tq_finished";
+
+// Modify the following with your trophies
+const trophyData_t tqTrophies[] = {
+    {
+        .title       = "You've Made Your Point",
+        .description = "Show the Great DeJay Tree you're serious",
+        .image       = SILVER_TROPHY_WSG,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "Bad Influence",
+        .description = "He's just gonna buy synths, isn't he",
+        .image       = KID_1_WSG,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_HARD,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "You did it!",
+        .description = "Completed the Great Fairy Trials",
+        .image       = WINGED_TROPHY_WSG,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EXTREME,
+        .maxVal      = 1,
+    },
+};
+
+// Individual mode settings
+const trophySettings_t tqTrophySettings = {
+    .drawFromBottom   = false,
+    .staticDurationUs = DRAW_STATIC_US * 6,
+    .slideDurationUs  = DRAW_SLIDE_US,
+    .namespaceKey     = rayName,
+};
+
+// This is passed to the swadgeMode_t
+const trophyDataList_t tqTrophyData = {
+    .settings = &tqTrophySettings,
+    .list     = tqTrophies,
+    .length   = ARRAY_SIZE(tqTrophies),
+};
 
 //==============================================================================
 // Variables
@@ -188,6 +232,8 @@ swadgeMode_t rayMode = {
     .fnEspNowSendCb           = NULL,
     .fnAdvancedUSB            = NULL,
     .fnDacCb                  = NULL,
+    .fnAddToSwadgePassPacket  = NULL,
+    .trophyData               = &tqTrophyData,
 };
 
 ray_t* ray;
@@ -204,19 +250,8 @@ static void rayEnterMode(void)
     // Allocate memory
     ray = heap_caps_calloc(1, sizeof(ray_t), MALLOC_CAP_8BIT);
 
-    // Load fonts
-    loadFont(LOGBOOK_FONT, &ray->logbook, true);
-    loadFont(IBM_VGA_8_FONT, &ray->ibm, true);
-
     // Initialize the menu
     rayInitMenu();
-
-    // Force draw a loading screen
-    // fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c100);
-    // const char loadingStr[] = "Loading...";
-    // int32_t tWidth          = textWidth(&ray->logbook, loadingStr);
-    // drawText(&ray->logbook, c542, loadingStr, (TFT_WIDTH - tWidth) / 2, (TFT_HEIGHT - ray->logbook.height) / 2);
-    // drawDisplayTft(NULL);
 
     // Initialize texture manager and environment textures
     loadEnvTextures(ray);
@@ -228,28 +263,33 @@ static void rayEnterMode(void)
     for (int32_t sIdx = 0; sIdx < ARRAY_SIZE(mapMetadata); sIdx++)
     {
         midiFile_t* mapBgm = heap_caps_calloc(1, sizeof(midiFile_t), MALLOC_CAP_8BIT);
-        loadMidiFile(mapMetadata[sIdx].bgmFile, mapBgm, false);
+        loadMidiFile(mapMetadata[sIdx].bgmFile, mapBgm, true);
         push(&ray->bgmSongs, mapBgm);
     }
 
     // Load SFX
-    loadMidiFile(R_DOOR_OPEN_MID, &ray->sfx_door_open, false);
-    loadMidiFile(R_E_DAMAGE_MID, &ray->sfx_e_damage, false);
-    loadMidiFile(R_E_FREEZE_MID, &ray->sfx_e_freeze, false);
-    loadMidiFile(R_P_CHARGE_MID, &ray->sfx_p_charge, false);
-    loadMidiFile(R_P_DAMAGE_MID, &ray->sfx_p_damage, false);
-    loadMidiFile(R_P_SHOOT_MID, &ray->sfx_p_shoot, false);
-    loadMidiFile(R_E_BLOCK_MID, &ray->sfx_e_block, false);
-    loadMidiFile(R_E_DEAD_MID, &ray->sfx_e_dead, false);
-    loadMidiFile(R_ITEM_GET_MID, &ray->sfx_item_get, false);
-    loadMidiFile(R_P_CHARGE_MID, &ray->sfx_p_charge_start, false);
-    loadMidiFile(R_P_MISSILE_MID, &ray->sfx_p_missile, false);
-    loadMidiFile(R_P_ICE_MID, &ray->sfx_p_ice, false);
-    loadMidiFile(R_P_XRAY_MID, &ray->sfx_p_xray, false);
-    loadMidiFile(R_WARP_MID, &ray->sfx_warp, false);
-    loadMidiFile(R_LAVA_DMG_MID, &ray->sfx_lava_dmg, false);
-    loadMidiFile(R_HEALTH_MID, &ray->sfx_health, false);
-    loadMidiFile(R_GAME_OVER_MID, &ray->sfx_game_over, false);
+    loadMidiFile(R_DOOR_OPEN_MID, &ray->sfx_door_open, true);
+    loadMidiFile(R_E_DAMAGE_MID, &ray->sfx_e_damage, true);
+    loadMidiFile(R_E_FREEZE_MID, &ray->sfx_e_freeze, true);
+    loadMidiFile(R_P_CHARGE_MID, &ray->sfx_p_charge, true);
+    loadMidiFile(R_P_DAMAGE_MID, &ray->sfx_p_damage, true);
+    loadMidiFile(R_P_SHOOT_MID, &ray->sfx_p_shoot, true);
+    loadMidiFile(R_E_BLOCK_MID, &ray->sfx_e_block, true);
+    loadMidiFile(R_E_DEAD_MID, &ray->sfx_e_dead, true);
+    loadMidiFile(R_ITEM_GET_MID, &ray->sfx_item_get, true);
+    loadMidiFile(R_P_CHARGE_MID, &ray->sfx_p_charge_start, true);
+    loadMidiFile(R_P_MISSILE_MID, &ray->sfx_p_missile, true);
+    loadMidiFile(R_P_ICE_MID, &ray->sfx_p_ice, true);
+    loadMidiFile(R_P_XRAY_MID, &ray->sfx_p_xray, true);
+    loadMidiFile(R_WARP_MID, &ray->sfx_warp, true);
+    loadMidiFile(R_LAVA_DMG_MID, &ray->sfx_lava_dmg, true);
+    loadMidiFile(R_HEALTH_MID, &ray->sfx_health, true);
+    loadMidiFile(R_GAME_OVER_MID, &ray->sfx_game_over, true);
+
+    loadMidiFile(DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, true);
+    loadMidiFile(DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, true);
+    loadMidiFile(DORIAS_LULLABY_FULL_MID, &ray->song_lullaby_full, true);
+    loadMidiFile(SAINTS_MID, &ray->song_saints, true);
 
     // Set the menu as the screen
     raySwitchToScreen(RAY_MENU);
@@ -321,9 +361,10 @@ static void rayExitMode(void)
     unloadMidiFile(&ray->sfx_health);
     unloadMidiFile(&ray->sfx_game_over);
 
-    // Free the font
-    freeFont(&ray->ibm);
-    freeFont(&ray->logbook);
+    unloadMidiFile(&ray->song_lullaby_first);
+    unloadMidiFile(&ray->song_lullaby_short);
+    unloadMidiFile(&ray->song_lullaby_full);
+    unloadMidiFile(&ray->song_saints);
 
     // Free the game state
     heap_caps_free(ray);
@@ -488,9 +529,16 @@ static void rayMainLoop(int64_t elapsedUs)
             drawForeground2d(ray);
 
             // If the camera is not scripted, follow the player
-            if (false == ray->cameraScripted)
+            if (false == ray->p.cameraScripted)
             {
                 rayCenterCameraOnPlayer(ray);
+
+                // If the current tile hasn't been visited in free-camera mode, mark the screen as visited
+                // This handles the case where the player enters a new map
+                if (NOT_VISITED == ray->map.visitedTiles[FROM_FX(ray->p.posY) * ray->map.w + FROM_FX(ray->p.posX)])
+                {
+                    markScreenVisited(ray);
+                }
             }
             else
             {
@@ -534,8 +582,6 @@ static void rayMainLoop(int64_t elapsedUs)
                 {
                     // Switch to showing the warp screen
                     raySwitchToScreen(RAY_WARP_SCREEN);
-                    // Do the warp in the background
-                    warpToDestination(ray);
                 }
                 // Show credits if it's in the game state and it should
                 // It may switch to the dialog state while credits are pending
@@ -564,7 +610,6 @@ static void rayMainLoop(int64_t elapsedUs)
             rayTurntableCheckButtons(ray);
 
             // Draw game foreground
-            // TODO @jarettmillard: Remove this if you don't want to draw on top of the game screen
             drawForeground2d(ray);
             update2dCamera(ray, elapsedUs);
 
@@ -589,6 +634,19 @@ static void rayMainLoop(int64_t elapsedUs)
             rayDialogRender(ray, elapsedUs);
             // Then check buttons
             rayDialogCheckButtons(ray);
+            break;
+        }
+        case RAY_CUTSCENE:
+        {
+            // Check buttons first
+            rayCutsceneCheckButtons(ray);
+
+            // Draw normal foreground
+            drawForeground2d(ray);
+            update2dCamera(ray, elapsedUs);
+
+            // Draw cutscene on opt
+            rayCutsceneRender(ray, elapsedUs);
             break;
         }
         case RAY_PAUSE:
@@ -645,8 +703,8 @@ static void rayBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h
         case RAY_SHOP_DIALOG:
         case RAY_INSTRUMENT:
         case RAY_GAME:
-        // TODO @jarettmillard: move this if you don't want to draw on top of the game screen
         case RAY_TURNTABLE:
+        case RAY_CUTSCENE:
         {
             drawBackground2d(ray, y, y + h);
             break;
@@ -709,7 +767,9 @@ void rayStartGame(void)
     rayFreeCurrentState(ray);
 
     // Load player data from NVM
-    bool initFromScratch = initializePlayer(ray);
+    bool initFromScratch      = initializePlayer(ray);
+    vec_t loadedCameraTarget  = ray->p.cameraTarget;
+    bool loadedCameraScripted = ray->p.cameraScripted;
 
     // Load the map and object data
     q24_8 pStartX = 0, pStartY = 0;
@@ -727,20 +787,24 @@ void rayStartGame(void)
         ray->ps.lastGoodCell.y = FROM_FX(ray->p.posY);
 
         // Save the starting position
-        raySavePlayer(ray);
+        raySaveGame(ray);
     }
-
-    // Mark the starting tile as visited
-    markTileVisited(&ray->map, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY));
-
-    // Check script from entering the initial cell
-    checkScriptEnter(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY));
+    else
+    {
+        // Overwrite camera data set by map
+        ray->camera           = loadedCameraTarget;
+        ray->p.cameraTarget   = loadedCameraTarget;
+        ray->p.cameraScripted = loadedCameraScripted;
+    }
 
     // Set the default hue (blue)
     ray->targetLedHue = 170;
 
     // Set the initial screen
     raySwitchToScreen(RAY_GAME);
+
+    // Check script from entering the initial cell
+    checkScriptEnter(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY));
 }
 
 /**
@@ -756,6 +820,31 @@ void raySwitchToScreen(rayScreen_t newScreen)
     // Assume MIDI output
     rayMode.fnDacCb = NULL;
 
+    // Clear the cutscene, just in case
+    // Don't clear during the instrument tutorial, which is in the middle of a cutscene
+    if (NULL != ray->cutscene && false == ray->instrumentTutorial)
+    {
+        deinitCutscene(ray->cutscene);
+        ray->cutscene = NULL;
+    }
+
+    // Switch the player sprite back in case it was tweaked by RAY_INSTRUMENT singing
+    if (ray->p.i.haveEwiOfTime)
+    {
+        ray->ps.isTomi = false;
+        // Hyut sprite will be selected on next animation
+    }
+    else
+    {
+        ray->ps.isTomi = true;
+        ray->ps.sprite = ray->ps.spritesTomi[0];
+    }
+
+    // Clear button state to not have lingering directional input
+    ray->btnState         = 0;
+    ray->ps.pbaDown       = false;
+    ray->ps.pbaDownTimeUs = 0;
+
     // Initialize depending on the screen
     switch (newScreen)
     {
@@ -768,19 +857,24 @@ void raySwitchToScreen(rayScreen_t newScreen)
         }
         case RAY_INSTRUMENT:
         {
-            ray->is.lTouchZone  = -1;
-            ray->is.rTouchZone  = -1;
-            ray->is.notesActive = 0;
-            ray->is.noteHistory = 0xFFFFFFFF;
+            ray->is.lTouchZone     = -1;
+            ray->is.rTouchZone     = -1;
+            ray->is.notesActive    = 0;
+            ray->is.noteHistory    = 0xFFFFFFFF;
+            ray->is.lastPlayedSong = NULL;
             globalMidiPlayerPauseAll();
 
             rayMode.fnDacCb = rayInstrumentDacCallback;
+
+            // Switch player to Tomi
+            ray->ps.isTomi = true;
             break;
         }
         case RAY_TURNTABLE:
         {
             // Clear turntable state
             memset(&ray->ts, 0, sizeof(ray->ts));
+            rayTurntableInit(ray);
             break;
         }
         case RAY_GAME:
@@ -831,7 +925,7 @@ static void rayInitMenu(void)
  * @param samples A buffer to fill with 8 bit unsigned DAC samples
  * @param len The length of the buffer to fill
  */
-static void rayInstrumentDacCallback(uint8_t* samples, int16_t len)
+static void rayInstrumentDacCallback(int16_t* samples, int16_t len)
 {
     while (len--)
     {
@@ -896,12 +990,12 @@ rayMapCellType_t rayGetDefaultDoor(void)
     {
         case MS_DUNGEON:
         {
-            return BG_DOOR_31;
+            return BG_DOOR_DUNGEON;
         }
         default:
         {
-            return BG_DOOR_31;
+            return BG_DOOR_DUNGEON;
         }
     }
-    return BG_DOOR_31;
+    return BG_DOOR_DUNGEON;
 }

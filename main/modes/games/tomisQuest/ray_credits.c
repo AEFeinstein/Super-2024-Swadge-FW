@@ -12,7 +12,7 @@
 
 // clang-format off
 /// @brief Credits text
-/// TODO update credits
+// TODO update credits
 static const creditsEntry_t rayCreditEntries[] = {
     {.name = "----------------\n", .color = c445},
     {.name = "Tomi's Quest\n",     .color = c445},
@@ -61,7 +61,7 @@ void rayShowCredits(ray_t* ray)
     globalMidiPlayerStop(true);
 
     // Init credits, which starts music
-    initCredits(&ray->credits, &ray->logbook, rayCreditEntries, ARRAY_SIZE(rayCreditEntries));
+    initCredits(&ray->credits, ray->renderer->titleFont, rayCreditEntries, ARRAY_SIZE(rayCreditEntries));
 }
 
 /**

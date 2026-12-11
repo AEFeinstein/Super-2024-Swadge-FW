@@ -40,7 +40,7 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
 static bool introCheckQuickSettingsTrigger(const tutorialState_t* state, const tutorialTrigger_t* trigger);
 
 static void introDrawSwadgeButtons(int64_t elapsedUs, int16_t x, int16_t y, buttonBit_t buttons);
-#ifdef CONFIG_HARDWARE_FAIRY_PROTO
+#ifdef CONFIG_HARDWARE_FAIRY
 static void introDrawLinearTouchpad(void);
 #else
 static vec_t getTouchScreenCoord(vec_t touchPoint);
@@ -72,7 +72,7 @@ static const char quickmnuTitle[] = "Quick Settings";
 static const char pauseBtnTitle[] = "Pause Button";
 static const char spkTitle[]      = "Speaker";
 static const char micTitle[]      = "Microphone";
-#ifdef CONFIG_HARDWARE_FAIRY_PROTO
+#ifdef CONFIG_HARDWARE_FAIRY
 static const char touchpadTitle[] = "Touchstrips";
 #else
 static const char touchpadTitle[] = "Touchpad";
@@ -148,7 +148,7 @@ static const tutorialStep_t buttonsSteps[] = {
         .title = pauseBtnTitle,
         .detail = "The Pause button is mode-specific, but usually pauses a game. Tap it!",
     },
-#ifdef CONFIG_HARDWARE_FAIRY_PROTO
+#ifdef CONFIG_HARDWARE_FAIRY
     {
         .trigger = {
             .type = TOUCH_PONG,
@@ -805,7 +805,7 @@ static void introMainLoop(int64_t elapsedUs)
     }
 #endif
 
-#ifdef CONFIG_HARDWARE_FAIRY_PROTO
+#ifdef CONFIG_HARDWARE_FAIRY
     getTouchLinear(iv->tut.linearTouchState, ARRAY_SIZE(iv->tut.linearTouchState));
     tutorialOnLinearTouch(elapsedUs, &iv->tut, &iv->angleTimer, iv->tut.linearTouchState);
     // if(touchState[0].touched || touchState[1].touched)
@@ -891,7 +891,7 @@ static void introMainLoop(int64_t elapsedUs)
         }
         case DRAW_TOUCHPAD:
         {
-#ifdef CONFIG_HARDWARE_FAIRY_PROTO
+#ifdef CONFIG_HARDWARE_FAIRY
             introDrawLinearTouchpad();
 #else
             introDrawSwadgeTouchpad(elapsedUs, iv->touch, &iv->touchHist);
@@ -994,26 +994,29 @@ static void introBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t
 }
 
 #ifdef CUSTOM_INTRO_SOUND
-bool playSample(audioSamplePlayer_t* player, uint8_t* samples, int16_t len)
+bool playSample(audioSamplePlayer_t* player, uint16_t* samples, int16_t len)
 {
     for (int i = 0; i < len; i++)
     {
         if (player->progress >= player->sampleCount * player->factor)
         {
             // Set all to silence
-            memset(&samples[i], INT8_MIN, len - i);
+            for (int n = 0; n < len; n++)
+            {
+                samples[i] = INT16_MIN;
+            }
             return false;
         }
         else
         {
-            samples[i] = player->sample[player->progress / player->factor];
+            samples[i] = player->sample[player->progress / player->factor] << 8;
             player->progress++;
         }
     }
     return player->progress < player->sampleCount * player->factor;
 }
 
-static void introDacCallback(uint8_t* samples, int16_t len)
+static void introDacCallback(uint16_t* samples, int16_t len)
 {
     if (iv->playingSound && iv->samplePlayer.sample)
     {
@@ -1105,7 +1108,7 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
 
     // TODO maybe don't hardcode this
     int offset = 12;
-#ifdef CONFIG_HARDWARE_FAIRY_PROTO
+#ifdef CONFIG_HARDWARE_FAIRY
     offset--;
 #endif
     if (next == (buttonsSteps + offset))
@@ -1229,7 +1232,7 @@ static void introDrawSwadgeButtons(int64_t elapsedUs, int16_t x, int16_t y, butt
     }
 }
 
-#ifdef CONFIG_HARDWARE_FAIRY_PROTO
+#ifdef CONFIG_HARDWARE_FAIRY
 
 /**
  * @brief Draws the linear touchpad tutorial.
