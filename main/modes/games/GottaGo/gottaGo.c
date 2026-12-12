@@ -374,7 +374,7 @@ static void ggEnterMode(void)
 
 static void ggExitMode(void)
 {
-    globalMidiPlayerStop(MIDI_BGM);
+    globalMidiPlayerStop(false);
     unloadMidiFile(&ggd->bgmFrantic);
     unloadMidiFile(&ggd->bgmCasual);
     unloadMidiFile(&ggd->bgmMenu);
