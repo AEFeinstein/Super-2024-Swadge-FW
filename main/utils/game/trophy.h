@@ -331,6 +331,13 @@ typedef struct
     const trophySettings_t* settings; ///< Setting data
 } trophyDataList_t;
 
+/// @brief Packed representation of the latest trophy. Used primarily for swadgepass
+typedef struct __attribute__((packed))
+{
+    int modeIdx   : 8;  ///< Bits used to specify a mode
+    int trophyIdx : 24; ///< Index of trophy inside the mode
+} packedTrophy_t;
+
 //==============================================================================
 // Functions
 //==============================================================================
@@ -423,6 +430,21 @@ void setBitFlag(uint32_t* flags, int8_t idx, bool setTrue);
  * @return int Value of the score
  */
 int trophyGetPoints(bool total, const char* namespace);
+
+/**
+ * @brief Get the latest achieved trophy in packed form. Useful for swadgepasses
+ * 
+ * @return packedTrophy_t The packed representation of a trophy. Fits in 32 bits.
+ */
+packedTrophy_t trophyGetLatestPacked(void);
+
+/**
+ * @brief Unpacks a trophy
+ * 
+ * @param pt packedTrophy_t to unpack
+ * @return const trophyData_t* Trophy that was packed up
+ */
+const trophyData_t* unpackTrophy(packedTrophy_t pt);
 
 /**
  * @brief Get the Latest Trophy Idx object

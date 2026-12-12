@@ -102,12 +102,6 @@ typedef struct
     trophyDisplayList_t tdl; ///< Display list data
 } trophySystem_t;
 
-typedef struct __attribute__((packed))
-{
-    int modeIdx   : 8;
-    int trophyIdx : 24;
-} packedTrophy_t;
-
 //==============================================================================
 // Variables
 //==============================================================================
@@ -567,20 +561,29 @@ int trophyGetPoints(bool total, const char* namespace)
     return _loadPoints(total, namespace);
 }
 
-const trophyData_t* trophyGetLatest()
+packedTrophy_t trophyGetLatestPacked()
 {
     // Fetch data from NVS
     packedTrophy_t pt;
     packedTrophy_t* p = &pt;
     _loadLatestWin(p);
-    if (p->trophyIdx == 0x7fffff)
+    return pt;
+}
+
+const trophyData_t* unpackTrophy(packedTrophy_t pt)
+{
+    if (pt.trophyIdx == 0x7fffff)
     {
         return NULL;
     }
     const trophyData_t* td = NULL;
-
-    td = &allSwadgeModes[p->modeIdx]->trophyData->list[p->trophyIdx];
+    td = &allSwadgeModes[pt.modeIdx]->trophyData->list[pt.trophyIdx];
     return td;
+}
+
+const trophyData_t* trophyGetLatest()
+{
+    return unpackTrophy(trophyGetLatestPacked());
 }
 
 void trophySetSystemData(const trophyDataList_t* dl, const char* modeName)
