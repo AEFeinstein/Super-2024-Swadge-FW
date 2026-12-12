@@ -10,7 +10,7 @@
 // Functions declarations
 //==============================================================================
 
-void fcInitCreation(fcCreationData_t* fcdd, fairy_t* fairy, profileCard_t* card);
+void fcInitCreation(fcCreationData_t* fcdd, savedProfile_t* sp);
 
 void fcDeInitCreation(fcCreationData_t* fcdd);
 

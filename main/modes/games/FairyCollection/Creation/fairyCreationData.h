@@ -29,13 +29,12 @@ typedef enum
 typedef struct
 {
     CreatorState_t state;
+    drawFairy_t df;
     int optionSel;
     int options[FC_OPT_COUNT];
     wsg_t* tabImgs;
     wsg_t* optionImgs;
     wsg_t pointer;
-    drawFairy_t f;
-    profileCard_t* card;
     bool touched;
     bool firstTouch;
 } fcCreationData_t;

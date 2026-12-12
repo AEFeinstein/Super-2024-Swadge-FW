@@ -55,12 +55,11 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
 // Functions
 //==============================================================================
 
-void fcInitCreation(fcCreationData_t* fcdd, fairy_t* fairy, profileCard_t* card)
+void fcInitCreation(fcCreationData_t* fcdd, savedProfile_t* sp)
 {
-    fcdd->f.fairy    = fairy;
-    fcdd->card       = card;
-    fcdd->optionImgs = heap_caps_calloc(MAX_OPTIONS, sizeof(wsg_t), MALLOC_CAP_8BIT);
-    fcdd->tabImgs    = heap_caps_calloc(ARRAY_SIZE(tabImages), sizeof(wsg_t), MALLOC_CAP_8BIT);
+    fcdd->df.fsp = sp;
+    fcdd->optionImgs    = heap_caps_calloc(MAX_OPTIONS, sizeof(wsg_t), MALLOC_CAP_8BIT);
+    fcdd->tabImgs       = heap_caps_calloc(ARRAY_SIZE(tabImages), sizeof(wsg_t), MALLOC_CAP_8BIT);
     for (int idx = 0; idx < ARRAY_SIZE(tabImages); idx++)
     {
         loadWsg(tabImages[idx], &fcdd->tabImgs[idx], true);
@@ -78,7 +77,7 @@ void fcDeInitCreation(fcCreationData_t* fcdd)
     {
         freeWsg(&fcdd->tabImgs[idx]);
     }
-    free(fcdd->tabImgs);
+    heap_caps_free(fcdd->tabImgs);
     if (fcdd->optionImgs != NULL)
     {
         for (int idx = 0; idx < MAX_OPTIONS; idx++)
@@ -86,7 +85,8 @@ void fcDeInitCreation(fcCreationData_t* fcdd)
             freeWsg(&fcdd->optionImgs[idx]);
         }
     }
-    free(fcdd->optionImgs);
+    heap_caps_free(fcdd->optionImgs);
+    fcFreeFairyImgs(&fcdd->df);
 }
 
 bool fcRunCreation(fcCreationData_t* fcdd)
@@ -119,6 +119,7 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                         = menu2DNavigate(&evt, fcdd->options[fcdd->optionSel], 2, MAX_OPTIONS);
                     if (evt.button & PB_A)
                     {
+                        saveFairyToNVS(fcdd);
                         arrayToStruct(fcdd);
                     }
                     else if (evt.button & PB_B)
@@ -179,44 +180,42 @@ void fcDrawCreation(fcCreationData_t* fcdd, font_t* font, int64_t elapsedUs)
 
 static void structToArray(fcCreationData_t* fcdd)
 {
-    fcdd->options[FC_OPT_YEAR]     = fcdd->card->years;
-    fcdd->options[FC_OPT_ATTENDEE] = fcdd->card->attendeeType;
-    fcdd->options[FC_OPT_CARD]     = fcdd->card->cardBG;
-    fcdd->options[FC_OPT_TEAM]     = fcdd->card->team;
-    fcdd->options[FC_OPT_SHAPE]    = fcdd->f.fairy->shape;
-    fcdd->options[FC_OPT_CHARM]    = fcdd->f.fairy->charm;
-    fcdd->options[FC_OPT_DECO]     = fcdd->f.fairy->filling;
-    fcdd->options[FC_OPT_PEDESTAL] = fcdd->f.fairy->pedestal;
-    fcdd->options[FC_OPT_COLOR]    = fcdd->f.fairy->color;
-    fcdd->options[FC_OPT_WING]     = fcdd->f.fairy->wing;
-    fcdd->options[FC_OPT_BODY]     = fcdd->f.fairy->body;
-    fcdd->options[FC_OPT_AURA]     = fcdd->f.fairy->aura;
+    fcdd->options[FC_OPT_YEAR]     = fcdd->df.fsp->pCard.years;
+    fcdd->options[FC_OPT_ATTENDEE] = fcdd->df.fsp->pCard.attendeeType;
+    fcdd->options[FC_OPT_CARD]     = fcdd->df.fsp->pCard.cardBG;
+    fcdd->options[FC_OPT_TEAM]     = fcdd->df.fsp->pCard.team;
+    fcdd->options[FC_OPT_SHAPE]    = fcdd->df.fsp->fairy.body;
+    fcdd->options[FC_OPT_CHARM]    = fcdd->df.fsp->fairy.charm;
+    fcdd->options[FC_OPT_DECO]     = fcdd->df.fsp->fairy.filling;
+    fcdd->options[FC_OPT_PEDESTAL] = fcdd->df.fsp->fairy.pedestal;
+    fcdd->options[FC_OPT_COLOR]    = fcdd->df.fsp->fairy.color;
+    fcdd->options[FC_OPT_WING]     = fcdd->df.fsp->fairy.wing;
+    fcdd->options[FC_OPT_BODY]     = fcdd->df.fsp->fairy.body;
+    fcdd->options[FC_OPT_AURA]     = fcdd->df.fsp->fairy.aura;
 }
 
 static void arrayToStruct(fcCreationData_t* fcdd)
 {
-    fcdd->card->years        = fcdd->options[FC_OPT_YEAR];
-    fcdd->card->attendeeType = fcdd->options[FC_OPT_ATTENDEE];
-    fcdd->card->cardBG       = fcdd->options[FC_OPT_CARD];
-    fcdd->card->team         = fcdd->options[FC_OPT_TEAM];
-    fcdd->f.fairy->shape     = fcdd->options[FC_OPT_SHAPE];
-    fcdd->f.fairy->charm     = fcdd->options[FC_OPT_CHARM];
-    fcdd->f.fairy->filling   = fcdd->options[FC_OPT_DECO];
-    fcdd->f.fairy->pedestal  = fcdd->options[FC_OPT_PEDESTAL];
-    fcdd->f.fairy->color     = fcdd->options[FC_OPT_COLOR];
-    fcdd->f.fairy->wing      = fcdd->options[FC_OPT_WING];
-    fcdd->f.fairy->body      = fcdd->options[FC_OPT_BODY];
-    fcdd->f.fairy->aura      = fcdd->options[FC_OPT_AURA];
+    fcdd->df.fsp->pCard.years        = fcdd->options[FC_OPT_YEAR];
+    fcdd->df.fsp->pCard.attendeeType = fcdd->options[FC_OPT_ATTENDEE];
+    fcdd->df.fsp->pCard.cardBG       = fcdd->options[FC_OPT_CARD];
+    fcdd->df.fsp->pCard.team         = fcdd->options[FC_OPT_TEAM];
+    fcdd->df.fsp->fairy.shape        = fcdd->options[FC_OPT_SHAPE];
+    fcdd->df.fsp->fairy.charm        = fcdd->options[FC_OPT_CHARM];
+    fcdd->df.fsp->fairy.filling      = fcdd->options[FC_OPT_DECO];
+    fcdd->df.fsp->fairy.pedestal     = fcdd->options[FC_OPT_PEDESTAL];
+    fcdd->df.fsp->fairy.color        = fcdd->options[FC_OPT_COLOR];
+    fcdd->df.fsp->fairy.wing         = fcdd->options[FC_OPT_WING];
+    fcdd->df.fsp->fairy.body         = fcdd->options[FC_OPT_BODY];
+    fcdd->df.fsp->fairy.aura         = fcdd->options[FC_OPT_AURA];
 }
 
 static void saveFairyToNVS(fcCreationData_t* fcdd)
 {
-    fcdd->card->initialized = true;
+    fcdd->df.fsp->pCard.initialized = true;
     arrayToStruct(fcdd);
-    size_t size = sizeof(fairy_t);
-    writeNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], fcdd->f.fairy, size);
-    size = sizeof(profileCard_t);
-    writeNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_CARD], fcdd->card, size);
+    size_t size = sizeof(savedProfile_t);
+    writeNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], fcdd->df.fsp, size);
 }
 
 static int menu2DNavigate(buttonEvt_t* evt, int selection, int colLim, int maxVal)
@@ -296,8 +295,8 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
     // Draw centerline
     drawLineFast(TFT_WIDTH / 2, 0, TFT_WIDTH / 2, TFT_HEIGHT, c000);
     // Draw Fairy/bottle
-    fcFairyAnimate(&fcdd->f, elapsedUs);
-    fcDrawFairy(&fcdd->f, TFT_WIDTH / 2 + FAIRY_OFFSET, TFT_HEIGHT / 2 - JAR_HEIGHT, 2, true);
+    fcFairyAnimate(&fcdd->df, elapsedUs);
+    fcDrawFairy(&fcdd->df, TFT_WIDTH / 2 + FAIRY_OFFSET, TFT_HEIGHT / 2 - JAR_HEIGHT, 2, true);
     // Draw options
     int optCenter = (TFT_WIDTH / 4 + (fcdd->tabImgs[0].w + TAB_EXTEND) / 2);
     for (int idx = 0; idx < MAX_OPTIONS; idx++)
@@ -313,10 +312,11 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
         }
         int x_start = optCenter + ((idx % 2 == 1) ? TFT_WIDTH / 8 : -TFT_WIDTH / 8) - fcdd->optionImgs[idx].w / 2;
         int y_start = (TFT_HEIGHT / 4) * (idx / 2) + TFT_HEIGHT / 8 - fcdd->optionImgs[idx].h / 2;
-        if (fcdd->optionSel == 3 && fcdd->optionSel == 5)
+        if (fcdd->optionSel == 3 || fcdd->optionSel == 5)
         {
             drawWsgSimple(&fcdd->optionImgs[idx], x_start, y_start);
-        } else if (fcdd->optionSel == 4)
+        }
+        else if (fcdd->optionSel == 4)
         {
             x_start -= fcdd->optionImgs[idx].w / 4;
             y_start -= fcdd->optionImgs[idx].h / 4;
