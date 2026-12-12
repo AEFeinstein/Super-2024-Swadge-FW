@@ -7,6 +7,7 @@
 #include <inttypes.h>
 #include <stdbool.h>
 
+#include "trophy.h"
 #include "font.h"
 #include "cnfs_image.h"
 
@@ -248,10 +249,12 @@ typedef struct __attribute__((packed))
 typedef struct __attribute__((packed))
 {
     int32_t packedName;
-    profileCard_t pCard;
-    fairy_t fairy;
     uint32_t timeOfPacket;
+    packedTrophy_t pt;
     uint8_t mac[3];
+    uint16_t totalScore;
+    fairy_t fairy;
+    profileCard_t pCard;
 } savedProfile_t;
 
 //==============================================================================

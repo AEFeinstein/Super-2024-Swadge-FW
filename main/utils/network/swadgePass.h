@@ -163,7 +163,7 @@ typedef struct __attribute__((packed)) swadgePassPacket
     uint8_t version;             ///< A version byte to differentiate packets per-year
     int32_t username;            ///< Username associated with the swadge
                                  // FIXME: Need to save during tutorial
-    uint16_t totalScore;          ///< Trophy total score
+    uint16_t totalScore;         ///< Trophy total score
     packedTrophy_t packedTrophy; ///< Latest trophy achieved
 
     struct
