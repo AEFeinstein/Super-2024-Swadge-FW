@@ -265,7 +265,7 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
     gettimeofday(&tv, NULL);
     time_t seconds     = tv.tv_sec - f->fsp->timeOfPacket;
     struct tm* time = gmtime(&seconds);
-    if (f->fsp->timeOfPacket = 0)
+    if (f->fsp->timeOfPacket == 0)
     {
         snprintf(buffer, sizeof(buffer) - 1, "This is you!");
     } else

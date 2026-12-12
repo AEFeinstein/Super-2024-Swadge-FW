@@ -292,7 +292,7 @@ bool fcRunSPField(fcspField_t* fcspf)
     return false;
 }
 
-void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* smallFont, int64_t elapsedUs)
+void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* smallFont, int64_t elapsedUs)
 {
     if (fcspf->drawCard)
     {
@@ -325,11 +325,10 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* smallFont, int64_t 
                     (y / fcspf->scale) - fcspf->yPos, -(fcspf->scale - 1), false);
     }
     // Draw text
-    // FIXME: Draw text at half height
     char buffer[32];
     snprintf(buffer, sizeof(buffer) - 1, "Page %" PRId16 "/%" PRId16, fcspf->pageNum + 1, NUM_PAGES);
-    drawText(font, c550, buffer, (TFT_WIDTH - (textWidth(font, buffer) / 2)) - fcspf->xPos,
-             (TFT_HEIGHT * 2 - 42) - fcspf->yPos);
+    drawText((fcspf->scale == 2) ? halfFont : font, c550, buffer, (TFT_WIDTH - (textWidth(font, buffer) / 2)) / fcspf->scale - fcspf->xPos,
+             (TFT_HEIGHT * 2 - 42) / fcspf->scale - fcspf->yPos);
     // Draw buttons
     drawWsgSimpleScaled(&fcspf->arrow[0], (X_PADDING / fcspf->scale) - fcspf->xPos,
                         (((TFT_HEIGHT * 2) - (BUTTON_OFFSET + BUTTON_HEIGHT)) / fcspf->scale) - fcspf->yPos,

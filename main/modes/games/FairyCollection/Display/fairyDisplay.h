@@ -47,4 +47,4 @@ void fcDeInitSPField(fcspField_t* fcspf);
 
 bool fcRunSPField(fcspField_t* fcspf);
 
-void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* smallFont, int64_t elapsedUs);
+void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* smallFont, int64_t elapsedUs);
