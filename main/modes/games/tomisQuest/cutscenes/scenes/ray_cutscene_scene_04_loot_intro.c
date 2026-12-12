@@ -1,5 +1,7 @@
 #include <string.h>
 #include "ray_cutscene_scene_04_loot_intro.h"
+#include "ray_map.h"
+#include "ray_cutscene_npc_loot.h"
 
 /**
  * @brief Callback to mark this scene as viewed
@@ -7,6 +9,7 @@
 static void endScene(void)
 {
     getRayState()->p.cutsceneViewed |= TQS_LOOT_INTRO;
+    resumeMapMusic();
 }
 
 /**
@@ -26,6 +29,9 @@ bool initCutsceneLootIntro(ray_t* ray, cutscene_t* cutscene, const char* title)
         {
             return true;
         }
+
+        // Swap to Loot music
+        playLootMusic(ray);
 
         // Initialize Styles
 

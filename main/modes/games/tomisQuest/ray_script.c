@@ -11,6 +11,46 @@
 #include "ray_shop_dialog.h"
 #include "ray_enemy.h"
 
+typedef enum
+{
+    SCRIPT_ADVENTURE_AWAITS       = 0,
+    SCRIPT_COMBAT                 = 1,
+    SCRIPT_CRYPT                  = 2,
+    SCRIPT_DORIAS_LULLABY_FIRST   = 3,
+    SCRIPT_DORIAS_LULLABY_REPRISE = 4,
+    SCRIPT_DORIAS_LULLABY_SHORT   = 5,
+    SCRIPT_DORIAS_THEME           = 6,
+    SCRIPT_DREAM_1                = 7,
+    SCRIPT_DREAM_2                = 8,
+    SCRIPT_DREAM_3                = 9,
+    SCRIPT_DUNGEON_CLEAR          = 10,
+    SCRIPT_DUNGEON_INTRO          = 11,
+    SCRIPT_DUNGEON_LOOP_1         = 12,
+    SCRIPT_DUNGEON_LOOP_2         = 13,
+    SCRIPT_DUNGEON_LOOP_3         = 14,
+    SCRIPT_FAIRY_GLEN             = 15,
+    SCRIPT_FREDWARD               = 16,
+    SCRIPT_GAYLORDIA              = 17,
+    SCRIPT_GREAT_DEJAY_TREE       = 18,
+    SCRIPT_GREAT_FAIRIES          = 19,
+    SCRIPT_HANK_WADDLEDORF        = 20,
+    SCRIPT_HYUT_ENCOUNTER         = 21,
+    SCRIPT_LOOT                   = 22,
+    SCRIPT_MAYORS_HOUSE           = 23,
+    SCRIPT_OVERTURE               = 24,
+    SCRIPT_SAINTS                 = 25,
+    SCRIPT_SECLUDED_FOREST        = 26,
+    R_DOOR_OPEN                   = 27,
+    R_E_DAMAGE                    = 28,
+    R_E_DEAD                      = 29,
+    R_P_DAMAGE                    = 30,
+    R_P_ICE                       = 31,
+    R_P_MISSILE                   = 32,
+    R_P_XRAY                      = 33,
+    TQM_TREASURE_GET              = 34,
+    R_GAME_OVER                   = 35,
+} scriptBgm_t;
+
 static bool checkScriptId(ray_t* ray, list_t* scriptList, int32_t id, wsg_t* portrait);
 static bool checkScriptCell(ray_t* ray, list_t* scriptList, int32_t x, int32_t y);
 static void freeScript(rayScript_t* script);
@@ -281,6 +321,196 @@ void loadScripts(ray_t* ray, const uint8_t* fileData, uint32_t fileSize, uint32_
                 newScript->thenArgs.getThing.thing = fileData[fileIdx++];
                 break;
             }
+            case BGM:
+            case SFX:
+            {
+                cnfsFileIdx_t file = CNFS_NUM_FILES;
+                switch (fileData[fileIdx++])
+                {
+                    case SCRIPT_ADVENTURE_AWAITS:
+                    {
+                        file = TQM_ADVENTURE_AWAITS_MID;
+                        break;
+                    }
+                    case SCRIPT_COMBAT:
+                    {
+                        file = TQM_COMBAT_MID;
+                        break;
+                    }
+                    case SCRIPT_CRYPT:
+                    {
+                        file = TQM_CRYPT_MID;
+                        break;
+                    }
+                    case SCRIPT_DORIAS_LULLABY_FIRST:
+                    {
+                        file = TQM_DORIAS_LULLABY_FIRST_MID;
+                        break;
+                    }
+                    case SCRIPT_DORIAS_LULLABY_REPRISE:
+                    {
+                        file = TQM_DORIAS_LULLABY_REPRISE_MID;
+                        break;
+                    }
+                    case SCRIPT_DORIAS_LULLABY_SHORT:
+                    {
+                        file = TQM_DORIAS_LULLABY_SHORT_MID;
+                        break;
+                    }
+                    case SCRIPT_DORIAS_THEME:
+                    {
+                        file = TQM_DORIAS_THEME_MID;
+                        break;
+                    }
+                    case SCRIPT_DREAM_1:
+                    {
+                        file = TQM_DREAM_1_MID;
+                        break;
+                    }
+                    case SCRIPT_DREAM_2:
+                    {
+                        file = TQM_DREAM_2_MID;
+                        break;
+                    }
+                    case SCRIPT_DREAM_3:
+                    {
+                        file = TQM_DREAM_3_MID;
+                        break;
+                    }
+                    case SCRIPT_DUNGEON_CLEAR:
+                    {
+                        file = TQM_DUNGEON_CLEAR_MID;
+                        break;
+                    }
+                    case SCRIPT_DUNGEON_INTRO:
+                    {
+                        file = TQM_DUNGEON_INTRO_MID;
+                        break;
+                    }
+                    case SCRIPT_DUNGEON_LOOP_1:
+                    {
+                        file = TQM_DUNGEON_LOOP_1_MID;
+                        break;
+                    }
+                    case SCRIPT_DUNGEON_LOOP_2:
+                    {
+                        file = TQM_DUNGEON_LOOP_2_MID;
+                        break;
+                    }
+                    case SCRIPT_DUNGEON_LOOP_3:
+                    {
+                        file = TQM_DUNGEON_LOOP_3_MID;
+                        break;
+                    }
+                    case SCRIPT_FAIRY_GLEN:
+                    {
+                        file = TQM_FAIRY_GLEN_MID;
+                        break;
+                    }
+                    case SCRIPT_FREDWARD:
+                    {
+                        file = TQM_FREDWARD_MID;
+                        break;
+                    }
+                    case SCRIPT_GAYLORDIA:
+                    {
+                        file = TQM_GAYLORDIA_MID;
+                        break;
+                    }
+                    case SCRIPT_GREAT_DEJAY_TREE:
+                    {
+                        file = TQM_GREAT_DEJAY_TREE_MID;
+                        break;
+                    }
+                    case SCRIPT_GREAT_FAIRIES:
+                    {
+                        file = TQM_GREAT_FAIRIES_MID;
+                        break;
+                    }
+                    case SCRIPT_HANK_WADDLEDORF:
+                    {
+                        file = TQM_HANK_WADDLEDORF_MID;
+                        break;
+                    }
+                    case SCRIPT_HYUT_ENCOUNTER:
+                    {
+                        file = TQM_HYUT_ENCOUNTER_MID;
+                        break;
+                    }
+                    case SCRIPT_LOOT:
+                    {
+                        file = TQM_LOOT_MID;
+                        break;
+                    }
+                    case SCRIPT_MAYORS_HOUSE:
+                    {
+                        file = TQM_MAYORS_HOUSE_MID;
+                        break;
+                    }
+                    case SCRIPT_OVERTURE:
+                    {
+                        file = TQM_OVERTURE_MID;
+                        break;
+                    }
+                    case SCRIPT_SAINTS:
+                    {
+                        file = TQM_SAINTS_MID;
+                        break;
+                    }
+                    case SCRIPT_SECLUDED_FOREST:
+                    {
+                        file = TQM_SECLUDED_FOREST_MID;
+                        break;
+                    }
+                    case R_DOOR_OPEN:
+                    {
+                        file = R_DOOR_OPEN_MID;
+                        break;
+                    }
+                    case R_E_DAMAGE:
+                    {
+                        file = R_E_DAMAGE_MID;
+                        break;
+                    }
+                    case R_E_DEAD:
+                    {
+                        file = R_E_DEAD_MID;
+                        break;
+                    }
+                    case R_P_DAMAGE:
+                    {
+                        file = R_P_DAMAGE_MID;
+                        break;
+                    }
+                    case R_P_ICE:
+                    {
+                        file = R_P_ICE_MID;
+                        break;
+                    }
+                    case R_P_MISSILE:
+                    {
+                        file = R_P_MISSILE_MID;
+                        break;
+                    }
+                    case R_P_XRAY:
+                    {
+                        file = R_P_XRAY_MID;
+                        break;
+                    }
+                    case TQM_TREASURE_GET:
+                    {
+                        file = TQM_TREASURE_GET_MID;
+                        break;
+                    }
+                    case R_GAME_OVER:
+                    {
+                        file = R_GAME_OVER_MID;
+                        break;
+                    }
+                }
+                newScript->thenArgs.midi.file = file;
+                break;
+            }
         }
 
         // Add script to the list
@@ -397,6 +627,8 @@ static void freeScript(rayScript_t* script)
         case CAMERA:
         case SHOP:
         case GET_THING:
+        case BGM:
+        case SFX:
         {
             // Nothing allocated
             break;
@@ -844,9 +1076,10 @@ bool checkScriptTime(ray_t* ray, uint32_t elapsedUs)
  * @param x The X cell location where the song was played
  * @param y The Y cell location where the song was played
  * @param song The song that was played
+ * @param dryRun true to not execute the script, no matter what
  * @return true if a script executed, false if it didn't
  */
-bool checkScriptSong(ray_t* ray, int32_t x, int32_t y, songType_t song, wsg_t* portrait)
+bool checkScriptSong(ray_t* ray, int32_t x, int32_t y, songType_t song, bool dryRun, wsg_t* portrait)
 {
     bool executed = false;
     // Iterate over all nodes
@@ -868,8 +1101,12 @@ bool checkScriptSong(ray_t* ray, int32_t x, int32_t y, songType_t song, wsg_t* p
                          && script->ifArgs.playSong.cells[0].y <= y && y <= script->ifArgs.playSong.cells[1].y))
                     || (2 != script->ifArgs.playSong.numCells))
                 {
-                    // In bounds or no bounds given
-                    executeScriptEvent(ray, script, portrait);
+                    executed = true;
+                    if (!dryRun)
+                    {
+                        // In bounds or no bounds given
+                        executeScriptEvent(ray, script, portrait);
+                    }
                 }
             }
         }
@@ -1084,10 +1321,7 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
 
                 if (LOCK == script->thenOp)
                 {
-                    ray->map.tiles[x][y].type             = BG_DOOR_SCRIPT_LOCKED;
-                    ray->map.tiles[x][y].doorType         = BG_DOOR_SCRIPT_LOCKED;
-                    ray->map.tiles[x][y].openingDirection = 0;
-                    ray->map.tiles[x][y].doorOpen         = 0;
+                    ray->map.tiles[x][y].doorType = BG_DOOR_SCRIPT_LOCKED;
                 }
             }
             break;
@@ -1369,6 +1603,74 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
             if (shouldSave)
             {
                 raySaveGame(ray);
+            }
+            break;
+        }
+        case BGM:
+        {
+            raySwapMapBgm(ray, script->thenArgs.midi.file);
+            break;
+        }
+        case SFX:
+        {
+            midiFile_t* sfx = NULL;
+            switch (script->thenArgs.midi.file)
+            {
+                case R_DOOR_OPEN_MID:
+                {
+                    sfx = &ray->sfx_door_open;
+                    break;
+                }
+                case R_E_DAMAGE_MID:
+                {
+                    sfx = &ray->sfx_e_damage;
+                    break;
+                }
+                case R_E_DEAD_MID:
+                {
+                    sfx = &ray->sfx_e_dead;
+                    break;
+                }
+                case R_P_DAMAGE_MID:
+                {
+                    sfx = &ray->sfx_p_damage;
+                    break;
+                }
+                case R_P_ICE_MID:
+                {
+                    sfx = &ray->sfx_p_arrow;
+                    break;
+                }
+                case R_P_MISSILE_MID:
+                {
+                    sfx = &ray->sfx_p_bomb;
+                    break;
+                }
+                case R_P_XRAY_MID:
+                {
+                    sfx = &ray->sfx_p_boomerang;
+                    break;
+                }
+                case TQM_TREASURE_GET_MID:
+                {
+                    sfx = &ray->sfx_item_get;
+                    break;
+                }
+                case R_GAME_OVER_MID:
+                {
+                    sfx = &ray->sfx_game_over;
+                    break;
+                }
+                default:
+                {
+                    return;
+                }
+            }
+
+            if (NULL != sfx)
+            { 
+                // Play SFX
+                globalMidiPlayerPlaySong(sfx, MIDI_SFX);
             }
             break;
         }

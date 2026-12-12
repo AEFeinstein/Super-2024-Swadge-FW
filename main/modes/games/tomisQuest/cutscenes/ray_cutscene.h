@@ -60,6 +60,9 @@ typedef enum
     TOMI_SAD,
     TOMI_SHOCKED,
     TOMI_PLEADING_TEARS,
+    TOMI_DEFIANCE,
+    TOMI_POUT,
+    TOMI_RAGE,
     NUM_TOMI_EMOTIONS,
 } tomiEmotion_t;
 
@@ -115,5 +118,6 @@ void addCutsceneStyleHankW(cutscene_t* cutscene);
 void addCutsceneStyleGreatFairy(cutscene_t* cutscene);
 void addCutsceneStyleGreatFairies(cutscene_t* cutscene);
 void deleteDoria(void);
+void resumeMapMusic(void);
 
 #endif

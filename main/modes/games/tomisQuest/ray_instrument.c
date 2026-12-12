@@ -5,6 +5,7 @@
 #include "ray_instrument.h"
 #include "ray_script.h"
 #include "ray_player.h"
+#include "ray_map.h"
 
 //==============================================================================
 // Const data
@@ -163,7 +164,18 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                     }
                     else if (str_lullaby == ray->is.lastPlayedSong)
                     {
-                        globalMidiPlayerPlaySongCb(&ray->song_lullaby_short, MIDI_BGM, songOver);
+                        // If the player is in town and the lullaby will trigger a script
+                        if (10 == ray->p.mapId
+                            && checkScriptSong(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY), LULLABY, true, NULL))
+                        {
+                            // Play the whole reprise
+                            globalMidiPlayerPlaySongCb(&ray->song_lullaby_reprise, MIDI_BGM, songOver);
+                        }
+                        else
+                        {
+                            // Otherwise play the short version
+                            globalMidiPlayerPlaySongCb(&ray->song_lullaby_short, MIDI_BGM, songOver);
+                        }
                     }
                     else if (str_saints == ray->is.lastPlayedSong)
                     {
@@ -216,7 +228,7 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
 void rayInstrumentRender(ray_t* ray, uint32_t elapsedUs)
 {
     // Animate Tomi
-    animatePlayer(ray, elapsedUs);
+    rayPlayerAnimate(ray, elapsedUs);
 
     // Run a timer to play demo songs
     if (ray->instrumentTutorialAutoPlay)
@@ -270,10 +282,13 @@ void rayInstrumentRender(ray_t* ray, uint32_t elapsedUs)
     }
 
     // Draw the text
-    xOff      = step;
-    yOff      = 4;
+    xOff      = step + 1;
+    yOff      = 4 + 1;
     font_t* f = ray->renderer->titleFont;
-    drawTextWordWrapCentered(f, c000, text, &xOff, &yOff, TFT_WIDTH - step, TFT_HEIGHT);
+    drawTextWordWrapCentered(f, c000, text, &xOff, &yOff, TFT_WIDTH - step + 1, TFT_HEIGHT + 1);
+    xOff = step;
+    yOff = 4;
+    drawTextWordWrapCentered(f, c555, text, &xOff, &yOff, TFT_WIDTH - step, TFT_HEIGHT);
 }
 
 /**
@@ -377,7 +392,7 @@ static void songOver(void)
     ray_t* ray = getRayState();
 
     // Play this map's music again
-    globalMidiPlayerPlaySong(getAtIndex(&ray->bgmSongs, ray->p.mapId), MIDI_BGM);
+    rayPlayMapBgm(ray);
 
     songType_t played = LULLABY;
     if (str_saints == ray->is.lastPlayedSong)
@@ -385,7 +400,7 @@ static void songOver(void)
         played = SAINTS;
     }
     // Check for scripts
-    checkScriptSong(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY), played, NULL);
+    checkScriptSong(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY), played, false, NULL);
 
     // If this is the tutorial
     if (ray->instrumentTutorial)

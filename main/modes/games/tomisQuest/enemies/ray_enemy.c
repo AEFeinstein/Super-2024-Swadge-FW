@@ -173,11 +173,11 @@ void rayEnemiesMoveAnimate(ray_t* ray, uint32_t elapsedUs)
 
         if (animateEnemy(ray, enemy, elapsedUs))
         {
-            // Enemy was killed
-            checkScriptKill(ray, enemy->c.id, enemy->portrait);
-
             // save the next node
             node_t* nextNode = currentNode->next;
+
+            // Play SFX
+            globalMidiPlayerPlaySong(&ray->sfx_e_dead, MIDI_SFX);
 
             // Maybe create an item after death
             rayMapCellType_t dropType = enemyDropAfterDeath(enemy);
@@ -194,13 +194,24 @@ void rayEnemiesMoveAnimate(ray_t* ray, uint32_t elapsedUs)
                 }
             }
 
-            // Unlink and free
-            removeEntry(&ray->enemies, currentNode);
-            if (enemy->state)
+            // If this script will spawn enemies in a dungeon, it will also free this enemy first
+            checkScriptKill(ray, enemy->c.id, enemy->portrait);
+
+            // Unlink and free if not already freed by a script
+            if (nodeInList(&ray->enemies, currentNode))
             {
-                heap_caps_free(enemy->state);
+                removeEntry(&ray->enemies, currentNode);
+                if (enemy->state)
+                {
+                    heap_caps_free(enemy->state);
+                }
+                heap_caps_free(enemy);
             }
-            heap_caps_free(enemy);
+            else
+            {
+                // The script modified ray->enemies, so iterating the list is no longer safe
+                return;
+            }
 
             // Set the next node
             currentNode = nextNode;
@@ -221,12 +232,18 @@ void rayEnemiesMoveAnimate(ray_t* ray, uint32_t elapsedUs)
  * @param enemy The enemy which was shot
  * @param bullet The type of bullet it was shot by
  */
-void rayEnemyGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
 {
     if (enemy->iFrameTimer <= 0 && enemy->getShotFn)
     {
-        enemy->getShotFn(ray, enemy, bullet);
+        bool wasShot = enemy->getShotFn(ray, enemy, bullet);
+        if (wasShot)
+        {
+            globalMidiPlayerPlaySong(&ray->sfx_e_damage, MIDI_SFX);
+        }
+        return wasShot;
     }
+    return false;
 }
 
 /**
@@ -280,15 +297,17 @@ rayMapCellType_t enemyDropAfterDeath(rayEnemy_t* enemy)
  *
  * @param ray The entire game state
  * @param enemy The enemy to check for collisions with
- * @param player The player to check for collisions with
+ * @param playerInitial The initial position of the player to check
+ * @param player The player position after moving to check for collisions
  * @param deltaX The X distance the player is trying to move. May be set to 0 if the enemy is immovable.
  * @param deltaY The Y distance the player is trying to move. May be set to 0 if the enemy is immovable.
  */
-void rayEnemyCheckCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemyCheckCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player, q24_8* deltaX,
+                            q24_8* deltaY)
 {
     if (enemy->collisionFn)
     {
-        enemy->collisionFn(ray, enemy, player, deltaX, deltaY);
+        enemy->collisionFn(ray, enemy, playerInitial, player, deltaX, deltaY);
     }
 }
 

@@ -8,6 +8,7 @@
 #include "ray_script.h"
 #include "ray_pause.h"
 #include "cutscene.h"
+#include "ray_map.h"
 
 static void rayCutsceneCb(void);
 
@@ -24,10 +25,6 @@ static void rayCutsceneCb(void);
  */
 void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
 {
-    // Pause music and switch to the cutscene
-    globalMidiPlayerPauseAll();
-    raySwitchToScreen(RAY_CUTSCENE);
-
     // Initialize the cutscene
     ray->cutscene         = initCutscene(rayCutsceneCb, CNFS_NUM_FILES, 0);
     ray->cutsceneBtnState = 0;
@@ -73,12 +70,6 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
             case OBJ_ENEMY_NPC_FAIRY_BARRY:
             {
                 initNpcCutsceneBarryTheFairy(ray, ray->cutscene);
-                break;
-            }
-            case OBJ_ENEMY_NPC_FAIRY_TOMI:
-            case OBJ_ENEMY_NPC_HYUT:
-            {
-                // No dialog for these two, only scenes
                 break;
             }
             case OBJ_ENEMY_NPC_GREAT_DEJAY_TREE:
@@ -131,8 +122,12 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
                 initNpcCutsceneFredward(ray, ray->cutscene);
                 break;
             }
+            case OBJ_ENEMY_NPC_FAIRY_TOMI:
+            case OBJ_ENEMY_NPC_HYUT:
             default:
             {
+                // No dialog for these
+                ray->cutsceneDone = true;
                 break;
             }
         }
@@ -193,6 +188,21 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
             addCutsceneLine(ray->cutscene, 2, text, false, 0, NULL);
         }
     }
+
+    // If the cutscene is already done
+    if (ray->cutsceneDone)
+    {
+        // Deinitialize it and don't swap modes
+        deinitCutscene(ray->cutscene);
+        ray->cutscene         = NULL;
+        ray->cutsceneDone     = false;
+        ray->cutsceneBtnState = 0;
+    }
+    else
+    {
+        // Switch to showing the cutscene
+        raySwitchToScreen(RAY_CUTSCENE);
+    }
 }
 
 /**
@@ -239,7 +249,6 @@ void rayCutsceneRender(ray_t* ray, uint32_t elapsedUs)
         // Switch back to the game. This will free memory
         ray->cutsceneDone = false;
         raySwitchToScreen(RAY_GAME);
-        globalMidiPlayerResumeAll();
     }
     else
     {
@@ -325,4 +334,13 @@ void deleteDoria(void)
 
         eNode = next;
     }
+}
+
+/**
+ * @brief Swap back to map music
+ */
+void resumeMapMusic(void)
+{
+    ray_t* ray = getRayState();
+    raySwapMapBgm(ray, getRayMapMetadata(ray->p.mapId)->bgmFile);
 }

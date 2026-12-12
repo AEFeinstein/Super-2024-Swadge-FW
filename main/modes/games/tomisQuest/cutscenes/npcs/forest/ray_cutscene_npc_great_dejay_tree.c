@@ -112,15 +112,15 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "I didn't-", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "UGH, of COURSE. Nobody here in these stupid woods thinks I can do anything.", false, TOMI_ANGRY, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "I -", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "You're just like everyone else. Ugh. I can't believe I came to you for advice.", false, TOMI_ANGRY, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "You're just like everyone else. Ugh. I can't believe I came to you for advice.", false, TOMI_DEFIANCE, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Tomi...", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "I'll show you - I'll show everyone in these stinkin' woods!", false, TOMI_PLEADING_TEARS, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "I'll show you - I'll show everyone in these stinkin' woods!", false, TOMI_DEFIANCE, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "T-", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "I'm outta here.", false, TOMI_ANGRY, endDialog1);
         }
         else
         {
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "I MEAN IT! I'M OUTTA HERE!", false, TOMI_ANGRY, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "I MEAN IT! I'M OUTTA HERE!", false, TOMI_RAGE, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "I heard you the first time.", false, 0, getTrophy);
         }
     }
@@ -157,7 +157,7 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
     {
         addCutsceneLine(cutscene, CS_STYLE_GDJT, "Hello Tomi! I didn't expect to see you back home so soon.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Don't get the wrong idea, you.  I'm just back for my, uh...", false, TOMI_ANGRY, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "...heart container.", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "...heart holder.", false, TOMI_EMBARASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyaaaa!", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_GDJT, "There is nothing wrong with regrouping at home if you need more time, Tomi.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Nope! No no, I'm doing great!", false, TOMI_SHOCKED, NULL);

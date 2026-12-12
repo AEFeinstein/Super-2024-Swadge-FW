@@ -16,13 +16,15 @@ The sequence of events in a frame are:
 | ---- | -------- | ----------- |
 | 1    | `drawBackground2d()` | The background is drawn. |
 | 2    | `drawForeground2d()` | The foreground is drawn. This _must_ be done immediately after the background so sprites don't 'slip' relative to the layers. |
-| 3    | `rayPlayerCheckButtons()` | Buttons are checked and acted on. This can start sword, and jump actions. This also moves the player, **calls `rayEnemyCheckCollision_t`**, checks scripted events, etc. Note that a lot of logic has ended up here and could use a refactoring. |
-| 4    | `rayPlayerCheckJoystick()` | Touchpads are checked. This can start shield actions, create bombs, and arrows. |
-| 5    | `rayPlayerCheckFloorEffect()` | Floor effects are checked (there currently are none). |
-| 6    | `moveRayObjects()` | All non-player objects are moved including bullets and enemies. **`rayEnemyMain_t` and `rayEnemyDropAfterDeath_t` are called here.** |
-| 7    | `checkRayCollisions()` | Checks if bullets touch the player, walls, doors, scenery, or enemies. **`rayEnemyGetShot_t` is called here.** Check if player touches items. |
-| 8    | `checkScriptTime()` | Timer scripts are checked. |
-| 9    | `warpToDestination()`, `rayShowDeathScreen()` | Warp and game over conditions are checked. |
+| 3    | `rayPlayerCheckButtons()` | Buttons are checked and state is saved. This can start movement, sword, and jump actions. |
+| 4    | `rayPlayerCheckTouch()` | Touchpads are checked. This can start shield actions, create bombs, and arrows. |
+| 5 | `rayPlayerMove()` | The player is moved in the game. This **calls `rayEnemyCheckCollision_t`**, checks scripted events, etc.  |
+| 6 | `rayPlayerRunTimers()` | Timers are run for the player (sword, shield, jump, falling into hole, etc.) |
+| 7 | `rayPlayerAnimate()` | The player is animated (a bob for Tomi, a walk cycle for Hyut) |
+| 8    | `moveRayObjects()` | All non-player objects are moved including bullets and enemies. **`rayEnemyMain_t` and `rayEnemyDropAfterDeath_t` are called here.** |
+| 9    | `checkRayCollisions()` | Checks if bullets touch the player, walls, doors, scenery, or enemies. **`rayEnemyGetShot_t` is called here.** Check if player touches items. |
+| 10    | `checkScriptTime()` | Timer scripts are checked. |
+| 11    | `warpToDestination()`, `rayShowDeathScreen()` | Warp and game over conditions are checked. |
 
 ### Enemy Data
 

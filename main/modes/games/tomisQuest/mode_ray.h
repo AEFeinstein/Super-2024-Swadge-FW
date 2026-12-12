@@ -180,14 +180,14 @@ typedef enum __attribute__((packed))
     OBJ_ENEMY_GRUNT       = (OBJ | ENEMY | 2),
     OBJ_ENEMY_TURRET      = (OBJ | ENEMY | 3),
     // Forest NPCs
-    OBJ_ENEMY_NPC_FAIRY_KAITIE      = (OBJ | ENEMY | 4),
-    OBJ_ENEMY_NPC_FAIRY_SABLE       = (OBJ | ENEMY | 5),
-    OBJ_ENEMY_NPC_FAIRY_BEAN        = (OBJ | ENEMY | 6),
-    OBJ_ENEMY_NPC_FAIRY_DACC        = (OBJ | ENEMY | 7),
-    OBJ_ENEMY_NPC_FAIRY_KIKI        = (OBJ | ENEMY | 8),
-    OBJ_ENEMY_NPC_FAIRY_BOUBA       = (OBJ | ENEMY | 9),
-    OBJ_ENEMY_NPC_FAIRY_BARRY       = (OBJ | ENEMY | 10),
-    OBJ_ENEMY_NPC_HYUT              = (OBJ | ENEMY | 11),
+    OBJ_ENEMY_NPC_FAIRY_KAITIE     = (OBJ | ENEMY | 4),
+    OBJ_ENEMY_NPC_FAIRY_SABLE      = (OBJ | ENEMY | 5),
+    OBJ_ENEMY_NPC_FAIRY_BEAN       = (OBJ | ENEMY | 6),
+    OBJ_ENEMY_NPC_FAIRY_DACC       = (OBJ | ENEMY | 7),
+    OBJ_ENEMY_NPC_FAIRY_KIKI       = (OBJ | ENEMY | 8),
+    OBJ_ENEMY_NPC_FAIRY_BOUBA      = (OBJ | ENEMY | 9),
+    OBJ_ENEMY_NPC_FAIRY_BARRY      = (OBJ | ENEMY | 10),
+    OBJ_ENEMY_NPC_HYUT             = (OBJ | ENEMY | 11),
     OBJ_ENEMY_NPC_GREAT_DEJAY_TREE = (OBJ | ENEMY | 12),
     // Field NPCs
     OBJ_ENEMY_NPC_LOOT  = (OBJ | ENEMY | 13),
@@ -230,7 +230,7 @@ typedef enum __attribute__((packed))
     OBJ_ITEM_B_KEY           = (OBJ | ITEM | 15),
     OBJ_ITEM_K_KEY           = (OBJ | ITEM | 16),
     OBJ_ITEM_HEART_CONTAINER = (OBJ | ITEM | 17),
-    OBJ_ITEM_18              = (OBJ | ITEM | 18),
+    OBJ_ITEM_HEART_EMPTY     = (OBJ | ITEM | 18),
     OBJ_ITEM_19              = (OBJ | ITEM | 19),
     OBJ_ITEM_20              = (OBJ | ITEM | 20),
     OBJ_ITEM_21              = (OBJ | ITEM | 21),
@@ -348,6 +348,8 @@ typedef enum
     SHOP      = 15, ///< Try to buy an object
     GET_THING = 16, ///< Get a thing
     LOCK      = 17, ///< Close doors and lock them
+    BGM       = 18, ///< Change the BGM
+    SFX       = 19, ///< Play a sound effect
 } thenOp_t;
 
 /**
@@ -418,9 +420,10 @@ typedef enum
  */
 typedef enum
 {
-    RP_LOCAL_MAP,     ///< The map the player is currently in
-    RP_SONG_REMINDER, ///< A reminder how to play the song
-    RP_NUM_SCREENS,   ///< The number of pause screens
+    RP_LOCAL_MAP,         ///< The map the player is currently in
+    RP_CONTROLS_REMINDER, ///< A reminder for all controls
+    RP_SONG_REMINDER,     ///< A reminder how to play the song
+    RP_NUM_SCREENS,       ///< The number of pause screens
 } rayPauseScreen_t;
 
 /**
@@ -581,6 +584,11 @@ typedef struct
             thing_t thing; ///< The thing to get
         } getThing;
 
+        struct
+        {
+            cnfsFileIdx_t file;
+        } midi;
+
     } thenArgs;
 
 } rayScript_t;
@@ -612,6 +620,7 @@ typedef struct
 {
     cnfsFileIdx_t mapFile;  ///< The map to load
     cnfsFileIdx_t bgmFile;  ///< The BGM for this map
+    cnfsFileIdx_t bgmFile2; ///< The BGM for this map
     mapStyle_t style;       ///< The style for this map
     const char* name;       ///< The name of this map
     const char* visitedKey; ///< The NVS key to store which tiles have been visited on this map
@@ -670,9 +679,9 @@ struct rayGame;
 struct rayEnemy;
 
 typedef bool (*rayEnemyMain_t)(struct rayGame* ray, struct rayEnemy* enemy, uint32_t elapsedUs);
-typedef void (*rayEnemyCheckCollision_t)(struct rayGame* ray, struct rayEnemy* enemy, rectangle_t player, q24_8* deltaX,
-                                         q24_8* deltaY);
-typedef void (*rayEnemyGetShot_t)(struct rayGame* ray, struct rayEnemy* enemy, rayMapCellType_t bullet);
+typedef void (*rayEnemyCheckCollision_t)(struct rayGame* ray, struct rayEnemy* enemy, rectangle_t playerInitial,
+                                         rectangle_t player, q24_8* deltaX, q24_8* deltaY);
+typedef bool (*rayEnemyGetShot_t)(struct rayGame* ray, struct rayEnemy* enemy, rayMapCellType_t bullet);
 typedef rayMapCellType_t (*rayEnemyDropAfterDeath_t)(void);
 
 /**
@@ -804,9 +813,10 @@ typedef struct
     bool firstShopVisit; ///< For Fredward's dialog, if this is the first time the player visits the shop
     bool itemPurchased;  ///< For Fredward's dialog, if the player purchased an item in the current map
 
-    bool isTomi; ///< True if the player is currently Tomi, false if Hyut
-    int16_t bob; ///< A Y offset bob to apply to Tomi sprites
-    bool bobUp;  ///< The direction of Tomi's bob
+    bool isTomi;      ///< True if the player is currently Tomi, false if Hyut
+    int16_t bob;      ///< A Y offset bob to apply to Tomi sprites
+    bool bobUp;       ///< The direction of Tomi's bob
+    bool facingRight; ///< The direction Tomi is facing;
 } rayPlayerState_t;
 
 typedef struct
@@ -885,6 +895,7 @@ typedef struct rayGame
     q24_8 warpDestPosX;    ///< The player's X position
     q24_8 warpDestPosY;    ///< The player's Y position
     int32_t warpTimerUs;   ///< Timer to display warp screen
+    wsg_t warpBg;          ///< Background for the warp screen
 
     bool shouldShowCredits; ///< Set to true to show credits from the game
 
@@ -913,29 +924,22 @@ typedef struct rayGame
     bool forceExecute;               ///< A flag to force execution of a script
     rayScript_t* spawnToExecute;     ///< The next spawn script to execute
 
-    list_t bgmSongs;
-    midiFile_t sfx_door_open;      ///< SFX when a door opens
-    midiFile_t sfx_e_damage;       ///< SFX when an enemy takes damage
-    midiFile_t sfx_e_freeze;       ///< SFX when an enemy is frozen
-    midiFile_t sfx_p_charge;       ///< SFX when the charge beam is shot
-    midiFile_t sfx_p_damage;       ///< SFX when the player takes damage
-    midiFile_t sfx_p_shoot;        ///< SFX when the a normal beam is shot
-    midiFile_t sfx_e_block;        ///< SFX when an enemy blocks a shot
-    midiFile_t sfx_e_dead;         ///< SFX when an enemy dies
-    midiFile_t sfx_item_get;       ///< SFX when an item is obtained
-    midiFile_t sfx_p_charge_start; ///< SFX when the charge beam starts to charge
-    midiFile_t sfx_p_missile;      ///< SFX when a missile is shot
-    midiFile_t sfx_p_ice;          ///< SFX when the ice beam is shot
-    midiFile_t sfx_p_xray;         ///< SFX when th xray beam is shot
-    midiFile_t sfx_warp;           ///< SFX when the player warps
-    midiFile_t sfx_lava_dmg;       ///< SFX when standing in lava
-    midiFile_t sfx_health;         ///< SFX when picking up health
-    midiFile_t sfx_game_over;      ///< SFX when the game is over
+    midiFile_t map_bgm;
+    bool playingBgm1;
+    midiFile_t sfx_door_open;   ///< SFX when a door opens
+    midiFile_t sfx_e_damage;    ///< SFX when an enemy takes damage
+    midiFile_t sfx_e_dead;      ///< SFX when an enemy dies
+    midiFile_t sfx_p_damage;    ///< SFX when the player takes damage
+    midiFile_t sfx_p_arrow;     ///< SFX when an arrow is shot
+    midiFile_t sfx_p_bomb;      ///< SFX when a bomb explodes
+    midiFile_t sfx_p_boomerang; ///< SFX when a boomerang is thrown
+    midiFile_t sfx_item_get;    ///< SFX when an item is obtained
+    midiFile_t sfx_game_over;   ///< SFX when the game is over
 
-    midiFile_t song_lullaby_first; ///<
-    midiFile_t song_lullaby_short; ///<
-    midiFile_t song_lullaby_full;  ///<
-    midiFile_t song_saints;        ///<
+    midiFile_t song_lullaby_first;   ///<
+    midiFile_t song_lullaby_short;   ///<
+    midiFile_t song_lullaby_reprise; ///<
+    midiFile_t song_saints;          ///<
 
     int32_t ledTimer;     ///< A timer to change LED hue
     int32_t ledHue;       ///< The current LED hue

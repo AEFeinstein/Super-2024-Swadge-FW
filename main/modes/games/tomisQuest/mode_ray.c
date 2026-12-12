@@ -71,98 +71,112 @@ const rayMapMetadata_t mapMetadata[] = {
         .name       = "Tomi's House",
         .visitedKey = "tqvth",
         .style      = MS_FOREST,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_OVERTURE_MID,
+        .bgmFile2   = CNFS_NUM_FILES,
         .mapFile    = TOMIS_HOUSE_RMH,
     },
     {
         .name       = "Fairy Glen",
         .visitedKey = "tqvfg",
         .style      = MS_FOREST,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_FAIRY_GLEN_MID,
+        .bgmFile2   = CNFS_NUM_FILES,
         .mapFile    = FAIRY_GLEN_RMH,
     },
     {
         .name       = "Secluded Woods",
         .visitedKey = "tqvsw",
         .style      = MS_FOREST,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_SECLUDED_FOREST_MID,
+        .bgmFile2   = CNFS_NUM_FILES,
         .mapFile    = SECLUDED_WOODS_RMH,
     },
     {
         .name       = "The Clearing",
         .visitedKey = "tqvtc",
         .style      = MS_FOREST,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_FAIRY_GLEN_MID,
+        .bgmFile2   = CNFS_NUM_FILES,
         .mapFile    = THE_CLEARING_RMH,
     },
     {
         .name       = "The Great DeJay Tree",
         .visitedKey = "tqvdj",
         .style      = MS_FOREST,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_GREAT_DEJAY_TREE_MID,
+        .bgmFile2   = CNFS_NUM_FILES,
         .mapFile    = THE_GREAT_DEJAY_TREE_RMH,
     },
     {
         .name       = "Gaylordia Field",
         .visitedKey = "tqvgf",
         .style      = MS_FIELD,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_ADVENTURE_AWAITS_MID,
+        .bgmFile2   = CNFS_NUM_FILES,
         .mapFile    = GAYLORDIA_FIELD_RMH,
     },
     {
         .name       = "Dungeon 1",
         .visitedKey = "tqvd1",
         .style      = MS_DUNGEON,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_DUNGEON_INTRO_MID,
+        .bgmFile2   = TQM_DUNGEON_LOOP_1_MID,
         .mapFile    = DUNGEON_1_RMH,
     },
     {
         .name       = "Dungeon 2",
         .visitedKey = "tqvd2",
         .style      = MS_DUNGEON,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_DUNGEON_INTRO_MID,
+        .bgmFile2   = TQM_DUNGEON_LOOP_2_MID,
         .mapFile    = DUNGEON_2_RMH,
     },
     {
         .name       = "Dungeon 3",
         .visitedKey = "tqvd3",
         .style      = MS_DUNGEON,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_DUNGEON_INTRO_MID,
+        .bgmFile2   = TQM_DUNGEON_LOOP_3_MID,
         .mapFile    = DUNGEON_3_RMH,
     },
     {
         .name       = "Dungeon 4",
         .visitedKey = "tqvd4",
         .style      = MS_DUNGEON,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_DUNGEON_INTRO_MID,
+        .bgmFile2   = TQM_CRYPT_MID,
         .mapFile    = DUNGEON_4_RMH,
     },
     {
         .name       = "Town Square",
         .visitedKey = "tqvts",
         .style      = MS_TOWN,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_GAYLORDIA_MID,
+        .bgmFile2   = CNFS_NUM_FILES,
         .mapFile    = TOWN_SQUARE_RMH,
     },
     {
         .name       = "Fredward's Item Shop",
         .visitedKey = "tqvis",
         .style      = MS_BUILDING,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_FREDWARD_MID,
+        .bgmFile2   = CNFS_NUM_FILES,
         .mapFile    = FREDWARDS_ITEM_SHOP_RMH,
     },
     {
         .name       = "Mayor's House",
         .visitedKey = "tqvmh",
         .style      = MS_BUILDING,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_MAYORS_HOUSE_MID,
+        .bgmFile2   = CNFS_NUM_FILES,
         .mapFile    = MAYORS_HOUSE_RMH,
     },
     {
         .name       = "Shrine of the Great Fairies",
         .visitedKey = "tqvsg",
         .style      = MS_DUNGEON,
-        .bgmFile    = ADVENTURE_AWAITS_MID,
+        .bgmFile    = TQM_HANK_WADDLEDORF_MID,
+        .bgmFile2   = CNFS_NUM_FILES,
         .mapFile    = SHRINE_OF_THE_GREAT_FAIRIES_RMH,
     },
 };
@@ -259,37 +273,21 @@ static void rayEnterMode(void)
     // Set BGM to loop
     globalMidiPlayerGet(MIDI_BGM)->loop = true;
 
-    // Load songs
-    for (int32_t sIdx = 0; sIdx < ARRAY_SIZE(mapMetadata); sIdx++)
-    {
-        midiFile_t* mapBgm = heap_caps_calloc(1, sizeof(midiFile_t), MALLOC_CAP_8BIT);
-        loadMidiFile(mapMetadata[sIdx].bgmFile, mapBgm, true);
-        push(&ray->bgmSongs, mapBgm);
-    }
-
     // Load SFX
     loadMidiFile(R_DOOR_OPEN_MID, &ray->sfx_door_open, true);
     loadMidiFile(R_E_DAMAGE_MID, &ray->sfx_e_damage, true);
-    loadMidiFile(R_E_FREEZE_MID, &ray->sfx_e_freeze, true);
-    loadMidiFile(R_P_CHARGE_MID, &ray->sfx_p_charge, true);
-    loadMidiFile(R_P_DAMAGE_MID, &ray->sfx_p_damage, true);
-    loadMidiFile(R_P_SHOOT_MID, &ray->sfx_p_shoot, true);
-    loadMidiFile(R_E_BLOCK_MID, &ray->sfx_e_block, true);
     loadMidiFile(R_E_DEAD_MID, &ray->sfx_e_dead, true);
-    loadMidiFile(R_ITEM_GET_MID, &ray->sfx_item_get, true);
-    loadMidiFile(R_P_CHARGE_MID, &ray->sfx_p_charge_start, true);
-    loadMidiFile(R_P_MISSILE_MID, &ray->sfx_p_missile, true);
-    loadMidiFile(R_P_ICE_MID, &ray->sfx_p_ice, true);
-    loadMidiFile(R_P_XRAY_MID, &ray->sfx_p_xray, true);
-    loadMidiFile(R_WARP_MID, &ray->sfx_warp, true);
-    loadMidiFile(R_LAVA_DMG_MID, &ray->sfx_lava_dmg, true);
-    loadMidiFile(R_HEALTH_MID, &ray->sfx_health, true);
+    loadMidiFile(R_P_DAMAGE_MID, &ray->sfx_p_damage, true);
+    loadMidiFile(R_P_ICE_MID, &ray->sfx_p_arrow, true);
+    loadMidiFile(R_P_MISSILE_MID, &ray->sfx_p_bomb, true);
+    loadMidiFile(R_P_XRAY_MID, &ray->sfx_p_boomerang, true);
+    loadMidiFile(TQM_TREASURE_GET_MID, &ray->sfx_item_get, true);
     loadMidiFile(R_GAME_OVER_MID, &ray->sfx_game_over, true);
 
-    loadMidiFile(DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, true);
-    loadMidiFile(DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, true);
-    loadMidiFile(DORIAS_LULLABY_FULL_MID, &ray->song_lullaby_full, true);
-    loadMidiFile(SAINTS_MID, &ray->song_saints, true);
+    loadMidiFile(TQM_DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, true);
+    loadMidiFile(TQM_DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, true);
+    loadMidiFile(TQM_DORIAS_LULLABY_REPRISE_MID, &ray->song_lullaby_reprise, true);
+    loadMidiFile(TQM_SAINTS_MID, &ray->song_saints, true);
 
     // Set the menu as the screen
     raySwitchToScreen(RAY_MENU);
@@ -334,36 +332,23 @@ static void rayExitMode(void)
     // Free the textures
     freeAllTex(ray);
 
-    // Free songs
-    while (ray->bgmSongs.length)
-    {
-        midiFile_t* bgm = pop(&ray->bgmSongs);
-        unloadMidiFile(bgm);
-        heap_caps_free(bgm);
-    }
+    // Free BGM
+    unloadMidiFile(&ray->map_bgm);
 
     // Free SFX
     unloadMidiFile(&ray->sfx_door_open);
     unloadMidiFile(&ray->sfx_e_damage);
-    unloadMidiFile(&ray->sfx_e_freeze);
-    unloadMidiFile(&ray->sfx_p_charge);
-    unloadMidiFile(&ray->sfx_p_damage);
-    unloadMidiFile(&ray->sfx_p_shoot);
-    unloadMidiFile(&ray->sfx_e_block);
     unloadMidiFile(&ray->sfx_e_dead);
+    unloadMidiFile(&ray->sfx_p_damage);
+    unloadMidiFile(&ray->sfx_p_arrow);
+    unloadMidiFile(&ray->sfx_p_bomb);
+    unloadMidiFile(&ray->sfx_p_boomerang);
     unloadMidiFile(&ray->sfx_item_get);
-    unloadMidiFile(&ray->sfx_p_charge_start);
-    unloadMidiFile(&ray->sfx_p_missile);
-    unloadMidiFile(&ray->sfx_p_ice);
-    unloadMidiFile(&ray->sfx_p_xray);
-    unloadMidiFile(&ray->sfx_warp);
-    unloadMidiFile(&ray->sfx_lava_dmg);
-    unloadMidiFile(&ray->sfx_health);
     unloadMidiFile(&ray->sfx_game_over);
 
     unloadMidiFile(&ray->song_lullaby_first);
     unloadMidiFile(&ray->song_lullaby_short);
-    unloadMidiFile(&ray->song_lullaby_full);
+    unloadMidiFile(&ray->song_lullaby_reprise);
     unloadMidiFile(&ray->song_saints);
 
     // Free the game state
@@ -549,14 +534,20 @@ static void rayMainLoop(int64_t elapsedUs)
             // Only run this code when the camera is settled
             if (ray->camera.x == ray->p.cameraTarget.x && ray->camera.y == ray->p.cameraTarget.y)
             {
-                // Check buttons for the player and move player accordingly
+                // Check buttons for the player and save button state
                 rayPlayerCheckButtons(ray, elapsedUs);
 
-                // Check the joystick for the player and update loadout accordingly
-                rayPlayerCheckJoystick(ray, elapsedUs);
+                // Check the touch strips and save touch state
+                rayPlayerCheckTouch(ray, elapsedUs);
 
-                // Check for floor effects
-                rayPlayerCheckFloorEffect(ray, elapsedUs);
+                // Move the player in the game
+                rayPlayerMove(ray, elapsedUs);
+
+                // Update timers for the player
+                rayPlayerRunTimers(ray, elapsedUs);
+
+                // Animate the player
+                rayPlayerAnimate(ray, elapsedUs);
 
                 // Move objects including enemies and bullets
                 moveRayObjects(ray, elapsedUs);
@@ -566,7 +557,6 @@ static void rayMainLoop(int64_t elapsedUs)
 
                 // Check for time-based scripts
                 checkScriptTime(ray, elapsedUs);
-                // Update the camera position
 
                 // If the player has died
                 if (0 >= ray->p.health)
@@ -822,7 +812,7 @@ void raySwitchToScreen(rayScreen_t newScreen)
 
     // Clear the cutscene, just in case
     // Don't clear during the instrument tutorial, which is in the middle of a cutscene
-    if (NULL != ray->cutscene && false == ray->instrumentTutorial)
+    if (RAY_CUTSCENE != newScreen && NULL != ray->cutscene && false == ray->instrumentTutorial)
     {
         deinitCutscene(ray->cutscene);
         ray->cutscene = NULL;
@@ -877,11 +867,15 @@ void raySwitchToScreen(rayScreen_t newScreen)
             rayTurntableInit(ray);
             break;
         }
+        case RAY_WARP_SCREEN:
+        {
+            loadWsg(CLOCK_BG_WSG, &ray->warpBg, true);
+            break;
+        }
         case RAY_GAME:
         case RAY_SHOP_DIALOG:
         case RAY_DIALOG:
         case RAY_PAUSE:
-        case RAY_WARP_SCREEN:
         case RAY_DEATH_SCREEN:
         case RAY_CREDITS:
         default:

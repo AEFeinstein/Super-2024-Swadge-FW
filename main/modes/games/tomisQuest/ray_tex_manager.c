@@ -141,7 +141,7 @@ void loadEnvTextures(ray_t* ray)
     LOAD_TEXTURE(ray, OBJ_ITEM_B_KEY);
     LOAD_TEXTURE(ray, OBJ_ITEM_K_KEY);
     LOAD_TEXTURE(ray, OBJ_ITEM_HEART_CONTAINER);
-    LOAD_TEXTURE(ray, OBJ_ITEM_18);
+    LOAD_TEXTURE(ray, OBJ_ITEM_HEART_EMPTY);
     LOAD_TEXTURE(ray, OBJ_ITEM_19);
     LOAD_TEXTURE(ray, OBJ_ITEM_20);
     LOAD_TEXTURE(ray, OBJ_ITEM_21);
@@ -261,4 +261,7 @@ void freeAllTex(ray_t* ray)
         freeWsg(&lTex->texture);
         heap_caps_free(lTex);
     }
+
+    // This one is loaded and unloaded for the warp screen, so it's not actually managed by loadTexture()
+    freeWsg(&ray->warpBg);
 }

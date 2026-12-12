@@ -242,6 +242,18 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
             }
         }
     }
+}
+
+/**
+ * @brief Move the player based on the saved button state
+ *
+ * @param ray The entire game state
+ * @param elapsedUs The elapsed time since this function was last called
+ */
+void rayPlayerMove(ray_t* ray, uint32_t elapsedUs)
+{
+    // Don't accept input or move while falling
+    bool acceptInput = (ray->ps.fallTimerUs <= 0);
 
     if (acceptInput)
     {
@@ -278,12 +290,14 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
             {
                 // Move left
                 deltaX -= TO_FX(1);
+                ray->ps.facingRight = false;
             }
             // Else if the right button is held
             else if (ray->btnState & PB_RIGHT)
             {
                 // Move backwards
                 deltaX += TO_FX(1);
+                ray->ps.facingRight = true;
             }
         }
 
@@ -370,16 +384,17 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
             ray->p.dirX = deltaX;
             ray->p.dirY = deltaY;
 
-            // Should move 1/6 units every 40000uS
-            deltaX = (int32_t)(deltaX * elapsedUs) / (int32_t)(40000 * 6);
-            deltaY = (int32_t)(deltaY * elapsedUs) / (int32_t)(40000 * 6);
+            // Should move 1/5 units every 44000uS
+            deltaX = (int32_t)(deltaX * elapsedUs) / (int32_t)(44000 * 5);
+            deltaY = (int32_t)(deltaY * elapsedUs) / (int32_t)(44000 * 5);
 
             // Save the old cell to check for crossing cell boundaries
             int16_t oldCellX = FROM_FX(ray->p.posX);
             int16_t oldCellY = FROM_FX(ray->p.posY);
 
             // Make a bounding box for where the player would move
-            rectangle_t movedBoundingBox = rayGetPlayerBB(ray);
+            rectangle_t initialBoundingBox = rayGetPlayerBB(ray);
+            rectangle_t movedBoundingBox   = initialBoundingBox;
 
             // Check for horizontal movement
             movedBoundingBox.pos.x += deltaX;
@@ -410,7 +425,7 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
                 rayEnemy_t* e = eNode->val;
 
                 // If the player collides with an immovable enemy (i.e. a box on a wall) this will stop movement
-                rayEnemyCheckCollision(ray, e, movedBoundingBox, &deltaX, &deltaY);
+                rayEnemyCheckCollision(ray, e, initialBoundingBox, movedBoundingBox, &deltaX, &deltaY);
                 eNode = eNode->next;
             }
 
@@ -454,7 +469,7 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
                 rayEnemy_t* e = eNode->val;
 
                 // If the player collides with an immovable enemy (i.e. a box on a wall) this will stop movement
-                rayEnemyCheckCollision(ray, e, pbb, &deltaX, &deltaY);
+                rayEnemyCheckCollision(ray, e, pbb, pbb, &deltaX, &deltaY);
                 eNode = eNode->next;
             }
         }
@@ -480,8 +495,29 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
         ray->ps.swordActive   = false;
         ray->ps.shieldTimerUs = 0;
         ray->ps.shieldZone    = -1;
-    }
 
+        // Cancel touchpad states
+        memset(&ray->ps.ts, 0, sizeof(ray->ps.ts));
+
+        // Cancel timer to enter RAY_INSTRUMENT
+        ray->ps.pbaDown       = false;
+        ray->ps.pbaDownTimeUs = 0;
+
+        // Cancel any bumps
+        ray->ps.vel.x     = 0;
+        ray->ps.vel.y     = 0;
+        ray->ps.bumpTimer = 0;
+    }
+}
+
+/**
+ * @brief Run timers associated with the player
+ *
+ * @param ray The entire game state
+ * @param elapsedUs The elapsed time since this function was last called
+ */
+void rayPlayerRunTimers(ray_t* ray, uint32_t elapsedUs)
+{
     // Run the fall timer if active
     if (ray->ps.fallTimerUs > 0)
     {
@@ -552,8 +588,6 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
     {
         ray->ps.iFrameTimer -= elapsedUs;
     }
-
-    animatePlayer(ray, elapsedUs);
 }
 
 /**
@@ -562,7 +596,7 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
  * @param ray The whole game state
  * @param elapsedUs The time since this function was last called
  */
-void animatePlayer(ray_t* ray, uint32_t elapsedUs)
+void rayPlayerAnimate(ray_t* ray, uint32_t elapsedUs)
 {
     RUN_TIMER_EVERY(ray->ps.animTimer, 250000, elapsedUs, {
         if (ray->ps.isTomi)
@@ -597,23 +631,31 @@ void animatePlayer(ray_t* ray, uint32_t elapsedUs)
         }
         else // is Hyut
         {
-            ray->ps.spriteCycleIdx++;
-            if (ray->ps.spriteCycleIdx >= ARRAY_SIZE(walkCycleIdxs))
+            if (ray->btnState & (PB_UP | PB_DOWN | PB_LEFT | PB_RIGHT))
             {
-                ray->ps.spriteCycleIdx = 0;
+                ray->ps.spriteCycleIdx++;
+                if (ray->ps.spriteCycleIdx >= ARRAY_SIZE(walkCycleIdxs))
+                {
+                    ray->ps.spriteCycleIdx = 0;
+                }
+                ray->ps.sprite = ray->ps.spritesHyut[ray->ps.spriteIdx][walkCycleIdxs[ray->ps.spriteCycleIdx]];
             }
-            ray->ps.sprite = ray->ps.spritesHyut[ray->ps.spriteIdx][walkCycleIdxs[ray->ps.spriteCycleIdx]];
+            else
+            {
+                ray->ps.spriteCycleIdx = 1;
+                ray->ps.sprite         = ray->ps.spritesHyut[ray->ps.spriteIdx][walkCycleIdxs[ray->ps.spriteCycleIdx]];
+            }
         }
     });
 }
 
 /**
- * @brief Check touchpad inputs for the player. This will change the player's loadout
+ * @brief Check touchpad inputs for the player.
  *
  * @param ray The entire game state
  * @param elapsedUs The elapsed time since this function was last called
  */
-void rayPlayerCheckJoystick(ray_t* ray, uint32_t elapsedUs)
+void rayPlayerCheckTouch(ray_t* ray, uint32_t elapsedUs)
 {
     // Don't check for touches while jumping or falling
     if (rayPlayerIsJumping(ray) || ray->ps.fallTimerUs > 0)
@@ -929,61 +971,6 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
 }
 
 /**
- * @brief Check if a player should take damage for standing in lava
- *
- * @param ray The entire game state
- * @param elapsedUs The elapsed time since this function was last called
- */
-void rayPlayerCheckFloorEffect(ray_t* ray, uint32_t elapsedUs)
-{
-    // If the player is in lava without the lava suit
-    // if ((!ray->p.i.lavaSuit) && (BG_FLOOR_LAVA == ray->map.tiles[FROM_FX(ray->p.posX)][FROM_FX(ray->p.posY)].type))
-    // {
-    //     // Run a timer to take lava damage
-    //     ray->floorEffectTimer += elapsedUs;
-    //     if (ray->floorEffectTimer <= US_PER_FLOOR_EFFECT)
-    //     {
-    //         ray->floorEffectTimer -= US_PER_FLOOR_EFFECT;
-    //         rayPlayerDecrementHealth(ray, 1);
-    //     }
-
-    //     // If the player is entering lava
-    //     if (false == ray->playerInLava)
-    //     {
-    //         ray->playerInLava = true;
-    //         // Start looping SFX
-    //         // ray->sfx_lava_dmg.shouldLoop = true;
-    //         // globalMidiPlayerPlaySong(&ray->sfx_lava_dmg, MIDI_SFX);
-    //     }
-    // }
-    // else if (BG_FLOOR_HEAL == ray->map.tiles[FROM_FX(ray->p.posX)][FROM_FX(ray->p.posY)].type)
-    // {
-    //     // Run a timer to heal
-    //     ray->floorEffectTimer += elapsedUs;
-    //     if (ray->floorEffectTimer <= US_PER_FLOOR_EFFECT)
-    //     {
-    //         ray->floorEffectTimer -= US_PER_FLOOR_EFFECT;
-    //         rayPlayerDecrementHealth(ray, -1);
-    //     }
-
-    //     if (false == ray->playerInHealth)
-    //     {
-    //         ray->playerInHealth = true;
-    //     }
-    // }
-    // else if (true == ray->playerInLava)
-    // {
-    //     ray->playerInLava = false;
-    //     // Stop looping SFX
-    //     // ray->sfx_lava_dmg.shouldLoop = true;
-    // }
-    // else if (true == ray->playerInHealth)
-    // {
-    //     ray->playerInHealth = false;
-    // }
-}
-
-/**
  * @brief Decrement player health and check for death
  *
  * @param ray The entire game state
@@ -1254,11 +1241,13 @@ rectangle_t rayGetPlayerBB(ray_t* ray)
  *
  * @param ray The entire games tate
  * @param enemy The enemy to check for intersection
- * @param player The player's bounding box
+ * @param playerInitial The initial position of the player to check
+ * @param player The player position after moving to check for collisions
  * @param deltaX unused
  * @param deltaY unused
  */
-void checkPlayerEnemyStandardCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void checkPlayerEnemyStandardCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                       q24_8* deltaX, q24_8* deltaY)
 {
     // If the player is currently hittable
     if (rayPlayerIsHittable(ray))
