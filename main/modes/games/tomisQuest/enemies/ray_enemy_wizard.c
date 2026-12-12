@@ -36,8 +36,8 @@ typedef struct
 //==============================================================================
 
 static bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
-static void rayEnemyWizardCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX,
-                                               q24_8* deltaY);
+static void rayEnemyWizardCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
+                                               rectangle_t player, q24_8* deltaX, q24_8* deltaY);
 static void rayEnemyWizardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
 
 //==============================================================================
@@ -275,16 +275,18 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
  *
  * @param ray The whole game state
  * @param enemy The wizard to check for collisions
- * @param player The player to check for collisions
+ * @param playerInitial The initial position of the player to check
+ * @param player The player position after moving to check for collisions
  * @param deltaX The X distance the player is trying to move
  * @param deltaY The Y distance the player is trying to move
  */
-void rayEnemyWizardCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemyWizardCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                        q24_8* deltaX, q24_8* deltaY)
 {
     // If the player is currently hittable
     if (((wizardState_t*)enemy->state)->state == TQ_EN_WIZARD_ST_IDLE)
     {
-        checkPlayerEnemyStandardCollision(ray, enemy, player, deltaX, deltaY);
+        checkPlayerEnemyStandardCollision(ray, enemy, playerInitial, player, deltaX, deltaY);
     }
 }
 

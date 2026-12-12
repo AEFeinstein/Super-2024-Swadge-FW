@@ -37,8 +37,8 @@ typedef struct
 //==============================================================================
 
 static bool rayEnemyNinjaMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
-static void rayEnemyNinjaCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX,
-                                              q24_8* deltaY);
+static void rayEnemyNinjaCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
+                                              rectangle_t player, q24_8* deltaX, q24_8* deltaY);
 static void rayEnemyNinjaGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
 static void rayEnemyNinjaPickDirection(rayEnemy_t* enemy);
 static void rayEnemyNinjaShoot(ray_t* ray, rayEnemy_t* enemy);
@@ -295,11 +295,13 @@ bool rayEnemyNinjaMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
  *
  * @param ray The whole game state
  * @param enemy The ninja to check for collisions
- * @param player The player to check for collisions
+ * @param playerInitial The initial position of the player to check
+ * @param player The player position after moving to check for collisions
  * @param deltaX The X distance the player is trying to move
  * @param deltaY The Y distance the player is trying to move
  */
-void rayEnemyNinjaCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemyNinjaCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                       q24_8* deltaX, q24_8* deltaY)
 {
     ninjaState_t* state = enemy->state;
 
@@ -308,7 +310,7 @@ void rayEnemyNinjaCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_
         return;
     }
 
-    checkPlayerEnemyStandardCollision(ray, enemy, player, deltaX, deltaY);
+    checkPlayerEnemyStandardCollision(ray, enemy, playerInitial, player, deltaX, deltaY);
 }
 
 /**

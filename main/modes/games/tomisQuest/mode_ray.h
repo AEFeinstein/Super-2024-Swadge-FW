@@ -678,8 +678,8 @@ struct rayGame;
 struct rayEnemy;
 
 typedef bool (*rayEnemyMain_t)(struct rayGame* ray, struct rayEnemy* enemy, uint32_t elapsedUs);
-typedef void (*rayEnemyCheckCollision_t)(struct rayGame* ray, struct rayEnemy* enemy, rectangle_t player, q24_8* deltaX,
-                                         q24_8* deltaY);
+typedef void (*rayEnemyCheckCollision_t)(struct rayGame* ray, struct rayEnemy* enemy, rectangle_t playerInitial,
+                                         rectangle_t player, q24_8* deltaX, q24_8* deltaY);
 typedef void (*rayEnemyGetShot_t)(struct rayGame* ray, struct rayEnemy* enemy, rayMapCellType_t bullet);
 typedef rayMapCellType_t (*rayEnemyDropAfterDeath_t)(void);
 

@@ -393,7 +393,8 @@ void rayPlayerMove(ray_t* ray, uint32_t elapsedUs)
             int16_t oldCellY = FROM_FX(ray->p.posY);
 
             // Make a bounding box for where the player would move
-            rectangle_t movedBoundingBox = rayGetPlayerBB(ray);
+            rectangle_t initialBoundingBox = rayGetPlayerBB(ray);
+            rectangle_t movedBoundingBox   = initialBoundingBox;
 
             // Check for horizontal movement
             movedBoundingBox.pos.x += deltaX;
@@ -424,7 +425,7 @@ void rayPlayerMove(ray_t* ray, uint32_t elapsedUs)
                 rayEnemy_t* e = eNode->val;
 
                 // If the player collides with an immovable enemy (i.e. a box on a wall) this will stop movement
-                rayEnemyCheckCollision(ray, e, movedBoundingBox, &deltaX, &deltaY);
+                rayEnemyCheckCollision(ray, e, initialBoundingBox, movedBoundingBox, &deltaX, &deltaY);
                 eNode = eNode->next;
             }
 
@@ -468,7 +469,7 @@ void rayPlayerMove(ray_t* ray, uint32_t elapsedUs)
                 rayEnemy_t* e = eNode->val;
 
                 // If the player collides with an immovable enemy (i.e. a box on a wall) this will stop movement
-                rayEnemyCheckCollision(ray, e, pbb, &deltaX, &deltaY);
+                rayEnemyCheckCollision(ray, e, pbb, pbb, &deltaX, &deltaY);
                 eNode = eNode->next;
             }
         }
@@ -1240,11 +1241,13 @@ rectangle_t rayGetPlayerBB(ray_t* ray)
  *
  * @param ray The entire games tate
  * @param enemy The enemy to check for intersection
- * @param player The player's bounding box
+ * @param playerInitial The initial position of the player to check
+ * @param player The player position after moving to check for collisions
  * @param deltaX unused
  * @param deltaY unused
  */
-void checkPlayerEnemyStandardCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void checkPlayerEnemyStandardCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                       q24_8* deltaX, q24_8* deltaY)
 {
     // If the player is currently hittable
     if (rayPlayerIsHittable(ray))

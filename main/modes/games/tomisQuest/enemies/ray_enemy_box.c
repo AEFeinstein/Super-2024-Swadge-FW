@@ -10,7 +10,8 @@ typedef struct
 } boxState_t;
 
 bool rayEnemyBoxMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
-void rayEnemyBoxCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY);
+void rayEnemyBoxCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                     q24_8* deltaX, q24_8* deltaY);
 
 void rayInitEnemyBox(ray_t* ray, rayEnemy_t* e)
 {
@@ -59,7 +60,8 @@ bool rayEnemyBoxMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     return enemy->health == 0;
 }
 
-void rayEnemyBoxCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemyBoxCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                     q24_8* deltaX, q24_8* deltaY)
 {
     boxState_t* state = enemy->state;
 

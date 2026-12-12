@@ -22,8 +22,8 @@ typedef struct
 //==============================================================================
 
 static bool rayEnemyNpcMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
-static void rayEnemyNpcCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX,
-                                            q24_8* deltaY);
+static void rayEnemyNpcCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
+                                            rectangle_t player, q24_8* deltaX, q24_8* deltaY);
 static void rayEnemyNpcGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
 
 //==============================================================================
@@ -288,17 +288,30 @@ bool rayEnemyNpcMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
  *
  * @param ray The whole game state
  * @param enemy The npc to check for collisions
- * @param player The player to check for collisions
+ * @param playerInitial The initial position of the player to check
+ * @param player The player position after moving to check for collisions
  * @param deltaX The X distance the player is trying to move
  * @param deltaY The Y distance the player is trying to move
  */
-void rayEnemyNpcCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemyNpcCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                     q24_8* deltaX, q24_8* deltaY)
 {
-    // Check if there's a bounding box intersection
+    // Get the enemy's bounding box
     rectangle_t enemyBB = rayGetObjBB(&enemy->c);
-    if (rectRectIntersection(player, enemyBB, NULL))
+
+    // Check movement in the X direction first
+    playerInitial.pos.x += *deltaX;
+    if (rectRectIntersection(playerInitial, enemyBB, NULL))
     {
+        playerInitial.pos.x -= *deltaX;
         *deltaX = 0;
+    }
+
+    // Then check movement in the Y direction
+    playerInitial.pos.y += *deltaY;
+    if (rectRectIntersection(playerInitial, enemyBB, NULL))
+    {
+        playerInitial.pos.y -= *deltaY;
         *deltaY = 0;
     }
 }
