@@ -6,9 +6,11 @@
 
 // C
 #include <stdio.h>
+#include <sys/time.h>
 
 // ESP
 #include "esp_random.h"
+#include <time.h>
 
 // Swadge
 #include "fill.h"
@@ -201,8 +203,7 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
 
     // Name
     setUsernameFrom32(nd, f->fsp->packedName);
-    drawText(font, c500, nd->nameBuffer,
-             NAME_BOX_CORNER + 1 + (NAME_BOX_WIDTH - textWidth(font, nd->nameBuffer) / 2),
+    drawText(font, c500, nd->nameBuffer, NAME_BOX_CORNER + 1 + (NAME_BOX_WIDTH - textWidth(font, nd->nameBuffer) / 2),
              NAME_BOX_CORNER + 1);
 
     // Fairy
@@ -260,8 +261,34 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
              169 + CARD_CORNER - (1 + font->height));
 
     // Time since last seen:
-    // FIXME: Display only largest time increment
-    snprintf(buffer, sizeof(buffer) - 1, "Seen: %" PRId16 "D:%" PRId16 "H:%" PRId16 "M", 34, 21, 67);
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    time_t seconds     = tv.tv_sec - f->fsp->timeOfPacket;
+    struct tm* time = gmtime(&seconds);
+    if (f->fsp->timeOfPacket = 0)
+    {
+        snprintf(buffer, sizeof(buffer) - 1, "This is you!");
+    } else
+    if (time->tm_year > 0)
+    {
+        snprintf(buffer, sizeof(buffer) - 1, "Seen %d years ago", time->tm_year);
+    }
+    else if (time->tm_yday > 0)
+    {
+        snprintf(buffer, sizeof(buffer) - 1, "Seen %d days ago", time->tm_yday);
+    }
+    else if (time->tm_hour > 0)
+    {
+        snprintf(buffer, sizeof(buffer) - 1, "Seen %d hours ago", time->tm_hour);
+    }
+    else if (time->tm_min > 0)
+    {
+        snprintf(buffer, sizeof(buffer) - 1, "Seen %d minutes ago", time->tm_min);
+    }
+    else
+    {
+        snprintf(buffer, sizeof(buffer) - 1, "Seen seconds ago");
+    }
     drawText(font, c000, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 1 + 1);
 
     // Attendee type
