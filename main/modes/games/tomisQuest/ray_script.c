@@ -40,6 +40,15 @@ typedef enum
     SCRIPT_OVERTURE               = 24,
     SCRIPT_SAINTS                 = 25,
     SCRIPT_SECLUDED_FOREST        = 26,
+    R_DOOR_OPEN                   = 27,
+    R_E_DAMAGE                    = 28,
+    R_E_DEAD                      = 29,
+    R_P_DAMAGE                    = 30,
+    R_P_ICE                       = 31,
+    R_P_MISSILE                   = 32,
+    R_P_XRAY                      = 33,
+    TQM_TREASURE_GET              = 34,
+    R_GAME_OVER                   = 35,
 } scriptBgm_t;
 
 static bool checkScriptId(ray_t* ray, list_t* scriptList, int32_t id, wsg_t* portrait);
@@ -313,6 +322,7 @@ void loadScripts(ray_t* ray, const uint8_t* fileData, uint32_t fileSize, uint32_
                 break;
             }
             case BGM:
+            case SFX:
             {
                 cnfsFileIdx_t file = CNFS_NUM_FILES;
                 switch (fileData[fileIdx++])
@@ -452,6 +462,51 @@ void loadScripts(ray_t* ray, const uint8_t* fileData, uint32_t fileSize, uint32_
                         file = TQM_SECLUDED_FOREST_MID;
                         break;
                     }
+                    case R_DOOR_OPEN:
+                    {
+                        file = R_DOOR_OPEN_MID;
+                        break;
+                    }
+                    case R_E_DAMAGE:
+                    {
+                        file = R_E_DAMAGE_MID;
+                        break;
+                    }
+                    case R_E_DEAD:
+                    {
+                        file = R_E_DEAD_MID;
+                        break;
+                    }
+                    case R_P_DAMAGE:
+                    {
+                        file = R_P_DAMAGE_MID;
+                        break;
+                    }
+                    case R_P_ICE:
+                    {
+                        file = R_P_ICE_MID;
+                        break;
+                    }
+                    case R_P_MISSILE:
+                    {
+                        file = R_P_MISSILE_MID;
+                        break;
+                    }
+                    case R_P_XRAY:
+                    {
+                        file = R_P_XRAY_MID;
+                        break;
+                    }
+                    case TQM_TREASURE_GET:
+                    {
+                        file = TQM_TREASURE_GET_MID;
+                        break;
+                    }
+                    case R_GAME_OVER:
+                    {
+                        file = R_GAME_OVER_MID;
+                        break;
+                    }
                 }
                 newScript->thenArgs.midi.file = file;
                 break;
@@ -573,6 +628,7 @@ static void freeScript(rayScript_t* script)
         case SHOP:
         case GET_THING:
         case BGM:
+        case SFX:
         {
             // Nothing allocated
             break;
@@ -1553,6 +1609,69 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
         case BGM:
         {
             raySwapMapBgm(ray, script->thenArgs.midi.file);
+            break;
+        }
+        case SFX:
+        {
+            midiFile_t* sfx = NULL;
+            switch (script->thenArgs.midi.file)
+            {
+                case R_DOOR_OPEN_MID:
+                {
+                    sfx = &ray->sfx_door_open;
+                    break;
+                }
+                case R_E_DAMAGE_MID:
+                {
+                    sfx = &ray->sfx_e_damage;
+                    break;
+                }
+                case R_E_DEAD_MID:
+                {
+                    sfx = &ray->sfx_e_dead;
+                    break;
+                }
+                case R_P_DAMAGE_MID:
+                {
+                    sfx = &ray->sfx_p_damage;
+                    break;
+                }
+                case R_P_ICE_MID:
+                {
+                    sfx = &ray->sfx_p_arrow;
+                    break;
+                }
+                case R_P_MISSILE_MID:
+                {
+                    sfx = &ray->sfx_p_bomb;
+                    break;
+                }
+                case R_P_XRAY_MID:
+                {
+                    sfx = &ray->sfx_p_boomerang;
+                    break;
+                }
+                case TQM_TREASURE_GET_MID:
+                {
+                    sfx = &ray->sfx_item_get;
+                    break;
+                }
+                case R_GAME_OVER_MID:
+                {
+                    sfx = &ray->sfx_game_over;
+                    break;
+                }
+                default:
+                {
+                    return;
+                }
+            }
+
+            if (NULL != sfx)
+            { 
+                // Play SFX
+                globalMidiPlayerPlaySong(sfx, MIDI_SFX);
+            }
             break;
         }
     }
