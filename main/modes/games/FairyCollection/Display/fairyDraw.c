@@ -263,13 +263,13 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
     // Time since last seen:
     struct timeval tv;
     gettimeofday(&tv, NULL);
-    time_t seconds     = tv.tv_sec - f->fsp->timeOfPacket;
+    time_t seconds  = tv.tv_sec - f->fsp->timeOfPacket;
     struct tm* time = gmtime(&seconds);
     if (f->fsp->timeOfPacket == 0)
     {
         snprintf(buffer, sizeof(buffer) - 1, "This is you!");
-    } else
-    if (time->tm_year > 0)
+    }
+    else if (time->tm_year > 0)
     {
         snprintf(buffer, sizeof(buffer) - 1, "Seen %d years ago", time->tm_year);
     }

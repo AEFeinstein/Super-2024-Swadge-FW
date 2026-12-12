@@ -433,14 +433,14 @@ int trophyGetPoints(bool total, const char* namespace);
 
 /**
  * @brief Get the latest achieved trophy in packed form. Useful for swadgepasses
- * 
+ *
  * @return packedTrophy_t The packed representation of a trophy. Fits in 32 bits.
  */
 packedTrophy_t trophyGetLatestPacked(void);
 
 /**
  * @brief Unpacks a trophy
- * 
+ *
  * @param pt packedTrophy_t to unpack
  * @return const trophyData_t* Trophy that was packed up
  */
