@@ -8,6 +8,9 @@
 #include "modeIncludeList.h"
 #include "nameList.h"
 
+#include <time.h>
+#include <sys/time.h>
+
 //==============================================================================
 // Defines
 //==============================================================================
@@ -108,6 +111,18 @@ void deinitSwadgePassReceiver(void)
 }
 
 /**
+ * @brief Saves the current time to the packet, truncating it to 32 bits
+ *
+ * @param spd Swadge Packet Data
+ */
+static inline void saveTimeToPacket(swadgePassData_t* spd)
+{
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    spd->data.timeRecv = tv.tv_sec & 0xFFFFFFFF;
+}
+
+/**
  * @brief Receive an ESP NOW packet and save it if it is a SwadgePass packet
  *
  * This limits the number of received SwadgePasses to ::MAX_NUM_SWADGE_PASSES. If a SwadgePass is received while at
@@ -157,6 +172,9 @@ void receiveSwadgePass(const esp_now_recv_info_t* esp_now_info, const uint8_t* d
                 // If the received key matches a key in the local list
                 if (0 == strcmp(spd->key, macStr))
                 {
+                    // Overwrite time received
+                    saveTimeToPacket(spd);
+
                     // SwadgePass data already exists, so check if it's different or if it's been used
                     if (0 != memcmp(&spd->data.packet, data, sizeof(swadgePassPacket_t)) || //
                         0 != spd->data.usedModeMask)
@@ -219,6 +237,10 @@ void receiveSwadgePass(const esp_now_recv_info_t* esp_now_info, const uint8_t* d
 
             // Allocate for storage for the local list
             swadgePassData_t* newSpd = heap_caps_calloc(1, sizeof(swadgePassData_t), MALLOC_CAP_SPIRAM);
+
+            // Overwrite time received
+            saveTimeToPacket(newSpd);
+
             memcpy(newSpd->key, macStr, sizeof(macStr));
             newSpd->data.usedModeMask = 0;
             memcpy(&newSpd->data.packet, data, sizeof(swadgePassPacket_t));

@@ -52,8 +52,19 @@ static const cnfsFileIdx_t shelfMiddle[] = {
 // Functions
 //==============================================================================
 
-void fcInitSPField(fcspField_t* fcspf, int settingVal, bool night)
+void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, bool night)
 {
+    for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
+    {
+        if (!sps[idx].pCard.initialized)
+        {
+            fcspf->f[idx].fsp = NULL;
+        }
+        else
+        {
+            fcspf->f[idx].fsp = &sps[idx];
+        }
+    }
     fcspf->bgImgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(shelfDay), sizeof(wsg_t), MALLOC_CAP_8BIT);
     fcspf->mgImgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(shelfMiddle), sizeof(wsg_t), MALLOC_CAP_8BIT);
     switch (settingVal)
@@ -99,6 +110,23 @@ void fcInitSPField(fcspField_t* fcspf, int settingVal, bool night)
     fcspf->buttons[1].pos.y  = (TFT_HEIGHT * 2) - (BUTTON_OFFSET + BUTTON_HEIGHT);
     fcspf->cursorRect.height = fcspf->cursor.h;
     fcspf->cursorRect.width  = fcspf->cursor.w;
+}
+
+void fcDeInitSPField(fcspField_t* fcspf)
+{
+    freeWsg(&fcspf->cursor);
+    for (int idx = 0; idx < 16; idx++)
+    {
+        freeWsg(&fcspf->bgImgs[idx]);
+        freeWsg(&fcspf->mgImgs[idx]);
+    }
+    heap_caps_free(fcspf->bgImgs);
+    heap_caps_free(fcspf->mgImgs);
+    for (int idx = 0; idx < NUM_PER_PAGE; idx++)
+    {
+        fcFreeFairyImgs(&fcspf->f[idx]);
+    }
+    // No free needed for fcspf->f since it's initialized with fcspf, not inside of it
 }
 
 bool fcRunSPField(fcspField_t* fcspf)
@@ -226,12 +254,15 @@ bool fcRunSPField(fcspField_t* fcspf)
 
 void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* smallFont, int64_t elapsedUs)
 {
+    // TODO: Shrink field when select/menu pressed
     if (fcspf->drawCard)
     {
-        nameData_t nd = {0};
-        setUsernameFrom32(&nd, fcspf->spFairies[fcspf->fairyIndex].packedName);
-        fcspf->f->fairy = &fcspf->spFairies[fcspf->fairyIndex].fairy;
-        fcDrawFairyCard(fcspf->f, smallFont, &nd);
+        if (fcspf->f[fcspf->fairyIndex].fsp != NULL)
+        {
+            nameData_t nd = {0};
+            setUsernameFrom32(&nd, fcspf->f[fcspf->fairyIndex].fsp->packedName);
+            fcDrawFairyCard(fcspf->f, smallFont, &nd);
+        }
         return;
     }
     // Draw field
