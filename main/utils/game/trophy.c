@@ -577,7 +577,7 @@ const trophyData_t* unpackTrophy(packedTrophy_t pt)
         return NULL;
     }
     const trophyData_t* td = NULL;
-    td = &allSwadgeModes[pt.modeIdx]->trophyData->list[pt.trophyIdx];
+    td                     = &allSwadgeModes[pt.modeIdx]->trophyData->list[pt.trophyIdx];
     return td;
 }
 
