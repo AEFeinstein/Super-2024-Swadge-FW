@@ -49,13 +49,13 @@ void fillSwadgePassPacket(swadgePassPacket_t* packet)
     // Set the preamble
     packet->preamble = SWADGE_PASS_PREAMBLE;
     packet->version  = SWADGE_PASS_VERSION;
-    
+
     // Load common data
-    nameData_t nd    = *getSystemUsername();
-    packet->username = GET_PACKED_USERNAME(nd);
-    packet->totalScore = trophyGetPoints(true, NULL);
+    nameData_t nd        = *getSystemUsername();
+    packet->username     = GET_PACKED_USERNAME(nd);
+    packet->totalScore   = trophyGetPoints(true, NULL);
     packet->packedTrophy = trophyGetLatestPacked();
-    
+
     // Ask each mode to fill in the rest
     int modeCount = modeListGetCount();
     for (int idx = 0; idx < modeCount; idx++)
