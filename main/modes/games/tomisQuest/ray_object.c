@@ -145,6 +145,14 @@ void moveRayObjects(ray_t* ray, uint32_t elapsedUs)
 
                     if (!rectRectIntersection(rayGetPlayerBB(ray), doorBB, NULL))
                     {
+                        // Snap script locked doors shut when safe
+                        if ((BG_DOOR_SCRIPT_LOCKED == cell->type) || (BG_DOOR_SCRIPT_LOCKED == cell->doorType))
+                        {
+                            cell->type     = BG_DOOR_SCRIPT_LOCKED;
+                            cell->doorType = BG_DOOR_SCRIPT_LOCKED;
+                            cell->doorOpen = 0;
+                        }
+
                         // Close it a little more
                         if (cell->doorOpen > 0)
                         {
