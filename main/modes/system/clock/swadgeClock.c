@@ -311,7 +311,7 @@ static void clockMainLoop(int64_t elapsedUs)
 
     // Pick AM/PM and adjust the hour
     const char* ampm = clockAM;
-    if (tmTime->tm_hour > 12)
+    if (tmTime->tm_hour >= 12)
     {
         ampm = clockPM;
         tmTime->tm_hour -= 12;
