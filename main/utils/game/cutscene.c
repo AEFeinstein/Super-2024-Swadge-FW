@@ -52,7 +52,7 @@ cutscene_t* initCutscene(cutsceneCb cbFunc, cnfsFileIdx_t nextIconIdx, uint8_t s
         }
     }
     cutscene->xOffset                = 280; // default start value for antagonists.
-    cutscene->nextIconAnimationTimer = 30;
+    cutscene->nextIconAnimationTimer = 4;
     cutscene->bgm_headroom           = 0x4000;
     // default is C major scale pitches
     cutscene->songPitches[0] = 60;
@@ -87,7 +87,7 @@ static void resetCutscene(cutscene_t* cutscene)
         cutsceneLine_t* line = (cutsceneLine_t*)shift(&cutscene->lines);
         free(line->body);
     }
-    cutscene->nextIconAnimationTimer = 30;
+    cutscene->nextIconAnimationTimer = 4;
     cutscene->xOffset                = 280; // default start value for antagonists.
     cutscene->bgm_headroom           = 0x4000;
 
