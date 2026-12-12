@@ -159,7 +159,7 @@ static void fcEnterMode(void)
 
     // Audio
     midiPlayer_t* p = globalMidiPlayerGet(MIDI_BGM);
-    p->loop = true;
+    p->loop         = true;
     midiGmOn(p);
     if (fcd->night)
     {
