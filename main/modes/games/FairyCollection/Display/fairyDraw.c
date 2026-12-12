@@ -191,10 +191,24 @@ void fcDrawFairy(drawFairy_t* f, int x, int y, int scale, bool regenerate)
     {
         fcGenerateFairy(f);
     }
-    drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_BG], x, y, scale - 1, scale - 1);
-    drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_FAIRY], x + (f->x + 12) * scale, y + (f->y + 33) * scale, scale - 1,
-                        scale - 1);
-    drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_JAR], x, y, scale - 1, scale - 1);
+    // Scale: 0 means don't change
+    //        1 means double in size
+    //       -1 means halve
+    int fairyX;
+    int fairyY;
+    if (scale < 0)
+    {
+        fairyX = x + ((f->x + 12) >> -scale);
+        fairyY = y + ((f->y + 33) >> -scale);
+    }
+    else
+    {
+        fairyX = x + ((f->x + 12) << scale);
+        fairyY = y + ((f->y + 33) << scale);
+    }
+    drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_BG], x, y, scale, scale);
+    drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_FAIRY], fairyX, fairyY, scale, scale);
+    drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_JAR], x, y, scale, scale);
 }
 
 void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
@@ -207,7 +221,7 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
              NAME_BOX_CORNER + 1);
 
     // Fairy
-    fcDrawFairy(f, NAME_BOX_CORNER, FAIRY_OFFSET, 1, false);
+    fcDrawFairy(f, NAME_BOX_CORNER, FAIRY_OFFSET, 0, false);
 
     // Team
     paletteColor_t colorBG, colorText;
