@@ -6,11 +6,12 @@
 
 // Fairy
 #include "fairyCreationData.h"
-#include "fairyDraw.h"
 
 // Swadge
 #include "swadge.h"
 #include "nameList.h"
+
+#include "macros.h"
 
 //==============================================================================
 // Defines
@@ -20,6 +21,7 @@
 #define FAIRY_OFFSET 8
 #define MAX_OPTIONS  8
 #define TAB_EXTEND   10
+#define TIMER_PERIOD 500000
 
 //==============================================================================
 // Consts
@@ -57,14 +59,16 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
 
 void fcInitCreation(fcCreationData_t* fcdd, savedProfile_t* sp)
 {
-    fcdd->df.fsp = sp;
-    fcdd->optionImgs    = heap_caps_calloc(MAX_OPTIONS, sizeof(wsg_t), MALLOC_CAP_8BIT);
-    fcdd->tabImgs       = heap_caps_calloc(ARRAY_SIZE(tabImages), sizeof(wsg_t), MALLOC_CAP_8BIT);
+    fcdd->df.fsp     = sp;
+    fcdd->optionImgs = heap_caps_calloc(MAX_OPTIONS, sizeof(wsg_t), MALLOC_CAP_8BIT);
+    fcdd->tabImgs    = heap_caps_calloc(ARRAY_SIZE(tabImages), sizeof(wsg_t), MALLOC_CAP_8BIT);
     for (int idx = 0; idx < ARRAY_SIZE(tabImages); idx++)
     {
         loadWsg(tabImages[idx], &fcdd->tabImgs[idx], true);
     }
     loadWsg(FC_HAND_OPEN_WSG, &fcdd->pointer, true);
+    loadWsg(FC_ARROW_WSG, &fcdd->arrows[0], true);
+    loadWsg(FC_ARROW_2_WSG, &fcdd->arrows[1], true);
     structToArray(fcdd);
     fcdd->firstTouch = false;
     fcdd->state      = CS_FAIRY;
@@ -72,6 +76,8 @@ void fcInitCreation(fcCreationData_t* fcdd, savedProfile_t* sp)
 
 void fcDeInitCreation(fcCreationData_t* fcdd)
 {
+    freeWsg(&fcdd->arrows[0]);
+    freeWsg(&fcdd->arrows[1]);
     freeWsg(&fcdd->pointer);
     for (int idx = 0; idx < ARRAY_SIZE(tabImages); idx++)
     {
@@ -136,12 +142,12 @@ bool fcRunCreation(fcCreationData_t* fcdd)
             {
                 // Set selection
                 fcdd->optionSel  = touches[0].position >> 7;
-                fcdd->touched    = true;
+                fcdd->touched1   = true;
                 fcdd->firstTouch = true;
             }
-            else if (!touches[0].touched && fcdd->touched)
+            else if (!touches[0].touched && fcdd->touched1)
             {
-                fcdd->touched = false;
+                fcdd->touched1 = false;
                 for (int idx = 0; idx < MAX_OPTIONS; idx++)
                 {
                     loadWsg(imgArrs[fcdd->optionSel][idx], &fcdd->optionImgs[idx], true);
@@ -301,13 +307,23 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
     int optCenter = (TFT_WIDTH / 4 + (fcdd->tabImgs[0].w + TAB_EXTEND) / 2);
     for (int idx = 0; idx < MAX_OPTIONS; idx++)
     {
-        if (fcdd->touched || !fcdd->firstTouch)
+        if (fcdd->touched1 || !fcdd->firstTouch)
         {
-            // TODO: Draw touch strip + arrow pointing to it
             int16_t xStart = (fcdd->tabImgs[0].w + TAB_EXTEND) + 2;
-            int16_t yStart = TFT_HEIGHT / 2 - 24;
+            int16_t yStart = TFT_HEIGHT / 2 + 12;
             drawTextWordWrapCentered(font, c555, "Use touch strips on either side to select options!", &xStart, &yStart,
                                      TFT_WIDTH / 2, TFT_HEIGHT);
+            if (!fcdd->firstTouch)
+            {
+                RUN_TIMER_EVERY(fcdd->timer, TIMER_PERIOD, elapsedUs, fcdd->drawArrows = !fcdd->drawArrows;);
+                if (fcdd->drawArrows)
+                {
+                    // Draw arrows
+                    drawWsgSimple(&fcdd->arrows[0], 20, (TFT_HEIGHT - fcdd->arrows->h) / 2);
+                    drawWsgSimple(&fcdd->arrows[1], TFT_WIDTH - fcdd->arrows[1].w - 20,
+                                  (TFT_HEIGHT - fcdd->arrows->h) / 2);
+                }
+            }
             break;
         }
         int x_start = optCenter + ((idx % 2 == 1) ? TFT_WIDTH / 8 : -TFT_WIDTH / 8) - fcdd->optionImgs[idx].w / 2;
