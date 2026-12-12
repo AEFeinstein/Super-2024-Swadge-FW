@@ -973,10 +973,9 @@ typedef struct rayGame
 
     rayTurntableState_t ts; ///< The turntable state
 
-    cutscene_t* cutscene;       ///< The cutscene state
-    uint16_t cutsceneBtnState;  ///< The cutscene button state
-    bool cutsceneDone;          ///< Flag to finish the cutscene in the main loop
-    uint16_t preCutsceneVolume; ///< BGM volume before a cutscene starts, for audio ducking
+    cutscene_t* cutscene;      ///< The cutscene state
+    uint16_t cutsceneBtnState; ///< The cutscene button state
+    bool cutsceneDone;         ///< Flag to finish the cutscene in the main loop
 } ray_t;
 
 //==============================================================================

@@ -200,9 +200,6 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
     }
     else
     {
-        // Quiet BGM during cutscenes
-        ray->preCutsceneVolume = globalMidiPlayerGet(MIDI_BGM)->volume;
-        globalMidiPlayerGet(MIDI_BGM)->volume /= 3;
         // Switch to showing the cutscene
         raySwitchToScreen(RAY_CUTSCENE);
     }
@@ -252,8 +249,6 @@ void rayCutsceneRender(ray_t* ray, uint32_t elapsedUs)
         // Switch back to the game. This will free memory
         ray->cutsceneDone = false;
         raySwitchToScreen(RAY_GAME);
-        // Return BGM to normal volume
-        globalMidiPlayerGet(MIDI_BGM)->volume = ray->preCutsceneVolume;
     }
     else
     {
