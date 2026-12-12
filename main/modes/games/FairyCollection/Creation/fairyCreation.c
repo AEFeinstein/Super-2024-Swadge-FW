@@ -123,10 +123,10 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                 {
                     fcdd->options[fcdd->optionSel]
                         = menu2DNavigate(&evt, fcdd->options[fcdd->optionSel], 2, MAX_OPTIONS);
+                    arrayToStruct(fcdd);
                     if (evt.button & PB_A)
                     {
                         saveFairyToNVS(fcdd);
-                        arrayToStruct(fcdd);
                     }
                     else if (evt.button & PB_B)
                     {
@@ -155,7 +155,9 @@ bool fcRunCreation(fcCreationData_t* fcdd)
             }
             if (touches[1].touched)
             {
-                fcdd->state = 1 + touches[1].position / 204;
+                fcdd->optionSel = 8 + touches[1].position / 204;
+                // TODO: Select a state based on touch strip, activate only on release
+                // - B button always goes back to creator
             }
         }
     }
@@ -351,6 +353,22 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
                           (TFT_HEIGHT / 4) * (idx / 2) + TFT_HEIGHT / 8 - 12);
         }
     }
-    // TODO: Draw right tabs
-    // Draw Right tabs
+    // Draw top tabs
+    for (int idx = 0; idx < 4; idx++)
+    {
+        if (fcdd->optionSel == idx)
+        {
+            // FIXME: Rotate and use correct images
+            drawWsgSimple(&fcdd->tabImgs[0], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
+            drawWsgSimple(&fcdd->tabImgs[0], TAB_EXTEND, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
+            drawWsgSimple(&fcdd->tabImgs[idx + 1], TAB_EXTEND, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
+        }
+        else
+        {
+            // FIXME: Rotate and use correct images
+            drawWsgSimple(&fcdd->tabImgs[0], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
+            drawWsgSimple(&fcdd->tabImgs[idx + 1], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
+        }
+    }
+    // TODO: Draw save prompt (Press A to save!)
 }
