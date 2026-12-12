@@ -50,7 +50,7 @@ void initNpcCutsceneBean(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "HYAYAAAA!! HYUT! HA!!", false, HYUT_YELLING, NULL);
         addCutsceneLine(cutscene, CS_STYLE_BEAN, "Uhh... can't you talk, kid?", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "HAA!! HUP HYAA!", false, HYUT_YELLING, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Uhhh, that's just... they're just a little excited to be on an adventure, that's all.", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Uhhh, that's just... they're just a little excited to be on an adventure, that's all.", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_BEAN, "Uh, okay...", false, 0, NULL);
     }
     // After visiting Loot, before getting shield

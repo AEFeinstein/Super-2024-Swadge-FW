@@ -1668,7 +1668,7 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
             }
 
             if (NULL != sfx)
-            { 
+            {
                 // Play SFX
                 globalMidiPlayerPlaySong(sfx, MIDI_SFX);
             }

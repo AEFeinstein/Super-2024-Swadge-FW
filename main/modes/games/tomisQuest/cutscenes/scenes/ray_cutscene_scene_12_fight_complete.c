@@ -64,12 +64,12 @@ bool initCutsceneFightComplete(ray_t* ray, cutscene_t* cutscene, const char* tit
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Man, what a jerk. Are you okay, HYUT?", false, TOMI_ANGRY, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyyyut!", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_UNKN, "Well done, young fairy. The way forward is open.", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I can't believe it. I did it! I mean... we did it, HYUT!", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I can't believe it. I did it! I mean... we did it, HYUT!", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "We're finally going to meet the Great Fairies!", false, TOMI_FIREDUP, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "HIYAAA!", false, HYUT_NEUTRAL, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Do I look ok? Ohmygosh, I ... I - I can't believe this is finally happening!!", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Do I look ok? Ohmygosh, I ... I - I can't believe this is finally happening!!", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "HEEEYAAHH!", false, HYUT_YELLING, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Stay close, Hyut... I can't believe it... It's really happening...", false, TOMI_EMBARASSED, endScene);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Stay close, Hyut... I can't believe it... It's really happening...", false, TOMI_EMBARRASSED, endScene);
 
         // clang-format on
 
