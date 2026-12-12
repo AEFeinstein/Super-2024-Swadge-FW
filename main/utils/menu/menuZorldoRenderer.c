@@ -93,6 +93,9 @@ menuZorldoRenderer_t* initMenuZorldoRenderer(font_t* titleFont, font_t* menuFont
     loadWsg(ZORLDO_MENU_CORNER_WSG, &renderer->corner, true);
     loadWsg(ZORLDO_MENU_EWI_WSG, &renderer->ewi, true);
     loadWsg(ZORLDO_MENU_BATTERY_WSG, &renderer->battery, true);
+    loadWsg(ZORLDO_MENU_BATTERY_CHARGE_WSG, &renderer->batteryCharge, true);
+    loadWsg(ZORLDO_MENU_BATTERY_ERROR_WSG, &renderer->batteryError, true);
+    loadWsg(ZORLDO_MENU_BATTERY_FULL_WSG, &renderer->batteryFull, true);
     loadWsg(ZORLDO_MENU_TOMI_WSG, &renderer->tomi, true);
 
     loadWsg(ZORLDO_MENU_ARROW_PAGE_UP_WSG, &renderer->arrowPageUp, true);
@@ -172,6 +175,9 @@ void deinitMenuZorldoRenderer(menuZorldoRenderer_t* renderer)
     freeWsg(&renderer->corner);
     freeWsg(&renderer->ewi);
     freeWsg(&renderer->battery);
+    freeWsg(&renderer->batteryCharge);
+    freeWsg(&renderer->batteryError);
+    freeWsg(&renderer->batteryFull);
     freeWsg(&renderer->tomi);
 
     freeWsg(&renderer->arrowPageUp);
@@ -611,18 +617,43 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
     }
 
     // Draw a lightning bolt beside the battery while charging
-    if (battery->chargeState == BATT_CHARGING)
+    switch (battery->chargeState)
+{
+    case BATT_CHARGING:
     {
-        int16_t boltX = batteryX - 7;
-        int16_t boltY = batteryY + 6;
-
-        drawLineFast(boltX + 3, boltY, boltX, boltY + 5, c555);
-        drawLineFast(boltX, boltY + 5, boltX + 3, boltY + 5, c555);
-        drawLineFast(boltX + 3, boltY + 5, boltX + 1, boltY + 10, c555);
-        drawLineFast(boltX + 1, boltY + 10, boltX + 6, boltY + 3, c555);
-        drawLineFast(boltX + 6, boltY + 3, boltX + 3, boltY + 3, c555);
+        //centers charging icon on battery
+        int16_t chargeX = batteryX + (renderer->battery.w - renderer->batteryCharge.w) / 2;
+        int16_t chargeY = batteryY + (renderer->battery.h - renderer->batteryCharge.h) / 2;
+        drawWsgSimple(&renderer->batteryCharge, chargeX, chargeY);
+        break;
     }
-}
+
+    case BATT_FULL:
+    {
+        //centers Batt full icon on battery
+        int16_t fullX = batteryX + (renderer->battery.w - renderer->batteryFull.w) / 2;
+        int16_t fullY = batteryY + (renderer->battery.h - renderer->batteryFull.h) / 2;
+        drawWsgSimple(&renderer->batteryFull, fullX, fullY);
+        break;
+    }
+
+    case BATT_NOT_CHARGING:
+        // Neither charger signal is asserted. This is the normal unplugged state.
+        break;
+
+    case BATT_UNKNOWN:
+    default:
+    {
+        //centers error icon on battery
+        int16_t errorX = batteryX + (renderer->battery.w - renderer->batteryError.w) / 2;
+        int16_t errorY = batteryY + (renderer->battery.h - renderer->batteryError.h) / 2;
+        drawWsgSimple(&renderer->batteryError, errorX, errorY);
+        break;
+    }
+    } // End switch (battery->chargeState)
+
+} // End if (menu->showBattery)
+
     setGlobalCharSpacing(1);
 }
 

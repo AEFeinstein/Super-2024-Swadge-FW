@@ -49,7 +49,10 @@ typedef struct
 {
     wsg_t corner;  ///< The corner cap for the border
     wsg_t ewi;     ///< Ewi Of Time
-    wsg_t battery; ///< Battery container
+    wsg_t battery;       ///< Battery container
+    wsg_t batteryCharge; ///< Charging overlay, centered over the battery container
+    wsg_t batteryError;  ///< Error overlay, centered over the battery container
+    wsg_t batteryFull;   ///< Full-charge overlay, centered over the battery container
     wsg_t tomi;    ///< Hey! Listen!
 
     wsg_t arrowPageUp;  ///< A single up arrow (previous page). Mirror it for down.
