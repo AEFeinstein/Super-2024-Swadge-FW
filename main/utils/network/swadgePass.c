@@ -20,7 +20,7 @@
 #define MAC_STR_LEN  ((2 * MAC_ADDR_LEN) + 1)
 
 #define SWADGE_PASS_PREAMBLE 0x5350 // 'SP' in ASCII
-#define SWADGE_PASS_VERSION  0      // Version 0 for 2026
+#define SWADGE_PASS_VERSION  1      // Version 1 for 2027
 
 //==============================================================================
 // Const Variables
