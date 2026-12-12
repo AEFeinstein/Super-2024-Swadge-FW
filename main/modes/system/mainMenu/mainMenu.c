@@ -10,6 +10,8 @@
 
 #include "settingsManager.h"
 
+#include <stdio.h>
+
 //==============================================================================
 // Structs
 //==============================================================================
@@ -33,6 +35,19 @@ typedef struct
 
     bool modeEnterTrophyShowing;
     const swadgeMode_t* pendingMode;
+
+#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+    char batteryRawLabel[32];
+    char chargerStateLabel[32];
+    char standbyPinLabel[32];
+    char chargePinLabel[32];
+
+    int64_t batteryAverageTimerUs;
+    uint32_t batteryRawSum;
+    uint32_t batteryRawSampleCount;
+    uint32_t batteryRawAverage;
+    bool batteryRawAverageReady;
+#endif
 } mainMenu_t;
 
 //==============================================================================
@@ -48,6 +63,11 @@ void addSecretsMenu(void);
 static void fanfareFinishedCb(void);
 #endif
 static bool _winTrophy(swadgeMode_t* sm);
+
+#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+static void sampleBatteryCalibration(int64_t elapsedUs);
+static void updateBatteryCalibrationLabels(void);
+#endif
 
 //==============================================================================
 // Variables
@@ -360,6 +380,13 @@ static void mainMenuMainLoop(int64_t elapsedUs)
         }
     }
 
+#endif // CONFIG_FACTORY_TEST_NORMAL
+#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+    if (mainMenu->debugMode)
+    {
+        sampleBatteryCalibration(elapsedUs);
+        updateBatteryCalibrationLabels();
+    }
 #endif
 
     // Draw the menu
@@ -512,6 +539,72 @@ static bool mainMenuCb(const char* label, bool selected, uint32_t settingVal, me
     return false;
 }
 
+#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+static void sampleBatteryCalibration(int64_t elapsedUs)
+{
+    mainMenu->batteryAverageTimerUs += elapsedUs;
+    mainMenu->batteryRawSum += getCh32v003Vmon();
+    mainMenu->batteryRawSampleCount++;
+
+    if (mainMenu->batteryAverageTimerUs >= 5000000 && mainMenu->batteryRawSampleCount > 0)
+    {
+        mainMenu->batteryRawAverage = mainMenu->batteryRawSum / mainMenu->batteryRawSampleCount;
+
+        mainMenu->batteryAverageTimerUs  = 0;
+        mainMenu->batteryRawSum          = 0;
+        mainMenu->batteryRawSampleCount  = 0;
+        mainMenu->batteryRawAverageReady = true;
+    }
+}
+
+static void updateBatteryCalibrationLabels(void)
+{
+    uint32_t chargeSignals = getCh32v003Chargemon() & 0x03;
+    bool standbyLow        = (chargeSignals & 0x01) != 0;
+    bool chargeLow         = (chargeSignals & 0x02) != 0;
+
+    const char* chargeState;
+    switch (chargeSignals)
+    {
+        case 0x00:
+            chargeState = "Unexpected";
+            break;
+
+        case 0x01:
+            chargeState = "Full";
+            break;
+
+        case 0x02:
+            chargeState = "Charging";
+            break;
+
+        case 0x03:
+            chargeState = "Not charging";
+            break;
+
+        default:
+            chargeState = "Unknown";
+            break;
+    }
+
+    if (mainMenu->batteryRawAverageReady)
+    {
+        snprintf(mainMenu->batteryRawLabel, sizeof(mainMenu->batteryRawLabel), "Battery avg: %lu",
+                 (unsigned long)mainMenu->batteryRawAverage);
+    }
+    else
+    {
+        snprintf(mainMenu->batteryRawLabel, sizeof(mainMenu->batteryRawLabel), "Battery avg: wait...");
+    }
+
+    snprintf(mainMenu->chargerStateLabel, sizeof(mainMenu->chargerStateLabel), "Charger: %s", chargeState);
+    snprintf(mainMenu->standbyPinLabel, sizeof(mainMenu->standbyPinLabel), "STANDBY pin: %s",
+             standbyLow ? "LOW" : "HIGH");
+
+    snprintf(mainMenu->chargePinLabel, sizeof(mainMenu->chargePinLabel), "CHARGE pin: %s", chargeLow ? "LOW" : "HIGH");
+}
+#endif
+
 void addSecretsMenu(void)
 {
     mainMenu->debugMode = true;
@@ -526,6 +619,21 @@ void addSecretsMenu(void)
     mainMenu->menu = startSubMenu(mainMenu->menu, "Secrets");
 
     addSingleItemToMenu(mainMenu->menu, "Git Hash: " GIT_SHA1);
+
+#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+    // Battery diagnostic submenu
+    mainMenu->menu = startSubMenu(mainMenu->menu, "Battery");
+
+    updateBatteryCalibrationLabels();
+    addSingleItemToMenu(mainMenu->menu, mainMenu->batteryRawLabel);
+    addSingleItemToMenu(mainMenu->menu, mainMenu->chargerStateLabel);
+    addSingleItemToMenu(mainMenu->menu, mainMenu->standbyPinLabel);
+    addSingleItemToMenu(mainMenu->menu, mainMenu->chargePinLabel);
+
+    // Adds Back, then returns to the Secrets menu
+    mainMenu->menu = endSubMenu(mainMenu->menu);
+#endif
+
     addSettingsOptionsItemToMenu(mainMenu->menu, mainMenuShowSecretsMenuName, showSecretsMenuSettingOptions,
                                  showSecretsMenuSettingValues, ARRAY_SIZE(showSecretsMenuSettingOptions),
                                  getShowSecretsMenuSettingBounds(), getShowSecretsMenuSetting());

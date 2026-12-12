@@ -28,9 +28,9 @@
 #define FAIRY_BATT_EMPTY_RAW 600
 #define FAIRY_BATT_FULL_RAW  700
 
-// Bits returned by getCh32v003Chargemon()
-#define CH32_CHARGE_STANDBY (1u << 0)
-#define CH32_CHARGE_ACTIVE  (1u << 1)
+    // Bits returned by getCh32v003Chargemon()
+    #define CH32_CHARGE_STANDBY (1u << 0)
+    #define CH32_CHARGE_ACTIVE  (1u << 1)
 
 #endif
 
@@ -192,27 +192,30 @@ batteryStatus_t readBatteryStatus(void)
 
     uint32_t rawVoltage    = getCh32v003Vmon();
     uint32_t chargeSignals = getCh32v003Chargemon();
-    ESP_LOGI(TAG, "Fairy VMON raw=%lu, charge=0x%lx",
-         (unsigned long)rawVoltage, (unsigned long)chargeSignals);
+    // ESP_LOGI(TAG, "Fairy VMON raw=%lu, charge=0x%lx", (unsigned long)rawVoltage, (unsigned long)chargeSignals);
+    // //Batt Logging
 
     bool standbyLow  = (chargeSignals & CH32_CHARGE_STANDBY) != 0;
     bool chargingLow = (chargeSignals & CH32_CHARGE_ACTIVE) != 0;
 
     if (chargingLow && !standbyLow)
     {
+        // CHARGE low, STANDBY high
         status.chargeState = BATT_CHARGING;
     }
     else if (standbyLow && !chargingLow)
     {
+        // STANDBY low, CHARGE high
         status.chargeState = BATT_FULL;
     }
-    else if (!chargingLow && !standbyLow)
+    else if (standbyLow && chargingLow)
     {
+        // Both pins low
         status.chargeState = BATT_NOT_CHARGING;
     }
     else
     {
-        // Both active-low charger outputs asserted is not a normal state
+        // Both pins high aka battery missing or something is wrong
         status.chargeState = BATT_UNKNOWN;
     }
 
