@@ -301,12 +301,18 @@ static void loadFromSwadgePass(void)
             memcpy(&sfp->pCard, &spp.fairyCol.card, sizeof(profileCard_t));
             memcpy(&sfp->packedName, &spp.username, sizeof(int32_t));
             memcpy(&sfp->timeOfPacket, &spd->data.timeRecv, sizeof(int32_t));
-            // TODO: Mac address add
-            // memcpy(&sfp->mac, spd->key)
+            memcpy(&sfp->totalScore, &spp.totalScore, sizeof(uint16_t));
+            memcpy(&sfp->pt, &spp.packedTrophy, sizeof(packedTrophy_t));
+            
+            // Convert MAC
+            for (int idx = 0; idx < 3; idx++)
+            {
+                char c[3];
+                strncpy(c, &spd->key[6 + idx * 2], 2);
+                sfp->mac[idx] = strtol(c, NULL, 16);
+            }
 
-            sfp->pCard.initialized = true;
-            // TODO: Add trophy score
-            // TODO: add trophy types (?)
+            // Clean up
             setPacketUsedByMode(spd, &fairyCollectionMode, true);
             currIdx++;
             if (currIdx >= FC_MAX_NUM_FAIRIES)
