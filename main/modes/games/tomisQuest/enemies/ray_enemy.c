@@ -288,15 +288,17 @@ rayMapCellType_t enemyDropAfterDeath(rayEnemy_t* enemy)
  *
  * @param ray The entire game state
  * @param enemy The enemy to check for collisions with
- * @param player The player to check for collisions with
+ * @param playerInitial The initial position of the player to check
+ * @param player The player position after moving to check for collisions
  * @param deltaX The X distance the player is trying to move. May be set to 0 if the enemy is immovable.
  * @param deltaY The Y distance the player is trying to move. May be set to 0 if the enemy is immovable.
  */
-void rayEnemyCheckCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemyCheckCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player, q24_8* deltaX,
+                            q24_8* deltaY)
 {
     if (enemy->collisionFn)
     {
-        enemy->collisionFn(ray, enemy, player, deltaX, deltaY);
+        enemy->collisionFn(ray, enemy, playerInitial, player, deltaX, deltaY);
     }
 }
 
