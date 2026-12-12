@@ -234,13 +234,14 @@ bool fcRunSPField(fcspField_t* fcspf)
                 if (fcspf->scale == 2)
                 {
                     setFieldPos(fcspf);
+                    break;
                 }
                 vec_t temp;
                 fcspf->cursorRect.pos.x = fcspf->cursorX + fcspf->xPos;
                 fcspf->cursorRect.pos.y = fcspf->cursorY + fcspf->yPos;
                 for (int idx = 0; idx < NUM_PER_PAGE; idx++)
                 {
-                    if (rectRectIntersection(fcspf->cursorRect, fcspf->jarRects[idx], &temp) && fcspf->f->fsp != NULL)
+                    if (rectRectIntersection(fcspf->cursorRect, fcspf->jarRects[idx], &temp))
                     {
                         fcspf->fairyIndex = NUM_PER_PAGE * fcspf->pageNum + idx;
                         fcspf->drawCard   = true;
@@ -301,6 +302,8 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* s
             nameData_t nd = {0};
             setUsernameFrom32(&nd, fcspf->f[fcspf->fairyIndex].fsp->packedName);
             fcDrawFairyCard(fcspf->f, smallFont, &nd);
+        } else {
+            fcspf->drawCard = false;
         }
         return;
     }
