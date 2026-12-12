@@ -527,6 +527,27 @@ node_t* getNextWraparound(list_t* list, node_t* node)
     return NULL;
 }
 
+/**
+ * @brief Check if a node is in a list
+ *
+ * @param list The list to check
+ * @param node The node to check for
+ * @return true if the node is in the list, false otherwise
+ */
+bool nodeInList(list_t* list, node_t* node)
+{
+    node_t* lNode = list->first;
+    while (lNode)
+    {
+        if (node == lNode)
+        {
+            return true;
+        }
+        lNode = lNode->next;
+    }
+    return false;
+}
+
 #ifdef TEST_LIST
 
 /**
