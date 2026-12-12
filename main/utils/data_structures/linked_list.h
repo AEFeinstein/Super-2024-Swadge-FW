@@ -103,6 +103,7 @@ void* removeEntry(list_t* list, node_t* entry);
 void* removeVal(list_t* list, void* val);
 void clear(list_t* list);
 node_t* getNextWraparound(list_t* list, node_t* node);
+bool nodeInList(list_t* list, node_t* node);
 
 #ifdef TEST_LIST
 // Exercise the linked list functions
