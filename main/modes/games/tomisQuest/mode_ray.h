@@ -349,6 +349,7 @@ typedef enum
     GET_THING = 16, ///< Get a thing
     LOCK      = 17, ///< Close doors and lock them
     BGM       = 18, ///< Change the BGM
+    SFX       = 19, ///< Play a sound effect
 } thenOp_t;
 
 /**

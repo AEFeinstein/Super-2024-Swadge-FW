@@ -47,6 +47,7 @@ class thenOpType(Enum):
     GET_THING = 16
     LOCK = 17
     BGM = 18
+    SFX = 19
 
 
 class orderType(Enum):
@@ -100,7 +101,15 @@ class midiType(Enum):
     TQM_OVERTURE = 24
     TQM_SAINTS = 25
     TQM_SECLUDED_FOREST = 26
-
+    R_DOOR_OPEN_MID = 27
+    R_E_DAMAGE_MID = 28
+    R_E_DEAD_MID = 29
+    R_P_DAMAGE_MID = 30
+    R_P_ICE_MID = 31
+    R_P_MISSILE_MID = 32
+    R_P_XRAY_MID = 33
+    TQM_TREASURE_GET_MID = 34
+    R_GAME_OVER_MID = 35
 
 class spawn:
     def __init__(self, type: tileType, id: int, x: int, y: int) -> None:
@@ -531,7 +540,7 @@ class rme_script:
                 # Parse the args
                 self.thenArgs[kThing] = self.__parseThing(argParts[0])
 
-            elif thenOpType.BGM == self.thenOp:
+            elif thenOpType.BGM == self.thenOp or thenOpType.SFX == self.thenOp:
                 # Parse the args
                 self.thenArgs[kMidi] = self.__parseMidi(argParts[0])
 
@@ -807,7 +816,7 @@ class rme_script:
             # Read the thing
             self.thenArgs[kThing] = thingType._value2member_map_[bytes[idx]]
             idx = idx + 1
-        elif thenOpType.BGM == self.thenOp:
+        elif thenOpType.BGM == self.thenOp or thenOpType.SFX == self.thenOp:
             self.thenArgs[kMidi] = midiType._value2member_map_[bytes[idx]]
         else:
             self.resetScript()

@@ -109,6 +109,7 @@ These are the actions that occur when a script is triggered
 | GET_THING | 16    | \[THING\]   | Immediately receive the given thing                                                                                                       |
 | LOCK      | 17    | \[CELLs\]   | Close all doors on the given cells and lock them (i.e. transform into `BG_DOOR_SCRIPT_LOCKED`)                                            |
 | BGM       | 18    | MIDI        | Start playing the given MIDI as background music                                                                                          |
+| SFX       | 19    | MIDI        | Start playing the given MIDI as a sound effect                                                                                            |
 
 ### Script Element Syntax
 
