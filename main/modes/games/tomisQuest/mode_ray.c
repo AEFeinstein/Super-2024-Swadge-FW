@@ -276,20 +276,12 @@ static void rayEnterMode(void)
     // Load SFX
     loadMidiFile(R_DOOR_OPEN_MID, &ray->sfx_door_open, true);
     loadMidiFile(R_E_DAMAGE_MID, &ray->sfx_e_damage, true);
-    loadMidiFile(R_E_FREEZE_MID, &ray->sfx_e_freeze, true);
-    loadMidiFile(R_P_CHARGE_MID, &ray->sfx_p_charge, true);
-    loadMidiFile(R_P_DAMAGE_MID, &ray->sfx_p_damage, true);
-    loadMidiFile(R_P_SHOOT_MID, &ray->sfx_p_shoot, true);
-    loadMidiFile(R_E_BLOCK_MID, &ray->sfx_e_block, true);
     loadMidiFile(R_E_DEAD_MID, &ray->sfx_e_dead, true);
+    loadMidiFile(R_P_DAMAGE_MID, &ray->sfx_p_damage, true);
+    loadMidiFile(R_P_ICE_MID, &ray->sfx_p_arrow, true);
+    loadMidiFile(R_P_MISSILE_MID, &ray->sfx_p_bomb, true);
+    loadMidiFile(R_P_XRAY_MID, &ray->sfx_p_boomerang, true);
     loadMidiFile(TQM_TREASURE_GET_MID, &ray->sfx_item_get, true);
-    loadMidiFile(R_P_CHARGE_MID, &ray->sfx_p_charge_start, true);
-    loadMidiFile(R_P_MISSILE_MID, &ray->sfx_p_missile, true);
-    loadMidiFile(R_P_ICE_MID, &ray->sfx_p_ice, true);
-    loadMidiFile(R_P_XRAY_MID, &ray->sfx_p_xray, true);
-    loadMidiFile(R_WARP_MID, &ray->sfx_warp, true);
-    loadMidiFile(R_LAVA_DMG_MID, &ray->sfx_lava_dmg, true);
-    loadMidiFile(R_HEALTH_MID, &ray->sfx_health, true);
     loadMidiFile(R_GAME_OVER_MID, &ray->sfx_game_over, true);
 
     loadMidiFile(TQM_DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, true);
@@ -346,20 +338,12 @@ static void rayExitMode(void)
     // Free SFX
     unloadMidiFile(&ray->sfx_door_open);
     unloadMidiFile(&ray->sfx_e_damage);
-    unloadMidiFile(&ray->sfx_e_freeze);
-    unloadMidiFile(&ray->sfx_p_charge);
-    unloadMidiFile(&ray->sfx_p_damage);
-    unloadMidiFile(&ray->sfx_p_shoot);
-    unloadMidiFile(&ray->sfx_e_block);
     unloadMidiFile(&ray->sfx_e_dead);
+    unloadMidiFile(&ray->sfx_p_damage);
+    unloadMidiFile(&ray->sfx_p_arrow);
+    unloadMidiFile(&ray->sfx_p_bomb);
+    unloadMidiFile(&ray->sfx_p_boomerang);
     unloadMidiFile(&ray->sfx_item_get);
-    unloadMidiFile(&ray->sfx_p_charge_start);
-    unloadMidiFile(&ray->sfx_p_missile);
-    unloadMidiFile(&ray->sfx_p_ice);
-    unloadMidiFile(&ray->sfx_p_xray);
-    unloadMidiFile(&ray->sfx_warp);
-    unloadMidiFile(&ray->sfx_lava_dmg);
-    unloadMidiFile(&ray->sfx_health);
     unloadMidiFile(&ray->sfx_game_over);
 
     unloadMidiFile(&ray->song_lullaby_first);

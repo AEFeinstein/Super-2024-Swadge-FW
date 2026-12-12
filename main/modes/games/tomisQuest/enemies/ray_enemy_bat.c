@@ -38,7 +38,7 @@ typedef struct
 static bool rayEnemyBatMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
 static void rayEnemyBatCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
                                             rectangle_t player, q24_8* deltaX, q24_8* deltaY);
-static void rayEnemyBatGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static bool rayEnemyBatGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
 
 //==============================================================================
 // Functions
@@ -243,8 +243,9 @@ void rayEnemyBatCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t 
  * @param ray The whole game state
  * @param enemy The enemy which was shot
  * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
+ * @return true if the enemy was damaged, false otherwise
  */
-void rayEnemyBatGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyBatGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
 {
     // Convenience pointer
     batState_t* state = enemy->state;
@@ -273,11 +274,11 @@ void rayEnemyBatGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
         {
             enemy->health--;
             enemy->iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
-            break;
+            return true;
         }
         default:
         {
-            return;
+            return false;
         }
     }
 }

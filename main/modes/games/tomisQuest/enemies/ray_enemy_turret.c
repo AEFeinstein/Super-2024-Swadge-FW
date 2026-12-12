@@ -21,7 +21,7 @@ typedef struct
 static bool rayEnemyTurretMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
 static void rayEnemyTurretCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
                                                rectangle_t player, q24_8* deltaX, q24_8* deltaY);
-static void rayEnemyTurretGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static bool rayEnemyTurretGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
 
 //==============================================================================
 // Functions
@@ -131,8 +131,9 @@ void rayEnemyTurretCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle
  * @param ray The whole game state
  * @param enemy The enemy which was shot
  * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
+ * @return true if the enemy was damaged, false otherwise
  */
-void rayEnemyTurretGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyTurretGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
 {
     switch (bullet)
     {
@@ -144,7 +145,7 @@ void rayEnemyTurretGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bulle
             // Reflected bullets damage the turret
             enemy->health--;
             enemy->iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
-            break;
+            return true;
         }
         case OBJ_BULLET_SWORD:
         case OBJ_BULLET_ARROW:
@@ -153,7 +154,7 @@ void rayEnemyTurretGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bulle
         default:
         {
             // No damage from other weapons
-            break;
+            return false;
         }
     }
 }

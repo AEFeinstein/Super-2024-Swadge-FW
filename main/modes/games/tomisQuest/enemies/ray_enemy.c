@@ -176,6 +176,9 @@ void rayEnemiesMoveAnimate(ray_t* ray, uint32_t elapsedUs)
             // save the next node
             node_t* nextNode = currentNode->next;
 
+            // Play SFX
+            globalMidiPlayerPlaySong(&ray->sfx_e_dead, MIDI_SFX);
+
             // Maybe create an item after death
             rayMapCellType_t dropType = enemyDropAfterDeath(enemy);
             switch (dropType)
@@ -229,12 +232,18 @@ void rayEnemiesMoveAnimate(ray_t* ray, uint32_t elapsedUs)
  * @param enemy The enemy which was shot
  * @param bullet The type of bullet it was shot by
  */
-void rayEnemyGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
 {
     if (enemy->iFrameTimer <= 0 && enemy->getShotFn)
     {
-        enemy->getShotFn(ray, enemy, bullet);
+        bool wasShot = enemy->getShotFn(ray, enemy, bullet);
+        if (wasShot)
+        {
+            globalMidiPlayerPlaySong(&ray->sfx_e_damage, MIDI_SFX);
+        }
+        return wasShot;
     }
+    return false;
 }
 
 /**
