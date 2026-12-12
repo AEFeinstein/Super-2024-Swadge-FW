@@ -325,6 +325,7 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* smallFont, int64_t 
                     (y / fcspf->scale) - fcspf->yPos, -(fcspf->scale - 1), false);
     }
     // Draw text
+    // FIXME: Draw text at half height
     char buffer[32];
     snprintf(buffer, sizeof(buffer) - 1, "Page %" PRId16 "/%" PRId16, fcspf->pageNum + 1, NUM_PAGES);
     drawText(font, c550, buffer, (TFT_WIDTH - (textWidth(font, buffer) / 2)) - fcspf->xPos,
