@@ -425,8 +425,10 @@ void updateCutscene(cutscene_t* cutscene, int16_t btnState)
     // click.
     if (!cutscene->isEnding && cutscene->xOffset == 0)
     {
+        int8_t animTimerPreserve = cutscene->nextIconAnimationTimer;
+
         // Accept button input when the "A" is flashing
-        if ((cutscene->nextIconAnimationTimer > 30) && btnState & PB_A && !(cutscene->btnState_previousFrame & PB_A))
+        if ((cutscene->nextIconAnimationTimer > 30) && (btnState & PB_A) && !(cutscene->btnState_previousFrame & PB_A))
         {
             if (((cutsceneLine_t*)(cutscene->lines.first->val))->cbFunc != NULL)
             {
@@ -459,18 +461,22 @@ void updateCutscene(cutscene_t* cutscene, int16_t btnState)
         else if (btnState & PB_DOWN && !(cutscene->btnState_previousFrame & PB_DOWN))
         {
             loadAndPlayCharacterSound(style, cutscene, 0);
+            cutscene->nextIconAnimationTimer = animTimerPreserve;
         }
         else if (btnState & PB_LEFT && !(cutscene->btnState_previousFrame & PB_LEFT))
         {
             loadAndPlayCharacterSound(style, cutscene, 1);
+            cutscene->nextIconAnimationTimer = animTimerPreserve;
         }
         else if (btnState & PB_RIGHT && !(cutscene->btnState_previousFrame & PB_RIGHT))
         {
             loadAndPlayCharacterSound(style, cutscene, 2);
+            cutscene->nextIconAnimationTimer = animTimerPreserve;
         }
         else if (btnState & PB_UP && !(cutscene->btnState_previousFrame & PB_UP))
         {
             loadAndPlayCharacterSound(style, cutscene, 3);
+            cutscene->nextIconAnimationTimer = animTimerPreserve;
         }
     }
 
