@@ -21,7 +21,6 @@
 
 typedef struct
 {
-    savedProfile_t spFairies[FC_MAX_NUM_FAIRIES];
     drawFairy_t f[FC_MAX_NUM_FAIRIES];
     rectangle_t jarRects[NUM_PER_PAGE];
     rectangle_t cursorRect;
@@ -40,7 +39,9 @@ typedef struct
 // Function definitions
 //==============================================================================
 
-void fcInitSPField(fcspField_t* fcspf, int settingVal, bool night);
+void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, bool night);
+
+void fcDeInitSPField(fcspField_t* fcspf);
 
 bool fcRunSPField(fcspField_t* fcspf);
 

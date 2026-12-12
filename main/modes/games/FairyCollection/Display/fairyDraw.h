@@ -27,8 +27,7 @@
 
 typedef struct
 {
-    fairy_t* fairy;
-    profileCard_t pCard;
+    savedProfile_t* fsp;
     wsg_t imgs[3];
     wsg_t cardImg;
     // Animation

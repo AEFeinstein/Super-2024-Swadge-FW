@@ -117,15 +117,15 @@ void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg)
 
 void fcGenerateFairy(drawFairy_t* f)
 {
-    loadWsg(fcCardImages[f->pCard.cardBG], &f->cardImg, true);
-    if (f->fairy == NULL)
+    if (f->fsp == NULL)
     {
         genNullFairy(f);
         return;
     }
-    fcGenerateFairyBGImage(f->fairy, &f->imgs[FC_IMG_LAYER_BG]);
-    fcGenerateFairyImage(f->fairy, &f->imgs[FC_IMG_LAYER_FAIRY]);
-    fcGenerateBottleImage(f->fairy, &f->imgs[FC_IMG_LAYER_JAR]);
+    loadWsg(fcCardImages[f->fsp->pCard.cardBG], &f->cardImg, true);
+    fcGenerateFairyBGImage(&f->fsp->fairy, &f->imgs[FC_IMG_LAYER_BG]);
+    fcGenerateFairyImage(&f->fsp->fairy, &f->imgs[FC_IMG_LAYER_FAIRY]);
+    fcGenerateBottleImage(&f->fsp->fairy, &f->imgs[FC_IMG_LAYER_JAR]);
 }
 
 void fcFreeFairyImgs(drawFairy_t* f)
@@ -179,7 +179,7 @@ void fcFairyAnimate(drawFairy_t* f, int64_t elapsedUs)
 
 void fcDrawFairy(drawFairy_t* f, int x, int y, int scale, bool regenerate)
 {
-    if (f->fairy == NULL)
+    if (f->fsp == NULL)
     {
         genNullFairy(f);
         drawWsgSimple(&f->imgs[FC_IMG_LAYER_BG], x, y);
@@ -200,7 +200,8 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
     drawWsgSimple(&f->cardImg, CARD_CORNER, CARD_CORNER);
 
     // Name
-    drawText(font, c500, "Name-text-example-069",
+    setUsernameFrom32(nd, f->fsp->packedName);
+    drawText(font, c500, nd->nameBuffer,
              NAME_BOX_CORNER + 1 + (NAME_BOX_WIDTH - textWidth(font, "Name-text-example-069") / 2),
              NAME_BOX_CORNER + 1);
 
@@ -209,7 +210,7 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
 
     // Team
     paletteColor_t colorBG, colorText;
-    switch (f->pCard.team)
+    switch (f->fsp->pCard.team)
     {
         case FC_BLUE:
         {
@@ -236,7 +237,7 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
     char buffer[32];
     snprintf(buffer, sizeof(buffer) - 1, "Team");
     drawText(font, colorBG, buffer, NAME_BOX_CORNER + 1, TEAM_BOX_TOP + 1 + CARD_CORNER);
-    switch (f->pCard.team)
+    switch (f->fsp->pCard.team)
     {
         case FC_BLUE:
         {
@@ -259,27 +260,26 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
              169 + CARD_CORNER - (1 + font->height));
 
     // Time since last seen:
-    // FIXME: I hate my life, what's a posix?
-    // TODO: Ask emboooly if she wants all numbers at once or if she only cares about the largest unit
+    // FIXME: Display only largest time increment
     snprintf(buffer, sizeof(buffer) - 1, "Seen: %" PRId16 "D:%" PRId16 "H:%" PRId16 "M", 34, 21, 67);
     drawText(font, c000, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 1 + 1);
 
     // Attendee type
-    snprintf(buffer, sizeof(buffer) - 1, "%s", fcAttendeeText[f->pCard.attendeeType]);
+    snprintf(buffer, sizeof(buffer) - 1, "%s", fcAttendeeText[f->fsp->pCard.attendeeType]);
     drawText(font, c000, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 2 + 1);
 
     // Attendee years
-    if (f->pCard.years == FC_NUM_YEAR_OPTIONS - 1)
+    if (f->fsp->pCard.years == FC_NUM_YEAR_OPTIONS - 1)
     {
         snprintf(buffer, sizeof(buffer) - 1, "Num Years: 15+");
     }
-    else if (f->pCard.years == 0)
+    else if (f->fsp->pCard.years == 0)
     {
         snprintf(buffer, sizeof(buffer) - 1, "First timer!");
     }
     else
     {
-        snprintf(buffer, sizeof(buffer) - 1, "Num Years: %" PRId16, f->pCard.years);
+        snprintf(buffer, sizeof(buffer) - 1, "Num Years: %" PRId16, f->fsp->pCard.years);
     }
     drawText(font, c000, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 3 + 1);
 }

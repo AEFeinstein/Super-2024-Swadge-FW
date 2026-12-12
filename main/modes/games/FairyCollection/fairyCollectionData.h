@@ -238,7 +238,6 @@ typedef struct __attribute__((packed))
 
 typedef struct __attribute__((packed))
 {
-    int32_t sinceLastSeen;    // FIXME: Delete this and add time to SP packet instead.
     uint8_t years        : 4; // 1-15, 15+
     uint8_t attendeeType : 4;
     uint8_t cardBG       : 4;
@@ -251,6 +250,8 @@ typedef struct __attribute__((packed))
     int32_t packedName;
     profileCard_t pCard;
     fairy_t fairy;
+    uint32_t timeOfPacket;
+    uint8_t mac[3];
 } savedProfile_t;
 
 //==============================================================================

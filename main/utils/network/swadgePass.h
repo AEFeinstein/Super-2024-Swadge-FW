@@ -195,6 +195,7 @@ typedef struct __attribute__((packed)) swadgePassPacket
 typedef struct
 {
     uint32_t usedModeMask;     ///< A bitmask indicating if a mode has used this data
+    uint32_t timeRecv;         ///< Time packet received
     swadgePassPacket_t packet; ///< The received SwadgePass packet
 } swadgePassNvs_t;
 
