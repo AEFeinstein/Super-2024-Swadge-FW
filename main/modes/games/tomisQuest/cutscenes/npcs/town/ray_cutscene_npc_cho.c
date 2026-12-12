@@ -52,7 +52,7 @@ void initNpcCutsceneCho(ray_t* ray, cutscene_t* cutscene)
     else if (!ray->p.i.haveDoriasLullaby)
     {
         addCutsceneLine(cutscene, CS_STYLE_CHO, "Seems like you're getting stronger. Nearly ready to tackle the next Dungeon, eh?", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I think so...", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I think so...", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_CHO, "Make sure you have lots of energy tanks and missile upgrades.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Huh? What's a \"missile\"?", false, TOMI_SUSPICIOUS, NULL);
         addCutsceneLine(cutscene, CS_STYLE_CHO, "Whoops, sorry - I keep forgetting which genre I'm in.", false, 0, NULL);
@@ -65,7 +65,7 @@ void initNpcCutsceneCho(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_CHO, "Well, my adventure here never really got off the ground.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "How come?", false, TOMI_SUSPICIOUS, NULL);
         addCutsceneLine(cutscene, CS_STYLE_CHO, "I was going to go buy a bomb to clear the rubble on the way to the Dungeon, but the store was already sold out. Someone must have got to it before me.", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Oh... hehehe... yes...", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Oh... hehehe... yes...", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_CHO, "It's all good, I appreciated the vacation.", false, 0, NULL);
     }
     // clang-format on

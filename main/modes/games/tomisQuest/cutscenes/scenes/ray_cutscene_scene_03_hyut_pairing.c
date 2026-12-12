@@ -78,7 +78,7 @@ bool initCutsceneHyutPairing(ray_t* ray, cutscene_t* cutscene, const char* title
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "...?", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "...it doesn't matter, anyway. It's not like I can complete the trial, I don't even have a kid to pair with.", false, TOMI_SAD, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "..!! Hiyaaa!", false, HYUT_NEUTRAL, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Wow, jeez, sorry, I was totally oversharing there! Sorry about that - don't know where that emo stuff came from. Thanks for listening, I guess.", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Wow, jeez, sorry, I was totally oversharing there! Sorry about that - don't know where that emo stuff came from. Thanks for listening, I guess.", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "!! !! !! Hyaa!!", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "What? What's your deal?", false, TOMI_SUSPICIOUS, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyaaaa!! HYAAA!!", false, HYUT_YELLING, NULL);
@@ -87,7 +87,7 @@ bool initCutsceneHyutPairing(ray_t* ray, cutscene_t* cutscene, const char* title
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Well, I guess you've got the enthusiasm for it...", false, TOMI_BORED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "HYUUUUUAAAAAHHH!!!", false, HYUT_YELLING, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Yeah!", false, TOMI_FIREDUP, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, " I mean... I guess we can give it a try?... What could go wrong?", false, TOMI_EMBARASSED, getEwi);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, " I mean... I guess we can give it a try?... What could go wrong?", false, TOMI_EMBARRASSED, getEwi);
         // Note: input instructions (sword)
         addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "HYUT has joined your party! Tap 'A' to swing Hyut's EWI of Time!", false, 0, NULL);
 

@@ -159,6 +159,7 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
             initCutsceneBowGet,
             initCutsceneTurntablesGet,
             initCutsceneDungeon4Tomb,
+            initCutsceneGreatFairy2,
         };
 
         bool sceneStarted = false;
