@@ -88,6 +88,25 @@ void rayCreateBullet(ray_t* ray, rayMapCellType_t bulletType, q24_8 posX, q24_8 
             // Set the fuse
             newBullet->fuseUs = fuseUs;
 
+            // Play SFX
+            switch (bulletType)
+            {
+                case OBJ_BULLET_BOOMERANG:
+                {
+                    globalMidiPlayerPlaySong(&ray->sfx_p_boomerang, MIDI_SFX);
+                    break;
+                }
+                case OBJ_BULLET_ARROW:
+                {
+                    globalMidiPlayerPlaySong(&ray->sfx_p_arrow, MIDI_SFX);
+                    break;
+                }
+                default:
+                {
+                    break;
+                }
+            }
+
             // All done
             return;
         }
@@ -277,6 +296,9 @@ static void moveRayBullets(ray_t* ray, uint32_t elapsedUs)
                             // Explode by setting a positive radius
                             obj->fuseUs         = 100000;
                             obj->c.bound.radius = TO_FX(1);
+
+                            // Play SFX
+                            globalMidiPlayerPlaySong(&ray->sfx_p_bomb, MIDI_SFX);
                         }
                         else
                         {

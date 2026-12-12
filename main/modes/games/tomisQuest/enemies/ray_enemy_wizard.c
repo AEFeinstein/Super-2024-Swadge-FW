@@ -38,7 +38,7 @@ typedef struct
 static bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
 static void rayEnemyWizardCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
                                                rectangle_t player, q24_8* deltaX, q24_8* deltaY);
-static void rayEnemyWizardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static bool rayEnemyWizardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
 
 //==============================================================================
 // Functions
@@ -296,15 +296,16 @@ void rayEnemyWizardCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle
  * @param ray The whole game state
  * @param enemy The enemy which was shot
  * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
+ * @return true if the enemy was damaged, false otherwise
  */
-void rayEnemyWizardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyWizardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
 {
     // Convenience pointer
     wizardState_t* state = enemy->state;
 
     if (state->state != TQ_EN_WIZARD_ST_IDLE)
     {
-        return;
+        return false;
     }
 
     switch (bullet)
@@ -331,11 +332,11 @@ void rayEnemyWizardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bulle
         {
             enemy->health--;
             enemy->iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
-            break;
+            return true;
         }
         default:
         {
-            return;
+            return false;
         }
     }
 }

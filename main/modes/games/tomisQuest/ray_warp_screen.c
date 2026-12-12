@@ -71,9 +71,6 @@ void rayWarpScreenRender(ray_t* ray, uint32_t elapsedUs)
         warpToDestination(ray);
         // Don't warp again
         ray->warpTimerUs = 0;
-        // Stop warp SFX
-        // ray->sfx_warp.shouldLoop = false;
-        globalMidiPlayerStop(true);
         // Play music
         rayPlayMapBgm(ray);
     }
@@ -153,8 +150,4 @@ void warpToDestination(ray_t* ray)
 
     // Check script from entering the initial cell
     checkScriptEnter(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY));
-
-    // Loop SFX after saving
-    // ray->sfx_warp.shouldLoop = false;
-    globalMidiPlayerPlaySong(&ray->sfx_warp, MIDI_SFX);
 }

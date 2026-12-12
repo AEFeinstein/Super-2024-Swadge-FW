@@ -680,7 +680,7 @@ struct rayEnemy;
 typedef bool (*rayEnemyMain_t)(struct rayGame* ray, struct rayEnemy* enemy, uint32_t elapsedUs);
 typedef void (*rayEnemyCheckCollision_t)(struct rayGame* ray, struct rayEnemy* enemy, rectangle_t playerInitial,
                                          rectangle_t player, q24_8* deltaX, q24_8* deltaY);
-typedef void (*rayEnemyGetShot_t)(struct rayGame* ray, struct rayEnemy* enemy, rayMapCellType_t bullet);
+typedef bool (*rayEnemyGetShot_t)(struct rayGame* ray, struct rayEnemy* enemy, rayMapCellType_t bullet);
 typedef rayMapCellType_t (*rayEnemyDropAfterDeath_t)(void);
 
 /**
@@ -925,23 +925,15 @@ typedef struct rayGame
 
     midiFile_t map_bgm;
     bool playingBgm1;
-    midiFile_t sfx_door_open;      ///< SFX when a door opens
-    midiFile_t sfx_e_damage;       ///< SFX when an enemy takes damage
-    midiFile_t sfx_e_freeze;       ///< SFX when an enemy is frozen
-    midiFile_t sfx_p_charge;       ///< SFX when the charge beam is shot
-    midiFile_t sfx_p_damage;       ///< SFX when the player takes damage
-    midiFile_t sfx_p_shoot;        ///< SFX when the a normal beam is shot
-    midiFile_t sfx_e_block;        ///< SFX when an enemy blocks a shot
-    midiFile_t sfx_e_dead;         ///< SFX when an enemy dies
-    midiFile_t sfx_item_get;       ///< SFX when an item is obtained
-    midiFile_t sfx_p_charge_start; ///< SFX when the charge beam starts to charge
-    midiFile_t sfx_p_missile;      ///< SFX when a missile is shot
-    midiFile_t sfx_p_ice;          ///< SFX when the ice beam is shot
-    midiFile_t sfx_p_xray;         ///< SFX when th xray beam is shot
-    midiFile_t sfx_warp;           ///< SFX when the player warps
-    midiFile_t sfx_lava_dmg;       ///< SFX when standing in lava
-    midiFile_t sfx_health;         ///< SFX when picking up health
-    midiFile_t sfx_game_over;      ///< SFX when the game is over
+    midiFile_t sfx_door_open;   ///< SFX when a door opens
+    midiFile_t sfx_e_damage;    ///< SFX when an enemy takes damage
+    midiFile_t sfx_e_dead;      ///< SFX when an enemy dies
+    midiFile_t sfx_p_damage;    ///< SFX when the player takes damage
+    midiFile_t sfx_p_arrow;     ///< SFX when an arrow is shot
+    midiFile_t sfx_p_bomb;      ///< SFX when a bomb explodes
+    midiFile_t sfx_p_boomerang; ///< SFX when a boomerang is thrown
+    midiFile_t sfx_item_get;    ///< SFX when an item is obtained
+    midiFile_t sfx_game_over;   ///< SFX when the game is over
 
     midiFile_t song_lullaby_first;   ///<
     midiFile_t song_lullaby_short;   ///<
