@@ -44,3 +44,12 @@ int readBattmon(void)
 {
     return -1;
 }
+
+batteryStatus_t readBatteryStatus(void)
+{
+    return (batteryStatus_t){
+        .percent     = 50,
+        .chargeState = BATT_NOT_CHARGING,
+        .valid       = true,
+    };
+}
