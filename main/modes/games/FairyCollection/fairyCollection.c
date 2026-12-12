@@ -69,6 +69,7 @@ typedef struct
 {
     // Resources
     font_t font;
+    font_t halfFont;
     font_t smallFont;
     midiFile_t bgmDay;
     midiFile_t bgmNight;
@@ -132,6 +133,7 @@ static void fcEnterMode(void)
     fcd->fcdd  = (fcCreationData_t*)heap_caps_calloc(1, sizeof(fcCreationData_t), MALLOC_CAP_8BIT);
     fcd->fcspf = (fcspField_t*)heap_caps_calloc(1, sizeof(fcspField_t), MALLOC_CAP_8BIT);
     loadFont(PIX_ROMANA_FONT, &fcd->font, true);
+    loadFont(PIX_ROMANA_HALF_FONT, &fcd->halfFont, true);
     loadFont(IBM_VGA_8_FONT, &fcd->smallFont, true);
     loadUserFairy();
     loadFromSwadgePass();
@@ -198,6 +200,7 @@ static void fcExitMode(void)
     deinitMenuZorldoRenderer(fcd->zr);
     deinitMenu(fcd->menu);
     freeFont(&fcd->smallFont);
+    freeFont(&fcd->halfFont);
     freeFont(&fcd->font);
     heap_caps_free(fcd->fcspf);
     heap_caps_free(fcd->fcdd);
@@ -220,7 +223,7 @@ static void fcMainLoop(int64_t elapsedUs)
         }
         case FC_SP:
         {
-            fcDrawSPField(fcd->fcspf, &fcd->font, &fcd->smallFont, elapsedUs);
+            fcDrawSPField(fcd->fcspf, &fcd->font, &fcd->halfFont, &fcd->smallFont, elapsedUs);
             if (fcRunSPField(fcd->fcspf))
             {
                 fcDeInitSPField(fcd->fcspf);
