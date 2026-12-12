@@ -35,6 +35,10 @@ typedef struct
     wsg_t* tabImgs;
     wsg_t* optionImgs;
     wsg_t pointer;
-    bool touched;
+    wsg_t arrows[2];
+    int64_t timer;
+    bool drawArrows;
+    bool touched1;
+    bool touched2;
     bool firstTouch;
 } fcCreationData_t;
