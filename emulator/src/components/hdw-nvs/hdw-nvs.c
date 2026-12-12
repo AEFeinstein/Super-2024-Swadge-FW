@@ -28,7 +28,7 @@
 #define NVS_JSON_FILE (*nvsFileName)
 
 // This comes from partitions.csv, and must be changed in both places simultaneously
-#define NVS_PARTITION_SIZE   0x6000
+#define NVS_PARTITION_SIZE   0x106000
 #define NVS_ENTRY_BYTES      32
 #define NVS_OVERHEAD_ENTRIES 12
 
