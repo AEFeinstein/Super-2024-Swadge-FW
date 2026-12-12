@@ -217,6 +217,7 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
 
     // Name
     setUsernameFrom32(nd, f->fsp->packedName);
+    // FIXME: Recolor font based on card
     drawText(font, c500, nd->nameBuffer, NAME_BOX_CORNER + 1 + (NAME_BOX_WIDTH - textWidth(font, nd->nameBuffer) / 2),
              NAME_BOX_CORNER + 1);
 
@@ -283,21 +284,21 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
     {
         snprintf(buffer, sizeof(buffer) - 1, "This is you!");
     }
-    else if (time->tm_year > 0)
+    else if (time->tm_year > 70)
     {
-        snprintf(buffer, sizeof(buffer) - 1, "Seen %d years ago", time->tm_year);
+        snprintf(buffer, sizeof(buffer) - 1, "Seen %d yrs ago", time->tm_year);
     }
     else if (time->tm_yday > 0)
     {
-        snprintf(buffer, sizeof(buffer) - 1, "Seen %d days ago", time->tm_yday);
+        snprintf(buffer, sizeof(buffer) - 1, "Seen %d dys ago", time->tm_yday);
     }
     else if (time->tm_hour > 0)
     {
-        snprintf(buffer, sizeof(buffer) - 1, "Seen %d hours ago", time->tm_hour);
+        snprintf(buffer, sizeof(buffer) - 1, "Seen %d hrs ago", time->tm_hour);
     }
     else if (time->tm_min > 0)
     {
-        snprintf(buffer, sizeof(buffer) - 1, "Seen %d minutes ago", time->tm_min);
+        snprintf(buffer, sizeof(buffer) - 1, "Seen %d mns ago", time->tm_min);
     }
     else
     {
