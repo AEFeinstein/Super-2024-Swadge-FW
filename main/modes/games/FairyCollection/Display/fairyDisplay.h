@@ -28,10 +28,12 @@ typedef struct
     wsg_t* bgImgs;
     wsg_t* mgImgs;
     wsg_t cursor;
+    wsg_t arrow[2];
     int xPos, yPos;
     int cursorX, cursorY;
     int pageNum;
     int fairyIndex;
+    int scale;
     bool drawCard;
 } fcspField_t;
 

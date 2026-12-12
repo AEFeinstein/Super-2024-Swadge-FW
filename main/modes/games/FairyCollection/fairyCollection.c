@@ -261,20 +261,17 @@ static void loadFromSwadgePass(void)
         swadgePassPacket_t spp = spd->data.packet;
         if (!isPacketUsedByMode(spd, &fairyCollectionMode))
         {
+            // TODO: Check if packet is from a user currently in the NVS
             memcpy(&sfp->fairy, &spp.fairyCol.fairy, sizeof(fairy_t));
             memcpy(&sfp->pCard, &spp.fairyCol.card, sizeof(profileCard_t));
             memcpy(&sfp->packedName, &spp.username, sizeof(int32_t));
             memcpy(&sfp->timeOfPacket, &spd->data.timeRecv, sizeof(int32_t));
+            // TODO: Mac address add
             //memcpy(&sfp->mac, spd->key)
 
             sfp->pCard.initialized = true;
-            // TODO: Decide what high score to pull from other modes to display
-            // - Gotta Go?
-            // - Team score?
-            // - GossipStone?
-            // - Bombadeetle?
-            // - Beancatch?
-            // - Tomi's quest save info?
+            // TODO: Add trophy score
+            // TODO: add trophy types (?)
             setPacketUsedByMode(spd, &fairyCollectionMode, true);
             currIdx++;
             if (currIdx >= FC_MAX_NUM_FAIRIES)
