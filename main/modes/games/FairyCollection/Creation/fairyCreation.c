@@ -304,7 +304,7 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
     drawLineFast(TFT_WIDTH / 2, 0, TFT_WIDTH / 2, TFT_HEIGHT, c000);
     // Draw Fairy/bottle
     fcFairyAnimate(&fcdd->df, elapsedUs);
-    fcDrawFairy(&fcdd->df, TFT_WIDTH / 2 + FAIRY_OFFSET, TFT_HEIGHT / 2 - JAR_HEIGHT, 2, true);
+    fcDrawFairy(&fcdd->df, TFT_WIDTH / 2 + FAIRY_OFFSET, TFT_HEIGHT / 2 - JAR_HEIGHT, 1, true);
     // Draw options
     int optCenter = (TFT_WIDTH / 4 + (fcdd->tabImgs[0].w + TAB_EXTEND) / 2);
     for (int idx = 0; idx < MAX_OPTIONS; idx++)
