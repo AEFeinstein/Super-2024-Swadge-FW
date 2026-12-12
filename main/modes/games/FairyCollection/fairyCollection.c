@@ -103,6 +103,7 @@ static void fcAddToSwadgePassPacket(struct swadgePassPacket* packet);
 static void loadUserFairy(void);
 static void loadFromSwadgePass(void);
 static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu);
+static void convertMACToInt(char* mac, int* i);
 
 //==============================================================================
 // Variables
@@ -291,25 +292,27 @@ static void loadFromSwadgePass(void)
     node_t* spNode = spList.first;
     while (spNode)
     {
-        swadgePassData_t* spd  = (swadgePassData_t*)spNode->val;
+        swadgePassData_t* spd = (swadgePassData_t*)spNode->val;
+        for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
+        {
+        }
         savedProfile_t* sfp    = &fcd->sps[currIdx];
         swadgePassPacket_t spp = spd->data.packet;
         if (!isPacketUsedByMode(spd, &fairyCollectionMode))
         {
-            // TODO: Check if packet is from a user currently in the NVS
             memcpy(&sfp->fairy, &spp.fairyCol.fairy, sizeof(fairy_t));
             memcpy(&sfp->pCard, &spp.fairyCol.card, sizeof(profileCard_t));
             memcpy(&sfp->packedName, &spp.username, sizeof(int32_t));
             memcpy(&sfp->timeOfPacket, &spd->data.timeRecv, sizeof(int32_t));
             memcpy(&sfp->totalScore, &spp.totalScore, sizeof(uint16_t));
             memcpy(&sfp->pt, &spp.packedTrophy, sizeof(packedTrophy_t));
-            
+
             // Convert MAC
+            int i[3] = {0};
+            convertMACToInt(spd->key, i);
             for (int idx = 0; idx < 3; idx++)
             {
-                char c[3];
-                strncpy(c, &spd->key[6 + idx * 2], 2);
-                sfp->mac[idx] = strtol(c, NULL, 16);
+                sfp->mac[idx] = i[idx];
             }
 
             // Clean up
@@ -345,4 +348,14 @@ static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu
         }
     }
     return false;
+}
+
+static void convertMACToInt(char* mac, int* i)
+{
+    for (int idx = 0; idx < 3; idx++)
+    {
+        char c[3];
+        strncpy(c, &mac[6 + idx * 2], 2);
+        i[idx] = strtol(c, NULL, 16);
+    }
 }
