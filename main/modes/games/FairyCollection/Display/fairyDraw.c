@@ -182,7 +182,7 @@ void fcDrawFairy(drawFairy_t* f, int x, int y, int scale, bool regenerate)
     if (f->fsp == NULL)
     {
         genNullFairy(f);
-        drawWsgSimple(&f->imgs[FC_IMG_LAYER_BG], x, y);
+        drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_BG], x, y, scale, scale);
         return;
     }
     if (regenerate)
@@ -202,7 +202,7 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
     // Name
     setUsernameFrom32(nd, f->fsp->packedName);
     drawText(font, c500, nd->nameBuffer,
-             NAME_BOX_CORNER + 1 + (NAME_BOX_WIDTH - textWidth(font, "Name-text-example-069") / 2),
+             NAME_BOX_CORNER + 1 + (NAME_BOX_WIDTH - textWidth(font, nd->nameBuffer) / 2),
              NAME_BOX_CORNER + 1);
 
     // Fairy
