@@ -11,6 +11,9 @@
 
 #include "menu.h"
 
+#include <sys/time.h>
+#include <time.h>
+
 //==============================================================================
 // Consts
 //==============================================================================
@@ -67,6 +70,8 @@ typedef struct
     // Resources
     font_t font;
     font_t smallFont;
+    midiFile_t bgmDay;
+    midiFile_t bgmNight;
 
     // Data
     savedProfile_t sp;
@@ -130,6 +135,8 @@ static void fcEnterMode(void)
     loadFont(IBM_VGA_8_FONT, &fcd->smallFont, true);
     loadUserFairy();
     loadFromSwadgePass();
+    loadMidiFile(FREDWARD_2_MID, &fcd->bgmDay, true);
+    loadMidiFile(NIGHTTIME_FREDWARD_MID, &fcd->bgmNight, true);
 
     // Init menu
     fcd->menu = initMenu(fcModeName, fcMenuCb);
@@ -139,7 +146,30 @@ static void fcEnterMode(void)
                                  fcd->background);
     fcd->zr = initMenuZorldoRenderer(NULL, NULL);
 
-    // TEST
+    // Time
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    struct tm* time = gmtime(&tv.tv_sec);
+    if (time->tm_hour < 6 || time->tm_hour > 18)
+    {
+        fcd->night = true;
+    }
+
+    // Audio
+    midiPlayer_t* p = globalMidiPlayerGet(MIDI_BGM);
+    p->loop = true;
+    midiGmOn(p);
+    if (fcd->night)
+    {
+        // Play night theme
+        // FIXME: uncomment for final release: globalMidiPlayerPlaySong(&fcd->bgmNight, MIDI_BGM);
+    }
+    else
+    {
+        // Play day theme
+        // FIXME: uncomment for final release:globalMidiPlayerPlaySong(&fcd->bgmDay, MIDI_BGM);
+    }
+
     fcd->state = FC_MENU;
 }
 
@@ -162,6 +192,9 @@ static void fcExitMode(void)
             break;
         }
     }
+    globalMidiPlayerStop(false);
+    unloadMidiFile(&fcd->bgmDay);
+    unloadMidiFile(&fcd->bgmNight);
     deinitMenuZorldoRenderer(fcd->zr);
     deinitMenu(fcd->menu);
     freeFont(&fcd->smallFont);
@@ -215,7 +248,6 @@ static void fcMainLoop(int64_t elapsedUs)
             break;
         }
     }
-    // TODO: Handle audio - Day and night are separate
 }
 
 static void fcAddToSwadgePassPacket(struct swadgePassPacket* packet)
@@ -235,7 +267,7 @@ static void fcAddToSwadgePassPacket(struct swadgePassPacket* packet)
 static void loadUserFairy(void)
 {
     size_t size = sizeof(savedProfile_t);
-    if(readNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], &fcd->sp, &size))
+    if (readNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], &fcd->sp, &size))
     {
         ESP_LOGE("SP", "No saved fairy");
         writeNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], &fcd->sp, size);
@@ -267,7 +299,7 @@ static void loadFromSwadgePass(void)
             memcpy(&sfp->packedName, &spp.username, sizeof(int32_t));
             memcpy(&sfp->timeOfPacket, &spd->data.timeRecv, sizeof(int32_t));
             // TODO: Mac address add
-            //memcpy(&sfp->mac, spd->key)
+            // memcpy(&sfp->mac, spd->key)
 
             sfp->pCard.initialized = true;
             // TODO: Add trophy score
