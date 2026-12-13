@@ -308,6 +308,7 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* s
         return;
     }
     // Draw field
+    // TODO: Add animations to the backgrounds
     for (int y = 0; y < 4; y++)
     {
         for (int x = 0; x < 4; x++)

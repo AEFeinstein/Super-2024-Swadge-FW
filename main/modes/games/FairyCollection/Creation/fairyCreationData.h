@@ -38,7 +38,6 @@ typedef struct
     wsg_t arrows[2];
     int64_t timer;
     bool drawArrows;
-    bool touched1;
-    bool touched2;
+    bool touched;
     bool firstTouch;
 } fcCreationData_t;
