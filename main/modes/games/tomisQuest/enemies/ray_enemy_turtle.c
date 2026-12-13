@@ -65,12 +65,6 @@ void rayInitEnemyTurtle(ray_t* ray, rayEnemy_t* e)
     e->state         = heap_caps_calloc(1, sizeof(turtleState_t), MALLOC_CAP_8BIT);
     turtleState_t* ns = e->state;
 
-    // Load bullet textures
-    loadTexture(ray, OBJ_BULLET_SHIELD_0_WSG, OBJ_BULLET_SHIELD_0);
-    loadTexture(ray, OBJ_BULLET_SHIELD_1_WSG, OBJ_BULLET_SHIELD_1);
-    loadTexture(ray, OBJ_BULLET_SHIELD_2_WSG, OBJ_BULLET_SHIELD_2);
-    loadTexture(ray, OBJ_BULLET_SHIELD_3_WSG, OBJ_BULLET_SHIELD_3);
-
     // Load enemy textures
     ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_TURTLE_000_WSG, OBJ_ENEMY_TURTLE);
     ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_TURTLE_001_WSG, EMPTY);
