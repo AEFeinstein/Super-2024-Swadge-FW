@@ -41,7 +41,6 @@ static void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rec
                                               q24_8* deltaY);
 static void rayEnemySlimeGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
 static void rayEnemySlimePickDirection(rayEnemy_t* enemy);
-static void rayEnemySlimeShoot(ray_t* ray, rayEnemy_t* enemy);
 
 //==============================================================================
 // Functions
@@ -61,12 +60,6 @@ void rayInitEnemySlime(ray_t* ray, rayEnemy_t* e)
     // Allocate state for this enemy
     e->state         = heap_caps_calloc(1, sizeof(slimeState_t), MALLOC_CAP_8BIT);
     slimeState_t* ns = e->state;
-
-    // Load bullet textures
-    loadTexture(ray, OBJ_BULLET_SHIELD_0_WSG, OBJ_BULLET_SHIELD_0);
-    loadTexture(ray, OBJ_BULLET_SHIELD_1_WSG, OBJ_BULLET_SHIELD_1);
-    loadTexture(ray, OBJ_BULLET_SHIELD_2_WSG, OBJ_BULLET_SHIELD_2);
-    loadTexture(ray, OBJ_BULLET_SHIELD_3_WSG, OBJ_BULLET_SHIELD_3);
 
     // Load enemy textures
     ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_SLIME_000_WSG, OBJ_ENEMY_SLIME);
@@ -125,27 +118,6 @@ static void rayEnemySlimePickDirection(rayEnemy_t* enemy)
             break;
         }
     }
-}
-
-void rayEnemySlimeShoot(ray_t* ray, rayEnemy_t* enemy)
-{
-    // Find the direction from the turret to the player
-    vec_q24_8 dirToPlayer;
-    dirToPlayer.x = ray->p.posX - enemy->c.posX;
-    dirToPlayer.y = ray->p.posY - enemy->c.posY;
-    fastNormVec(&dirToPlayer.x, &dirToPlayer.y);
-
-    // Scale to 3/8 speed
-    dirToPlayer.x = (3 * dirToPlayer.x) / 8;
-    dirToPlayer.y = (3 * dirToPlayer.y) / 8;
-
-    // Shoot a bullet
-    rayCreateBullet(ray,                                      //
-                    OBJ_BULLET_SHIELD_0 + (esp_random() % 4), // Type
-                    enemy->c.posX, enemy->c.posY,             // Position
-                    dirToPlayer.x, dirToPlayer.y,             // Velocity
-                    0, 0,                                     // Acceleration
-                    -1, false);
 }
 
 /**
