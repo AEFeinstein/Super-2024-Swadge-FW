@@ -3,16 +3,23 @@
 #include "mainMenu.h"
 #include "swadge.h"
 #include "waveTables.h"
+#include "thereminWaveforms.h"
 
-static const char thereminName[]        = "Ftheremin";
-static const char thereminShowNoteOn[]  = "Show Notes";
-static const char thereminShowNoteOff[] = "Hide Notes";
+static const char thereminName[] = "Ftheremin";
+
+static const char thereminShowNotesMsg[] = "Show Notes";
+static const char thereminHideNotesMsg[] = "Hide Notes";
+static const char* thereminOctaveMsg[]   = {
+    "Octave: Low",
+    "Octave: Mid",
+    "Octave: High",
+};
 
 static const char thereminNvsNamespace[]          = "theremin";
 static const char thereminNvsKeyTotalTimePlayed[] = "total_time_played";
 static const char thereminNvsKeyShowNote[]        = "show_note";
 
-const trophyData_t thereminTrophies[] = {
+static const trophyData_t thereminTrophies[] = {
     {
         .title       = "You Can't Be Serious",
         .description = "Play your first note",
@@ -54,13 +61,13 @@ const trophyData_t thereminTrophies[] = {
         .identifier  = NULL,
     },
 };
-const trophySettings_t thereminTrophySettings = {
+static const trophySettings_t thereminTrophySettings = {
     .drawFromBottom   = true,
     .staticDurationUs = DRAW_STATIC_US * 2,
     .slideDurationUs  = DRAW_SLIDE_US,
     .namespaceKey     = thereminName,
 };
-const trophyDataList_t thereminTrophyData = {
+static const trophyDataList_t thereminTrophyData = {
     .settings = &thereminTrophySettings,
     .list     = thereminTrophies,
     .length   = ARRAY_SIZE(thereminTrophies),
@@ -72,10 +79,13 @@ typedef struct
     linearTouch_t previousPitchTouch;
     linearTouch_t volumeTouch;
     linearTouch_t pitchTouch;
-    uint16_t buttonState;
 
+    int8_t octave;
+    int8_t waveform;
     int32_t showNote;
-    int64_t noteMessageTimeUs;
+
+    const char* message;
+    int64_t messageTimeUs;
 
     /// Last left touch strip value, 0-1023
     int32_t volume;
@@ -130,13 +140,12 @@ swadgeMode_t thereminMode = {
 
 static const char* noteNames[]   = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "C"};
 static const int32_t noteFreqs[] = {131, 139, 147, 156, 165, 175, 185, 196, 208, 220, 233, 247, 262};
-#define THEREMIN_MIN_HZ noteFreqs[0]
-#define THEREMIN_MAX_HZ noteFreqs[ARRAY_SIZE(noteFreqs) - 1]
-
+#define THEREMIN_MIN_HZ     noteFreqs[0]
+#define THEREMIN_MAX_HZ     noteFreqs[ARRAY_SIZE(noteFreqs) - 1]
 #define THEREMIN_MAX_VOLUME 255
 
 /// Time required for 1 volume step change (0-1023)
-#define VOLUME_CHANGE_US_PER_STEP 200
+#define VOLUME_CHANGE_US_PER_STEP 150
 /// Time required for 1 pitch step change (0-1023)
 #define PITCH_CHANGE_US_PER_STEP 100
 
@@ -152,6 +161,9 @@ static const int32_t noteFreqs[] = {131, 139, 147, 156, 165, 175, 185, 196, 208,
 #define PITCH_ORGAN_MASK_WIDTH_MAX  24
 #define PITCH_ORGAN_MASK_HEIGHT_MIN 80
 #define PITCH_ORGAN_MASK_HEIGHT_MAX 218
+
+/// How long to display settings change messages
+#define MESSAGE_DISP_TIME 1000000
 
 static void thereminEnterMode(void)
 {
@@ -172,6 +184,8 @@ static void thereminEnterMode(void)
     loadWsg(THEREMIN_PITCH_ORGAN_WSG, &theremin->wsg.pitchOrgan, false);
 
     loadFont(PIX_ROMANA_FONT, &theremin->font, false);
+
+    theremin->octave = 1;
 }
 
 static void thereminExitMode(void)
@@ -191,18 +205,61 @@ static void thereminMainLoop(int64_t elapsedUs)
     buttonEvt_t evt = {0};
     while (checkButtonQueueWrapper(&evt))
     {
-        theremin->buttonState = evt.state;
-
-        if (evt.button == PB_A && evt.down)
+        if (evt.down)
         {
-            theremin->showNote          = !theremin->showNote;
-            theremin->noteMessageTimeUs = 1000000;
-            writeNamespaceNvs32(thereminNvsNamespace, thereminNvsKeyShowNote, theremin->showNote);
-        }
+            if (evt.button == PB_A)
+            {
+                theremin->showNote = !theremin->showNote;
+                if (theremin->showNote)
+                {
+                    theremin->message = thereminShowNotesMsg;
+                }
+                else
+                {
+                    theremin->message = thereminHideNotesMsg;
+                }
+                theremin->messageTimeUs = MESSAGE_DISP_TIME;
+                writeNamespaceNvs32(thereminNvsNamespace, thereminNvsKeyShowNote, theremin->showNote);
+            }
 
-        if (evt.button == PB_START && evt.down)
-        {
-            switchToSwadgeMode(&mainMenuMode);
+            int8_t octaveChange = 0;
+            if (evt.button == PB_UP)
+            {
+                octaveChange = 1;
+            }
+            else if (evt.button == PB_DOWN)
+            {
+                octaveChange = -1;
+            }
+            if (octaveChange != 0)
+            {
+                int8_t octaves          = ARRAY_SIZE(thereminOctaveMsg);
+                theremin->octave        = (theremin->octave + octaveChange + octaves) % octaves;
+                theremin->message       = thereminOctaveMsg[theremin->octave];
+                theremin->messageTimeUs = MESSAGE_DISP_TIME;
+            }
+
+            int8_t waveformChange = 0;
+            if (evt.button == PB_RIGHT)
+            {
+                waveformChange = 1;
+            }
+            else if (evt.button == PB_LEFT)
+            {
+                waveformChange = -1;
+            }
+            if (waveformChange != 0)
+            {
+                int8_t waveforms        = ARRAY_SIZE(thereminWaveforms);
+                theremin->waveform      = (theremin->waveform + waveformChange + waveforms) % waveforms;
+                theremin->message       = thereminWaveforms[theremin->waveform].name;
+                theremin->messageTimeUs = MESSAGE_DISP_TIME;
+            }
+
+            if (evt.button == PB_START)
+            {
+                switchToSwadgeMode(&mainMenuMode);
+            }
         }
     }
 
@@ -266,11 +323,10 @@ static void thereminMainLoop(int64_t elapsedUs)
     theremin->pitch += CLAMP(pitchTarget - theremin->pitch, -elapsedUs / PITCH_CHANGE_US_PER_STEP,
                              elapsedUs / PITCH_CHANGE_US_PER_STEP);
 
+    int32_t noteHz   = theremin->pitch * (THEREMIN_MAX_HZ - THEREMIN_MIN_HZ) / 1023 + THEREMIN_MIN_HZ;
     const char* note = NULL;
     if (theremin->pitchTouch.touched)
     {
-        int32_t noteHz = theremin->pitch * (THEREMIN_MAX_HZ - THEREMIN_MIN_HZ) / 1023 + THEREMIN_MIN_HZ;
-
         int32_t closestFreq = 0;
         for (int i = 0; i < ARRAY_SIZE(noteFreqs); i++)
         {
@@ -280,11 +336,9 @@ static void thereminMainLoop(int64_t elapsedUs)
                 note        = noteNames[i];
             }
         }
-
-        // TODO: Multiple octaves?
-        // noteHz = noteHz << (theremin->octave - 1);
-        swSynthSetFreq(&theremin->thereminOsc, noteHz);
     }
+    noteHz = noteHz << theremin->octave;
+    swSynthSetFreq(&theremin->thereminOsc, noteHz);
 
     swSynthSetVolume(&theremin->thereminOsc, theremin->volume * THEREMIN_MAX_VOLUME / 1023);
 
@@ -325,18 +379,10 @@ static void thereminMainLoop(int64_t elapsedUs)
     drawEllipseFilled(pitchOrganX + 37, pitchOrganY + 192 + maskHeight / 2, maskWidth / 2, maskHeight / 2, c100);
 
     const char* msg = NULL;
-    if (theremin->noteMessageTimeUs > 0)
+    if (theremin->messageTimeUs > 0)
     {
-        if (theremin->showNote)
-        {
-            msg = thereminShowNoteOn;
-        }
-        else
-        {
-            msg = thereminShowNoteOff;
-        }
-
-        theremin->noteMessageTimeUs -= elapsedUs;
+        msg = theremin->message;
+        theremin->messageTimeUs -= elapsedUs;
     }
     else if (theremin->showNote)
     {
@@ -362,24 +408,12 @@ static void thereminDacCallback(int16_t* samples, int16_t len)
     }
 }
 
-/// Precomputed table of a fourier series with terms:
-/// a: [0, 0, -0.37, -0.75, -1, -1, -1, -1]
-/// b: [0, 1, 0.58, -0.1, -0.7, -1, -1, -1]
-static const int8_t thereminWaveTable[]
-    = {108, 115, 121, 125, 127, 127, 126, 122, 117, 111, 103, 93,  83,  71,  59,  46,  34,  21,  8,   -4,  -16, -27,
-       -37, -45, -52, -58, -62, -65, -67, -67, -66, -63, -60, -56, -50, -45, -38, -32, -25, -19, -13, -7,  -2,  3,
-       7,   10,  13,  15,  16,  16,  16,  15,  14,  13,  11,  9,   7,   5,   3,   2,   1,   0,   0,   0,   0,   2,
-       3,   5,   7,   10,  13,  16,  19,  22,  24,  27,  29,  31,  32,  33,  34,  34,  34,  33,  32,  30,  28,  26,
-       24,  22,  19,  17,  15,  13,  11,  10,  9,   9,   9,   9,   10,  11,  13,  15,  17,  19,  21,  24,  26,  29,
-       31,  33,  34,  35,  36,  37,  37,  37,  36,  35,  33,  32,  30,  28,  26,  24,  22,  20,  18,  17,  16,  15,
-       15,  15,  16,  16,  18,  19,  21,  23,  25,  27,  30,  32,  34,  35,  37,  38,  39,  40,  40,  39,  39,  38,
-       36,  35,  33,  31,  29,  27,  25,  23,  21,  20,  18,  18,  17,  18,  18,  19,  21,  22,  24,  27,  29,  32,
-       35,  37,  40,  42,  44,  46,  47,  48,  48,  48,  48,  47,  45,  43,  41,  39,  36,  34,  31,  29,  27,  25,
-       24,  23,  23,  24,  25,  26,  29,  31,  35,  39,  43,  47,  52,  56,  61,  65,  68,  72,  74,  75,  76,  76,
-       75,  72,  69,  64,  59,  53,  46,  38,  30,  22,  14,  5,   -3,  -10, -17, -22, -27, -30, -33, -33, -32, -30,
-       -26, -21, -14, -6,  3,   13,  24,  35,  46,  58,  69,  80,  91,  100};
-
 static int16_t thereminGenerateWaveform(uint16_t idx, void* data)
 {
-    return thereminWaveTable[idx] * 256;
+    int8_t multiplier = 1;
+    if (theremin->waveform == 3)
+    {
+        multiplier = 4;
+    }
+    return thereminWaveforms[theremin->waveform].table[idx] * multiplier;
 }
