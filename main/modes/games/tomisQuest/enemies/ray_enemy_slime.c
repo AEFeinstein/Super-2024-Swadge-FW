@@ -172,7 +172,7 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             }
 
             RUN_TIMER_EVERY(state->animTimer, (state->stateTimer > 250000) ? 250000 : 8000, elapsedUs, {
-                state->spriteIdx = (state->spriteIdx + 1 & 0b1);
+                state->spriteIdx = ((state->spriteIdx + 1) & 0b1);
                 enemy->c.sprite  = state->sprites[state->spriteIdx];
             });
 
@@ -188,7 +188,7 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             }
 
             RUN_TIMER_EVERY(state->animTimer, 100000, elapsedUs, {
-                state->spriteIdx = (state->spriteIdx + 1 & 0b1);
+                state->spriteIdx = ((state->spriteIdx + 1) & 0b1);
                 enemy->c.sprite  = state->sprites[state->spriteIdx];
             });
 
