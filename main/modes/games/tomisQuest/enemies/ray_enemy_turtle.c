@@ -45,7 +45,6 @@ static void rayEnemyTurtleCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, re
 static void rayEnemyTurtleGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
 static void rayEnemyTurtlePickDirection(ray_t* ray, rayEnemy_t* enemy);
 static void rayEnemyTurtleAnimateWalking(ray_t* ray, rayEnemy_t* enemy);
-static void rayEnemyTurtleShoot(ray_t* ray, rayEnemy_t* enemy);
 
 //==============================================================================
 // Functions
@@ -139,27 +138,6 @@ void rayEnemyTurtleAnimateWalking(ray_t* ray, rayEnemy_t* enemy)
         enemy->c.sprite  = state->sprites[state->spriteIdx];
         enemy->c.spriteMirrored = !enemy->c.spriteMirrored;
     }
-}
-
-void rayEnemyTurtleShoot(ray_t* ray, rayEnemy_t* enemy)
-{
-    // Find the direction from the turret to the player
-    vec_q24_8 dirToPlayer;
-    dirToPlayer.x = ray->p.posX - enemy->c.posX;
-    dirToPlayer.y = ray->p.posY - enemy->c.posY;
-    fastNormVec(&dirToPlayer.x, &dirToPlayer.y);
-
-    // Scale to 3/8 speed
-    dirToPlayer.x = (3 * dirToPlayer.x) / 8;
-    dirToPlayer.y = (3 * dirToPlayer.y) / 8;
-
-    // Shoot a bullet
-    rayCreateBullet(ray,                                      //
-                    OBJ_BULLET_SHIELD_0 + (esp_random() % 4), // Type
-                    enemy->c.posX, enemy->c.posY,             // Position
-                    dirToPlayer.x, dirToPlayer.y,             // Velocity
-                    0, 0,                                     // Acceleration
-                    -1, false);
 }
 
 /**
