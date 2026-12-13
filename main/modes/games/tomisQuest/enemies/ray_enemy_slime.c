@@ -69,14 +69,14 @@ void rayInitEnemySlime(ray_t* ray, rayEnemy_t* e)
     loadTexture(ray, OBJ_BULLET_SHIELD_3_WSG, OBJ_BULLET_SHIELD_3);
 
     // Load enemy textures
-    ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_BOX_WSG, OBJ_ENEMY_BOX);
-    ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_NINJA_WSG, OBJ_ENEMY_SLIME);
-    ns->sprites[2] = loadTexture(ray, OBJ_ENEMY_NINJA_1_WSG, EMPTY);
+    ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_SLIME_000_WSG, OBJ_ENEMY_SLIME);
+    ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_SLIME_001_WSG, EMPTY);
+    ns->sprites[2] = loadTexture(ray, OBJ_ENEMY_SLIME_002_WSG, EMPTY);
 
     // Start as a not box
-    ns->spriteIdx = 1;
+    ns->spriteIdx = 0;
     e->c.sprite   = ns->sprites[ns->spriteIdx];
-    e->portrait   = ns->sprites[1];
+    e->portrait   = ns->sprites[0];
 
     ns->state      = TQ_EN_SLIME_ST_IDLE;
     ns->stateTimer = 3000000;
@@ -101,31 +101,27 @@ static void rayEnemySlimePickDirection(rayEnemy_t* enemy)
     // Pick a random cardinal direction
     state->dir.x            = 0;
     state->dir.y            = 0;
-    enemy->c.spriteRotation = 0;
+
     switch (esp_random() & 0x03)
     {
         case 0x00:
         {
             state->dir.x            = TO_FX(1);
-            enemy->c.spriteRotation = 90;
             break;
         }
         case 0x01:
         {
             state->dir.x            = -TO_FX(1);
-            enemy->c.spriteRotation = 270;
             break;
         }
         case 0x02:
         {
             state->dir.y            = TO_FX(1);
-            enemy->c.spriteRotation = 180;
             break;
         }
         case 0x03:
         {
             state->dir.y            = -TO_FX(1);
-            enemy->c.spriteRotation = 0;
             break;
         }
     }
@@ -204,6 +200,11 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 state->vel = fpvMulSc(state->dir, TO_FX_FRAC(4, 3));
             }
 
+            RUN_TIMER_EVERY(state->animTimer, (state->stateTimer > 250000) ? 250000 : 8000, elapsedUs, {
+                state->spriteIdx = (state->spriteIdx+1 & 0b1);
+                enemy->c.sprite  = state->sprites[state->spriteIdx];
+            });
+
             break;
         }
         case TQ_EN_SLIME_ST_MOVING:
@@ -215,6 +216,11 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 state->stateTimer = 2000000 + ((esp_random() & 0b11) * 500000);
             }
 
+            RUN_TIMER_EVERY(state->animTimer, 100000, elapsedUs, {
+                state->spriteIdx = (state->spriteIdx+1 & 0b1);
+                enemy->c.sprite  = state->sprites[state->spriteIdx];
+            });
+
             break;
         }
         case TQ_EN_SLIME_ST_STUNNED:
@@ -222,6 +228,12 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             enemy->c.spriteRotation = 0;
             state->vel.x            = 0;
             state->vel.y            = 0;
+
+            if(state->spriteIdx != 2)
+            {
+                state->spriteIdx = 2;
+                enemy->c.sprite  = state->sprites[state->spriteIdx];
+            }
 
             state->stateTimer -= elapsedUs;
             if (state->stateTimer < 0)
