@@ -103,7 +103,7 @@ static void fcAddToSwadgePassPacket(struct swadgePassPacket* packet);
 static void loadUserFairy(void);
 static void loadFromSwadgePass(void);
 static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu);
-static void convertMACToInt(char* mac, int* i);
+static void convertMACToInt(char* mac, uint8_t* i);
 
 //==============================================================================
 // Variables
@@ -292,12 +292,22 @@ static void loadFromSwadgePass(void)
     node_t* spNode = spList.first;
     while (spNode)
     {
-        swadgePassData_t* spd = (swadgePassData_t*)spNode->val;
-        for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
-        {
-        }
+        uint8_t i[3]           = {0};
+        bool alreadyExists     = false;
+        swadgePassData_t* spd  = (swadgePassData_t*)spNode->val;
         savedProfile_t* sfp    = &fcd->sps[currIdx];
         swadgePassPacket_t spp = spd->data.packet;
+        // Convert MAC
+        convertMACToInt(spd->key, i);
+        for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
+        {
+            if (0 == memcmp(i, fcd->sps[idx].mac, 3 * sizeof(int8_t)))
+            {
+                alreadyExists = true;
+                sfp           = &fcd->sps[idx];
+                break;
+            }
+        }
         if (!isPacketUsedByMode(spd, &fairyCollectionMode))
         {
             memcpy(&sfp->fairy, &spp.fairyCol.fairy, sizeof(fairy_t));
@@ -306,21 +316,17 @@ static void loadFromSwadgePass(void)
             memcpy(&sfp->timeOfPacket, &spd->data.timeRecv, sizeof(int32_t));
             memcpy(&sfp->totalScore, &spp.totalScore, sizeof(uint16_t));
             memcpy(&sfp->pt, &spp.packedTrophy, sizeof(packedTrophy_t));
-
-            // Convert MAC
-            int i[3] = {0};
-            convertMACToInt(spd->key, i);
-            for (int idx = 0; idx < 3; idx++)
-            {
-                sfp->mac[idx] = i[idx];
-            }
+            memcpy(&sfp->mac, i, 3 * sizeof(uint8_t));
 
             // Clean up
-            setPacketUsedByMode(spd, &fairyCollectionMode, true);
-            currIdx++;
-            if (currIdx >= FC_MAX_NUM_FAIRIES)
+            //setPacketUsedByMode(spd, &fairyCollectionMode, true);
+            if (!alreadyExists)
             {
-                currIdx = 0;
+                currIdx++;
+                if (currIdx >= FC_MAX_NUM_FAIRIES)
+                {
+                    currIdx = 0;
+                }
             }
         }
         spNode = spNode->next;
@@ -350,7 +356,7 @@ static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu
     return false;
 }
 
-static void convertMACToInt(char* mac, int* i)
+static void convertMACToInt(char* mac, uint8_t* i)
 {
     for (int idx = 0; idx < 3; idx++)
     {
