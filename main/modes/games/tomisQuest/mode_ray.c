@@ -274,7 +274,7 @@ static void rayEnterMode(void)
     globalMidiPlayerGet(MIDI_BGM)->loop = true;
 
     // Load SFX
-    loadMidiFile(R_DOOR_OPEN_MID, &ray->sfx_door_open, true);
+    loadMidiFile(TQM_DOOR_OPEN_MID, &ray->sfx_door_open, true);
     loadMidiFile(R_E_DAMAGE_MID, &ray->sfx_e_damage, true);
     loadMidiFile(R_E_DEAD_MID, &ray->sfx_e_dead, true);
     loadMidiFile(R_P_DAMAGE_MID, &ray->sfx_p_damage, true);
