@@ -79,7 +79,6 @@ void rayInitEnemySlime(ray_t* ray, rayEnemy_t* e)
     e->collisionFn      = rayEnemySlimeCheckPlayerCollision;
     e->getShotFn        = rayEnemySlimeGetShot;
     e->dropAfterDeathFn = rayEnemyStandardItemDrop;
-
 }
 
 /**
@@ -92,29 +91,29 @@ static void rayEnemySlimePickDirection(rayEnemy_t* enemy)
     slimeState_t* state = enemy->state;
 
     // Pick a random cardinal direction
-    state->dir.x            = 0;
-    state->dir.y            = 0;
+    state->dir.x = 0;
+    state->dir.y = 0;
 
     switch (esp_random() & 0x03)
     {
         case 0x00:
         {
-            state->dir.x            = TO_FX(1);
+            state->dir.x = TO_FX(1);
             break;
         }
         case 0x01:
         {
-            state->dir.x            = -TO_FX(1);
+            state->dir.x = -TO_FX(1);
             break;
         }
         case 0x02:
         {
-            state->dir.y            = TO_FX(1);
+            state->dir.y = TO_FX(1);
             break;
         }
         case 0x03:
         {
-            state->dir.y            = -TO_FX(1);
+            state->dir.y = -TO_FX(1);
             break;
         }
     }
@@ -173,7 +172,7 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             }
 
             RUN_TIMER_EVERY(state->animTimer, (state->stateTimer > 250000) ? 250000 : 8000, elapsedUs, {
-                state->spriteIdx = (state->spriteIdx+1 & 0b1);
+                state->spriteIdx = (state->spriteIdx + 1 & 0b1);
                 enemy->c.sprite  = state->sprites[state->spriteIdx];
             });
 
@@ -189,7 +188,7 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             }
 
             RUN_TIMER_EVERY(state->animTimer, 100000, elapsedUs, {
-                state->spriteIdx = (state->spriteIdx+1 & 0b1);
+                state->spriteIdx = (state->spriteIdx + 1 & 0b1);
                 enemy->c.sprite  = state->sprites[state->spriteIdx];
             });
 
@@ -201,7 +200,7 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             state->vel.x            = 0;
             state->vel.y            = 0;
 
-            if(state->spriteIdx != 2)
+            if (state->spriteIdx != 2)
             {
                 state->spriteIdx = 2;
                 enemy->c.sprite  = state->sprites[state->spriteIdx];
@@ -213,7 +212,7 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 state->state      = TQ_EN_SLIME_ST_IDLE;
                 state->stateTimer = 1000000;
             }
-            
+
             break;
         }
         case TQ_EN_SLIME_ST_BUMPED:
@@ -222,7 +221,7 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
             if (state->stateTimer <= 0)
             {
-                state->state = TQ_EN_SLIME_ST_IDLE;
+                state->state      = TQ_EN_SLIME_ST_IDLE;
                 state->stateTimer = 50000;
             }
             break;
@@ -250,7 +249,7 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     }
     else
     {
-        switch(state->state)
+        switch (state->state)
         {
             case TQ_EN_SLIME_ST_MOVING:
                 state->state      = TQ_EN_SLIME_ST_IDLE;
@@ -261,7 +260,6 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 state->vel.y = -state->vel.y;
                 break;
         }
-        
     }
 
     // Not dead yet!
@@ -278,7 +276,8 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
  * @param deltaX The X distance the player is trying to move
  * @param deltaY The Y distance the player is trying to move
  */
-void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                       q24_8* deltaX, q24_8* deltaY)
 {
     slimeState_t* state = enemy->state;
 
@@ -288,9 +287,9 @@ void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_
         rectangle_t enemyBB = rayGetObjBB(&enemy->c);
         if (rectRectIntersection(player, enemyBB, NULL))
         {
-            if(state->state != TQ_EN_SLIME_ST_STUNNED)
+            if (state->state != TQ_EN_SLIME_ST_STUNNED)
             {
-                state->state = TQ_EN_SLIME_ST_STUNNED;
+                state->state      = TQ_EN_SLIME_ST_STUNNED;
                 state->stateTimer = 3000000;
             }
             else
@@ -298,21 +297,19 @@ void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_
                 state->stateTimer += 500000;
             }
 
-            ray->ps.jumpVel =  -TO_FX_FRAC(2, 8);
-            ray->ps.vel.x = ray->p.posX - enemy->c.posX;
-            ray->ps.vel.y = ray->p.posY - enemy->c.posY;
+            ray->ps.jumpVel = -TO_FX_FRAC(2, 8);
+            ray->ps.vel.x   = ray->p.posX - enemy->c.posX;
+            ray->ps.vel.y   = ray->p.posY - enemy->c.posY;
             fastNormVec(&ray->ps.vel.x, &ray->ps.vel.y);
 
             // Bump player for 250ms
             ray->ps.bumpTimer = 250000;
         }
-    } 
+    }
     else if (state->state < TQ_EN_SLIME_ST_STUNNED /* IDLE or MOVING only*/ && enemy->iFrameTimer <= 0)
     {
         checkPlayerEnemyStandardCollision(ray, enemy, playerInitial, player, deltaX, deltaY);
     }
-
-    
 }
 
 /**
@@ -335,7 +332,7 @@ bool rayEnemySlimeGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet
             state->vel.x = enemy->c.posX - ray->p.posX;
             state->vel.y = enemy->c.posY - ray->p.posY;
             fastNormVec(&state->vel.x, &state->vel.y);
-            
+
             if (state->state != TQ_EN_SLIME_ST_STUNNED)
             {
                 // Give the player a bump away from the enemy
