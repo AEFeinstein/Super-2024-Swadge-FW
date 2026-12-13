@@ -41,8 +41,8 @@
 #define CLOUD_MIN_SPEED_PX_PER_SEC 4
 #define CLOUD_MAX_SPEED_PX_PER_SEC 25
 
-#define BATTERY_LVL_FULL          872 // The battery read value that indicates "full"
-#define BATTERY_LVL_DEAD          452 // The battery read value that indicates "RIP"
+//#define BATTERY_LVL_FULL          872 // The battery read value that indicates "full"
+//#define BATTERY_LVL_DEAD          452 // The battery read value that indicates "RIP"
 #define BATTERY_TOP_INSET         3
 #define BATTERY_SIDE_BOTTOM_INSET 2
 
@@ -93,6 +93,9 @@ menuZorldoRenderer_t* initMenuZorldoRenderer(font_t* titleFont, font_t* menuFont
     loadWsg(ZORLDO_MENU_CORNER_WSG, &renderer->corner, true);
     loadWsg(ZORLDO_MENU_EWI_WSG, &renderer->ewi, true);
     loadWsg(ZORLDO_MENU_BATTERY_WSG, &renderer->battery, true);
+    loadWsg(ZORLDO_MENU_BATTERY_CHARGE_WSG, &renderer->batteryCharge, true);
+    loadWsg(ZORLDO_MENU_BATTERY_ERROR_WSG, &renderer->batteryError, true);
+    loadWsg(ZORLDO_MENU_BATTERY_FULL_WSG, &renderer->batteryFull, true);
     loadWsg(ZORLDO_MENU_TOMI_WSG, &renderer->tomi, true);
 
     loadWsg(ZORLDO_MENU_ARROW_PAGE_UP_WSG, &renderer->arrowPageUp, true);
@@ -172,6 +175,9 @@ void deinitMenuZorldoRenderer(menuZorldoRenderer_t* renderer)
     freeWsg(&renderer->corner);
     freeWsg(&renderer->ewi);
     freeWsg(&renderer->battery);
+    freeWsg(&renderer->batteryCharge);
+    freeWsg(&renderer->batteryError);
+    freeWsg(&renderer->batteryFull);
     freeWsg(&renderer->tomi);
 
     freeWsg(&renderer->arrowPageUp);
@@ -438,7 +444,8 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
     if (menu->showBattery)
     {
         // Read battery every 10s
-        RUN_TIMER_EVERY(menu->batteryReadTimer, 10000000, elapsedUs, { menu->batteryLevel = readBattmon(); });
+        RUN_TIMER_EVERY(menu->batteryReadTimer, 10000000, elapsedUs,
+                { menu->batteryStatus = readBatteryStatus(); });
     }
 
     // Run a timer to blink up and down page arrows
@@ -571,39 +578,81 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
     }
 
     if (menu->showBattery)
+{
+    const batteryStatus_t* battery = &menu->batteryStatus;
+
+    // Show an empty gray icon until the raw battery readings are calibrated.
+    uint8_t batteryPct = battery->valid ? battery->percent : 0;
+
+    paletteColor_t meterColor;
+    if (!battery->valid)
     {
-        //  Draw the battery indicator depending on the last read value
-        uint8_t batteryPct;
-        if (menu->batteryLevel <= 0)
-        {
-            batteryPct = 100;
-        }
-        else
-        {
-            batteryPct = (menu->batteryLevel - BATTERY_LVL_DEAD) * 100 / (BATTERY_LVL_FULL - BATTERY_LVL_DEAD);
-        }
+        meterColor = c222;
+    }
+    else if (batteryPct < 30)
+    {
+        meterColor = c400;
+    }
+    else
+    {
+        meterColor = c131;
+    }
 
-        paletteColor_t meterColor;
-        if (batteryPct < 30)
-        {
-            meterColor = c400;
-        }
-        else
-        {
-            meterColor = c131;
-        }
+    int16_t batteryX = TFT_WIDTH - renderer->battery.w - 12;
+    int16_t batteryY = ewiY + (renderer->ewi.h / 2 - renderer->battery.h / 2);
 
-        int16_t batteryX = TFT_WIDTH - renderer->battery.w - 12;
-        int16_t batteryY = ewiY + (renderer->ewi.h / 2 - renderer->battery.h / 2);
-        drawWsgSimple(&renderer->battery, batteryX, batteryY);
+    // Draw the battery outline
+    drawWsgSimple(&renderer->battery, batteryX, batteryY);
 
+    // Draw battery fill when calibrated
+    if (batteryPct > 0)
+    {
         int16_t batteryInnerHeight = renderer->battery.h - BATTERY_TOP_INSET - BATTERY_SIDE_BOTTOM_INSET;
         int16_t filledHeight       = MAX(1, batteryInnerHeight * batteryPct / 100);
+
         drawRectFilled(batteryX + BATTERY_SIDE_BOTTOM_INSET,
                        batteryY + BATTERY_TOP_INSET + (batteryInnerHeight - filledHeight),
                        batteryX + renderer->battery.w - BATTERY_SIDE_BOTTOM_INSET,
                        batteryY + renderer->battery.h - BATTERY_SIDE_BOTTOM_INSET, meterColor);
     }
+
+    // Draw a lightning bolt beside the battery while charging
+    switch (battery->chargeState)
+{
+    case BATT_CHARGING:
+    {
+        //centers charging icon on battery
+        int16_t chargeX = batteryX + (renderer->battery.w - renderer->batteryCharge.w) / 2;
+        int16_t chargeY = batteryY + (renderer->battery.h - renderer->batteryCharge.h) / 2;
+        drawWsgSimple(&renderer->batteryCharge, chargeX, chargeY);
+        break;
+    }
+
+    case BATT_FULL:
+    {
+        //centers Batt full icon on battery
+        int16_t fullX = batteryX + (renderer->battery.w - renderer->batteryFull.w) / 2;
+        int16_t fullY = batteryY + (renderer->battery.h - renderer->batteryFull.h) / 2;
+        drawWsgSimple(&renderer->batteryFull, fullX, fullY);
+        break;
+    }
+
+    case BATT_NOT_CHARGING:
+        // Neither charger signal is asserted. This is the normal unplugged state.
+        break;
+
+    case BATT_UNKNOWN:
+    default:
+    {
+        //centers error icon on battery
+        int16_t errorX = batteryX + (renderer->battery.w - renderer->batteryError.w) / 2;
+        int16_t errorY = batteryY + (renderer->battery.h - renderer->batteryError.h) / 2;
+        drawWsgSimple(&renderer->batteryError, errorX, errorY);
+        break;
+    }
+    } // End switch (battery->chargeState)
+
+} // End if (menu->showBattery)
 
     setGlobalCharSpacing(1);
 }
