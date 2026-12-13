@@ -30,7 +30,7 @@ typedef struct
     vec_q24_8 dir; ///< The direction the turtle is facing
     vec_q24_8 vel; ///< The direction the turtle got bumped
     q24_8 speed;
-    wsg_t* sprites[3];
+    wsg_t* sprites[5];
     int32_t animTimer;
     int8_t spriteIdx;
 } turtleState_t;
@@ -44,6 +44,7 @@ static void rayEnemyTurtleCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, re
                                               q24_8* deltaY);
 static void rayEnemyTurtleGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
 static void rayEnemyTurtlePickDirection(ray_t* ray, rayEnemy_t* enemy);
+static void rayEnemyTurtleAnimateWalking(ray_t* ray, rayEnemy_t* enemy);
 static void rayEnemyTurtleShoot(ray_t* ray, rayEnemy_t* enemy);
 
 //==============================================================================
@@ -72,14 +73,16 @@ void rayInitEnemyTurtle(ray_t* ray, rayEnemy_t* e)
     loadTexture(ray, OBJ_BULLET_SHIELD_3_WSG, OBJ_BULLET_SHIELD_3);
 
     // Load enemy textures
-    ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_BOX_WSG, OBJ_ENEMY_BOX);
-    ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_NINJA_WSG, OBJ_ENEMY_TURTLE);
-    ns->sprites[2] = loadTexture(ray, OBJ_ENEMY_NINJA_1_WSG, EMPTY);
+    ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_TURTLE_000_WSG, OBJ_ENEMY_TURTLE);
+    ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_TURTLE_001_WSG, EMPTY);
+    ns->sprites[2] = loadTexture(ray, OBJ_ENEMY_TURTLE_002_WSG, EMPTY);
+    ns->sprites[3] = loadTexture(ray, OBJ_ENEMY_TURTLE_003_WSG, EMPTY);
+    ns->sprites[4] = loadTexture(ray, OBJ_ENEMY_TURTLE_004_WSG, EMPTY);
 
     // Start as a not box
-    ns->spriteIdx = 1;
+    ns->spriteIdx = 0;
     e->c.sprite   = ns->sprites[ns->spriteIdx];
-    e->portrait   = ns->sprites[1];
+    e->portrait   = ns->sprites[0];
 
     ns->state      = TQ_EN_TURTLE_ST_WALKING;
     ns->stateTimer = 500000;
@@ -110,6 +113,32 @@ static void rayEnemyTurtlePickDirection(ray_t* ray, rayEnemy_t* enemy)
     state->dir.x = ray->p.posX - enemy->c.posX;
     state->dir.y = ray->p.posY - enemy->c.posY;
     fastNormVec(&state->dir.x, &state->dir.y);
+}
+
+void rayEnemyTurtleAnimateWalking(ray_t* ray, rayEnemy_t* enemy)
+{
+    turtleState_t* state = enemy->state;
+    
+    enemy->c.spriteRotation = 0;
+
+    if( ABS(state->vel.x) > ABS(state->vel.y) )
+    {
+        state->spriteIdx = state->spriteIdx = (state->spriteIdx+1 & 0b1);
+        enemy->c.sprite  = state->sprites[state->spriteIdx];
+        enemy->c.spriteMirrored = (state->vel.x > 0);
+    }
+    else if (state->vel.y < 0)
+    {
+        state->spriteIdx = 3;
+        enemy->c.sprite  = state->sprites[state->spriteIdx];
+        enemy->c.spriteMirrored = !enemy->c.spriteMirrored;
+    }
+    else
+    {
+        state->spriteIdx = 2;
+        enemy->c.sprite  = state->sprites[state->spriteIdx];
+        enemy->c.spriteMirrored = !enemy->c.spriteMirrored;
+    }
 }
 
 void rayEnemyTurtleShoot(ray_t* ray, rayEnemy_t* enemy)
@@ -193,6 +222,10 @@ bool rayEnemyTurtleMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 state->stateTimer = 500000;
             }
 
+            RUN_TIMER_EVERY(state->animTimer, 250000, elapsedUs, {
+                rayEnemyTurtleAnimateWalking(ray, enemy);
+            });
+
             break;
         }
         case TQ_EN_TURTLE_ST_CHARGING:
@@ -210,6 +243,12 @@ bool rayEnemyTurtleMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 state->speed            = TO_FX_FRAC(5,2);
                 state->vel = fpvMulSc(state->dir, state->speed);
             }
+
+            RUN_TIMER_EVERY(state->animTimer, (state->stateTimer > 500000) ? 250000 : 8000, elapsedUs, {
+                state->spriteIdx = 4;
+                enemy->c.sprite  = state->sprites[state->spriteIdx];
+                enemy->c.spriteMirrored = !enemy->c.spriteMirrored;
+            });
 
             break;
         }
@@ -231,7 +270,14 @@ bool rayEnemyTurtleMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 rayEnemyTurtlePickDirection(ray, enemy);
                 state->speed = TO_FX_FRAC(1, 4);
                 state->vel = fpvMulSc(state->dir, state->speed);
+                rayEnemyTurtleAnimateWalking(ray, enemy);
             }
+
+            RUN_TIMER_EVERY(state->animTimer, 8000, elapsedUs, {
+                state->spriteIdx = 4;
+                enemy->c.sprite  = state->sprites[state->spriteIdx];
+                enemy->c.spriteMirrored = !enemy->c.spriteMirrored;
+            });
 
             break;
         }
@@ -239,6 +285,9 @@ bool rayEnemyTurtleMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
         {
             state->vel.x            = 0;
             state->vel.y            = 0;
+            state->spriteIdx = 4;
+            enemy->c.sprite  = state->sprites[state->spriteIdx];
+            enemy->c.spriteRotation = 180;
 
             state->stateTimer -= elapsedUs;
             if (state->stateTimer < 0)
@@ -249,6 +298,7 @@ bool rayEnemyTurtleMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 rayEnemyTurtlePickDirection(ray, enemy);
                 state->speed = TO_FX_FRAC(1, 4);
                 state->vel = fpvMulSc(state->dir, state->speed);
+                rayEnemyTurtleAnimateWalking(ray, enemy);
             }
             
             break;
@@ -265,6 +315,7 @@ bool rayEnemyTurtleMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 rayEnemyTurtlePickDirection(ray, enemy);
                 state->speed = TO_FX_FRAC(1, 4);
                 state->vel = fpvMulSc(state->dir, state->speed);
+                rayEnemyTurtleAnimateWalking(ray, enemy);
             }
             break;
         }
