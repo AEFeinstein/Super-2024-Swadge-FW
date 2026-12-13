@@ -360,27 +360,13 @@ bool rayEnemyRocklionMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     }
     else
     {
-        /*switch(state->state)
-        {
-            case TQ_EN_ROCKLION_ST_MOVING:
-                state->state      = TQ_EN_ROCKLION_ST_IDLE;
-                state->stateTimer = 300000;
-                break;
-            default:*/
-                //fpvMulSc(state->dir, TO_FX(-1));
-                
-                //fpvMulSc(state->vel, TO_FX(-1));
-                state->speed = -state->speed;
-                state->vel = fpvMulSc(state->dir, state->speed);
-                vec_t v      = {.x = state->vel.x, .y = state->vel.y};
-                vec_t rv     = rotateVec2d(v, -50 + (esp_random() % 100));
-                state->vel.x = rv.x;
-                state->vel.y = rv.y;
-                //state->vel.x = -state->vel.x;
-                //state->vel.y = -state->vel.y;
-        /*        break;
-        }*/
-        
+        //This method of changing enemy direction breaks the dir vector!
+        state->speed = -state->speed;
+        state->vel = fpvMulSc(state->dir, state->speed);
+        vec_t v      = {.x = state->vel.x, .y = state->vel.y};
+        vec_t rv     = rotateVec2d(v, -50 + (esp_random() % 100));
+        state->vel.x = rv.x;
+        state->vel.y = rv.y;
     }
 
     // Not dead yet!
@@ -452,29 +438,15 @@ void rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bul
         case OBJ_BULLET_ARROW:
         case OBJ_BULLET_BOMB:
         {
-            enemy->health = -1;
+            if(state->state != TQ_EN_ROCKLION_ST_STUNNED)
+            {
+                state->state      = TQ_EN_ROCKLION_ST_STUNNED;
+                state->stateTimer = 5000000;
+            }
             break;
         }
         case OBJ_BULLET_BOOMERANG:
         {
-            if(state->state != TQ_EN_ROCKLION_ST_CHARGING && state->state != TQ_EN_ROCKLION_ST_ATTACKING)
-            {
-                // Give the rocklion a bump away from the player
-                // state->vel.x = enemy->c.posX - ray->p.posX;
-                // state->vel.y = enemy->c.posY - ray->p.posY;
-                // fastNormVec(&state->vel.x, &state->vel.y);
-
-                if(state->state != TQ_EN_ROCKLION_ST_STUNNED)
-                {
-                    state->state      = TQ_EN_ROCKLION_ST_STUNNED;
-                    state->stateTimer = 5000000;
-                }
-                else
-                {
-                    state->stateTimer += 50000;
-                }
-            }
-            
             break;
         }
         case OBJ_BULLET_SHIELD_0:
