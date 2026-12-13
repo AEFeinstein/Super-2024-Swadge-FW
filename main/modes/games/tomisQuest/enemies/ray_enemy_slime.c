@@ -37,9 +37,9 @@ typedef struct
 //==============================================================================
 
 static bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
-static void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX,
-                                              q24_8* deltaY);
-static void rayEnemySlimeGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
+                                              rectangle_t player, q24_8* deltaX, q24_8* deltaY);
+static bool rayEnemySlimeGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
 static void rayEnemySlimePickDirection(rayEnemy_t* enemy);
 
 //==============================================================================
@@ -278,7 +278,7 @@ bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
  * @param deltaX The X distance the player is trying to move
  * @param deltaY The Y distance the player is trying to move
  */
-void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
 {
     slimeState_t* state = enemy->state;
 
@@ -309,7 +309,7 @@ void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_
     } 
     else if (state->state < TQ_EN_SLIME_ST_STUNNED /* IDLE or MOVING only*/ && enemy->iFrameTimer <= 0)
     {
-        checkPlayerEnemyStandardCollision(ray, enemy, player, deltaX, deltaY);
+        checkPlayerEnemyStandardCollision(ray, enemy, playerInitial, player, deltaX, deltaY);
     }
 
     
@@ -322,7 +322,7 @@ void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_
  * @param enemy The enemy which was shot
  * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
  */
-void rayEnemySlimeGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemySlimeGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
 {
     // Convenience pointer
     slimeState_t* state = enemy->state;
@@ -353,14 +353,15 @@ void rayEnemySlimeGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet
 
                 state->state      = TQ_EN_SLIME_ST_BUMPED;
                 state->stateTimer = 250000;
+                return true;
             }
-            break;
+            return false;
         }
         case OBJ_BULLET_ARROW:
         case OBJ_BULLET_BOMB:
         {
             enemy->health = -1;
-            break;
+            return true;
         }
         case OBJ_BULLET_BOOMERANG:
         case OBJ_BULLET_SHIELD_0:
@@ -373,11 +374,11 @@ void rayEnemySlimeGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet
 
             state->state      = TQ_EN_SLIME_ST_BUMPED;
             state->stateTimer = 250000;
-            break;
+            return true;
         }
         default:
         {
-            return;
+            return false;
         }
     }
 }

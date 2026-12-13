@@ -40,9 +40,9 @@ typedef struct
 //==============================================================================
 
 static bool rayEnemyRocklionMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
-static void rayEnemyRocklionCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX,
-                                              q24_8* deltaY);
-static void rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static void rayEnemyRocklionCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
+                                              rectangle_t player, q24_8* deltaX, q24_8* deltaY);
+static bool rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
 static void rayEnemyRocklionPickDirection(ray_t* ray, rayEnemy_t* enemy);
 static void rayEnemyRocklionAnimateWalking(ray_t* ray, rayEnemy_t* enemy);
 static void rayEnemyRocklionShoot(ray_t* ray, rayEnemy_t* enemy);
@@ -383,13 +383,13 @@ bool rayEnemyRocklionMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
  * @param deltaX The X distance the player is trying to move
  * @param deltaY The Y distance the player is trying to move
  */
-void rayEnemyRocklionCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemyRocklionCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
 {
     rocklionState_t* state = enemy->state;
 
    if (state->state != TQ_EN_ROCKLION_ST_STUNNED && enemy->iFrameTimer <= 0)
     {
-        checkPlayerEnemyStandardCollision(ray, enemy, player, deltaX, deltaY);
+        checkPlayerEnemyStandardCollision(ray, enemy, playerInitial, player, deltaX, deltaY);
     }
     
 }
@@ -401,7 +401,7 @@ void rayEnemyRocklionCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectang
  * @param enemy The enemy which was shot
  * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
  */
-void rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
 {
     // Convenience pointer
     rocklionState_t* state = enemy->state;
@@ -432,8 +432,9 @@ void rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bul
 
                 state->state      = TQ_EN_ROCKLION_ST_BUMPED;
                 state->stateTimer = 250000;
+                return true;
             }
-            break;
+            return false;
         }
         case OBJ_BULLET_ARROW:
         case OBJ_BULLET_BOMB:
@@ -443,11 +444,11 @@ void rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bul
                 state->state      = TQ_EN_ROCKLION_ST_STUNNED;
                 state->stateTimer = 5000000;
             }
-            break;
+            return false;
         }
         case OBJ_BULLET_BOOMERANG:
         {
-            break;
+            return false;
         }
         case OBJ_BULLET_SHIELD_0:
         case OBJ_BULLET_SHIELD_1:
@@ -459,11 +460,11 @@ void rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bul
 
             state->state      = TQ_EN_ROCKLION_ST_BUMPED;
             state->stateTimer = 250000;
-            break;
+            return true;
         }
         default:
         {
-            return;
+            return false;
         }
     }
 }
