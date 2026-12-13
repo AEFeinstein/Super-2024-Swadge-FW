@@ -101,7 +101,7 @@ class midiType(Enum):
     TQM_OVERTURE = 24
     TQM_SAINTS = 25
     TQM_SECLUDED_FOREST = 26
-    R_DOOR_OPEN_MID = 27
+    TQM_DOOR_OPEN_MID = 27
     R_E_DAMAGE_MID = 28
     R_E_DEAD_MID = 29
     R_P_DAMAGE_MID = 30
