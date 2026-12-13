@@ -67,10 +67,9 @@ void rayCreateBullet(ray_t* ray, rayMapCellType_t bulletType, q24_8 posX, q24_8 
             }
             else
             {
-                // Width is based on the texture width as a fraction of a cell
-                newBullet->c.bound.box.w = TO_FX_FRAC(newBullet->c.sprite->w, CELL_SIZE);
-                newBullet->c.bound.box.h = TO_FX_FRAC(newBullet->c.sprite->h, CELL_SIZE);
-                // Don't set radius
+                // Other radii are estimated from averaging the width and height of the sprite
+                newBullet->c.bound.radius
+                    = TO_FX_FRAC((newBullet->c.sprite->w + newBullet->c.sprite->h) / 4, CELL_SIZE);
             }
 
             // Spawn it at the given position
@@ -558,6 +557,22 @@ rectangle_t rayGetObjBB(const rayObjCommon_t* obj)
 }
 
 /**
+ * @brief Get the bounding circle for a bullet
+ *
+ * @param obj The bullet
+ * @return A bounding circle
+ */
+circle_t rayGetObjCirc(const rayObjCommon_t* obj)
+{
+    circle_t circ = {
+        .pos.x  = c->posX,
+        .pos.y  = c->posY,
+        .radius = c->bound.radius,
+    };
+    return circ;
+}
+
+/**
  * @brief Check if two ::rayObjCommon_t intersect
  *
  * @param obj1 The first rayObjCommon_t to check for intersection
@@ -592,7 +607,7 @@ void checkRayCollisions(ray_t* ray)
         if (0 == bullet->c.id)
         {
             // An enemy's bullet
-            if (objectsIntersect(&player, &bullet->c))
+            if (circleRectIntersection(rayGetObjCirc(&bullet->c), pbb, NULL))
             {
                 // Determine the damage per-bullet and if the bullet gets deleted or reflected
                 int32_t dmg       = 0;
@@ -653,13 +668,7 @@ void checkRayCollisions(ray_t* ray)
         else if (OBJ_BULLET_BOMB == bullet->c.type && bullet->c.bound.radius > 0) // Player's exploded bomb
         {
             // Make a circle for the explosion
-            circle_t bomb = {
-                .pos = {
-                    .x = bullet->c.posX,
-                    .y = bullet->c.posY,
-                },
-                .radius = bullet->c.bound.radius,
-            };
+            circle_t bomb = rayGetObjCirc(&bullet->c);
 
             // Iterate through cracked walls
             node_t* cNode = ray->map.crackedWalls.first;
@@ -751,6 +760,7 @@ void checkRayCollisions(ray_t* ray)
     {
         // Get a pointer from the linked list
         rayEnemy_t* enemy = ((rayEnemy_t*)currentNode->val);
+        rectangle_t eRect = rayGetObjBB(currentNode->val);
 
         // Iterate through all bullets
         for (uint16_t bIdx = 0; bIdx < MAX_RAY_BULLETS; bIdx++)
@@ -759,7 +769,7 @@ void checkRayCollisions(ray_t* ray)
             if (1 == bullet->c.id && bullet->c.bound.radius > 0)
             {
                 // A player's bullet
-                if (objectsIntersect(&enemy->c, &bullet->c))
+                if (circleRectIntersection(rayGetObjCirc(&bullet->c), eRect, NULL))
                 {
                     // Decrease HP based on the shot and enemy type
                     rayEnemyGetShot(ray, enemy, bullet->c.type);
@@ -798,6 +808,7 @@ void checkRayCollisions(ray_t* ray)
     {
         // Get a pointer from the linked list
         rayObjCommon_t* scenery = ((rayObjCommon_t*)currentNode->val);
+        rectangle_t sceneryBB   = rayGetObjBB(scenery);
 
         // Check if the player touches scenery
         if (objectsIntersect(&player, scenery))
@@ -812,7 +823,7 @@ void checkRayCollisions(ray_t* ray)
             if (1 == bullet->c.id)
             {
                 // A player's bullet
-                if (objectsIntersect(scenery, &bullet->c))
+                if (circleRectIntersection(rayGetObjCirc(&bullet->c), sceneryBB, NULL))
                 {
                     // De-allocate the bullet
                     memset(bullet, 0, sizeof(rayBullet_t));

@@ -115,9 +115,9 @@ void rayEnemyTurtleAnimateWalking(ray_t* ray, rayEnemy_t* enemy)
 
     if (ABS(state->vel.x) > ABS(state->vel.y))
     {
-        state->spriteIdx = state->spriteIdx = ((state->spriteIdx + 1) & 0b1);
-        enemy->c.sprite                     = state->sprites[state->spriteIdx];
-        enemy->c.spriteMirrored             = (state->vel.x > 0);
+        state->spriteIdx        = ((state->spriteIdx + 1) & 0b1);
+        enemy->c.sprite         = state->sprites[state->spriteIdx];
+        enemy->c.spriteMirrored = (state->vel.x > 0);
     }
     else if (state->vel.y < 0)
     {
