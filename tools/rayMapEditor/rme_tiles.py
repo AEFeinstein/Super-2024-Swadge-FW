@@ -151,9 +151,9 @@ class tileType(Enum):
     OBJ_ENEMY_NINJA = OBJ | ENEMY | 23
     OBJ_ENEMY_BAT = OBJ | ENEMY | 24
     OBJ_ENEMY_WIZARD = OBJ | ENEMY | 25
-    OBJ_ENEMY_26 = OBJ | ENEMY | 26
-    OBJ_ENEMY_27 = OBJ | ENEMY | 27
-    OBJ_ENEMY_28 = OBJ | ENEMY | 28
+    OBJ_ENEMY_SLIME_000 = OBJ | ENEMY | 26
+    OBJ_ENEMY_TURTLE_000 = OBJ | ENEMY | 27
+    OBJ_ENEMY_ROCKLION_000 = OBJ | ENEMY | 28
     OBJ_ENEMY_29 = OBJ | ENEMY | 29
     OBJ_ENEMY_30 = OBJ | ENEMY | 30
     OBJ_ENEMY_31 = OBJ | ENEMY | 31
@@ -409,9 +409,9 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ENEMY_NINJA,
         tileType.OBJ_ENEMY_BAT,
         tileType.OBJ_ENEMY_WIZARD,
-        tileType.OBJ_ENEMY_26,
-        tileType.OBJ_ENEMY_27,
-        tileType.OBJ_ENEMY_28,
+        tileType.OBJ_ENEMY_SLIME_000,
+        tileType.OBJ_ENEMY_TURTLE_000,
+        tileType.OBJ_ENEMY_ROCKLION_000,
         tileType.OBJ_ENEMY_29,
         tileType.OBJ_ENEMY_30,
         tileType.OBJ_ENEMY_31,
