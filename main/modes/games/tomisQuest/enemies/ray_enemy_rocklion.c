@@ -170,11 +170,11 @@ void rayEnemyRocklionShoot(ray_t* ray, rayEnemy_t* enemy)
     shotDir.y = rv.y;
 
     // Shoot a bullet
-    rayCreateBullet(ray,                                      //
-                    OBJ_BULLET_SHIELD_0 + (esp_random() % 4), // Type
-                    enemy->c.posX + shotDir.x, enemy->c.posY + shotDir.y,             // Position
-                    shotDir.x, shotDir.y,                     // Velocity
-                    0, 0,                                     // Acceleration
+    rayCreateBullet(ray,                                                  //
+                    OBJ_BULLET_SHIELD_0 + (esp_random() % 4),             // Type
+                    enemy->c.posX + shotDir.x, enemy->c.posY + shotDir.y, // Position
+                    shotDir.x, shotDir.y,                                 // Velocity
+                    0, 0,                                                 // Acceleration
                     -1, false);
 }
 
@@ -212,10 +212,8 @@ bool rayEnemyRocklionMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                     state->speed = state->speed * -1;
                 }
 
-                if(state->stateCounter & 0b1)
+                if (state->stateCounter & 0b1)
                 {
-                    
-
                     rayEnemyRocklionPickDirection(ray, enemy);
                     state->vel = fpvMulSc(state->dir, state->speed);
                 }
@@ -371,7 +369,7 @@ bool rayEnemyRocklionMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
         vec_t rv     = rotateVec2d(v, -50 + (esp_random() % 100));
         state->vel.x = rv.x;
         state->vel.y = rv.y;
-        state->dir = fpvNorm(state->vel);
+        state->dir   = fpvNorm(state->vel);
     }
 
     // Not dead yet!

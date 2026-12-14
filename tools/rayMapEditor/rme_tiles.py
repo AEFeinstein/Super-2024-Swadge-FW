@@ -154,8 +154,8 @@ class tileType(Enum):
     OBJ_ENEMY_SLIME_000 = OBJ | ENEMY | 26
     OBJ_ENEMY_TURTLE_000 = OBJ | ENEMY | 27
     OBJ_ENEMY_ROCKLION_000 = OBJ | ENEMY | 28
-    OBJ_ENEMY_29 = OBJ | ENEMY | 29
-    OBJ_ENEMY_30 = OBJ | ENEMY | 30
+    OBJ_ENEMY_TARGET = OBJ | ENEMY | 29
+    OBJ_ENEMY_HANK = OBJ | ENEMY | 30
     OBJ_ENEMY_NPC_FAIRY_TOMI = OBJ | ENEMY | 31
     # Item pickups
     OBJ_ITEM_EWI = OBJ | ITEM | 0
@@ -412,8 +412,8 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ENEMY_SLIME_000,
         tileType.OBJ_ENEMY_TURTLE_000,
         tileType.OBJ_ENEMY_ROCKLION_000,
-        tileType.OBJ_ENEMY_29,
-        tileType.OBJ_ENEMY_30,
+        tileType.OBJ_ENEMY_TARGET,
+        tileType.OBJ_ENEMY_HANK,
         tileType.OBJ_ENEMY_NPC_FAIRY_TOMI,
         tileType.OBJ_ENEMY_NPC_FAIRY_KAITIE,
         tileType.OBJ_ENEMY_NPC_FAIRY_SABLE,
