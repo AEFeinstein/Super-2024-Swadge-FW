@@ -565,9 +565,9 @@ rectangle_t rayGetObjBB(const rayObjCommon_t* obj)
 circle_t rayGetObjCirc(const rayObjCommon_t* obj)
 {
     circle_t circ = {
-        .pos.x  = c->posX,
-        .pos.y  = c->posY,
-        .radius = c->bound.radius,
+        .pos.x  = obj->posX,
+        .pos.y  = obj->posY,
+        .radius = obj->bound.radius,
     };
     return circ;
 }
