@@ -36,7 +36,7 @@ void initNpcCutsceneTrashMan(ray_t* ray, cutscene_t* cutscene)
     if (!ray->p.i.haveShield)
     {
         addCutsceneLine(cutscene, CS_STYLE_TRASH_MAN, "Hey there, brave adventurers! Can I interest you in-", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "(to Hyut) Don't make eye contact...just keep walking...", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "(to Hyut) Don't make eye contact...just keep walking...", false, TOMI_EMBARRASSED, NULL);
     }
     // After getting shield, before getting turntables
     else if (!ray->p.i.haveTurntables)

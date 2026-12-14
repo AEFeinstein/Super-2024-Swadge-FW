@@ -40,7 +40,7 @@ typedef enum
     SCRIPT_OVERTURE               = 24,
     SCRIPT_SAINTS                 = 25,
     SCRIPT_SECLUDED_FOREST        = 26,
-    R_DOOR_OPEN                   = 27,
+    TQM_DOOR_OPEN                 = 27,
     R_E_DAMAGE                    = 28,
     R_E_DEAD                      = 29,
     R_P_DAMAGE                    = 30,
@@ -462,9 +462,9 @@ void loadScripts(ray_t* ray, const uint8_t* fileData, uint32_t fileSize, uint32_
                         file = TQM_SECLUDED_FOREST_MID;
                         break;
                     }
-                    case R_DOOR_OPEN:
+                    case TQM_DOOR_OPEN:
                     {
-                        file = R_DOOR_OPEN_MID;
+                        file = TQM_DOOR_OPEN_MID;
                         break;
                     }
                     case R_E_DAMAGE:
@@ -1616,7 +1616,7 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
             midiFile_t* sfx = NULL;
             switch (script->thenArgs.midi.file)
             {
-                case R_DOOR_OPEN_MID:
+                case TQM_DOOR_OPEN_MID:
                 {
                     sfx = &ray->sfx_door_open;
                     break;
@@ -1668,7 +1668,7 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
             }
 
             if (NULL != sfx)
-            { 
+            {
                 // Play SFX
                 globalMidiPlayerPlaySong(sfx, MIDI_SFX);
             }

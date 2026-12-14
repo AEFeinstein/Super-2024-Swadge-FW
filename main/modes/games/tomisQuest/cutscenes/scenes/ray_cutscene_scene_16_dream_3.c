@@ -47,7 +47,7 @@ bool initCutsceneDream3(ray_t* ray, cutscene_t* cutscene, const char* title)
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "I... I see. So no one knows it was me.", false, TOMI_SAD, NULL);
         addCutsceneLine(cutscene, CS_STYLE_GFS, "...", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Well... OK. As long as they're happy.", false, TOMI_SAD, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_GFS, "[smiles] You've come a long way, brave Tomi.", false, 0, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_GFS, "You've come a long way, brave Tomi.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "I... I...have?", false, TOMI_SHOCKED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_GFS, "Yes. And there's something else.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "?", false, TOMI_SHOCKED, NULL);
