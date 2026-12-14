@@ -208,8 +208,8 @@ typedef enum __attribute__((packed))
     OBJ_ENEMY_SLIME          = (OBJ | ENEMY | 26),
     OBJ_ENEMY_TURTLE         = (OBJ | ENEMY | 27),
     OBJ_ENEMY_ROCKLION       = (OBJ | ENEMY | 28),
-    OBJ_ENEMY_29             = (OBJ | ENEMY | 29),
-    OBJ_ENEMY_30             = (OBJ | ENEMY | 30),
+    OBJ_ENEMY_TARGET         = (OBJ | ENEMY | 29),
+    OBJ_ENEMY_HANK           = (OBJ | ENEMY | 30),
     OBJ_ENEMY_NPC_FAIRY_TOMI = (OBJ | ENEMY | 31),
     // Item pickups
     OBJ_ITEM_EWI             = (OBJ | ITEM | 0),

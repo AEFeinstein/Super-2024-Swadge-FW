@@ -317,7 +317,7 @@ bool rayEnemyTurtleMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
         vec_t rv     = rotateVec2d(v, -50 + (esp_random() % 100));
         state->vel.x = rv.x;
         state->vel.y = rv.y;
-        state->dir = fpvNorm(state->vel);
+        state->dir   = fpvNorm(state->vel);
     }
 
     // Not dead yet!
