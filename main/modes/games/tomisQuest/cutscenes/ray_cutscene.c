@@ -9,6 +9,7 @@
 #include "ray_pause.h"
 #include "cutscene.h"
 #include "ray_map.h"
+#include "ray_tex_manager.h"
 
 static void rayCutsceneCb(void);
 
@@ -334,6 +335,55 @@ void deleteDoria(void)
         }
 
         eNode = next;
+    }
+}
+
+/**
+ * @brief Delete Great Fairies from the scene
+ */
+void deleteGreatFairies(void)
+{
+    ray_t* ray = getRayState();
+
+    // Iterate through all scenery
+    node_t* sNode = ray->scenery.first;
+    while (sNode)
+    {
+        rayObjCommon_t* scenery = sNode->val;
+        node_t* next            = sNode->next;
+
+        // If this is Doria, delete her
+        if (OBJ_SCENERY_GREAT_FAIRIES == scenery->type)
+        {
+            heap_caps_free(removeEntry(&ray->scenery, sNode));
+        }
+
+        sNode = next;
+    }
+}
+
+/**
+ * @brief Swap Great Fairy to Great Fairies
+ */
+void swapGreatFairy(void)
+{
+    ray_t* ray = getRayState();
+
+    // Iterate through all scenery
+    node_t* sNode = ray->scenery.first;
+    while (sNode)
+    {
+        rayObjCommon_t* s = sNode->val;
+        node_t* next      = sNode->next;
+
+        // Swap type from old to new
+        if (OBJ_SCENERY_GREAT_FAIRY == s->type)
+        {
+            s->type   = OBJ_SCENERY_GREAT_FAIRIES;
+            s->sprite = loadTexture(ray, OBJ_SCENERY_GREAT_FAIRIES_WSG, OBJ_SCENERY_GREAT_FAIRIES);
+        }
+
+        sNode = next;
     }
 }
 

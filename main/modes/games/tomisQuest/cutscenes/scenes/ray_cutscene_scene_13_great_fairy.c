@@ -74,7 +74,7 @@ bool initCutsceneGreatFairy(ray_t* ray, cutscene_t* cutscene, const char* title)
         addCutsceneLine(cutscene, CS_STYLE_GFS, "Congratulations! Thank you for playing!", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "...Uhhh, yeah?", false, TOMI_SUSPICIOUS, NULL);
         addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "The Great Fairies start to flicker away.", false, 0, stopBgm);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "So, uhh, what happens now? Where are you going?", false, TOMI_SUSPICIOUS, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "So, uhh, what happens now? Where are you going?", false, TOMI_SUSPICIOUS, deleteGreatFairies);
         addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "The Fairies disappear.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Hello? Great Fairies?", false, TOMI_PLEADING, endScene);
 
