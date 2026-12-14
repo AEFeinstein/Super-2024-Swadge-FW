@@ -172,7 +172,7 @@ void rayEnemyRocklionShoot(ray_t* ray, rayEnemy_t* enemy)
     // Shoot a bullet
     rayCreateBullet(ray,                                      //
                     OBJ_BULLET_SHIELD_0 + (esp_random() % 4), // Type
-                    enemy->c.posX, enemy->c.posY,             // Position
+                    enemy->c.posX + shotDir.x, enemy->c.posY + shotDir.y,             // Position
                     shotDir.x, shotDir.y,                     // Velocity
                     0, 0,                                     // Acceleration
                     -1, false);
