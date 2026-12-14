@@ -16,6 +16,7 @@ static void getTrophy(void)
 static void swapBgmDream1(void)
 {
     raySwapMapBgm(getRayState(), TQM_DREAM_1_MID);
+    swapGreatFairy();
 }
 
 /**
@@ -24,6 +25,7 @@ static void swapBgmDream1(void)
 static void endScene(void)
 {
     getRayState()->p.cutsceneViewed |= TQS_GREAT_FAIRY_2;
+    deleteGreatFairies();
 }
 
 /**
