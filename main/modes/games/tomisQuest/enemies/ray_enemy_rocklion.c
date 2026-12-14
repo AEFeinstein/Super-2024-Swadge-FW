@@ -207,8 +207,15 @@ bool rayEnemyRocklionMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             {
                 state->stateCounter++;
 
-                // if(state->stateCounter & 0b1)
+                if ((state->speed < 0) && (state->stateCounter == 15) && (esp_random() & 0b1))
                 {
+                    state->speed = state->speed * -1;
+                }
+
+                if(state->stateCounter & 0b1)
+                {
+                    
+
                     rayEnemyRocklionPickDirection(ray, enemy);
                     state->vel = fpvMulSc(state->dir, state->speed);
                 }
@@ -357,13 +364,14 @@ bool rayEnemyRocklionMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     }
     else
     {
-        // This method of changing enemy direction breaks the dir vector!
+        // Don't forget to reset dir vector after reversing speed!
         state->speed = -state->speed;
         state->vel   = fpvMulSc(state->dir, state->speed);
         vec_t v      = {.x = state->vel.x, .y = state->vel.y};
         vec_t rv     = rotateVec2d(v, -50 + (esp_random() % 100));
         state->vel.x = rv.x;
         state->vel.y = rv.y;
+        state->dir = fpvNorm(state->vel);
     }
 
     // Not dead yet!
