@@ -153,7 +153,7 @@ void rayEnemyRocklionShoot(ray_t* ray, rayEnemy_t* enemy)
         case 0:
         case 1:
         default:
-            shotDir.x = (enemy->c.spriteMirrored) ? TO_FX_FRAC(3, 8) : -TO_FX_FRAC(3, 8);
+            shotDir.x = (enemy->c.spriteMirrored) ? TO_FX_FRAC(5, 8) : -TO_FX_FRAC(5, 8);
             break;
         case 2:
             shotDir.y = TO_FX_FRAC(5, 8);
