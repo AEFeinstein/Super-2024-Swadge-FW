@@ -53,7 +53,7 @@ static bool rayEnemyWizardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_
 void rayInitEnemyWizard(ray_t* ray, rayEnemy_t* e)
 {
     // Wizard has one texture, for now
-    e->c.sprite = loadTexture(ray, OBJ_ENEMY_GRUNT_WSG, OBJ_ENEMY_WIZARD);
+    e->c.sprite = loadTexture(ray, OBJ_ENEMY_WIZARD_WSG, OBJ_ENEMY_WIZARD);
     e->portrait = e->c.sprite;
 
     // Load bullet textures
