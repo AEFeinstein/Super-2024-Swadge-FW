@@ -1,4 +1,5 @@
 #include "introMode.h"
+#include "fairyCollection.h"
 
 #include <esp_log.h>
 #include <inttypes.h>
@@ -157,6 +158,14 @@ static const tutorialStep_t buttonsSteps[] = {
         .title = touchpadTitle,
         .detail = "Use the touchstrips to hit the puck 3 times! Fingers on the back of the touch zones may create false inputs."
     },
+    {
+        .trigger = {
+            .type = BUTTON_PRESS,
+            .buttons = PB_A,
+        },
+        .title = touchpadTitle,
+        .detail = "INSANE HOCKEY SKILLS! Press A to continue."
+    },
 #else
     {
         .trigger = {
@@ -182,11 +191,6 @@ static const tutorialStep_t buttonsSteps[] = {
         },
         .title = imuTitle,
         .detail = "The Swadge is tilt-sensitive. Try looking at the bunny top-down by putting the Swadge face up on a flat surface.",
-        .backtrack = {
-            .type = BUTTON_PRESS,
-            .buttons = PB_B,//Allow B to go back to the pong game for fun.
-        },
-        .backtrackSteps = 1,
     },
     {
         .trigger = {
@@ -929,6 +933,7 @@ static void introMainLoop(int64_t elapsedUs)
             {
                 trophyUpdate(&tutorialTrophies[2], 1, 1);
                 setTutorialCompletedSetting(1);
+                switchToSwadgeMode(&fairyCollectionMode);
             }
             else
             {
@@ -1108,9 +1113,6 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
 
     // TODO maybe don't hardcode this
     int offset = 12;
-#ifdef CONFIG_HARDWARE_FAIRY
-    offset--;
-#endif
     if (next == (buttonsSteps + offset))
     {
         setDacShutdown(true);
@@ -1489,9 +1491,20 @@ static void playIntro(int64_t elapsedUs)
     }
     if (iv->animateidx >= 96)
     {
-        // background flash starting at frame 96
+        // background and body LEDs flash starting at frame 96
         paletteColor_t backgroundFlashes[8] = {c555, c455, c344, c233, c122, c022, c011, c000};
-        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, backgroundFlashes[CLAMP((iv->animateidx - 96), 0, 7)]);
+        paletteColor_t curColor = backgroundFlashes[CLAMP((iv->animateidx - 96), 0, 7)];
+        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, curColor);
+        led_t leds[CONFIG_NUM_LEDS] = {{0}};
+        //Just flashbang the 6 fairy body LEDs
+        for(int i = 0; i < 6; i++)
+        {
+            uint32_t rgb = paletteToRGB(curColor);
+            leds[i].b = rgb & 0xFF;
+            leds[i].g = (rgb >> 8) & 0xFF;
+            leds[i].r = (rgb >> 16) & 0xFF;
+        }
+        setLeds(leds, CONFIG_NUM_LEDS);
     }
     else
     {
