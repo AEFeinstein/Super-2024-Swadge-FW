@@ -152,7 +152,7 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
                 // Read the oType's ID
                 uint8_t id = fileData[fileIdx++];
                 // If it's the starting point
-                if (oType == OBJ_ENEMY_START_POINT)
+                if (oType == OBJ_ITEM_START_POINT)
                 {
                     // Save the starting coordinates
                     *pStartX = ADD_FX(TO_FX(x), TO_FX_FRAC(1, 2));

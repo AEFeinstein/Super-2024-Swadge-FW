@@ -120,6 +120,8 @@ void addCutsceneStyleHankW(cutscene_t* cutscene);
 void addCutsceneStyleGreatFairy(cutscene_t* cutscene);
 void addCutsceneStyleGreatFairies(cutscene_t* cutscene);
 void deleteDoria(void);
+void deleteGreatFairies(void);
+void swapGreatFairy(void);
 void resumeMapMusic(void);
 
 #endif

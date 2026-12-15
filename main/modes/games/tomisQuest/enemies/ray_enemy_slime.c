@@ -62,7 +62,7 @@ void rayInitEnemySlime(ray_t* ray, rayEnemy_t* e)
     slimeState_t* ns = e->state;
 
     // Load enemy textures
-    ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_SLIME_000_WSG, OBJ_ENEMY_SLIME);
+    ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_SLIME_WSG, OBJ_ENEMY_SLIME);
     ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_SLIME_001_WSG, EMPTY);
     ns->sprites[2] = loadTexture(ray, OBJ_ENEMY_SLIME_002_WSG, EMPTY);
 

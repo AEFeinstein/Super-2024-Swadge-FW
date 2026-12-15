@@ -16,6 +16,7 @@
 #include "ray_enemy_slime.h"
 #include "ray_enemy_turtle.h"
 #include "ray_enemy_rocklion.h"
+#include "ray_enemy_caromedary.h"
 #include "ray_cutscene.h"
 
 //==============================================================================
@@ -158,6 +159,11 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
             rayInitEnemyRocklion(ray, newObj);
             break;
         }
+        case OBJ_ENEMY_CAMEL:
+        {
+            rayInitEnemyCaromedary(ray, newObj);
+            break;
+        }
         default:
         {
             // Unknown enemy
@@ -201,7 +207,7 @@ void rayEnemiesMoveAnimate(ray_t* ray, uint32_t elapsedUs)
             rayMapCellType_t dropType = enemyDropAfterDeath(enemy);
             switch (dropType)
             {
-                case OBJ_ITEM_EWI ... OBJ_ITEM_31:
+                case OBJ_ITEM_EWI ... OBJ_ITEM_START_POINT:
                 {
                     rayCreateCommonObj(ray, dropType, 0x100, enemy->c.posX, enemy->c.posY);
                     break;
