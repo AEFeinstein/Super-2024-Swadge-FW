@@ -73,7 +73,7 @@ void rayInitEnemyRocklion(ray_t* ray, rayEnemy_t* e)
     loadTexture(ray, OBJ_BULLET_SHIELD_3_WSG, OBJ_BULLET_SHIELD_3);
 
     // Load enemy textures
-    ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_ROCKLION_000_WSG, OBJ_ENEMY_ROCKLION);
+    ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_ROCKLION_WSG, OBJ_ENEMY_ROCKLION);
     ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_ROCKLION_001_WSG, EMPTY);
     ns->sprites[2] = loadTexture(ray, OBJ_ENEMY_ROCKLION_002_WSG, EMPTY);
     ns->sprites[3] = loadTexture(ray, OBJ_ENEMY_ROCKLION_003_WSG, EMPTY);

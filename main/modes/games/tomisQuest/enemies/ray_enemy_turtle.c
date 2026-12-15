@@ -66,7 +66,7 @@ void rayInitEnemyTurtle(ray_t* ray, rayEnemy_t* e)
     turtleState_t* ns = e->state;
 
     // Load enemy textures
-    ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_TURTLE_000_WSG, OBJ_ENEMY_TURTLE);
+    ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_TURTLE_WSG, OBJ_ENEMY_TURTLE);
     ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_TURTLE_001_WSG, EMPTY);
     ns->sprites[2] = loadTexture(ray, OBJ_ENEMY_TURTLE_002_WSG, EMPTY);
     ns->sprites[3] = loadTexture(ray, OBJ_ENEMY_TURTLE_003_WSG, EMPTY);
