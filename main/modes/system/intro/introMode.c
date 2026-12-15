@@ -86,9 +86,6 @@ static const char passTitle[] = "SwadgePass";
 static const char sonaTitle[] = "Your Sona";
 static const char exitTitle[] = "Mission Complete";
 
-static bool introClockTutorialRestorePending;
-static size_t introClockTutorialStepIndex;
-
 static const char* suffixes[] = {"\nIf you don't like it, you can adjust it in the next step. Leave the main menu "
                                  "idling to enter \"Light Dances\" mode to send and receive fairies.",
                                  "\nIf you don't like it, you can adjust it in the Fairy Creator Mode. Leave the main "
@@ -634,11 +631,28 @@ static void introEnterMode(void)
     iv->swadgeViewHeight = iv->icon.swadge.w * 1;
 
     tutorialSetup(&iv->tut, introTutorialCb, buttonsSteps, ARRAY_SIZE(buttonsSteps), iv);
-    if (introClockTutorialRestorePending && clockTutorialIsComplete())
+    if (!initClockTutorialHandoff())
     {
-        iv->tut.curStep = &buttonsSteps[introClockTutorialStepIndex];
-        iv->animateidx  = 130;
-        iv->animatetimer = 0;
+        ESP_LOGE(TAG, "Failed to initialize clock tutorial handoff in NVS");
+    }
+
+    int32_t clockTutorialStepIndex;
+    if (getClockTutorialStepIndex(&clockTutorialStepIndex))
+    {
+        if (clockTutorialStepIndex < 0 || (size_t)clockTutorialStepIndex >= ARRAY_SIZE(buttonsSteps))
+        {
+            ESP_LOGE(TAG, "Invalid clock tutorial step index in NVS: %" PRId32, clockTutorialStepIndex);
+            if (!endClockTutorial())
+            {
+                ESP_LOGE(TAG, "Failed to clear invalid clock tutorial handoff from NVS");
+            }
+        }
+        else
+        {
+            iv->tut.curStep  = &buttonsSteps[clockTutorialStepIndex];
+            iv->animateidx   = 130;
+            iv->animatetimer = 0;
+        }
     }
 
 #ifdef CUSTOM_INTRO_SOUND
@@ -720,7 +734,7 @@ static void introExitMode(void)
 static void introMainLoop(int64_t elapsedUs)
 {
 #ifdef INTRO_MUSIC
-    if (iv->animateidx < 130 && !(introClockTutorialRestorePending && clockTutorialIsComplete()))
+    if (iv->animateidx < 130)
     {
         playIntro(elapsedUs);
         return;
@@ -1083,16 +1097,23 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
     if (prev != NULL && prev->trigger.type == CUSTOM_TRIGGER
         && prev->trigger.custom.checkFn == introCheckClockTrigger)
     {
-        endClockTutorial();
-        introClockTutorialRestorePending = false;
+        if (!endClockTutorial())
+        {
+            ESP_LOGE(TAG, "Failed to clear clock tutorial handoff from NVS");
+        }
     }
 
     if (next != NULL && next->trigger.type == CUSTOM_TRIGGER
         && next->trigger.custom.checkFn == introCheckClockTrigger)
     {
-        introClockTutorialStepIndex      = next - buttonsSteps;
-        introClockTutorialRestorePending = true;
-        beginClockTutorial();
+        int32_t stepIndex = next - buttonsSteps;
+        if (!beginClockTutorial(stepIndex))
+        {
+            ESP_LOGE(TAG, "Failed to save clock tutorial handoff in NVS");
+            state->curStep = prev;
+            return;
+        }
+
         switchToSwadgeMode(&clockMode);
         return;
     }

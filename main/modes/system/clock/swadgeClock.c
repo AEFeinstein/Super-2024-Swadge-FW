@@ -4,12 +4,17 @@
 
 #include <time.h>
 #include <sys/time.h>
+#include <esp_log.h>
+#include "hdw-nvs.h"
 #include "swadgeClock.h"
 #include "introMode.h"
 
 //==============================================================================
 // enums
 //==============================================================================
+
+#define CLOCK_TUTORIAL_HANDOFF_KEY "clockTutorial"
+#define CLOCK_TUTORIAL_STEP_MASK   0xFFFF
 
 typedef enum
 {
@@ -21,6 +26,13 @@ typedef enum
     CL_YEAR,
     CL_MAX_FIELDS,
 } clockField_t;
+
+typedef enum
+{
+    CLOCK_TUTORIAL_IDLE,
+    CLOCK_TUTORIAL_IN_CLOCK,
+    CLOCK_TUTORIAL_RETURNING,
+} clockTutorialHandoffState_t;
 
 //==============================================================================
 // Structs
@@ -68,6 +80,8 @@ static const char clockPM[]       = "PM";
 // Variables
 //==============================================================================
 
+static const char* TAG = "swadgeClock";
+
 swadgeMode_t clockMode = {
     .modeName                 = clockModeName,
     .wifiMode                 = NO_WIFI,
@@ -89,12 +103,21 @@ swadgeMode_t clockMode = {
 };
 
 swadgeClock_t* sc;
-static bool clockTutorialActive;
-static bool clockTutorialComplete;
 
 //==============================================================================
 // Functions
 //==============================================================================
+
+bool initClockTutorialHandoff(void)
+{
+    int32_t handoff;
+    if (readNvs32(CLOCK_TUTORIAL_HANDOFF_KEY, &handoff))
+    {
+        return true;
+    }
+
+    return writeNvs32(CLOCK_TUTORIAL_HANDOFF_KEY, CLOCK_TUTORIAL_IDLE << 16);
+}
 
 /**
  * @brief Initialize the clock by allocating resources and measuring the font and screen
@@ -102,9 +125,9 @@ static bool clockTutorialComplete;
 static void clockEnterMode(void)
 {
     sc = heap_caps_calloc(1, sizeof(swadgeClock_t), MALLOC_CAP_8BIT);
-    if (clockTutorialActive)
+    if (!initClockTutorialHandoff())
     {
-        clockTutorialComplete = false;
+        ESP_LOGE(TAG, "Failed to initialize clock tutorial handoff in NVS");
     }
 
     // Load fonts
@@ -149,11 +172,6 @@ static void clockEnterMode(void)
  */
 static void clockExitMode(void)
 {
-    if (clockTutorialActive && !clockTutorialComplete)
-    {
-        clockTutorialActive = false;
-    }
-
     freeFont(&sc->clockFont);
     freeFont(&sc->noteFont);
     freeWsg(&sc->clockBG);
@@ -286,11 +304,9 @@ static void clockMainLoop(int64_t elapsedUs)
                 case PB_SELECT:
                 {
                     // Any of these buttons toggle setting time
-                    bool wasSettingTime = sc->settingTime;
                     sc->settingTime = !sc->settingTime;
-                    if (clockTutorialActive && wasSettingTime && !sc->settingTime)
+                    if (!sc->settingTime && completeClockTutorial())
                     {
-                        clockTutorialComplete = true;
                         switchToSwadgeMode(&introMode);
                     }
                     break;
@@ -450,19 +466,59 @@ void setDefaultTime(void)
     }
 }
 
-void beginClockTutorial(void)
+bool beginClockTutorial(int32_t stepIndex)
 {
-    clockTutorialActive   = true;
-    clockTutorialComplete = false;
+    if (stepIndex < 0 || stepIndex > CLOCK_TUTORIAL_STEP_MASK)
+    {
+        return false;
+    }
+
+    return writeNvs32(CLOCK_TUTORIAL_HANDOFF_KEY,
+                      (CLOCK_TUTORIAL_IN_CLOCK << 16) | (stepIndex & CLOCK_TUTORIAL_STEP_MASK));
 }
 
-void endClockTutorial(void)
+bool completeClockTutorial(void)
 {
-    clockTutorialActive   = false;
-    clockTutorialComplete = false;
+    int32_t handoff;
+    uint32_t bitpackedHandoff;
+    if (!readNvs32(CLOCK_TUTORIAL_HANDOFF_KEY, &handoff)
+        || (((uint32_t)handoff >> 16) & 0xFFFF) != CLOCK_TUTORIAL_IN_CLOCK)
+    {
+        return false;
+    }
+
+    bitpackedHandoff = (uint32_t)handoff;
+    return writeNvs32(CLOCK_TUTORIAL_HANDOFF_KEY,
+                      (CLOCK_TUTORIAL_RETURNING << 16) | (bitpackedHandoff & CLOCK_TUTORIAL_STEP_MASK));
+}
+
+bool getClockTutorialStepIndex(int32_t* stepIndex)
+{
+    int32_t handoff;
+    uint32_t bitpackedHandoff;
+    if (NULL == stepIndex)
+    {
+        return false;
+    }
+
+    if (!readNvs32(CLOCK_TUTORIAL_HANDOFF_KEY, &handoff)
+        || (((uint32_t)handoff >> 16) & 0xFFFF) != CLOCK_TUTORIAL_RETURNING)
+    {
+        return false;
+    }
+
+    bitpackedHandoff = (uint32_t)handoff;
+    *stepIndex = bitpackedHandoff & CLOCK_TUTORIAL_STEP_MASK;
+    return true;
 }
 
 bool clockTutorialIsComplete(void)
 {
-    return clockTutorialActive && clockTutorialComplete;
+    int32_t stepIndex;
+    return getClockTutorialStepIndex(&stepIndex);
+}
+
+bool endClockTutorial(void)
+{
+    return writeNvs32(CLOCK_TUTORIAL_HANDOFF_KEY, CLOCK_TUTORIAL_IDLE << 16);
 }
