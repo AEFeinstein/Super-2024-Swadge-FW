@@ -292,7 +292,7 @@ static const tutorialStep_t buttonsSteps[] = {
     {
         .trigger = {
             .type = BUTTON_PRESS_ANY,
-            .buttons = PB_A, 
+            .buttons = PB_B, 
                     },
         .title = sonaTitle,
         .detail = "This is a fairy! You can make yours in the Fairy Creator Mode. Press A to continue.",
