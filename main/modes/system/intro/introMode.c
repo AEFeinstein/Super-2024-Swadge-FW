@@ -1,4 +1,5 @@
 #include "introMode.h"
+#include "fairyCollection.h"
 
 #include <esp_log.h>
 #include <inttypes.h>
@@ -15,6 +16,7 @@
 #include "shapes.h"
 #include "wsg.h"
 #include "nameList.h"
+#include "swadgeClock.h"
 
 #include "embeddedOut.h"
 #include "bunny.h"
@@ -38,6 +40,7 @@ static void introDacCallback(uint8_t* samples, int16_t len);
 static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, const tutorialStep_t* next,
                             bool backtrack);
 static bool introCheckQuickSettingsTrigger(const tutorialState_t* state, const tutorialTrigger_t* trigger);
+static bool introCheckClockTrigger(const tutorialState_t* state, const tutorialTrigger_t* trigger);
 
 static void introDrawSwadgeButtons(int64_t elapsedUs, int16_t x, int16_t y, buttonBit_t buttons);
 #ifdef CONFIG_HARDWARE_FAIRY
@@ -48,6 +51,8 @@ static void introDrawSwadgeTouchpad(int64_t elapsedUs, vec_t touchPoint, list_t*
 #endif
 static void introDrawSwadgeImu(int64_t elapsedUs);
 static void introDrawSwadgeSpeaker(int64_t elapsedUs);
+static void introSetSpeakerLeds(bool enabled, const tutorialStep_t* step);
+static void introWriteSpeakerLeds(bool enabled, const tutorialStep_t* step);
 static void introDrawSwadgeMicrophone(int64_t elapsedUs, uint16_t* fuzzed_bins, uint16_t maxValue);
 static void introSwadgePass(int64_t elapsedUs);
 static void introSona(int64_t elapsedUs);
@@ -70,8 +75,11 @@ static const char bBtnTitle[]     = "B Button";
 static const char mnuBtnTitle[]   = "Menu Button";
 static const char quickmnuTitle[] = "Quick Settings";
 static const char pauseBtnTitle[] = "Pause Button";
+static const char clockTitle[]    = "Clock";
 static const char spkTitle[]      = "Speaker";
-static const char micTitle[]      = "Microphone";
+static const char spkBlueLightDetail[]
+    = "For the best experience, use audio jack under the blue light. Press A to continue.";
+static const char micTitle[] = "Microphone";
 #ifdef CONFIG_HARDWARE_FAIRY
 static const char touchpadTitle[] = "Touchstrips";
 #else
@@ -148,6 +156,30 @@ static const tutorialStep_t buttonsSteps[] = {
         .title = pauseBtnTitle,
         .detail = "The Pause button is mode-specific, but usually pauses a game. Tap it!",
     },
+    {
+        .trigger = {
+            .type = BUTTON_PRESS,
+            .buttons = PB_A,
+        },
+        .title = clockTitle,
+        .detail = "New in 2027, the swadge has a clock! Set the time on the next screen. Press A to continue.",
+    },
+    {
+        .trigger = {
+            .type = CUSTOM_TRIGGER,
+            .custom.checkFn = introCheckClockTrigger,
+        },
+        .title = clockTitle,
+        .detail = "Set the time by pressing A, adjust fields with D-Pad, then press A to save.",
+    },
+    {
+        .trigger = {
+            .type = BUTTON_PRESS,
+            .buttons = PB_A,
+        },
+        .title = clockTitle,
+        .detail = "Once the clock drifts you can always set it again later. Press A to continue.",
+    },
 #ifdef CONFIG_HARDWARE_FAIRY
     {
         .trigger = {
@@ -156,6 +188,14 @@ static const tutorialStep_t buttonsSteps[] = {
         },
         .title = touchpadTitle,
         .detail = "Use the touchstrips to hit the puck 3 times! Fingers on the back of the touch zones may create false inputs."
+    },
+    {
+        .trigger = {
+            .type = BUTTON_PRESS,
+            .buttons = PB_A,
+        },
+        .title = touchpadTitle,
+        .detail = "A real Gordie Howe hat trick! Press A to continue."
     },
 #else
     {
@@ -182,11 +222,6 @@ static const tutorialStep_t buttonsSteps[] = {
         },
         .title = imuTitle,
         .detail = "The Swadge is tilt-sensitive. Try looking at the bunny top-down by putting the Swadge face up on a flat surface.",
-        .backtrack = {
-            .type = BUTTON_PRESS,
-            .buttons = PB_B,//Allow B to go back to the pong game for fun.
-        },
-        .backtrackSteps = 1,
     },
     {
         .trigger = {
@@ -209,7 +244,7 @@ static const tutorialStep_t buttonsSteps[] = {
             .buttons = PB_A,
         },
         .title = spkTitle,
-        .detail = "The Swadge has a speaker and audio jack! The volume dial is on the right. Adjust to your liking. Press A to continue."
+        .detail = "The Swadge has a speaker and audio jack! The volume dial is behind the yellow lights. Press A to continue."
     },
     {
         .trigger = {
@@ -217,7 +252,7 @@ static const tutorialStep_t buttonsSteps[] = {
             .buttons = PB_A,
         },
         .title = spkTitle,
-        .detail = "If the speaker sounds a little fuzzy at high volumes, that's OK. It just means it's happy! Press A to continue."
+        .detail = spkBlueLightDetail
     },
     {
         .trigger = {
@@ -600,6 +635,29 @@ static void introEnterMode(void)
     iv->swadgeViewHeight = iv->icon.swadge.w * 1;
 
     tutorialSetup(&iv->tut, introTutorialCb, buttonsSteps, ARRAY_SIZE(buttonsSteps), iv);
+    if (!initClockTutorialHandoff())
+    {
+        ESP_LOGE(TAG, "Failed to initialize clock tutorial handoff in NVS");
+    }
+
+    int32_t clockTutorialStepIndex;
+    if (getClockTutorialStepIndex(&clockTutorialStepIndex))
+    {
+        if (clockTutorialStepIndex < 0 || (size_t)clockTutorialStepIndex >= ARRAY_SIZE(buttonsSteps))
+        {
+            ESP_LOGE(TAG, "Invalid clock tutorial step index in NVS: %" PRId32, clockTutorialStepIndex);
+            if (!endClockTutorial())
+            {
+                ESP_LOGE(TAG, "Failed to clear invalid clock tutorial handoff from NVS");
+            }
+        }
+        else
+        {
+            iv->tut.curStep  = &buttonsSteps[clockTutorialStepIndex];
+            iv->animateidx   = 130;
+            iv->animatetimer = 0;
+        }
+    }
 
 #ifdef CUSTOM_INTRO_SOUND
     iv->playingSound  = true;
@@ -634,6 +692,11 @@ static void introEnterMode(void)
  */
 static void introExitMode(void)
 {
+    if (iv->tut.curStep != NULL && spkTitle == iv->tut.curStep->title)
+    {
+        introSetSpeakerLeds(false, iv->tut.curStep);
+    }
+
     clear(&iv->touchHist);
 
     deinitMenuZorldoRenderer(iv->renderer);
@@ -906,6 +969,7 @@ static void introMainLoop(int64_t elapsedUs)
         case DRAW_SPK:
         {
             introDrawSwadgeSpeaker(elapsedUs);
+            introWriteSpeakerLeds(true, iv->tut.curStep);
             break;
         }
         case DRAW_MIC:
@@ -929,6 +993,7 @@ static void introMainLoop(int64_t elapsedUs)
             {
                 trophyUpdate(&tutorialTrophies[2], 1, 1);
                 setTutorialCompletedSetting(1);
+                switchToSwadgeMode(&fairyCollectionMode);
             }
             else
             {
@@ -1039,6 +1104,37 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
     ESP_LOGI(TAG, "'%s' Triggered!", prev->title);
     ESP_LOGI(TAG, "Onto '%s'", next->title);
 
+    if (prev != NULL && prev->trigger.type == CUSTOM_TRIGGER && prev->trigger.custom.checkFn == introCheckClockTrigger)
+    {
+        if (!endClockTutorial())
+        {
+            ESP_LOGE(TAG, "Failed to clear clock tutorial handoff from NVS");
+        }
+    }
+
+    if (next != NULL && next->trigger.type == CUSTOM_TRIGGER && next->trigger.custom.checkFn == introCheckClockTrigger)
+    {
+        int32_t stepIndex = next - buttonsSteps;
+        if (!beginClockTutorial(stepIndex))
+        {
+            ESP_LOGE(TAG, "Failed to save clock tutorial handoff in NVS");
+            state->curStep = prev;
+            return;
+        }
+
+        switchToSwadgeMode(&clockMode);
+        return;
+    }
+
+    if (next != NULL && spkTitle == next->title)
+    {
+        introSetSpeakerLeds(true, next);
+    }
+    else if (prev != NULL && spkTitle == prev->title)
+    {
+        introSetSpeakerLeds(false, prev);
+    }
+
     // Switch peripherals
     if (spkTitle == next->title)
     {
@@ -1107,10 +1203,7 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
     }
 
     // TODO maybe don't hardcode this
-    int offset = 12;
-#ifdef CONFIG_HARDWARE_FAIRY
-    offset--;
-#endif
+    int offset = 15;
     if (next == (buttonsSteps + offset))
     {
         setDacShutdown(true);
@@ -1134,6 +1227,41 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
 static bool introCheckQuickSettingsTrigger(const tutorialState_t* state, const tutorialTrigger_t* trigger)
 {
     return iv->quickSettingsOpened;
+}
+
+static bool introCheckClockTrigger(const tutorialState_t* state, const tutorialTrigger_t* trigger)
+{
+    return clockTutorialIsComplete();
+}
+
+static void introSetSpeakerLeds(bool enabled, const tutorialStep_t* step)
+{
+    setZorldoLedsOn(iv->renderer, !enabled);
+    introWriteSpeakerLeds(enabled, step);
+}
+
+static void introWriteSpeakerLeds(bool enabled, const tutorialStep_t* step)
+{
+    led_t leds[CONFIG_NUM_LEDS] = {{0}};
+
+#if CONFIG_NUM_LEDS >= 7
+    if (enabled && step != NULL && step->detail == spkBlueLightDetail)
+    {
+        leds[7].b = 0xFF;
+    }
+#endif
+
+#if CONFIG_NUM_LEDS >= 10
+    if (enabled && (step == NULL || step->detail != spkBlueLightDetail))
+    {
+        leds[8].r = 0xFF;
+        leds[8].g = 0xFF;
+        leds[9].r = 0xFF;
+        leds[9].g = 0xFF;
+    }
+#endif
+
+    setLeds(leds, ARRAY_SIZE(leds));
 }
 
 static void introDrawSwadgeButtons(int64_t elapsedUs, int16_t x, int16_t y, buttonBit_t buttons)
@@ -1217,7 +1345,7 @@ static void introDrawSwadgeButtons(int64_t elapsedUs, int16_t x, int16_t y, butt
                         // Gray around currently-pressed button that's not otherwise needed
                         drawCircleFilled(circleX, circleY, circleR, notNeededColor);
                     }
-                    else if (iv->tut.curStep == (buttonsSteps + 7) && button == PB_SELECT)
+                    else if (iv->tut.curStep == (buttonsSteps + 16) && button == PB_SELECT)
                     {
                         // Special case - draw a circle around the Pause button for exiting quick settings
                         drawCircleOutline(circleX, circleY, circleR, strokeW, notPressedColor);
@@ -1489,9 +1617,20 @@ static void playIntro(int64_t elapsedUs)
     }
     if (iv->animateidx >= 96)
     {
-        // background flash starting at frame 96
+        // background and body LEDs flash starting at frame 96
         paletteColor_t backgroundFlashes[8] = {c555, c455, c344, c233, c122, c022, c011, c000};
-        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, backgroundFlashes[CLAMP((iv->animateidx - 96), 0, 7)]);
+        paletteColor_t curColor             = backgroundFlashes[CLAMP((iv->animateidx - 96), 0, 7)];
+        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, curColor);
+        led_t leds[CONFIG_NUM_LEDS] = {{0}};
+        // Just flashbang the 6 fairy body LEDs
+        for (int i = 0; i < 6; i++)
+        {
+            uint32_t rgb = paletteToRGB(curColor);
+            leds[i].b    = rgb & 0xFF;
+            leds[i].g    = (rgb >> 8) & 0xFF;
+            leds[i].r    = (rgb >> 16) & 0xFF;
+        }
+        setLeds(leds, CONFIG_NUM_LEDS);
     }
     else
     {
