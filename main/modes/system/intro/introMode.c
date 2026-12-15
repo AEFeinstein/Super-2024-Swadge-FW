@@ -51,6 +51,8 @@ static void introDrawSwadgeTouchpad(int64_t elapsedUs, vec_t touchPoint, list_t*
 #endif
 static void introDrawSwadgeImu(int64_t elapsedUs);
 static void introDrawSwadgeSpeaker(int64_t elapsedUs);
+static void introSetSpeakerLeds(bool enabled, const tutorialStep_t* step);
+static void introWriteSpeakerLeds(bool enabled, const tutorialStep_t* step);
 static void introDrawSwadgeMicrophone(int64_t elapsedUs, uint16_t* fuzzed_bins, uint16_t maxValue);
 static void introSwadgePass(int64_t elapsedUs);
 static void introSona(int64_t elapsedUs);
@@ -75,6 +77,7 @@ static const char quickmnuTitle[] = "Quick Settings";
 static const char pauseBtnTitle[] = "Pause Button";
 static const char clockTitle[]    = "Clock";
 static const char spkTitle[]      = "Speaker";
+static const char spkBlueLightDetail[] = "For the best experience, use audio jack under the blue light. Press A to continue.";
 static const char micTitle[]      = "Microphone";
 #ifdef CONFIG_HARDWARE_FAIRY
 static const char touchpadTitle[] = "Touchstrips";
@@ -174,7 +177,7 @@ static const tutorialStep_t buttonsSteps[] = {
             .buttons = PB_A,
         },
         .title = clockTitle,
-        .detail = "Once the clock drifts you can always set it again under the Utilities submenu. Press A to continue.",
+        .detail = "Once the clock drifts you can always set it again later. Press A to continue.",
     },
 #ifdef CONFIG_HARDWARE_FAIRY
     {
@@ -240,7 +243,7 @@ static const tutorialStep_t buttonsSteps[] = {
             .buttons = PB_A,
         },
         .title = spkTitle,
-        .detail = "The Swadge has a speaker and audio jack! The volume dial is on the right. Adjust to your liking. Press A to continue."
+        .detail = "The Swadge has a speaker and audio jack! The volume dial is behind the yellow lights. Press A to continue."
     },
     {
         .trigger = {
@@ -248,7 +251,7 @@ static const tutorialStep_t buttonsSteps[] = {
             .buttons = PB_A,
         },
         .title = spkTitle,
-        .detail = "If the speaker sounds a little fuzzy at high volumes, that's OK. It just means it's happy! Press A to continue."
+        .detail = spkBlueLightDetail
     },
     {
         .trigger = {
@@ -295,7 +298,7 @@ static const tutorialStep_t buttonsSteps[] = {
             .buttons = PB_B, 
                     },
         .title = sonaTitle,
-        .detail = "This is a fairy! You can make yours in the Fairy Creator Mode. Press A to continue.",
+        .detail = "This is a fairy! You can make yours in the Fairy Creator Mode. Press B to continue.",
     },
     {
 
@@ -688,6 +691,11 @@ static void introEnterMode(void)
  */
 static void introExitMode(void)
 {
+    if (iv->tut.curStep != NULL && spkTitle == iv->tut.curStep->title)
+    {
+        introSetSpeakerLeds(false, iv->tut.curStep);
+    }
+
     clear(&iv->touchHist);
 
     deinitMenuZorldoRenderer(iv->renderer);
@@ -960,6 +968,7 @@ static void introMainLoop(int64_t elapsedUs)
         case DRAW_SPK:
         {
             introDrawSwadgeSpeaker(elapsedUs);
+            introWriteSpeakerLeds(true, iv->tut.curStep);
             break;
         }
         case DRAW_MIC:
@@ -1118,6 +1127,15 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
         return;
     }
 
+    if (next != NULL && spkTitle == next->title)
+    {
+        introSetSpeakerLeds(true, next);
+    }
+    else if (prev != NULL && spkTitle == prev->title)
+    {
+        introSetSpeakerLeds(false, prev);
+    }
+
     // Switch peripherals
     if (spkTitle == next->title)
     {
@@ -1215,6 +1233,36 @@ static bool introCheckQuickSettingsTrigger(const tutorialState_t* state, const t
 static bool introCheckClockTrigger(const tutorialState_t* state, const tutorialTrigger_t* trigger)
 {
     return clockTutorialIsComplete();
+}
+
+static void introSetSpeakerLeds(bool enabled, const tutorialStep_t* step)
+{
+    setZorldoLedsOn(iv->renderer, !enabled);
+    introWriteSpeakerLeds(enabled, step);
+}
+
+static void introWriteSpeakerLeds(bool enabled, const tutorialStep_t* step)
+{
+    led_t leds[CONFIG_NUM_LEDS] = {{0}};
+
+#if CONFIG_NUM_LEDS >= 7
+    if (enabled && step != NULL && step->detail == spkBlueLightDetail)
+    {
+        leds[7].b = 0xFF;
+    }
+#endif
+
+#if CONFIG_NUM_LEDS >= 10
+    if (enabled && (step == NULL || step->detail != spkBlueLightDetail))
+    {
+        leds[8].r = 0xFF;
+        leds[8].g = 0xFF;
+        leds[9].r = 0xFF;
+        leds[9].g = 0xFF;
+    }
+#endif
+
+    setLeds(leds, ARRAY_SIZE(leds));
 }
 
 static void introDrawSwadgeButtons(int64_t elapsedUs, int16_t x, int16_t y, buttonBit_t buttons)
