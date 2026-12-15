@@ -71,6 +71,7 @@ static const char bBtnTitle[]     = "B Button";
 static const char mnuBtnTitle[]   = "Menu Button";
 static const char quickmnuTitle[] = "Quick Settings";
 static const char pauseBtnTitle[] = "Pause Button";
+static const char clockTitle[]    = "Clock";
 static const char spkTitle[]      = "Speaker";
 static const char micTitle[]      = "Microphone";
 #ifdef CONFIG_HARDWARE_FAIRY
@@ -148,6 +149,24 @@ static const tutorialStep_t buttonsSteps[] = {
         },
         .title = pauseBtnTitle,
         .detail = "The Pause button is mode-specific, but usually pauses a game. Tap it!",
+    },
+    {
+        .trigger = {
+            .type = BUTTON_PRESS,
+            .buttons = PB_A,
+        },
+        .title = clockTitle,
+        .detail = "New in 2027, the swadge has a clock! Set the time on the next screen. Press A to continue.",
+    },
+    //swadgeClock tutorial step here.
+
+    {
+        .trigger = {
+            .type = BUTTON_PRESS,
+            .buttons = PB_A,
+        },
+        .title = clockTitle,
+        .detail = "When the clock drifts you can always set it again under the Utilities submenu. Press A to continue.",
     },
 #ifdef CONFIG_HARDWARE_FAIRY
     {
@@ -265,10 +284,10 @@ static const tutorialStep_t buttonsSteps[] = {
     {
         .trigger = {
             .type = BUTTON_PRESS_ANY,
-            .buttons = PB_B, 
+            .buttons = PB_A, 
                     },
         .title = sonaTitle,
-        .detail = "This is a fairy! You can make yours in the Fairy Creator Mode. Press B to continue.",
+        .detail = "This is a fairy! You can make yours in the Fairy Creator Mode. Press A to continue.",
     },
     {
 
@@ -1112,7 +1131,7 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
     }
 
     // TODO maybe don't hardcode this
-    int offset = 12;
+    int offset = 14;
     if (next == (buttonsSteps + offset))
     {
         setDacShutdown(true);
