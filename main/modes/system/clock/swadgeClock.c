@@ -508,7 +508,7 @@ bool getClockTutorialStepIndex(int32_t* stepIndex)
     }
 
     bitpackedHandoff = (uint32_t)handoff;
-    *stepIndex = bitpackedHandoff & CLOCK_TUTORIAL_STEP_MASK;
+    *stepIndex       = bitpackedHandoff & CLOCK_TUTORIAL_STEP_MASK;
     return true;
 }
 

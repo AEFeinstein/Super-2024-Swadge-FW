@@ -77,8 +77,9 @@ static const char quickmnuTitle[] = "Quick Settings";
 static const char pauseBtnTitle[] = "Pause Button";
 static const char clockTitle[]    = "Clock";
 static const char spkTitle[]      = "Speaker";
-static const char spkBlueLightDetail[] = "For the best experience, use audio jack under the blue light. Press A to continue.";
-static const char micTitle[]      = "Microphone";
+static const char spkBlueLightDetail[]
+    = "For the best experience, use audio jack under the blue light. Press A to continue.";
+static const char micTitle[] = "Microphone";
 #ifdef CONFIG_HARDWARE_FAIRY
 static const char touchpadTitle[] = "Touchstrips";
 #else
@@ -1103,8 +1104,7 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
     ESP_LOGI(TAG, "'%s' Triggered!", prev->title);
     ESP_LOGI(TAG, "Onto '%s'", next->title);
 
-    if (prev != NULL && prev->trigger.type == CUSTOM_TRIGGER
-        && prev->trigger.custom.checkFn == introCheckClockTrigger)
+    if (prev != NULL && prev->trigger.type == CUSTOM_TRIGGER && prev->trigger.custom.checkFn == introCheckClockTrigger)
     {
         if (!endClockTutorial())
         {
@@ -1112,8 +1112,7 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
         }
     }
 
-    if (next != NULL && next->trigger.type == CUSTOM_TRIGGER
-        && next->trigger.custom.checkFn == introCheckClockTrigger)
+    if (next != NULL && next->trigger.type == CUSTOM_TRIGGER && next->trigger.custom.checkFn == introCheckClockTrigger)
     {
         int32_t stepIndex = next - buttonsSteps;
         if (!beginClockTutorial(stepIndex))
@@ -1620,16 +1619,16 @@ static void playIntro(int64_t elapsedUs)
     {
         // background and body LEDs flash starting at frame 96
         paletteColor_t backgroundFlashes[8] = {c555, c455, c344, c233, c122, c022, c011, c000};
-        paletteColor_t curColor = backgroundFlashes[CLAMP((iv->animateidx - 96), 0, 7)];
+        paletteColor_t curColor             = backgroundFlashes[CLAMP((iv->animateidx - 96), 0, 7)];
         fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, curColor);
         led_t leds[CONFIG_NUM_LEDS] = {{0}};
-        //Just flashbang the 6 fairy body LEDs
-        for(int i = 0; i < 6; i++)
+        // Just flashbang the 6 fairy body LEDs
+        for (int i = 0; i < 6; i++)
         {
             uint32_t rgb = paletteToRGB(curColor);
-            leds[i].b = rgb & 0xFF;
-            leds[i].g = (rgb >> 8) & 0xFF;
-            leds[i].r = (rgb >> 16) & 0xFF;
+            leds[i].b    = rgb & 0xFF;
+            leds[i].g    = (rgb >> 8) & 0xFF;
+            leds[i].r    = (rgb >> 16) & 0xFF;
         }
         setLeds(leds, CONFIG_NUM_LEDS);
     }
