@@ -16,6 +16,7 @@
 #include "shapes.h"
 #include "wsg.h"
 #include "nameList.h"
+#include "swadgeClock.h"
 
 #include "embeddedOut.h"
 #include "bunny.h"
@@ -39,6 +40,7 @@ static void introDacCallback(uint8_t* samples, int16_t len);
 static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, const tutorialStep_t* next,
                             bool backtrack);
 static bool introCheckQuickSettingsTrigger(const tutorialState_t* state, const tutorialTrigger_t* trigger);
+static bool introCheckClockTrigger(const tutorialState_t* state, const tutorialTrigger_t* trigger);
 
 static void introDrawSwadgeButtons(int64_t elapsedUs, int16_t x, int16_t y, buttonBit_t buttons);
 #ifdef CONFIG_HARDWARE_FAIRY
@@ -83,6 +85,9 @@ static const char imuTitle[]  = "Tilt Controls";
 static const char passTitle[] = "SwadgePass";
 static const char sonaTitle[] = "Your Sona";
 static const char exitTitle[] = "Mission Complete";
+
+static bool introClockTutorialRestorePending;
+static size_t introClockTutorialStepIndex;
 
 static const char* suffixes[] = {"\nIf you don't like it, you can adjust it in the next step. Leave the main menu "
                                  "idling to enter \"Light Dances\" mode to send and receive fairies.",
@@ -158,15 +163,21 @@ static const tutorialStep_t buttonsSteps[] = {
         .title = clockTitle,
         .detail = "New in 2027, the swadge has a clock! Set the time on the next screen. Press A to continue.",
     },
-    //swadgeClock tutorial step here.
-
+    {
+        .trigger = {
+            .type = CUSTOM_TRIGGER,
+            .custom.checkFn = introCheckClockTrigger,
+        },
+        .title = clockTitle,
+        .detail = "Set the time by pressing A, adjust fields with D-Pad, then press A to save.",
+    },
     {
         .trigger = {
             .type = BUTTON_PRESS,
             .buttons = PB_A,
         },
         .title = clockTitle,
-        .detail = "When the clock drifts you can always set it again under the Utilities submenu. Press A to continue.",
+        .detail = "Once the clock drifts you can always set it again under the Utilities submenu. Press A to continue.",
     },
 #ifdef CONFIG_HARDWARE_FAIRY
     {
@@ -183,7 +194,7 @@ static const tutorialStep_t buttonsSteps[] = {
             .buttons = PB_A,
         },
         .title = touchpadTitle,
-        .detail = "INSANE HOCKEY SKILLS! Press A to continue."
+        .detail = "A real Gordie Howe hat trick! Press A to continue."
     },
 #else
     {
@@ -623,6 +634,12 @@ static void introEnterMode(void)
     iv->swadgeViewHeight = iv->icon.swadge.w * 1;
 
     tutorialSetup(&iv->tut, introTutorialCb, buttonsSteps, ARRAY_SIZE(buttonsSteps), iv);
+    if (introClockTutorialRestorePending && clockTutorialIsComplete())
+    {
+        iv->tut.curStep = &buttonsSteps[introClockTutorialStepIndex];
+        iv->animateidx  = 130;
+        iv->animatetimer = 0;
+    }
 
 #ifdef CUSTOM_INTRO_SOUND
     iv->playingSound  = true;
@@ -703,7 +720,7 @@ static void introExitMode(void)
 static void introMainLoop(int64_t elapsedUs)
 {
 #ifdef INTRO_MUSIC
-    if (iv->animateidx < 130)
+    if (iv->animateidx < 130 && !(introClockTutorialRestorePending && clockTutorialIsComplete()))
     {
         playIntro(elapsedUs);
         return;
@@ -1063,6 +1080,23 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
     ESP_LOGI(TAG, "'%s' Triggered!", prev->title);
     ESP_LOGI(TAG, "Onto '%s'", next->title);
 
+    if (prev != NULL && prev->trigger.type == CUSTOM_TRIGGER
+        && prev->trigger.custom.checkFn == introCheckClockTrigger)
+    {
+        endClockTutorial();
+        introClockTutorialRestorePending = false;
+    }
+
+    if (next != NULL && next->trigger.type == CUSTOM_TRIGGER
+        && next->trigger.custom.checkFn == introCheckClockTrigger)
+    {
+        introClockTutorialStepIndex      = next - buttonsSteps;
+        introClockTutorialRestorePending = true;
+        beginClockTutorial();
+        switchToSwadgeMode(&clockMode);
+        return;
+    }
+
     // Switch peripherals
     if (spkTitle == next->title)
     {
@@ -1131,7 +1165,7 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
     }
 
     // TODO maybe don't hardcode this
-    int offset = 14;
+    int offset = 15;
     if (next == (buttonsSteps + offset))
     {
         setDacShutdown(true);
@@ -1155,6 +1189,11 @@ static void introTutorialCb(tutorialState_t* state, const tutorialStep_t* prev, 
 static bool introCheckQuickSettingsTrigger(const tutorialState_t* state, const tutorialTrigger_t* trigger)
 {
     return iv->quickSettingsOpened;
+}
+
+static bool introCheckClockTrigger(const tutorialState_t* state, const tutorialTrigger_t* trigger)
+{
+    return clockTutorialIsComplete();
 }
 
 static void introDrawSwadgeButtons(int64_t elapsedUs, int16_t x, int16_t y, buttonBit_t buttons)
@@ -1238,7 +1277,7 @@ static void introDrawSwadgeButtons(int64_t elapsedUs, int16_t x, int16_t y, butt
                         // Gray around currently-pressed button that's not otherwise needed
                         drawCircleFilled(circleX, circleY, circleR, notNeededColor);
                     }
-                    else if (iv->tut.curStep == (buttonsSteps + 7) && button == PB_SELECT)
+                    else if (iv->tut.curStep == (buttonsSteps + 16) && button == PB_SELECT)
                     {
                         // Special case - draw a circle around the Pause button for exiting quick settings
                         drawCircleOutline(circleX, circleY, circleR, strokeW, notPressedColor);

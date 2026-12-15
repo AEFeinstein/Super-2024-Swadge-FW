@@ -5,6 +5,7 @@
 #include <time.h>
 #include <sys/time.h>
 #include "swadgeClock.h"
+#include "introMode.h"
 
 //==============================================================================
 // enums
@@ -88,6 +89,8 @@ swadgeMode_t clockMode = {
 };
 
 swadgeClock_t* sc;
+static bool clockTutorialActive;
+static bool clockTutorialComplete;
 
 //==============================================================================
 // Functions
@@ -99,6 +102,10 @@ swadgeClock_t* sc;
 static void clockEnterMode(void)
 {
     sc = heap_caps_calloc(1, sizeof(swadgeClock_t), MALLOC_CAP_8BIT);
+    if (clockTutorialActive)
+    {
+        clockTutorialComplete = false;
+    }
 
     // Load fonts
     loadFont(PIX_ROMANA_FONT, &sc->clockFont, false);
@@ -142,6 +149,11 @@ static void clockEnterMode(void)
  */
 static void clockExitMode(void)
 {
+    if (clockTutorialActive && !clockTutorialComplete)
+    {
+        clockTutorialActive = false;
+    }
+
     freeFont(&sc->clockFont);
     freeFont(&sc->noteFont);
     freeWsg(&sc->clockBG);
@@ -274,7 +286,13 @@ static void clockMainLoop(int64_t elapsedUs)
                 case PB_SELECT:
                 {
                     // Any of these buttons toggle setting time
+                    bool wasSettingTime = sc->settingTime;
                     sc->settingTime = !sc->settingTime;
+                    if (clockTutorialActive && wasSettingTime && !sc->settingTime)
+                    {
+                        clockTutorialComplete = true;
+                        switchToSwadgeMode(&introMode);
+                    }
                     break;
                 }
             }
@@ -430,4 +448,21 @@ void setDefaultTime(void)
         settimeofday(&tv, NULL);
 #endif
     }
+}
+
+void beginClockTutorial(void)
+{
+    clockTutorialActive   = true;
+    clockTutorialComplete = false;
+}
+
+void endClockTutorial(void)
+{
+    clockTutorialActive   = false;
+    clockTutorialComplete = false;
+}
+
+bool clockTutorialIsComplete(void)
+{
+    return clockTutorialActive && clockTutorialComplete;
 }
