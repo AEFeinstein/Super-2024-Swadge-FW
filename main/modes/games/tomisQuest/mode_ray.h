@@ -175,10 +175,10 @@ typedef enum __attribute__((packed))
     BG_DOOR_30            = (BG | DOOR | 30),
     BG_DOOR_31            = (BG | DOOR | 31),
     // Self and Enemies
-    OBJ_ENEMY_START_POINT = (OBJ | ENEMY | 0),
-    OBJ_ENEMY_BOX         = (OBJ | ENEMY | 1),
-    OBJ_ENEMY_GRUNT       = (OBJ | ENEMY | 2),
-    OBJ_ENEMY_TURRET      = (OBJ | ENEMY | 3),
+    OBJ_ENEMY_CAMEL  = (OBJ | ENEMY | 0),
+    OBJ_ENEMY_BOX    = (OBJ | ENEMY | 1),
+    OBJ_ENEMY_GRUNT  = (OBJ | ENEMY | 2),
+    OBJ_ENEMY_TURRET = (OBJ | ENEMY | 3),
     // Forest NPCs
     OBJ_ENEMY_NPC_FAIRY_KAITIE     = (OBJ | ENEMY | 4),
     OBJ_ENEMY_NPC_FAIRY_SABLE      = (OBJ | ENEMY | 5),
@@ -243,7 +243,7 @@ typedef enum __attribute__((packed))
     OBJ_ITEM_28              = (OBJ | ITEM | 28),
     OBJ_ITEM_29              = (OBJ | ITEM | 29),
     OBJ_ITEM_30              = (OBJ | ITEM | 30),
-    OBJ_ITEM_31              = (OBJ | ITEM | 31),
+    OBJ_ITEM_START_POINT     = (OBJ | ITEM | 31),
     // Bullets
     OBJ_BULLET_ARROW       = (OBJ | BULLET | 0),
     OBJ_BULLET_BOMB        = (OBJ | BULLET | 1),

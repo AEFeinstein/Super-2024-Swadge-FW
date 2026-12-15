@@ -17,7 +17,8 @@
 
 static bool objectsIntersect(const rayObjCommon_t* obj1, const rayObjCommon_t* obj2);
 static void moveRayBullets(ray_t* ray, uint32_t elapsedUs);
-bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int32_t oId);
+static bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int32_t oId);
+static circle_t rayGetObjCirc(const rayObjCommon_t* obj);
 
 //==============================================================================
 // Functions
@@ -369,7 +370,7 @@ static void moveRayBullets(ray_t* ray, uint32_t elapsedUs)
  * @param oId The object's ID
  * @return true if there was a collision, false if there wasn't
  */
-bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int32_t oId)
+static bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int32_t oId)
 {
     // Bombs don't collide with background
     if (OBJ_BULLET_BOMB == oType)
@@ -562,7 +563,7 @@ rectangle_t rayGetObjBB(const rayObjCommon_t* obj)
  * @param obj The bullet
  * @return A bounding circle
  */
-circle_t rayGetObjCirc(const rayObjCommon_t* obj)
+static circle_t rayGetObjCirc(const rayObjCommon_t* obj)
 {
     circle_t circ = {
         .pos.x  = obj->posX,
@@ -880,7 +881,7 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
         }
         return false;
     }
-    if (y1 < 0)
+    else if (y1 < 0)
     {
         if (collisionVec)
         {
@@ -889,7 +890,7 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
         }
         return false;
     }
-    if (x2 >= ray->map.w)
+    else if (x2 >= ray->map.w)
     {
         if (collisionVec)
         {
@@ -898,7 +899,7 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
         }
         return false;
     }
-    if (y2 >= ray->map.h)
+    else if (y2 >= ray->map.h)
     {
         if (collisionVec)
         {
@@ -908,59 +909,88 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
         return false;
     }
 
-    // If we need to return a collision vector
-    if (collisionVec)
+    bool blockedCells[] = {
+        !isPassableCell(&ray->map.tiles[x1][y1]), // Up left
+        !isPassableCell(&ray->map.tiles[x1][y2]), // Down left
+        !isPassableCell(&ray->map.tiles[x2][y1]), // Up Right
+        !isPassableCell(&ray->map.tiles[x2][y2]), // Down Right
+    };
+
+    if (!blockedCells[0] && !blockedCells[1] && !blockedCells[2] && !blockedCells[3])
     {
+        // No blocked cells, so this fits
+        return true;
+    }
+    else if (!collisionVec)
+    {
+        // No collisionVec to return, and this is blocked, so it doesn't fit
+        return false;
+    }
+    // Check pairs of corners for the collision vector
+    else if (blockedCells[0] && blockedCells[2])
+    {
+        // Up is blocked
+        collisionVec->x = 0;
+        collisionVec->y = 1;
+    }
+    else if (blockedCells[1] && blockedCells[3])
+    {
+        // Down is blocked
+        collisionVec->x = 0;
+        collisionVec->y = -1;
+    }
+    else if (blockedCells[0] && blockedCells[1])
+    {
+        // Left is blocked
+        collisionVec->x = 1;
+        collisionVec->y = 0;
+    }
+    else if (blockedCells[2] && blockedCells[3])
+    {
+        // Right is blocked
+        collisionVec->x = -1;
+        collisionVec->y = 0;
+    }
+    else
+    {
+        // Only one corner is blocked
         // Find the corner which is invalid
         vec_t invalidCell;
-        if (!isPassableCell(&ray->map.tiles[x1][y1]))
+        if (blockedCells[0])
         {
             invalidCell.x = x1;
             invalidCell.y = y1;
         }
-        else if (!isPassableCell(&ray->map.tiles[x1][y2]))
+        else if (blockedCells[1])
         {
             invalidCell.x = x1;
             invalidCell.y = y2;
         }
-        else if (!isPassableCell(&ray->map.tiles[x2][y1]))
+        else if (blockedCells[2])
         {
             invalidCell.x = x2;
             invalidCell.y = y1;
         }
-        else if (!isPassableCell(&ray->map.tiles[x2][y2]))
+        else if (blockedCells[3])
         {
             invalidCell.x = x2;
             invalidCell.y = y2;
-        }
-        else
-        {
-            // All corners are valid, the bounding box fits
-            return true;
         }
 
         // Some corner was not valid, build a bounding box for that tile
         rectangle_t mapTile = {
-                .height = TO_FX(1),
-                .width = TO_FX(1),
-                .pos = {
-                    .x = TO_FX(invalidCell.x),
-                    .y = TO_FX(invalidCell.y),
-                },
-            };
+            .height = TO_FX(1),
+            .width = TO_FX(1),
+            .pos = {
+                .x = TO_FX(invalidCell.x),
+                .y = TO_FX(invalidCell.y),
+            },
+        };
 
         // Do the intersection to fill collisionVec
         rectRectIntersection(bb, mapTile, collisionVec);
-        return false;
     }
-    else
-    {
-        // Simply return if all four corners are passable
-        return isPassableCell(&ray->map.tiles[x1][y1]) && //
-               isPassableCell(&ray->map.tiles[x1][y2]) && //
-               isPassableCell(&ray->map.tiles[x2][y1]) && //
-               isPassableCell(&ray->map.tiles[x2][y2]);
-    }
+    return false;
 }
 
 /**

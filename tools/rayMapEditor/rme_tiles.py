@@ -121,7 +121,7 @@ class tileType(Enum):
     BG_DOOR_30 = BG | DOOR | 30
     BG_DOOR_31 = BG | DOOR | 31
     # Self and Enemies
-    OBJ_ENEMY_START_POINT = OBJ | ENEMY | 0
+    OBJ_ENEMY_CAMEL = OBJ | ENEMY | 0
     OBJ_ENEMY_BOX = OBJ | ENEMY | 1
     OBJ_ENEMY_GRUNT = OBJ | ENEMY | 2
     OBJ_ENEMY_TURRET = OBJ | ENEMY | 3
@@ -189,7 +189,7 @@ class tileType(Enum):
     OBJ_ITEM_28 = OBJ | ITEM | 28
     OBJ_ITEM_29 = OBJ | ITEM | 29
     OBJ_ITEM_30 = OBJ | ITEM | 30
-    OBJ_ITEM_31 = OBJ | ITEM | 31
+    OBJ_ITEM_START_POINT = OBJ | ITEM | 31
     # Bullets
     OBJ_BULLET_0 = OBJ | BULLET | 0
     OBJ_BULLET_1 = OBJ | BULLET | 1
@@ -366,6 +366,7 @@ bgTiles: list[list[tileType]] = [
 objTiles: list[list[tileType]] = [
     [
         tileType.DELETE,
+        tileType.OBJ_ITEM_START_POINT,
         tileType.OBJ_ITEM_EWI,
         tileType.OBJ_ITEM_BOMB,
         tileType.OBJ_ITEM_BOOTS,
@@ -397,11 +398,9 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ITEM_28,
         tileType.OBJ_ITEM_29,
         tileType.OBJ_ITEM_30,
-        tileType.OBJ_ITEM_31,
     ],
     [
         tileType.DELETE,
-        tileType.OBJ_ENEMY_START_POINT,
         tileType.OBJ_ENEMY_BOX,
         tileType.OBJ_ENEMY_GRUNT,
         tileType.OBJ_ENEMY_TURRET,
@@ -413,6 +412,7 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ENEMY_TURTLE_000,
         tileType.OBJ_ENEMY_ROCKLION_000,
         tileType.OBJ_ENEMY_TARGET,
+        tileType.OBJ_ENEMY_CAMEL,
         tileType.OBJ_ENEMY_HANK,
         tileType.OBJ_ENEMY_NPC_FAIRY_TOMI,
         tileType.OBJ_ENEMY_NPC_FAIRY_KAITIE,
