@@ -48,7 +48,7 @@ bool initCutsceneFinalFight(ray_t* ray, cutscene_t* cutscene, const char* title)
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyaaaa!!", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "yeah, what they said!", false, TOMI_FIREDUP, NULL);
         addCutsceneLine(cutscene, CS_STYLE_UNKN, "Prepare yourself, young fairy. Your final trial begins now.", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "Suddenly, out of the shadows emerges a demonic, phantom. The figure has a penguin's head, is clad in a suit, and carries a briefcase.", false, 0, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "Suddenly, out of the shadows emerges a demonic phantom. The figure has a penguin's head, is clad in a suit, and carries a briefcase.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HANK, "WHERE AM I? FOR WHAT HAVE I BEEN SUMMONED?", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Uhhh...", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HANK, "YOU!! FAIRY!", false, 0, NULL);

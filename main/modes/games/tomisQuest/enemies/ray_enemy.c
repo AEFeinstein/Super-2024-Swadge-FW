@@ -17,6 +17,7 @@
 #include "ray_enemy_turtle.h"
 #include "ray_enemy_rocklion.h"
 #include "ray_enemy_caromedary.h"
+#include "ray_enemy_hank.h"
 #include "ray_cutscene.h"
 
 //==============================================================================
@@ -162,6 +163,11 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
         case OBJ_ENEMY_CAMEL:
         {
             rayInitEnemyCaromedary(ray, newObj);
+            break;
+        }
+        case OBJ_ENEMY_HANK:
+        {
+            rayInitEnemyHank(ray, newObj);
             break;
         }
         default:

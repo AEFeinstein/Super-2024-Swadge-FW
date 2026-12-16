@@ -1,0 +1,392 @@
+//==============================================================================
+// Includes
+//==============================================================================
+
+#include "macros.h"
+#include "ray_enemy.h"
+#include "ray_enemy_hank.h"
+#include "ray_enemy_npc.h"
+#include "2d_renderer.h"
+
+//==============================================================================
+// Defines
+//==============================================================================
+
+#define FLIGHT_TRANSITION_US   1000000
+#define FLIGHT_TRANSITION_DIST TO_FX(2)
+
+#define NUM_SUMMONS      5
+#define SUMMON_PERIOD_US 1000000
+#define SUMMON_TIME_US   (NUM_SUMMONS * SUMMON_PERIOD_US)
+
+//==============================================================================
+// Enums
+//==============================================================================
+
+typedef enum
+{
+    HANK_SUMMONING,
+    HANK_TAKING_OFF,
+    HANK_FLYING,
+    HANK_LANDING,
+} hankState_t;
+
+//==============================================================================
+// Structs
+//==============================================================================
+
+typedef struct
+{
+    hankState_t state;
+    int32_t stateTimer;
+    vec_t dir;
+    int32_t yAngle;
+    int32_t yAngleTimer;
+    int32_t summonTimer;
+    int32_t initialShadowOffset;
+    int32_t shadowOffset;
+} hankData_t;
+
+//==============================================================================
+// Function Declarations
+//==============================================================================
+
+static bool rayEnemyHankMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
+static void rayEnemyHankCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
+                                             rectangle_t player, q24_8* deltaX, q24_8* deltaY);
+static bool rayEnemyHankGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+
+//==============================================================================
+// Functions
+//==============================================================================
+
+/**
+ * @brief Initialize a hank
+ *
+ * @param ray The whole game state
+ * @param e The hank to initialize
+ */
+void rayInitEnemyHank(ray_t* ray, rayEnemy_t* e)
+{
+    // Hank has one texture, for now
+    e->c.sprite = loadTexture(ray, OBJ_ENEMY_HANK_WSG, OBJ_ENEMY_HANK);
+    e->portrait = e->c.sprite;
+
+    // Hank has 30hp
+    e->health = 30;
+
+    // Allocate state for this enemy
+    e->state = heap_caps_calloc(1, sizeof(hankData_t), MALLOC_CAP_8BIT);
+
+    // Set initial state
+    hankData_t* hd          = e->state;
+    hd->state               = HANK_SUMMONING;
+    hd->stateTimer          = SUMMON_TIME_US;
+    hd->dir.x               = 1;
+    hd->dir.y               = 1;
+    hd->initialShadowOffset = ((256 * (e->c.sprite->h / 2)) / CELL_SIZE);
+    hd->shadowOffset        = hd->initialShadowOffset;
+
+    // Set function pointers
+    e->mainFn           = rayEnemyHankMain;
+    e->collisionFn      = rayEnemyHankCheckPlayerCollision;
+    e->getShotFn        = rayEnemyHankGetShot;
+    e->dropAfterDeathFn = NULL;
+}
+
+/**
+ * @brief Spawn an enemy on a random tile
+ *
+ * @param ray The entire game state
+ * @param type The type of enemy to spawn
+ */
+static void summonEnemy(ray_t* ray, rayMapCellType_t type)
+{
+    // Set up some bounding boxes
+    rectangle_t pBB    = rayGetPlayerBB(ray);
+    rectangle_t tileBB = {.width = TO_FX(1), .height = TO_FX(1)};
+    vec_t warpTile;
+
+    do
+    {
+        // Pick a random on-screen tile, excluding walls
+        warpTile.x   = (ray->camera.x / CELL_SIZE) + 1 + (esp_random() % ((TFT_WIDTH / CELL_SIZE) - 2));
+        warpTile.y   = (ray->camera.y / CELL_SIZE) + 1 + (esp_random() % ((TFT_HEIGHT / CELL_SIZE) - 2));
+        tileBB.pos.x = warpTile.x;
+        tileBB.pos.y = warpTile.y;
+        // If the tile is not passable, or it intersects with the player, try again
+    } while (!isPassableCell(&ray->map.tiles[warpTile.x][warpTile.y]) || rectRectIntersection(pBB, tileBB, NULL));
+
+    // Create an enemy on the random tile
+    rayCreateEnemy(ray, type, 0, TO_FX(warpTile.x) + TO_FX_FRAC(1, 2), TO_FX(warpTile.y) + TO_FX_FRAC(1, 2));
+}
+
+/**
+ * @brief Main loop for the Hank enemy. Handles movement logic.
+ *
+ * @param ray The whole game state
+ * @param enemy The Hank enemy
+ * @param elapsedUs The time since this function was last called
+ * @return true if this enemy is dead (after any death animations), false if it is alive
+ */
+bool rayEnemyHankMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
+{
+    // Return if dead for cleanup
+    if (enemy->health <= 0)
+    {
+        return true;
+    }
+
+    // Casted pointer for convenience
+    hankData_t* hd = enemy->state;
+
+    // Run state transition timer
+    bool shouldTransition = false;
+    hd->stateTimer -= elapsedUs;
+    if (hd->stateTimer <= 0)
+    {
+        shouldTransition = true;
+    }
+
+    // Potential movement vector
+    vec_q24_8 delta = {
+        .x = 0,
+        .y = 0,
+    };
+
+    // State-specific logic
+    switch (hd->state)
+    {
+        case HANK_SUMMONING:
+        {
+            // No movement
+
+            // TODO randomize enemies
+            RUN_TIMER_EVERY(hd->summonTimer, SUMMON_PERIOD_US, elapsedUs, summonEnemy(ray, OBJ_ENEMY_GRUNT););
+
+            // Transition states if the timer elapsed
+            if (shouldTransition)
+            {
+                hd->state      = HANK_TAKING_OFF;
+                hd->stateTimer = FLIGHT_TRANSITION_US;
+            }
+            break;
+        }
+        case HANK_TAKING_OFF:
+        {
+            // Move up
+            delta.y = (elapsedUs * FLIGHT_TRANSITION_DIST) / FLIGHT_TRANSITION_US;
+            delta.y *= -1;
+
+            // Transition states if the timer elapsed
+            if (shouldTransition)
+            {
+                // Fly for as long as there are enemies
+                hd->state      = HANK_FLYING;
+                hd->stateTimer = INT32_MAX;
+            }
+            break;
+        }
+        case HANK_FLYING:
+        {
+            // Run timer to animate flight
+            RUN_TIMER_EVERY(hd->yAngleTimer, 10000, elapsedUs, {
+                hd->yAngle++;
+                if (360 == hd->yAngle)
+                {
+                    hd->yAngle = 0;
+                }
+            });
+
+            // Move sinusoidally
+            delta.x = 1024 * hd->dir.x;
+            delta.y = getCos1024(hd->yAngle) * hd->dir.y;
+
+            // Normalize vector and scale to half player speed
+            fastNormVec(&delta.x, &delta.y);
+            delta.x = (int32_t)(delta.x * elapsedUs) / (int32_t)(44000 * 10);
+            delta.y = (int32_t)(delta.y * elapsedUs) / (int32_t)(44000 * 10);
+
+            // Count non-NPC enemies
+            int eCount    = 0;
+            node_t* eNode = ray->enemies.first;
+            while (eNode)
+            {
+                if (rayEnemyNpcMain != ((rayEnemy_t*)eNode->val)->mainFn)
+                {
+                    eCount++;
+                }
+                eNode = eNode->next;
+            }
+
+            // If there's one enemy left (Hank), transition
+            if (1 == eCount)
+            {
+                hd->state      = HANK_LANDING;
+                hd->stateTimer = FLIGHT_TRANSITION_US;
+            }
+            break;
+        }
+        case HANK_LANDING:
+        {
+            // Move down
+            delta.y = (elapsedUs * FLIGHT_TRANSITION_DIST) / FLIGHT_TRANSITION_US;
+
+            // Transition states if the timer elapsed
+            if (shouldTransition)
+            {
+                hd->state      = HANK_SUMMONING;
+                hd->stateTimer = SUMMON_TIME_US;
+            }
+            break;
+        }
+    }
+
+    // Only care about a one tile shape in the middle of Hank
+    rectangle_t bb = {
+        .pos = {
+            .x = enemy->c.posX - TO_FX_FRAC(1, 2),
+            .y = enemy->c.posY - TO_FX_FRAC(1, 2),
+        },
+        .width = TO_FX(1),
+        .height = TO_FX(1),
+    };
+
+    // Move the bounding box without moving the enemy yet
+    bb.pos.x += delta.x;
+    bb.pos.y += delta.y;
+
+    // Update the enemy position if it's in bounds
+    vec_t collision;
+    if (rayBoundingBoxFitsInMap(ray, bb, &collision))
+    {
+        // Move Hank
+        enemy->c.posX += delta.x;
+        enemy->c.posY += delta.y;
+
+        // Keep track of offset for the shadow when taking off or landing
+        if (HANK_TAKING_OFF == hd->state || HANK_LANDING == hd->state)
+        {
+            hd->shadowOffset -= delta.y;
+        }
+    }
+    else
+    {
+        // Flip direction when bumping walls
+        if (collision.x)
+        {
+            hd->dir.x *= -1;
+        }
+        else if (collision.y)
+        {
+            hd->dir.y *= -1;
+        }
+    }
+
+    // Not dead yet!
+    return false;
+}
+
+/**
+ * @brief Function to check if the hank collides with the player
+ * Touching the hank damages and bumps the player
+ *
+ * @param ray The whole game state
+ * @param enemy The hank to check for collisions
+ * @param playerInitial The initial position of the player to check
+ * @param player The player position after moving to check for collisions
+ * @param deltaX The X distance the player is trying to move
+ * @param deltaY The Y distance the player is trying to move
+ */
+void rayEnemyHankCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                      q24_8* deltaX, q24_8* deltaY)
+{
+    hankData_t* hd = enemy->state;
+
+    // No collisions in flying states
+    if (HANK_SUMMONING != hd->state)
+    {
+        return;
+    }
+    else
+    {
+        // TODO replace with hank hitboxes
+        checkPlayerEnemyStandardCollision(ray, enemy, playerInitial, player, deltaX, deltaY);
+    }
+}
+
+/**
+ * @brief This function is called when the hank is hit
+ *
+ * TODO there isn't a way to do custom hurtboxes...
+ *
+ * @param ray The whole game state
+ * @param enemy The enemy which was shot
+ * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
+ * @return true if the enemy was damaged, false otherwise
+ */
+bool rayEnemyHankGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+{
+    hankData_t* hd = enemy->state;
+
+    // Only get hit in the summoning state
+    if (HANK_SUMMONING != hd->state)
+    {
+        return false;
+    }
+
+    switch (bullet)
+    {
+        case OBJ_BULLET_SWORD:
+        case OBJ_BULLET_ARROW:
+        case OBJ_BULLET_BOMB:
+        case OBJ_BULLET_BOOMERANG:
+        case OBJ_BULLET_SHIELD_0:
+        case OBJ_BULLET_SHIELD_1:
+        case OBJ_BULLET_SHIELD_2:
+        case OBJ_BULLET_SHIELD_3:
+        {
+            enemy->health--;
+            enemy->iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
+            return true;
+        }
+        default:
+        {
+            return false;
+        }
+    }
+}
+
+/**
+ * @brief Draw an optional shadow when Hank is flying
+ *
+ * @param hank The enemy state
+ * @param camX The camera's X position
+ * @param camY The camera's Y position
+ */
+void drawHankShadow(rayEnemy_t* hank, int32_t camX, int32_t camY)
+{
+    // Convenience pointer
+    hankData_t* hd = hank->state;
+
+    // Must be in a flying state
+    if (HANK_SUMMONING != hd->state)
+    {
+        // Calculate the shadow size based on height
+        int32_t diff    = hd->shadowOffset - hd->initialShadowOffset;
+        int32_t sWidth  = (hank->c.sprite->w * diff) / (2 * FLIGHT_TRANSITION_DIST);
+        int32_t sHeight = (10 * diff) / (2 * FLIGHT_TRANSITION_DIST);
+        if (sWidth < 0)
+        {
+            sWidth = 0;
+        }
+        if (sHeight < 0)
+        {
+            sHeight = 0;
+        }
+
+        // Draw the shadow
+        drawEllipseFilled(TO_PX(hank->c.posX) - camX, TO_PX(hank->c.posY + hd->shadowOffset) - camY, sWidth, sHeight,
+                          c111);
+    }
+}
