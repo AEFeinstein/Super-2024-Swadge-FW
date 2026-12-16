@@ -324,6 +324,17 @@ void beancatchEnterMode(void)
 
     loadFont(LCD_NUMBERS_FONT, &beancatch->lcdNumbersFont, false);
 
+    //Turn off LEDs as they are not used in this mode
+    led_t leds[CONFIG_NUM_LEDS];
+    
+    for (uint8_t i = 0; i < CONFIG_NUM_LEDS; i++)
+    {
+        leds[i].r = 0;
+        leds[i].g = 0;
+        leds[i].b = 0;
+    }
+    setLeds(leds, CONFIG_NUM_LEDS);
+
     beancatch->usCounter             = 0;
     beancatch->clockHours            = 0;
     beancatch->clockMinutes          = 0;
