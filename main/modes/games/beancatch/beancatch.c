@@ -728,7 +728,7 @@ void bcUpdateMiss(void)
 
     if (beancatch->frameCounter < 0)
     {
-        if (!(beancatch->frameCounter % 6))
+        if (!(beancatch->frameCounter % 8))
         {
             beancatch->eggyDevito    = !beancatch->eggyDevito;
             beancatch->refreshScreen = true;
@@ -740,7 +740,7 @@ void bcUpdateMiss(void)
         beancatch->refreshScreen = true;
     }
 
-    if (beancatch->frameCounter > 60)
+    if (beancatch->frameCounter > 120)
     {
         beancatch->droppedBeanLocation = BC_CONVEYOR_NULL;
 
@@ -789,17 +789,17 @@ void bcUpdateMissClear(void)
 {
     beancatch->frameCounter++;
 
-    if (!(beancatch->frameCounter % 15))
+    if (!(beancatch->frameCounter % 30))
     {
         beancatch->refreshScreen = true;
     }
 
-    if (!(beancatch->frameCounter % 30))
+    if (!(beancatch->frameCounter % 60))
     {
         globalMidiPlayerPlaySong(&beancatch->sounds[BC_SOUND_STRIKE], MIDI_SFX);
     }
 
-    if (beancatch->frameCounter > 238)
+    if (beancatch->frameCounter > 478)
     {
         beancatch->strikes = 0;
         beancatch->halfStrike = false;
@@ -1032,7 +1032,7 @@ void bcDrawGame(void)
 
                 bcDrawScoreHud(beancatch->score);
 
-                if (((beancatch->frameCounter) % 30) < 15)
+                if (((beancatch->frameCounter) % 60) < 30)
                 {
                     bcDrawStrikes();
                 }
@@ -1276,7 +1276,7 @@ void bcChangeStateGameA(void)
     beancatch->gameLevel = BC_GAME_LEVEL_A;
     beancatch->state     = BC_ST_GAME;
     bcNewGame();
-    beancatch->waitLoopMax = 37;
+    beancatch->waitLoopMax = 56;
     beancatch->update      = &bcUpdateGame;
 
     trophyUpdate(&bcTrophies[1], 1, true);
@@ -1287,7 +1287,7 @@ void bcChangeStateGameB(void)
     beancatch->gameLevel = BC_GAME_LEVEL_B;
     beancatch->state     = BC_ST_GAME;
     bcNewGame();
-    beancatch->waitLoopMax = 31;
+    beancatch->waitLoopMax = 46;
     beancatch->update      = &bcUpdateGame;
 
     trophyUpdate(&bcTrophies[7], 1, true);
