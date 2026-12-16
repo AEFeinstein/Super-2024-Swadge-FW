@@ -21,7 +21,6 @@ typedef struct
 // Function Declarations
 //==============================================================================
 
-static bool rayEnemyNpcMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
 static void rayEnemyNpcCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
                                             rectangle_t player, q24_8* deltaX, q24_8* deltaY);
 static bool rayEnemyNpcGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);

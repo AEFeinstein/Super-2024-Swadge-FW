@@ -114,7 +114,7 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             {
                 warpTile.x = (ray->camera.x / CELL_SIZE) + (esp_random() % (TFT_WIDTH / CELL_SIZE));
                 warpTile.y = (ray->camera.y / CELL_SIZE) + (esp_random() % (TFT_HEIGHT / CELL_SIZE));
-            } while (isPassableCell(&ray->map.tiles[warpTile.x][warpTile.y]));
+            } while (!isPassableCell(&ray->map.tiles[warpTile.x][warpTile.y]));
             enemy->c.posX = TO_FX(warpTile.x) + TO_FX_FRAC(1, 2);
             enemy->c.posY = TO_FX(warpTile.y) + TO_FX_FRAC(1, 2);
             // update bb after warping
