@@ -251,11 +251,13 @@ bool bcMenuCb(const char* label, bool selected, uint32_t value, menu_t* menu);
 static void bcUpdateAcl(void);
 static void bcUpdateClock(void);
 static void bcUpdateGame(void);
+static void bcUpdatePlayerControls(void);
 static void bcUpdateMiss(void);
 static void bcUpdateMissClear(void);
 static void bcUpdateGameOver(void);
 static void bcUpdatePause(void);
 static void bcUpdateMainMenu(void);
+
 
 static void bcDrawGame(void);
 static void bcDrawScoreHud(uint16_t value);
@@ -636,68 +638,7 @@ void bcUpdateGame(void)
             return;
         }
 
-        switch (beancatch->playerPosition)
-        {
-            case BC_CONVEYOR_LU:
-                if ((beancatch->btnState & PB_RIGHT) && !(beancatch->btnState & PB_LEFT))
-                {
-                    beancatch->playerPosition = BC_CONVEYOR_RU;
-                    bcCheckPlayerCatchBean();
-                    beancatch->refreshScreen = true;
-                }
-                else if ((beancatch->btnState & PB_DOWN) && !(beancatch->btnState & PB_UP))
-                {
-                    beancatch->playerPosition = BC_CONVEYOR_LD;
-                    bcCheckPlayerCatchBean();
-                    beancatch->refreshScreen = true;
-                }
-                break;
-            case BC_CONVEYOR_LD:
-                if ((beancatch->btnState & PB_RIGHT) && !(beancatch->btnState & PB_LEFT))
-                {
-                    beancatch->playerPosition = BC_CONVEYOR_RD;
-                    bcCheckPlayerCatchBean();
-                    beancatch->refreshScreen = true;
-                }
-                else if ((beancatch->btnState & PB_UP) && !(beancatch->btnState & PB_DOWN))
-                {
-                    beancatch->playerPosition = BC_CONVEYOR_LU;
-                    bcCheckPlayerCatchBean();
-                    beancatch->refreshScreen = true;
-                }
-                break;
-            case BC_CONVEYOR_RU:
-                if ((beancatch->btnState & PB_LEFT) && !(beancatch->btnState & PB_RIGHT))
-                {
-                    beancatch->playerPosition = BC_CONVEYOR_LU;
-                    bcCheckPlayerCatchBean();
-                    beancatch->refreshScreen = true;
-                }
-                else if ((beancatch->btnState & PB_DOWN) && !(beancatch->btnState & PB_UP))
-                {
-                    beancatch->playerPosition = BC_CONVEYOR_RD;
-                    bcCheckPlayerCatchBean();
-                    beancatch->refreshScreen = true;
-                }
-                break;
-            case BC_CONVEYOR_RD:
-                if ((beancatch->btnState & PB_LEFT) && !(beancatch->btnState & PB_RIGHT))
-                {
-                    beancatch->playerPosition = BC_CONVEYOR_LD;
-                    bcCheckPlayerCatchBean();
-                    beancatch->refreshScreen = true;
-                }
-                else if ((beancatch->btnState & PB_UP) && !(beancatch->btnState & PB_DOWN))
-                {
-                    beancatch->playerPosition = BC_CONVEYOR_RU;
-                    bcCheckPlayerCatchBean();
-                    beancatch->refreshScreen = true;
-                }
-                break;
-
-            default:
-                break;
-        }
+        bcUpdatePlayerControls();
     }
 
     if (beancatch->clockHalfSecondsPulse && beancatch->halfStrike)
@@ -720,6 +661,72 @@ void bcUpdateGame(void)
     }
 
     bcDrawGame();
+}
+
+void bcUpdatePlayerControls(void)
+{
+    switch (beancatch->playerPosition)
+    {
+        case BC_CONVEYOR_LU:
+            if ((beancatch->btnState & PB_RIGHT) && !(beancatch->btnState & PB_LEFT))
+            {
+                beancatch->playerPosition = BC_CONVEYOR_RU;
+                bcCheckPlayerCatchBean();
+                beancatch->refreshScreen = true;
+            }
+            else if ((beancatch->btnState & PB_DOWN) && !(beancatch->btnState & PB_UP))
+            {
+                beancatch->playerPosition = BC_CONVEYOR_LD;
+                bcCheckPlayerCatchBean();
+                beancatch->refreshScreen = true;
+            }
+            break;
+        case BC_CONVEYOR_LD:
+            if ((beancatch->btnState & PB_RIGHT) && !(beancatch->btnState & PB_LEFT))
+            {
+                beancatch->playerPosition = BC_CONVEYOR_RD;
+                bcCheckPlayerCatchBean();
+                beancatch->refreshScreen = true;
+            }
+            else if ((beancatch->btnState & PB_UP) && !(beancatch->btnState & PB_DOWN))
+            {
+                beancatch->playerPosition = BC_CONVEYOR_LU;
+                bcCheckPlayerCatchBean();
+                beancatch->refreshScreen = true;
+            }
+            break;
+        case BC_CONVEYOR_RU:
+            if ((beancatch->btnState & PB_LEFT) && !(beancatch->btnState & PB_RIGHT))
+            {
+                beancatch->playerPosition = BC_CONVEYOR_LU;
+                bcCheckPlayerCatchBean();
+                beancatch->refreshScreen = true;
+            }
+            else if ((beancatch->btnState & PB_DOWN) && !(beancatch->btnState & PB_UP))
+            {
+                beancatch->playerPosition = BC_CONVEYOR_RD;
+                bcCheckPlayerCatchBean();
+                beancatch->refreshScreen = true;
+            }
+            break;
+        case BC_CONVEYOR_RD:
+            if ((beancatch->btnState & PB_LEFT) && !(beancatch->btnState & PB_RIGHT))
+            {
+                beancatch->playerPosition = BC_CONVEYOR_LD;
+                bcCheckPlayerCatchBean();
+                beancatch->refreshScreen = true;
+            }
+            else if ((beancatch->btnState & PB_UP) && !(beancatch->btnState & PB_DOWN))
+            {
+                beancatch->playerPosition = BC_CONVEYOR_RU;
+                bcCheckPlayerCatchBean();
+                beancatch->refreshScreen = true;
+            }
+            break;
+
+        default:
+            break;
+    }
 }
 
 void bcUpdateMiss(void)
@@ -807,6 +814,7 @@ void bcUpdateMissClear(void)
         return;
     }
 
+    bcUpdatePlayerControls();
     bcDrawGame();
 }
 
