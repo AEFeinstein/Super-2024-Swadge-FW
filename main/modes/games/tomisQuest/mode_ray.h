@@ -602,6 +602,7 @@ typedef struct
     rayMapCellType_t doorType; ///< The door type of this cell, while the current type may be floor
     q8_8 doorOpen;             ///< A timer for this cell, if it happens to be a door
     int8_t openingDirection;   ///< If the door is opening or closing
+    uint8_t swordSwingId;      ///< The ID of the last sword swing to hit this cell
 } rayMapCell_t;
 
 /**
@@ -657,6 +658,7 @@ typedef struct
     bool spriteMirrored;       ///< Whether or not the sprite should be drawn mirrored
     int16_t spriteRotation;    ///< Degrees rotation
     paletteColor_t solidColor; ///< A solid color to draw the sprite as, or cTransparent to ignore
+    uint8_t swordSwingId;      ///< The ID of the last sword swing to hit this object
 } rayObjCommon_t;
 
 /**
@@ -765,6 +767,7 @@ typedef struct
     int32_t swordAngle;
     int32_t swordTimerUs;
     bool swordActive;
+    uint8_t swordSwingId; ///< An ID to not double-hit stuff when swinging
 
     int32_t shieldZone;
     int32_t shieldTimerUs;

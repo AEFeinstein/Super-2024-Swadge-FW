@@ -392,6 +392,22 @@ static bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oTyp
 
     rayMapCell_t* cell = &ray->map.tiles[vCell.x][vCell.y];
 
+    // If this is a sword
+    if (OBJ_ITEM_EWI == oType || OBJ_BULLET_GHOST_SWORD == oType)
+    {
+        // Check if this cell was hit by this swing ID before
+        if (cell->swordSwingId != ray->ps.swordSwingId)
+        {
+            // Save ID to not double hit
+            cell->swordSwingId = ray->ps.swordSwingId;
+        }
+        else
+        {
+            // Already hit, return
+            return false;
+        }
+    }
+
     // If the bullet hit something (but not water)
     if ((BG_WALL_WATER != cell->type) && !isPassableCell(cell))
     {
@@ -746,13 +762,12 @@ void checkRayCollisions(ray_t* ray)
     line_t sword = rayGetSwordLineSegment(ray);
 
     // Only check the sword if it's active
-    if (ray->ps.swordActive)
+    if (ray->ps.swordActive > 0)
     {
         rayMapCellType_t type = ray->p.i.haveEwiOfTime ? OBJ_BULLET_SWORD : OBJ_BULLET_GHOST_SWORD;
         // Check for sword / background collisions
         checkBgCollision(ray, sword.p1.x, sword.p1.y, type, 1);
         checkBgCollision(ray, sword.p2.x, sword.p2.y, type, 1);
-        // Don't set swordActive to false so that multiple bushes can be slashed
     }
 
     // Check if a bullet touches an enemy
@@ -789,13 +804,18 @@ void checkRayCollisions(ray_t* ray)
         // If a sword is being swung
         if (ray->ps.swordActive > 0)
         {
-            // Get the enemy bounding box
-            // Check for a collision between bounding box and sword
-            if (rectLineIntersection(rayGetObjBB(&enemy->c), sword, NULL))
+            // If this enemy hasn't been hit with this slash yet
+            if (enemy->c.swordSwingId != ray->ps.swordSwingId)
             {
-                rayEnemyGetShot(ray, enemy, ray->p.i.haveEwiOfTime ? OBJ_BULLET_SWORD : OBJ_BULLET_GHOST_SWORD, NULL);
-                // Stop the sword swing
-                ray->ps.swordActive = false;
+                // Get the enemy bounding box
+                // Check for a collision between bounding box and sword
+                if (rectLineIntersection(rayGetObjBB(&enemy->c), sword, NULL))
+                {
+                    rayEnemyGetShot(ray, enemy, ray->p.i.haveEwiOfTime ? OBJ_BULLET_SWORD : OBJ_BULLET_GHOST_SWORD,
+                                    NULL);
+                    // Save the ID to not double-hit
+                    enemy->c.swordSwingId = ray->ps.swordSwingId;
+                }
             }
         }
 
@@ -839,14 +859,16 @@ void checkRayCollisions(ray_t* ray)
         // If a sword is being swung
         if (ray->ps.swordActive > 0)
         {
-            // Check if the sword touches scenery
-            if (rectLineIntersection(rayGetObjBB(scenery), sword, NULL))
+            // If this scenery hasn't been hit with this slash yet
+            if (scenery->swordSwingId != ray->ps.swordSwingId)
             {
-                // Check
-                if (checkScriptShootObjs(ray, scenery->id, scenery->sprite))
+                // Check if the sword touches scenery
+                if (rectLineIntersection(rayGetObjBB(scenery), sword, NULL))
                 {
-                    // Stop the sword swing
-                    ray->ps.swordActive = false;
+                    // Check scripts
+                    checkScriptShootObjs(ray, scenery->id, scenery->sprite);
+                    // Save the ID to not double-hit
+                    scenery->swordSwingId = ray->ps.swordSwingId;
                 }
             }
         }
