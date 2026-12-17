@@ -401,13 +401,16 @@ void beancatchMainLoop(int64_t elapsedUs)
     beancatch->update();
 
     beancatch->clockSecondsPulse = false;
-    beancatch->usCounter += elapsedUs;
-
-    if (beancatch->usCounter == 500000)
+    beancatch->clockHalfSecondsPulse = false;
+    
+    if (beancatch->usCounter < 50000 && ((beancatch->usCounter+elapsedUs) >= 500000))
     {
         beancatch->clockHalfSecondsPulse = true;
     }
-    else if (beancatch->usCounter > 999999)
+    
+    beancatch->usCounter += elapsedUs;
+    
+    if (beancatch->usCounter > 999999)
     {
         beancatch->usCounter -= 1000000;
         beancatch->clockSecondsPulse     = true;
@@ -426,6 +429,8 @@ void beancatchMainLoop(int64_t elapsedUs)
     beancatch->clockHours   = tmTime->tm_hour;
 
     beancatch->prevBtnState = beancatch->btnState;
+
+    DRAW_FPS_COUNTER(beancatch->lcdNumbersFont);
 }
 
 void bcPopulateMenu(void)
@@ -634,7 +639,13 @@ void bcUpdateGame(void)
         bcUpdatePlayerControls();
     }
 
-    if (beancatch->clockHalfSecondsPulse && beancatch->halfStrike)
+    beancatch->frameCounter++;
+    if(beancatch->frameCounter > 59)
+    {
+        beancatch->frameCounter = 0;
+    }
+
+    if (beancatch->halfStrike && !(beancatch->frameCounter % 30))
     {
         beancatch->refreshScreen = true;
     }
@@ -1156,7 +1167,7 @@ void bcDrawStrikes(void)
 
     for (uint16_t i = 0; i < beancatch->strikes; i++)
     {
-        if (beancatch->halfStrike && i == beancatch->strikes - 1 && (beancatch->usCounter > 500000))
+        if (beancatch->halfStrike && i == beancatch->strikes - 1 && (beancatch->frameCounter > 29))
         {
             break;
         }
