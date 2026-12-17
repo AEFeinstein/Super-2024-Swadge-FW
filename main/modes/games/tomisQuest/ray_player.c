@@ -224,6 +224,8 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
                         ray->ps.swordAngle   = 270; // -90
                         ray->ps.swordTimerUs = SWORD_SWING_TIME;
                         ray->ps.swordActive  = true;
+                        // Increment swing ID to hit stuff again
+                        ray->ps.swordSwingId++;
 
                         // Cancel any shields
                         ray->ps.shieldTimerUs = 0;
