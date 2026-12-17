@@ -42,7 +42,7 @@ typedef struct
 static bool rayEnemyRocklionMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
 static void rayEnemyRocklionCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
                                                  rectangle_t player, q24_8* deltaX, q24_8* deltaY);
-static bool rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static bool rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData);
 static void rayEnemyRocklionPickDirection(ray_t* ray, rayEnemy_t* enemy);
 static void rayEnemyRocklionAnimateWalking(ray_t* ray, rayEnemy_t* enemy);
 static void rayEnemyRocklionShoot(ray_t* ray, rayEnemy_t* enemy);
@@ -404,7 +404,7 @@ void rayEnemyRocklionCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectang
  * @param enemy The enemy which was shot
  * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
  */
-bool rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData)
 {
     // Convenience pointer
     rocklionState_t* state = enemy->state;

@@ -39,7 +39,7 @@ typedef struct
 static bool rayEnemyNinjaMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
 static void rayEnemyNinjaCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
                                               rectangle_t player, q24_8* deltaX, q24_8* deltaY);
-static bool rayEnemyNinjaGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static bool rayEnemyNinjaGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData);
 static void rayEnemyNinjaPickDirection(rayEnemy_t* enemy);
 static void rayEnemyNinjaShoot(ray_t* ray, rayEnemy_t* enemy);
 
@@ -321,7 +321,7 @@ void rayEnemyNinjaCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_
  * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
  * @return true if the enemy was damaged, false otherwise
  */
-bool rayEnemyNinjaGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyNinjaGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData)
 {
     // Convenience pointer
     ninjaState_t* state = enemy->state;
