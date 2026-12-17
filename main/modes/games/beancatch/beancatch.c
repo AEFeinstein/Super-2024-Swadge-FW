@@ -195,7 +195,6 @@ typedef struct
     uint8_t clockMinutes;
     uint8_t clockHours;
     bool clockSecondsPulse;
-    bool clockHalfSecondsPulse;
 
     bc_gameStateEnum_t state;
     bc_gameStateEnum_t tempState;
@@ -335,7 +334,6 @@ void beancatchEnterMode(void)
     beancatch->clockMinutes          = 0;
     beancatch->clockSeconds          = 0;
     beancatch->clockSecondsPulse     = false;
-    beancatch->clockHalfSecondsPulse = false;
 
     beancatch->refreshScreen = true;
 
@@ -401,12 +399,6 @@ void beancatchMainLoop(int64_t elapsedUs)
     beancatch->update();
 
     beancatch->clockSecondsPulse = false;
-    beancatch->clockHalfSecondsPulse = false;
-    
-    if (beancatch->usCounter < 50000 && ((beancatch->usCounter+elapsedUs) >= 500000))
-    {
-        beancatch->clockHalfSecondsPulse = true;
-    }
     
     beancatch->usCounter += elapsedUs;
     
@@ -414,7 +406,6 @@ void beancatchMainLoop(int64_t elapsedUs)
     {
         beancatch->usCounter -= 1000000;
         beancatch->clockSecondsPulse     = true;
-        beancatch->clockHalfSecondsPulse = true;
     }
 
     // Get the current time
