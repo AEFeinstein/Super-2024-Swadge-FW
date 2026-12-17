@@ -773,7 +773,7 @@ void checkRayCollisions(ray_t* ray)
                 if (circleRectIntersection(rayGetObjCirc(&bullet->c), eRect, NULL))
                 {
                     // Decrease HP based on the shot and enemy type
-                    rayEnemyGetShot(ray, enemy, bullet->c.type);
+                    rayEnemyGetShot(ray, enemy, bullet->c.type, bullet);
 
                     // de-spawn (and sword)
                     if (bullet->fuseUs < 0)
@@ -793,7 +793,7 @@ void checkRayCollisions(ray_t* ray)
             // Check for a collision between bounding box and sword
             if (rectLineIntersection(rayGetObjBB(&enemy->c), sword, NULL))
             {
-                rayEnemyGetShot(ray, enemy, ray->p.i.haveEwiOfTime ? OBJ_BULLET_SWORD : OBJ_BULLET_GHOST_SWORD);
+                rayEnemyGetShot(ray, enemy, ray->p.i.haveEwiOfTime ? OBJ_BULLET_SWORD : OBJ_BULLET_GHOST_SWORD, NULL);
                 // Stop the sword swing
                 ray->ps.swordActive = false;
             }

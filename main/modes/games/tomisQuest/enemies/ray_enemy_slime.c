@@ -39,7 +39,7 @@ typedef struct
 static bool rayEnemySlimeMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
 static void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
                                               rectangle_t player, q24_8* deltaX, q24_8* deltaY);
-static bool rayEnemySlimeGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static bool rayEnemySlimeGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData);
 static void rayEnemySlimePickDirection(rayEnemy_t* enemy);
 
 //==============================================================================
@@ -319,7 +319,7 @@ void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_
  * @param enemy The enemy which was shot
  * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
  */
-bool rayEnemySlimeGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemySlimeGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData)
 {
     // Convenience pointer
     slimeState_t* state = enemy->state;

@@ -3,22 +3,24 @@
 //==============================================================================
 
 #include "ray_script.h"
-#include "ray_enemy.h"
-#include "ray_enemy_box.h"
-#include "ray_enemy_grunt.h"
-#include "ray_enemy_turret.h"
-#include "ray_enemy_npc.h"
-#include "ray_enemy_hyut.h"
-#include "ray_enemy_guard.h"
-#include "ray_enemy_ninja.h"
-#include "ray_enemy_bat.h"
-#include "ray_enemy_wizard.h"
-#include "ray_enemy_slime.h"
-#include "ray_enemy_turtle.h"
-#include "ray_enemy_rocklion.h"
-#include "ray_enemy_caromedary.h"
-#include "ray_enemy_hank.h"
 #include "ray_cutscene.h"
+#include "ray_enemy.h"
+
+#include "ray_enemy_bat.h"
+#include "ray_enemy_box.h"
+#include "ray_enemy_caromedary.h"
+#include "ray_enemy_grunt.h"
+#include "ray_enemy_guard.h"
+#include "ray_enemy_hank.h"
+#include "ray_enemy_hyut.h"
+#include "ray_enemy_ninja.h"
+#include "ray_enemy_npc.h"
+#include "ray_enemy_rocklion.h"
+#include "ray_enemy_slime.h"
+#include "ray_enemy_target.h"
+#include "ray_enemy_turret.h"
+#include "ray_enemy_turtle.h"
+#include "ray_enemy_wizard.h"
 
 //==============================================================================
 // Function Prototypes
@@ -170,6 +172,11 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
             rayInitEnemyHank(ray, newObj);
             break;
         }
+        case OBJ_ENEMY_TARGET:
+        {
+            rayInitEnemyTarget(ray, newObj);
+            break;
+        }
         default:
         {
             // Unknown enemy
@@ -262,11 +269,11 @@ void rayEnemiesMoveAnimate(ray_t* ray, uint32_t elapsedUs)
  * @param enemy The enemy which was shot
  * @param bullet The type of bullet it was shot by
  */
-bool rayEnemyGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData)
 {
     if (enemy->iFrameTimer <= 0 && enemy->getShotFn)
     {
-        bool wasShot = enemy->getShotFn(ray, enemy, bullet);
+        bool wasShot = enemy->getShotFn(ray, enemy, bullet, bData);
         if (wasShot)
         {
             globalMidiPlayerPlaySong(&ray->sfx_e_damage, MIDI_SFX);
