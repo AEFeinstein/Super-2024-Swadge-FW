@@ -77,6 +77,15 @@ bool rayEnemyTurretMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     // Casted pointer for convenience
     turretState_t* state = enemy->state;
 
+    // Aim towards the player
+    vec_t toPlayer = {
+        .x = ray->p.posX - enemy->c.posX,
+        .y = ray->p.posY - enemy->c.posY,
+    };
+
+    // Adjust the sprite to match the direction
+    enemy->c.spriteRotation = cordicAtan2(toPlayer.x, -toPlayer.y);
+
     // Shoot a random bullet towards the player every two seconds
     RUN_TIMER_EVERY(state->dirTimer, 2000000, elapsedUs, {
         // Find the direction from the turret to the player
