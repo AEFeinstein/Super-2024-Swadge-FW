@@ -26,12 +26,12 @@ void danceComet(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, vo
 {
     danceCometState_t* danceState = state;
     // Map comet index to LED index
-    const int8_t ledMap[CONFIG_NUM_LEDS] = {// Down the right wing
-                                            10, 9, 8, 7,
-                                            // Up the left wing
-                                            6, 13, 12, 11,
-                                            // Around the screen
-                                            3, 2, 1, 0, 5, 4};
+    static const int8_t ledMap[] = {// Down the right wing
+                                    10, 9, 8, 7,
+                                    // Up the left wing
+                                    6, 13, 12, 11,
+                                    // Around the screen
+                                    3, 2, 1, 0, 5, 4};
 
     if (reset)
     {
@@ -49,9 +49,15 @@ void danceComet(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, vo
     while (danceState->tAccumulated >= 2000)
     {
         danceState->tAccumulated -= 2000;
-        for (uint8_t i = 0; i < CONFIG_NUM_LEDS; i++)
+        for (uint8_t i = 0; i < ARRAY_SIZE(ledMap); i++)
         {
-            led_t* led = &danceState->leds[ledMap[i]];
+            int8_t ledNum = ledMap[i];
+            if (ledNum < 0 || ledNum >= CONFIG_NUM_LEDS)
+            {
+                continue;
+            }
+
+            led_t* led = &danceState->leds[ledNum];
             if (led->r > 0)
             {
                 led->r--;
@@ -74,21 +80,25 @@ void danceComet(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useColor, vo
 
         if (danceState->msCount >= 80)
         {
-            led_t* led = &danceState->leds[ledMap[danceState->ledCount]];
-            if (useColor)
+            int8_t ledNum = ledMap[danceState->ledCount];
+            if (ledNum >= 0 && ledNum < CONFIG_NUM_LEDS)
             {
-                led->r = ARG_R(arg);
-                led->g = ARG_G(arg);
-                led->b = ARG_B(arg);
+                led_t* led = &danceState->leds[ledNum];
+                if (useColor)
+                {
+                    led->r = ARG_R(arg);
+                    led->g = ARG_G(arg);
+                    led->b = ARG_B(arg);
+                }
+                else
+                {
+                    int32_t color = EHSVtoHEXhelper(danceState->rainbow, 0xFF, 0xFF, false);
+                    led->r        = ARG_R(color);
+                    led->g        = ARG_G(color);
+                    led->b        = ARG_B(color);
+                }
             }
-            else
-            {
-                int32_t color = EHSVtoHEXhelper(danceState->rainbow, 0xFF, 0xFF, false);
-                led->r        = ARG_R(color);
-                led->g        = ARG_G(color);
-                led->b        = ARG_B(color);
-            }
-            danceState->ledCount = (danceState->ledCount + 1) % CONFIG_NUM_LEDS;
+            danceState->ledCount = (danceState->ledCount + 1) % (int32_t)ARRAY_SIZE(ledMap);
             danceState->msCount  = 0;
         }
         ledsUpdated = true;

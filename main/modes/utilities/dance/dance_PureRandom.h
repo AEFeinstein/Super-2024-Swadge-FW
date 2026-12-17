@@ -6,7 +6,7 @@
 typedef struct
 {
     uint32_t tAccumulated;
-    uint8_t randLedMask;
+    uint32_t randLedMask;
     uint32_t randColor;
     uint8_t ledVal;
     bool ledRising;
@@ -50,7 +50,7 @@ void dancePureRandom(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgC
         if (0 == danceState->ledVal)
         {
             danceState->randColor    = danceRand(256);
-            danceState->randLedMask  = danceRand(1 << CONFIG_NUM_LEDS);
+            danceState->randLedMask  = danceRand(1U << CONFIG_NUM_LEDS);
             danceState->randInterval = 500 + danceRand(4096);
             danceState->ledVal++;
         }

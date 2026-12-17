@@ -51,13 +51,7 @@
 //==============================================================================
 
 // TODO: Figure out LEDs once we have prototype boards
-static const uint8_t ledConveyorOrder[CONFIG_NUM_LEDS] = {
-    // Down the right wing
-    10, 9, 8, 7,
-    // Up the left wing
-    6, 13, 12, 11,
-    // Around the screen
-    3, 2, 1, 0, 5, 4};
+static const uint8_t ledConveyorOrder[CONFIG_NUM_LEDS] = {0, 1, 2, 3, 4, 5, 6, 7, 8};
 
 //==============================================================================
 // Function Prototypes
