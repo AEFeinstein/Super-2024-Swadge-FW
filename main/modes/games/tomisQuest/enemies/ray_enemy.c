@@ -94,7 +94,7 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
         case OBJ_ENEMY_NPC_FREDWARD:
         case OBJ_ENEMY_NPC_FAIRY_TOMI:
         {
-            if (false == rayInitEnemyNpc(ray, newObj, type))
+            if (false == rayInitEnemyNpc(ray, newObj, type, id))
             {
                 // Don't spawn this NPC
                 heap_caps_free(newObj);
@@ -112,7 +112,7 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
             // Or be in the Shrine of the Great Fairies
             else if (13 == ray->p.mapId)
             {
-                if (false == rayInitEnemyNpc(ray, newObj, type))
+                if (false == rayInitEnemyNpc(ray, newObj, type, id))
                 {
                     // Don't spawn this NPC
                     heap_caps_free(newObj);
