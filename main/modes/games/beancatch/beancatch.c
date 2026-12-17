@@ -1479,22 +1479,22 @@ void bcUpdateLeds(void)
             case 6:
                 beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_LD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LD] << 2) : 0;
                 beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_LD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LD] << 2) : 0;
-                beancatch->leds[i].b = (beancatch->playerPosition == BC_CONVEYOR_LD) ? 79 : 0;
+                beancatch->leds[i].b = 0;
                 break;
             case 7:
                 beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_RD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RD] << 2) : 0;
                 beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_RD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RD] << 2) : 0;
-                beancatch->leds[i].b = (beancatch->playerPosition == BC_CONVEYOR_RD) ? 79 : 0;
+                beancatch->leds[i].b = 0;
                 break;
             case 10:
                 beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_RU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RU] << 2) : 0;
                 beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_RU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RU] << 2) : 0;
-                beancatch->leds[i].b = (beancatch->playerPosition == BC_CONVEYOR_RU) ? 79 : 0;
+                beancatch->leds[i].b = 0;
                 break;
             case 11:
                 beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_LU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LU] << 2) : 0;
                 beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_LU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LU] << 2) : 0;
-                beancatch->leds[i].b = (beancatch->playerPosition == BC_CONVEYOR_LU) ? 79 : 0;
+                beancatch->leds[i].b = 0;
                 break;
             default:
                 beancatch->leds[i].r = 0;
