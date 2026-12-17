@@ -235,6 +235,8 @@ typedef struct
 
     menu_t* menu;
     menuZorldoRenderer_t* menuRenderer;
+
+    led_t leds[CONFIG_NUM_LEDS];
 } beancatch_t;
 
 //==============================================================================
@@ -277,6 +279,8 @@ static void bcChangeStatePause(void);
 static void bcResumeTempState(void);
 
 static void bcCheckPlayerCatchBean(void);
+
+static void bcUpdateLeds(void);
 
 void* gameStateToUpdateFunctions[] = {&bcUpdateAcl,  &bcUpdateAcl,  &bcUpdateClock,    &bcUpdateGame,
                                       &bcUpdateGame, &bcUpdateMiss, &bcUpdateGameOver, &bcUpdatePause};
@@ -325,17 +329,6 @@ void beancatchEnterMode(void)
     }
 
     loadFont(LCD_NUMBERS_FONT, &beancatch->lcdNumbersFont, false);
-
-    //Turn off LEDs as they are not used in this mode
-    led_t leds[CONFIG_NUM_LEDS];
-    
-    for (uint8_t i = 0; i < CONFIG_NUM_LEDS; i++)
-    {
-        leds[i].r = 0;
-        leds[i].g = 0;
-        leds[i].b = 0;
-    }
-    setLeds(leds, CONFIG_NUM_LEDS);
 
     beancatch->usCounter             = 0;
     beancatch->clockHours            = 0;
@@ -1118,6 +1111,8 @@ void bcDrawGame(void)
                 break;
         }
 
+        bcUpdateLeds();
+
         beancatch->refreshScreen = false;
     }
 }
@@ -1416,4 +1411,98 @@ void bcCheckPlayerCatchBean(void)
             bcScorePoint();
         }
     }
+}
+
+void bcUpdateLeds(void)
+{
+    for (uint8_t i = 0; i < CONFIG_NUM_LEDS; i++)
+    {
+        switch(i)
+        {
+            case 0:
+                
+                if(beancatch->droppedBeanLocation != BC_CONVEYOR_LD)
+                {
+                    beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_LD] << 3);
+                    beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_LD] << 3);
+                    beancatch->leds[i].b = (beancatch->playerPosition == BC_CONVEYOR_LD) ? 255 : 0;
+                }
+                else
+                {
+                    beancatch->leds[i].r = 255;
+                    beancatch->leds[i].g = 0;
+                    beancatch->leds[i].b = 0;
+                }
+                break;
+            case 1:
+                if(beancatch->droppedBeanLocation != BC_CONVEYOR_RD)
+                {
+                    beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_RD] << 3);
+                    beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_RD] << 3);
+                    beancatch->leds[i].b = (beancatch->playerPosition == BC_CONVEYOR_RD) ? 255 : 0;
+                }
+                else
+                {
+                    beancatch->leds[i].r = 255;
+                    beancatch->leds[i].g = 0;
+                    beancatch->leds[i].b = 0;
+                }
+                break;
+            case 3:
+                if(beancatch->droppedBeanLocation != BC_CONVEYOR_RU)
+                {
+                    beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_RU] << 3);
+                    beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_RU] << 3);
+                    beancatch->leds[i].b = (beancatch->playerPosition == BC_CONVEYOR_RU) ? 255 : 0;
+                }
+                else
+                {
+                    beancatch->leds[i].r = 255;
+                    beancatch->leds[i].g = 0;
+                    beancatch->leds[i].b = 0;
+                }
+                break;
+            case 4:
+                if(beancatch->droppedBeanLocation != BC_CONVEYOR_LU)
+                {
+                    beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_LU] << 3);
+                    beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_LU] << 3);
+                    beancatch->leds[i].b = (beancatch->playerPosition == BC_CONVEYOR_LU) ? 255 : 0;
+                }
+                else
+                {
+                    beancatch->leds[i].r = 255;
+                    beancatch->leds[i].g = 0;
+                    beancatch->leds[i].b = 0;
+                }
+                break;
+            case 6:
+                beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_LD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LD] << 2) : 0;
+                beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_LD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LD] << 2) : 0;
+                beancatch->leds[i].b = (beancatch->playerPosition == BC_CONVEYOR_LD) ? 79 : 0;
+                break;
+            case 7:
+                beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_RD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RD] << 2) : 0;
+                beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_RD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RD] << 2) : 0;
+                beancatch->leds[i].b = (beancatch->playerPosition == BC_CONVEYOR_RD) ? 79 : 0;
+                break;
+            case 10:
+                beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_RU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RU] << 2) : 0;
+                beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_RU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RU] << 2) : 0;
+                beancatch->leds[i].b = (beancatch->playerPosition == BC_CONVEYOR_RU) ? 79 : 0;
+                break;
+            case 11:
+                beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_LU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LU] << 2) : 0;
+                beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_LU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LU] << 2) : 0;
+                beancatch->leds[i].b = (beancatch->playerPosition == BC_CONVEYOR_LU) ? 79 : 0;
+                break;
+            default:
+                beancatch->leds[i].r = 0;
+                beancatch->leds[i].g = 0;
+                beancatch->leds[i].b = 0;
+                break;
+        }
+        
+    }
+    setLeds(beancatch->leds, CONFIG_NUM_LEDS);
 }
