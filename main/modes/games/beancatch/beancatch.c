@@ -796,17 +796,17 @@ void bcUpdateMissClear(void)
 {
     beancatch->frameCounter++;
 
-    if (!(beancatch->frameCounter % 30))
+    if (!(beancatch->frameCounter % 15))
     {
         beancatch->refreshScreen = true;
     }
 
-    if (!(beancatch->frameCounter % 60))
+    if (!(beancatch->frameCounter % 30))
     {
         globalMidiPlayerPlaySong(&beancatch->sounds[BC_SOUND_STRIKE], MIDI_SFX);
     }
 
-    if (beancatch->frameCounter > 478)
+    if (beancatch->frameCounter > 238)
     {
         beancatch->strikes = 0;
         beancatch->halfStrike = false;
@@ -1040,7 +1040,7 @@ void bcDrawGame(void)
 
                 bcDrawScoreHud(beancatch->score);
 
-                if (((beancatch->frameCounter) % 60) < 30)
+                if (((beancatch->frameCounter) % 30) < 15)
                 {
                     bcDrawStrikes();
                 }
