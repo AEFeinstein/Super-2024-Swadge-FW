@@ -46,6 +46,7 @@ const cnfsFileIdx_t BC_WSGS[] = {
     BC_GAME_A_LBL_WSG,
     BC_GAME_B_LBL_WSG,
     BC_AM_LABEL_WSG,
+    BC_PM_LABEL_WSG,
     BC_ALARM_ICON_WSG,
     BC_ALARM_ANIM_1_WSG,
     BC_ALARM_ANIN_2_WSG,
@@ -95,6 +96,7 @@ const bc_LcdSegment_t BC_LCD_SEGMENTS[] = {
     {.wsgIndex = BC_WSG_GAME_A_LBL,  .x =  27, .y = 187}, //BC_SEG_GAME_A_LBL
     {.wsgIndex = BC_WSG_GAME_B_LBL,  .x = 217, .y = 187}, //BC_SEG_GAME_B_LBL
     {.wsgIndex = BC_WSG_AM_LABEL,    .x =  21, .y =  53}, //BC_SEG_AM_LABEL
+    {.wsgIndex = BC_WSG_PM_LABEL,    .x =  21, .y =  66}, //BC_SEG_PM_LABEL
     {.wsgIndex = BC_WSG_ALARM_ICON,  .x = 126, .y =  51}, //BC_SEG_ALARM_ICON
     {.wsgIndex = BC_WSG_ALARM_ANIM_1,.x = 128, .y =  46}, //BC_SEG_ALARM_ANIM_1
     {.wsgIndex = BC_WSG_ALARM_ANIN_2,.x = 127, .y =  39}, //BC_SEG_ALARM_ANIM_2

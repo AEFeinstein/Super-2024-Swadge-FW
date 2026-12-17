@@ -1072,6 +1072,11 @@ void bcDrawGame(void)
                     {
                         segment = BC_LCD_SEGMENTS[BC_SEG_AM_LABEL];
                         drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
+                    } 
+                    else 
+                    {
+                        segment = BC_LCD_SEGMENTS[BC_SEG_PM_LABEL];
+                        drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
                     }
 
                     bcDrawScoreHud(

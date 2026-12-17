@@ -10,8 +10,7 @@
 //==============================================================================
 // Constants
 //==============================================================================
-#define BC_WSG_SIZE                  44
-#define BC_SEGMENTS_SIZE             43
+#define BC_SEGMENTS_SIZE             44
 #define BC_DIFFICULTY_MAX_BEANS_SIZE 18
 
 //==============================================================================
@@ -109,13 +108,15 @@ typedef enum
     BC_WSG_GAME_A_LBL,
     BC_WSG_GAME_B_LBL,
     BC_WSG_AM_LABEL,
+    BC_WSG_PM_LABEL,
     BC_WSG_ALARM_ICON,
     BC_WSG_ALARM_ANIM_1,
     BC_WSG_ALARM_ANIN_2,
     BC_WSG_HOURS_SEP,
     BC_WSG_BEAN_CATCH_BG,
     BC_WSG_BOTTOM_LBL,
-    BC_WSG_TOP_LABEL
+    BC_WSG_TOP_LABEL,
+    BC_WSG_SIZE
 } bc_wsgIndex_t;
 
 typedef enum
@@ -159,6 +160,7 @@ typedef enum
     BC_SEG_GAME_A_LBL,
     BC_SEG_GAME_B_LBL,
     BC_SEG_AM_LABEL,
+    BC_SEG_PM_LABEL,
     BC_SEG_ALARM_ICON,
     BC_SEG_ALARM_ANIM_1,
     BC_SEG_ALARM_ANIN_2,
