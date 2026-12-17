@@ -45,6 +45,11 @@ typedef struct
     int32_t summonTimer;
     int32_t initialShadowOffset;
     int32_t shadowOffset;
+    wsg_t* summonSprites[3];
+    wsg_t* flySprites[3];
+    wsg_t* takeoffLandSprite;
+    int32_t animTimer;
+    int32_t animCycleIdx;
 } hankData_t;
 
 //==============================================================================
@@ -68,18 +73,28 @@ static bool rayEnemyHankGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t 
  */
 void rayInitEnemyHank(ray_t* ray, rayEnemy_t* e)
 {
-    // Hank has one texture, for now
-    e->c.sprite = loadTexture(ray, OBJ_ENEMY_HANK_WSG, OBJ_ENEMY_HANK);
-    e->portrait = e->c.sprite;
-
     // Hank has 30hp
     e->health = 30;
 
     // Allocate state for this enemy
     e->state = heap_caps_calloc(1, sizeof(hankData_t), MALLOC_CAP_8BIT);
 
+    hankData_t* hd = e->state;
+
+    // Load sprites
+    hd->takeoffLandSprite = loadTexture(ray, OBJ_ENEMY_HANK_WSG, OBJ_ENEMY_HANK);
+    hd->summonSprites[0]  = loadTexture(ray, OBJ_ENEMY_HANK_SUMMON_0_WSG, EMPTY);
+    hd->summonSprites[1]  = loadTexture(ray, OBJ_ENEMY_HANK_SUMMON_1_WSG, EMPTY);
+    hd->summonSprites[2]  = loadTexture(ray, OBJ_ENEMY_HANK_SUMMON_2_WSG, EMPTY);
+    hd->flySprites[0]     = loadTexture(ray, OBJ_ENEMY_HANK_FLY_0_WSG, EMPTY);
+    hd->flySprites[1]     = loadTexture(ray, OBJ_ENEMY_HANK_FLY_1_WSG, EMPTY);
+    hd->flySprites[2]     = loadTexture(ray, OBJ_ENEMY_HANK_FLY_2_WSG, EMPTY);
+
+    // Set common sprites
+    e->c.sprite = hd->summonSprites[0];
+    e->portrait = hd->takeoffLandSprite;
+
     // Set initial state
-    hankData_t* hd          = e->state;
     hd->state               = HANK_SUMMONING;
     hd->stateTimer          = SUMMON_TIME_US;
     hd->dir.x               = 1;
@@ -92,6 +107,12 @@ void rayInitEnemyHank(ray_t* ray, rayEnemy_t* e)
     e->collisionFn      = rayEnemyHankCheckPlayerCollision;
     e->getShotFn        = rayEnemyHankGetShot;
     e->dropAfterDeathFn = NULL;
+
+    // Load bullets
+    loadTexture(ray, OBJ_BULLET_SHIELD_0_WSG, OBJ_BULLET_SHIELD_0);
+    loadTexture(ray, OBJ_BULLET_SHIELD_1_WSG, OBJ_BULLET_SHIELD_1);
+    loadTexture(ray, OBJ_BULLET_SHIELD_2_WSG, OBJ_BULLET_SHIELD_2);
+    loadTexture(ray, OBJ_BULLET_SHIELD_3_WSG, OBJ_BULLET_SHIELD_3);
 }
 
 /**
@@ -139,6 +160,35 @@ bool rayEnemyHankMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
     // Casted pointer for convenience
     hankData_t* hd = enemy->state;
+
+    static const uint32_t animCycle[] = {0, 1, 2, 1};
+    RUN_TIMER_EVERY(hd->animTimer, 250000, elapsedUs, {
+        hd->animCycleIdx++;
+        if (hd->animCycleIdx >= ARRAY_SIZE(animCycle))
+        {
+            hd->animCycleIdx = 0;
+        }
+
+        switch (hd->state)
+        {
+            case HANK_TAKING_OFF:
+            case HANK_LANDING:
+            {
+                enemy->c.sprite = hd->takeoffLandSprite;
+                break;
+            }
+            case HANK_SUMMONING:
+            {
+                enemy->c.sprite = hd->summonSprites[animCycle[hd->animCycleIdx]];
+                break;
+            }
+            case HANK_FLYING:
+            {
+                enemy->c.sprite = hd->flySprites[animCycle[hd->animCycleIdx]];
+                break;
+            }
+        }
+    });
 
     // Run state transition timer
     bool shouldTransition = false;
@@ -235,6 +285,23 @@ bool rayEnemyHankMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             // Transition states if the timer elapsed
             if (shouldTransition)
             {
+                // Spawn a bunch of bullets in a ring at Hank's feet
+                rayMapCellType_t bType = OBJ_BULLET_SHIELD_0 + (esp_random() % 4);
+                for (int angle = 0; angle < 360; angle += 15)
+                {
+                    vec_q24_8 vel = {
+                        .x = getSin1024(angle),
+                        .y = getCos1024(angle),
+                    };
+                    fastNormVec(&vel.x, &vel.y);
+                    vel.x /= 4;
+                    vel.y /= 4;
+                    rayCreateBullet(ray, bType,                                      // type
+                                    enemy->c.posX, enemy->c.posY + hd->shadowOffset, // position
+                                    vel.x, vel.y,                                    // velocity
+                                    0, 0,                                            // acceleration
+                                    -1, false);                                      // metadata
+                }
                 hd->state      = HANK_SUMMONING;
                 hd->stateTimer = SUMMON_TIME_US;
             }
