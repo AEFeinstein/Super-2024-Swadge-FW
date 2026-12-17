@@ -112,7 +112,7 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
 
             // Play the note
             swSynthSetFreq(osc, noteFreqs[noteIdx]);
-            swSynthSetVolume(osc, 127);
+            swSynthSetVolume(osc, 255);
 
             // Set the bit for display
             ray->is.notesActive &= (0 == noteOffset ? 0xF0 : 0x0F);

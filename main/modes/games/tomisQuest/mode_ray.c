@@ -296,8 +296,8 @@ static void rayEnterMode(void)
     ray->blinkTimer = BLINK_US;
 
     // Initialize instrument oscillators
-    swSynthInitOscillator(&ray->lOsc, SHAPE_SINE, 440, 0);
-    swSynthInitOscillator(&ray->rOsc, SHAPE_SINE, 440, 0);
+    swSynthInitOscillator(&ray->lOsc, SHAPE_SQUARE, 440, 0);
+    swSynthInitOscillator(&ray->rOsc, SHAPE_SQUARE, 440, 0);
     ray->oscillators[0] = &ray->lOsc;
     ray->oscillators[1] = &ray->rOsc;
 
