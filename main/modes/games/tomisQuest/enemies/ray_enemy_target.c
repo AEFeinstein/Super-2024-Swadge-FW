@@ -235,6 +235,9 @@ bool rayEnemyTargetGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bulle
 
             // Bump for 250ms
             ts->bumpTimer = 250000;
+
+            // Run iframes
+            enemy->iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
             return true;
         }
         default:
