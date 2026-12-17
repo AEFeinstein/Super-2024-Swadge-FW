@@ -45,8 +45,8 @@ void rayInitEnemyTurret(ray_t* ray, rayEnemy_t* e)
     loadTexture(ray, OBJ_BULLET_SHIELD_2_WSG, OBJ_BULLET_SHIELD_2);
     loadTexture(ray, OBJ_BULLET_SHIELD_3_WSG, OBJ_BULLET_SHIELD_3);
 
-    // Turret has 5hp
-    e->health = 5;
+    // Turret has 4hp
+    e->health = 4;
 
     // Allocate state for this enemy
     e->state = heap_caps_calloc(1, sizeof(turretState_t), MALLOC_CAP_8BIT);
