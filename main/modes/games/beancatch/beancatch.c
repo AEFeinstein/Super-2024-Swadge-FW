@@ -1284,7 +1284,7 @@ void bcChangeStateGameA(void)
     beancatch->gameLevel = BC_GAME_LEVEL_A;
     beancatch->state     = BC_ST_GAME;
     bcNewGame();
-    beancatch->waitLoopMax = 56;
+    beancatch->waitLoopMax = 43;
     beancatch->update      = &bcUpdateGame;
 
     trophyUpdate(&bcTrophies[1], 1, true);
@@ -1295,7 +1295,7 @@ void bcChangeStateGameB(void)
     beancatch->gameLevel = BC_GAME_LEVEL_B;
     beancatch->state     = BC_ST_GAME;
     bcNewGame();
-    beancatch->waitLoopMax = 46;
+    beancatch->waitLoopMax = 36;
     beancatch->update      = &bcUpdateGame;
 
     trophyUpdate(&bcTrophies[7], 1, true);
