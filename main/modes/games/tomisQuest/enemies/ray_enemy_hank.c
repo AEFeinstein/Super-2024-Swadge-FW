@@ -15,7 +15,7 @@
 #define FLIGHT_TRANSITION_US   1000000
 #define FLIGHT_TRANSITION_DIST TO_FX(2)
 
-#define NUM_SUMMONS      5
+#define NUM_SUMMONS      4
 #define SUMMON_PERIOD_US 1000000
 #define SUMMON_TIME_US   (NUM_SUMMONS * SUMMON_PERIOD_US)
 
@@ -37,20 +37,39 @@ typedef enum
 
 typedef struct
 {
-    hankState_t state;
-    int32_t stateTimer;
-    vec_t dir;
-    int32_t yAngle;
-    int32_t yAngleTimer;
-    int32_t summonTimer;
-    int32_t initialShadowOffset;
-    int32_t shadowOffset;
-    wsg_t* summonSprites[3];
-    wsg_t* flySprites[3];
-    wsg_t* takeoffLandSprite;
-    int32_t animTimer;
-    int32_t animCycleIdx;
+    hankState_t state;  ///< What Hank is currently doing
+    int32_t stateTimer; ///< A timer to move to the next state
+    vec_t dir;          ///< Direction modifier, either 1 or -1
+
+    int32_t yAngle;      ///< The angle used for sinusoidal flight movement
+    int32_t yAngleTimer; ///< A timer for yAngle
+
+    int32_t initialShadowOffset; ///< The initial offset of the shadow, to determine size
+    int32_t shadowOffset;        ///< An offset to draw Hank's shadow when flying
+
+    wsg_t* summonSprites[3];  ///< Sprites while Hank is summoning
+    wsg_t* flySprites[3];     ///< Sprites while Hank is flying
+    wsg_t* takeoffLandSprite; ///< Sprite while Hank is transitioning
+    int32_t animTimer;        ///< Timer to animate sprites
+    int32_t animCycleIdx;     ///< Index into the walk cycle for animation
+
+    int32_t summonTimer;      ///< A timer to summon enemies
+    int32_t summonPatternIdx; ///< The summon pattern to use
+    int32_t summonIdx;        ///< The enemy within the pattern to summon
 } hankData_t;
+
+//==============================================================================
+// Const data
+//==============================================================================
+
+static const rayMapCellType_t summonPattern[][NUM_SUMMONS] = {
+    {OBJ_ENEMY_GRUNT, OBJ_ENEMY_GRUNT, OBJ_ENEMY_SLIME, OBJ_ENEMY_SLIME},
+    {OBJ_ENEMY_BAT, OBJ_ENEMY_BAT, OBJ_ENEMY_TARGET, OBJ_ENEMY_TARGET},
+    {OBJ_ENEMY_GRUNT, OBJ_ENEMY_GRUNT, OBJ_ENEMY_TURRET, OBJ_ENEMY_TURRET},
+    {OBJ_ENEMY_BAT, OBJ_ENEMY_BAT, OBJ_ENEMY_TURTLE, OBJ_ENEMY_TURTLE},
+    {OBJ_ENEMY_GRUNT, OBJ_ENEMY_GRUNT, OBJ_ENEMY_ROCKLION, OBJ_ENEMY_ROCKLION},
+    {OBJ_ENEMY_BAT, OBJ_ENEMY_BAT, OBJ_ENEMY_WIZARD, OBJ_ENEMY_WIZARD},
+};
 
 //==============================================================================
 // Function Declarations
@@ -73,8 +92,8 @@ static bool rayEnemyHankGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t 
  */
 void rayInitEnemyHank(ray_t* ray, rayEnemy_t* e)
 {
-    // Hank has 30hp
-    e->health = 30;
+    // You can get about six sword hits in (2 dmg) per summon pattern
+    e->health = 6 * 2 * ARRAY_SIZE(summonPattern);
 
     // Allocate state for this enemy
     e->state = heap_caps_calloc(1, sizeof(hankData_t), MALLOC_CAP_8BIT);
@@ -211,8 +230,15 @@ bool rayEnemyHankMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
         {
             // No movement
 
-            // TODO randomize enemies
-            RUN_TIMER_EVERY(hd->summonTimer, SUMMON_PERIOD_US, elapsedUs, summonEnemy(ray, OBJ_ENEMY_GRUNT););
+            // Spawn enemies according to the pattern
+            RUN_TIMER_EVERY(hd->summonTimer, SUMMON_PERIOD_US, elapsedUs, {
+                hd->summonIdx++;
+                if (hd->summonIdx == ARRAY_SIZE(summonPattern[0]))
+                {
+                    hd->summonIdx = 0;
+                }
+                summonEnemy(ray, summonPattern[hd->summonPatternIdx][hd->summonIdx]);
+            });
 
             // Transition states if the timer elapsed
             if (shouldTransition)
@@ -304,6 +330,11 @@ bool rayEnemyHankMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 }
                 hd->state      = HANK_SUMMONING;
                 hd->stateTimer = SUMMON_TIME_US;
+                hd->summonPatternIdx++;
+                if (hd->summonPatternIdx >= ARRAY_SIZE(summonPattern))
+                {
+                    hd->summonPatternIdx = 0;
+                }
             }
             break;
         }
@@ -402,23 +433,35 @@ bool rayEnemyHankGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet,
         return false;
     }
 
+    enemy->iFrameTimer = ENEMY_DEFAULT_IFRAMES_US / 2;
     switch (bullet)
     {
         case OBJ_BULLET_SWORD:
-        case OBJ_BULLET_ARROW:
         case OBJ_BULLET_BOMB:
+        {
+            // Sword and bomb hit for 2
+            enemy->health -= 2;
+            return true;
+        }
+        case OBJ_BULLET_ARROW:
         case OBJ_BULLET_BOOMERANG:
+        {
+            // Projectiles are kind of cheap
+            enemy->health -= 1;
+            return true;
+        }
         case OBJ_BULLET_SHIELD_0:
         case OBJ_BULLET_SHIELD_1:
         case OBJ_BULLET_SHIELD_2:
         case OBJ_BULLET_SHIELD_3:
         {
-            enemy->health--;
-            enemy->iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
+            // Reflected bullets are harder to execute
+            enemy->health -= 3;
             return true;
         }
         default:
         {
+            enemy->iFrameTimer = 0;
             return false;
         }
     }
