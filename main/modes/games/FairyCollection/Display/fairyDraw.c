@@ -211,15 +211,19 @@ void fcDrawFairy(drawFairy_t* f, int x, int y, int scale, bool regenerate)
     drawWsgSimpleScaled(&f->imgs[FC_IMG_LAYER_JAR], x, y, scale, scale);
 }
 
-void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
+void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd, int64_t elapsedUs)
 {
     drawWsgSimple(&f->cardImg, CARD_CORNER, CARD_CORNER);
 
     // Name
     setUsernameFrom32(nd, f->fsp->packedName);
-    // FIXME: Recolor font based on card
-    drawText(font, c500, nd->nameBuffer, NAME_BOX_CORNER + 1 + (NAME_BOX_WIDTH - textWidth(font, nd->nameBuffer) / 2),
-             NAME_BOX_CORNER + 1);
+    paletteColor_t textCol = c555;
+    if (f->fsp->pCard.cardBG == FC_CARD_BIG_BUG)
+    {
+        textCol = c000;
+    }
+    drawText(font, textCol, nd->nameBuffer,
+             NAME_BOX_CORNER + 1 + (NAME_BOX_WIDTH - textWidth(font, nd->nameBuffer) / 2), NAME_BOX_CORNER + 1);
 
     // Fairy
     fcDrawFairy(f, NAME_BOX_CORNER, FAIRY_OFFSET, 0, false);
@@ -248,6 +252,8 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
             break;
         }
     }
+    drawRectFilled(NAME_BOX_CORNER, TEAM_BOX_TOP + CARD_CORNER, NAME_BOX_CORNER + JAR_WIDTH,
+                   TEAM_BOX_TOP + font->height + 2 + CARD_CORNER, colorText);
     drawRectFilled(NAME_BOX_CORNER, TEAM_BOX_TOP + CARD_CORNER + font->height + 2, NAME_BOX_CORNER + JAR_WIDTH,
                    TEAM_BOX_TOP + TEAM_BOX_HEIGHT + CARD_CORNER, colorBG);
     char buffer[32];
@@ -304,11 +310,11 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
     {
         snprintf(buffer, sizeof(buffer) - 1, "Seen seconds ago");
     }
-    drawText(font, c000, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 1 + 1);
+    drawText(font, textCol, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 1 + 1);
 
     // Attendee type
     snprintf(buffer, sizeof(buffer) - 1, "%s", fcAttendeeText[f->fsp->pCard.attendeeType]);
-    drawText(font, c000, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 2 + 1);
+    drawText(font, textCol, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 2 + 1);
 
     // Attendee years
     if (f->fsp->pCard.years == FC_NUM_YEAR_OPTIONS - 1)
@@ -323,11 +329,19 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
     {
         snprintf(buffer, sizeof(buffer) - 1, "Num Years: %" PRId16, f->fsp->pCard.years);
     }
-    drawText(font, c000, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 3 + 1);
+    drawText(font, textCol, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 3 + 1);
+    // Draw trophy score
+    drawText(font, textCol, "Trophy score:", CARD_CORNER + 85, CARD_CORNER + 103);
+    snprintf(buffer, sizeof(buffer) - 1, "%d", f->fsp->totalScore);
+    drawText(font, textCol, buffer, CARD_CORNER + 85, CARD_CORNER + 119);
 
-    // TODO: Draw Gaymer score
-
-    // TODO: Draw Last trophy earned
+    // Draw last trophy earned
+    drawText(font, textCol, "Last trophy won:", CARD_CORNER + 85, CARD_CORNER + 135);
+    const trophyData_t* td = unpackTrophy(f->fsp->pt);
+    f->xAccum += elapsedUs;
+    int32_t timer = (int32_t)f->xAccum;
+    drawTextMarquee(font, textCol, td->title, CARD_CORNER + 85, CARD_CORNER + 151, CARD_CORNER + 209, &timer);
+    f->xAccum = timer;
 }
 
 //==============================================================================

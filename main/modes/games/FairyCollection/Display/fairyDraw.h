@@ -83,4 +83,5 @@ void fcDrawFairy(drawFairy_t* f, int x, int y, int scale, bool regenerate);
 /// @param f fairy data
 /// @param font font to use
 /// @param nd Name data
-void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd);
+/// @param elapsedUs Time since last frame
+void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd, int64_t elapsedUs);
