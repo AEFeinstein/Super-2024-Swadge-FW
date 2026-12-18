@@ -15,11 +15,12 @@
 typedef enum
 {
     CS_FAIRY,
-    CS_NAME,
-    CS_YEARS,
+    CS_NAME = 8,
     CS_ATTENDEE,
-    CS_SAVE,
+    CS_YEARS,
     CS_CARD,
+    CS_SAVE,
+    CS_QUIT,
 } CreatorState_t;
 
 //==============================================================================
@@ -31,13 +32,17 @@ typedef struct
     CreatorState_t state;
     drawFairy_t df;
     int optionSel;
+    int otherSel;
     int options[FC_OPT_COUNT];
     wsg_t* tabImgs;
     wsg_t* optionImgs;
+    wsg_t* cardImgs;
     wsg_t pointer;
     wsg_t arrows[2];
     int64_t timer;
+    nameData_t* nd;
     bool drawArrows;
     bool touched;
     bool firstTouch;
+    bool displayCard;
 } fcCreationData_t;
