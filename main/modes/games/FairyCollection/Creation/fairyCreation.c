@@ -23,15 +23,18 @@
 #define TAB_EXTEND        10
 #define TIMER_PERIOD      500000
 #define RIGHT_TOUCH_WIDTH (1023 / 6)
+#define CARD_OFF_X        15
+#define CARD_OFF_Y        48
+#define CARD_SPACING      10
 
 //==============================================================================
 // Consts
 //==============================================================================
 
 static const cnfsFileIdx_t tabImages[] = {
-    FC_ICON_TAB_WSG,  FC_ICON_JAR_WSG,      FC_ICON_PED_WSG,  FC_ICON_FILLING_WSG, FC_ICON_CHARM_WSG,
-    FC_ICON_BODY_WSG, FC_ICON_COLOR_WSG,    FC_ICON_WING_WSG, FC_ICON_AURA_WSG,    FC_ICON_CARD_WSG,
-    FC_ICON_TIME_WSG, FC_ICON_ATTENDEE_WSG, FC_ICON_NAME_WSG, FC_ICON_TAB_HI_WSG,
+    FC_ICON_TAB_WSG,      FC_ICON_JAR_WSG,   FC_ICON_PED_WSG,  FC_ICON_FILLING_WSG, FC_ICON_CHARM_WSG,
+    FC_ICON_BODY_WSG,     FC_ICON_COLOR_WSG, FC_ICON_WING_WSG, FC_ICON_AURA_WSG,    FC_ICON_NAME_WSG,
+    FC_ICON_ATTENDEE_WSG, FC_ICON_TIME_WSG,  FC_ICON_CARD_WSG, FC_SAVE_TAB_WSG,
 };
 
 static const cnfsFileIdx_t colorImages[] = {
@@ -46,10 +49,13 @@ static const cnfsFileIdx_t* imgArrs[] = {
 static const char* const creationText[] = {
     "Use touch strips on either side to select options!",
     "Press 'A' to edit ",
-    "Profile card",
+    "Fairy name",
     "Attendee type",
     "Years attended",
-    "Fairy name",
+    "Profile card",
+    "Save",
+    "Quit",
+    "Years attended: ",
 };
 
 //==============================================================================
@@ -62,6 +68,9 @@ static void arrayToStruct(fcCreationData_t* fcdd);
 static void saveFairyToNVS(fcCreationData_t* fcdd);
 static int menu2DNavigate(buttonEvt_t* evt, int selection, int colLim, int maxVal);
 static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elapsedUs);
+static void drawCardSelection(fcCreationData_t* fcdd, font_t* font);
+static void drawAttendeeType(fcCreationData_t* fcdd, font_t* font);
+static void drawYearsAttended(fcCreationData_t* fcdd, font_t* font);
 
 //==============================================================================
 // Functions
@@ -76,12 +85,18 @@ void fcInitCreation(fcCreationData_t* fcdd, savedProfile_t* sp)
     {
         loadWsg(tabImages[idx], &fcdd->tabImgs[idx], true);
     }
+    fcdd->cardImgs = heap_caps_calloc(FC_CARD_COUNT, sizeof(wsg_t), MALLOC_CAP_8BIT);
+    for (int idx = 0; idx < FC_CARD_COUNT; idx++)
+    {
+        loadWsg(fcCardImages[idx], &fcdd->cardImgs[idx], true);
+    }
     loadWsg(FC_HAND_OPEN_WSG, &fcdd->pointer, true);
-    loadWsg(FC_ARROW_WSG, &fcdd->arrows[0], true);
-    loadWsg(FC_ARROW_2_WSG, &fcdd->arrows[1], true);
+    loadWsg(FC_ORNAMENTAL_ARROW_0_WSG, &fcdd->arrows[0], true);
+    loadWsg(FC_ORNAMENTAL_ARROW_2_WSG, &fcdd->arrows[1], true);
     structToArray(fcdd);
     fcdd->firstTouch = false;
     fcdd->state      = CS_FAIRY;
+    fcdd->nd         = getSystemUsername();
 }
 
 void fcDeInitCreation(fcCreationData_t* fcdd)
@@ -89,6 +104,11 @@ void fcDeInitCreation(fcCreationData_t* fcdd)
     freeWsg(&fcdd->arrows[0]);
     freeWsg(&fcdd->arrows[1]);
     freeWsg(&fcdd->pointer);
+    for (int idx = 0; idx < 16; idx++)
+    {
+        freeWsg(&fcdd->cardImgs[idx]);
+    }
+    heap_caps_free(fcdd->cardImgs);
     for (int idx = 0; idx < ARRAY_SIZE(tabImages); idx++)
     {
         freeWsg(&fcdd->tabImgs[idx]);
@@ -109,16 +129,123 @@ bool fcRunCreation(fcCreationData_t* fcdd)
 {
     switch (fcdd->state)
     {
-        // TODO: Add card selection
-        // TODO: Add years selection
-        // TODO: Add attendee type selection
-        // TODO: Add name selection
-        // TODO: Add Save button
+        case CS_CARD:
+        {
+            buttonEvt_t evt;
+            while (checkButtonQueueWrapper(&evt))
+            {
+                if (evt.down)
+                {
+                    fcdd->otherSel = menu2DNavigate(&evt, fcdd->otherSel, 4, 15);
+                    if (evt.button & PB_A)
+                    {
+                        if (fcdd->displayCard)
+                        {
+                            fcdd->options[FC_OPT_CARD] = fcdd->otherSel;
+                            fcdd->state                = CS_FAIRY;
+                            fcdd->displayCard          = false;
+                        }
+                        else
+                        {
+                            fcdd->displayCard = true;
+                        }
+                    }
+                    else if (evt.button & PB_B)
+                    {
+                        if (fcdd->displayCard)
+                        {
+                            fcdd->displayCard = false;
+                        }
+                        else
+                        {
+                            fcdd->state = CS_FAIRY;
+                        }
+                    }
+                }
+            }
+            break;
+        }
+        case CS_ATTENDEE:
+        {
+            buttonEvt_t evt;
+            while (checkButtonQueueWrapper(&evt))
+            {
+                if (evt.down)
+                {
+                    if (evt.button & PB_A)
+                    {
+                        fcdd->options[FC_OPT_ATTENDEE] = fcdd->otherSel;
+                        fcdd->state                    = CS_FAIRY;
+                    }
+                    else if (evt.button & PB_DOWN)
+                    {
+                        fcdd->otherSel++;
+                        if (fcdd->otherSel >= 16)
+                        {
+                            fcdd->otherSel = 0;
+                        }
+                    }
+                    else if (evt.button & PB_UP)
+                    {
+                        fcdd->otherSel--;
+                        if (fcdd->otherSel < 0)
+                        {
+                            fcdd->otherSel = 15;
+                        }
+                    }
+                    else if (evt.button & PB_B)
+                    {
+                        fcdd->state = CS_FAIRY;
+                    }
+                }
+            }
+            break;
+        }
         case CS_YEARS:
         {
             buttonEvt_t evt;
             while (checkButtonQueueWrapper(&evt))
             {
+                if (evt.down)
+                {
+                    if (evt.button & PB_A)
+                    {
+                        fcdd->options[FC_OPT_YEAR] = fcdd->otherSel;
+                        fcdd->state                = CS_FAIRY;
+                    }
+                    else if (evt.button & PB_DOWN)
+                    {
+                        fcdd->otherSel++;
+                        if (fcdd->otherSel >= FC_CARD_COUNT)
+                        {
+                            fcdd->otherSel = 0;
+                        }
+                    }
+                    else if (evt.button & PB_UP)
+                    {
+                        fcdd->otherSel--;
+                        if (fcdd->otherSel < 0)
+                        {
+                            fcdd->otherSel = FC_CARD_COUNT - 1;
+                        }
+                    }
+                    else if (evt.button & PB_B)
+                    {
+                        fcdd->state = CS_FAIRY;
+                    }
+                }
+            }
+            break;
+        }
+        case CS_NAME:
+        {
+            buttonEvt_t evt;
+            while (checkButtonQueueWrapper(&evt))
+            {
+                if (handleUsernamePickerInput(&evt, fcdd->nd))
+                {
+                    fcdd->state = CS_FAIRY;
+                }
             }
             break;
         }
@@ -131,12 +258,55 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                 // Buttons
                 if (evt.down)
                 {
-                    fcdd->options[fcdd->optionSel]
-                        = menu2DNavigate(&evt, fcdd->options[fcdd->optionSel], 2, MAX_OPTIONS);
+                    if (fcdd->optionSel < MAX_OPTIONS)
+                    {
+                        fcdd->options[fcdd->optionSel]
+                            = menu2DNavigate(&evt, fcdd->options[fcdd->optionSel], 2, MAX_OPTIONS);
+                    }
                     arrayToStruct(fcdd);
                     if (evt.button & PB_A)
                     {
-                        saveFairyToNVS(fcdd);
+                        switch (fcdd->optionSel)
+                        {
+                            case CS_CARD:
+                            {
+                                fcdd->state    = fcdd->optionSel;
+                                fcdd->otherSel = fcdd->df.fsp->pCard.cardBG;
+                                break;
+                            }
+                            case CS_ATTENDEE:
+                            {
+                                fcdd->state    = fcdd->optionSel;
+                                fcdd->otherSel = fcdd->df.fsp->pCard.attendeeType;
+                                break;
+                            }
+                            case CS_YEARS:
+                            {
+                                fcdd->state    = fcdd->optionSel;
+                                fcdd->otherSel = fcdd->df.fsp->pCard.years;
+                                break;
+                            }
+                            case CS_NAME:
+                            {
+                                fcdd->state = fcdd->optionSel;
+                                break;
+                            }
+                            case CS_SAVE:
+                            {
+                                // Draw card until player presses A again
+                                // Save fairy to NVS
+                                saveFairyToNVS(fcdd);
+                                break;
+                            }
+                            case CS_QUIT:
+                            {
+                                return true;
+                            }
+                            default:
+                            {
+                                break;
+                            }
+                        }
                     }
                     else if (evt.button & PB_B)
                     {
@@ -171,9 +341,6 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                 fcdd->optionSel  = 8 + touches[1].position / RIGHT_TOUCH_WIDTH;
                 fcdd->touched    = true;
                 fcdd->firstTouch = true;
-                // TODO: Select a state based on touch strip
-                // - A enters the new mode when index selected, arrows keys do nothing
-                // - B button always goes back to creator
             }
         }
     }
@@ -185,11 +352,26 @@ void fcDrawCreation(fcCreationData_t* fcdd, font_t* font, int64_t elapsedUs)
 {
     switch (fcdd->state)
     {
-        // TODO: Add card selection
-        // TODO: Add years selection
-        // TODO: Add attendee type selection
-        // TODO: Add name selection
-        // TODO: Add Save button
+        case CS_ATTENDEE:
+        {
+            drawAttendeeType(fcdd, font);
+            break;
+        }
+        case CS_YEARS:
+        {
+            drawYearsAttended(fcdd, font);
+            break;
+        }
+        case CS_NAME:
+        {
+            drawUsernamePicker(fcdd->nd);
+            break;
+        }
+        case CS_CARD:
+        {
+            drawCardSelection(fcdd, font);
+            break;
+        }
         default:
         {
             drawFairyCreator(fcdd, font, elapsedUs);
@@ -397,6 +579,103 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
             drawWsgSimple(&fcdd->tabImgs[idx + MAX_OPTIONS + 1], (TFT_WIDTH / 2) + 6 + idx * fcdd->tabImgs[0].h, 0);
         }
     }
-    // TODO: Draw save prompt (Press A to save!)
-    // TODO: Draw 
+    // Draw save tab
+    drawWsgSimple(&fcdd->tabImgs[13], TFT_WIDTH / 2 + 4, TFT_HEIGHT - fcdd->tabImgs[13].h);
+    if (fcdd->optionSel == CS_SAVE)
+    {
+        drawText(font, c555, creationText[6],
+                 (TFT_WIDTH + (fcdd->tabImgs[13].w - textWidth(font, creationText[6]))) / 2 + 4, TFT_HEIGHT - 13);
+        if (!fcdd->touched || !fcdd->firstTouch)
+        {
+            int16_t xStart = (fcdd->tabImgs[0].w + TAB_EXTEND) + 2;
+            int16_t yStart = TFT_HEIGHT / 2 - 18;
+            drawTextWordWrapCentered(font, c555, "Press 'A' to save your fairy!", &xStart, &yStart, TFT_WIDTH / 2,
+                                     TFT_HEIGHT);
+        }
+    }
+    else
+    {
+        drawText(font, c000, creationText[6],
+                 (TFT_WIDTH + (fcdd->tabImgs[13].w - textWidth(font, creationText[6]))) / 2 + 4, TFT_HEIGHT - 13);
+    }
+    // Draw quit tab
+    drawWsgSimple(&fcdd->tabImgs[13], TFT_WIDTH / 2 + 8 + fcdd->tabImgs[13].w, TFT_HEIGHT - fcdd->tabImgs[13].h);
+    if (fcdd->optionSel == CS_QUIT)
+    {
+        drawText(font, c555, creationText[7],
+                 (TFT_WIDTH + (fcdd->tabImgs[13].w - textWidth(font, creationText[7]))) / 2 + 8 + fcdd->tabImgs[13].w,
+                 TFT_HEIGHT - 13);
+        if (!fcdd->touched || !fcdd->firstTouch)
+        {
+            int16_t xStart = (fcdd->tabImgs[0].w + TAB_EXTEND) + 2;
+            int16_t yStart = TFT_HEIGHT / 2 - 18;
+            drawTextWordWrapCentered(font, c555, "Press 'A' to go back to fairy menu!", &xStart, &yStart, TFT_WIDTH / 2,
+                                     TFT_HEIGHT);
+        }
+    }
+    else
+    {
+        drawText(font, c000, creationText[7],
+                 (TFT_WIDTH + (fcdd->tabImgs[13].w - textWidth(font, creationText[7]))) / 2 + 8 + fcdd->tabImgs[13].w,
+                 TFT_HEIGHT - 13);
+    }
+}
+
+static void drawCardSelection(fcCreationData_t* fcdd, font_t* font)
+{
+    fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c223);
+    if (fcdd->displayCard)
+    {
+        drawWsgSimple(&fcdd->cardImgs[fcdd->otherSel], 30, 30);
+        return;
+    }
+    int16_t xStart = 40;
+    int16_t yStart = 12;
+    drawTextWordWrapCentered(font, c555, "Pick the card background that looks the best!", &xStart, &yStart,
+                             TFT_WIDTH - 40, TFT_HEIGHT);
+    for (int idx = 0; idx < FC_CARD_COUNT; idx++)
+    {
+        int x = CARD_OFF_X + (idx % 4) * (fcdd->cardImgs[idx].w / 4 + CARD_SPACING);
+        int y = CARD_OFF_Y + (idx / 4) * (fcdd->cardImgs[idx].w / 4 + CARD_SPACING);
+        drawWsgSimpleScaledDown(&fcdd->cardImgs[idx], x, y, 2, 2);
+        if (fcdd->otherSel == idx)
+        {
+            drawRect(x - 1, y - 1, x + 1 + fcdd->cardImgs[idx].w / 4, y + 1 + fcdd->cardImgs[idx].h / 4, c550);
+        }
+    }
+}
+
+static void drawAttendeeType(fcCreationData_t* fcdd, font_t* font)
+{
+    fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c223);
+    int16_t xStart = 40;
+    int16_t yStart = 12;
+    drawTextWordWrapCentered(font, c555, "Pick the type of attendee that best describes you!", &xStart, &yStart,
+                             TFT_WIDTH - 40, TFT_HEIGHT);
+    char buffer[40];
+    snprintf(buffer, sizeof(buffer) - 1, "I am a(n): %s", fcAttendeeText[fcdd->otherSel]);
+    drawText(font, c555, buffer, 32, TFT_HEIGHT / 2 - 6);
+}
+
+static void drawYearsAttended(fcCreationData_t* fcdd, font_t* font)
+{
+    fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c223);
+    int16_t xStart = 40;
+    int16_t yStart = 12;
+    drawTextWordWrapCentered(font, c555, "How many years have you attended MAGFest Super?", &xStart, &yStart,
+                             TFT_WIDTH - 40, TFT_HEIGHT);
+    char buffer[40];
+    if (fcdd->otherSel == 0)
+    {
+        snprintf(buffer, sizeof(buffer) - 1, "%s%s", creationText[8], "1 (First time!)");
+    }
+    else if (fcdd->otherSel == 15)
+    {
+        snprintf(buffer, sizeof(buffer) - 1, "%s%s", creationText[8], "15+");
+    }
+    else
+    {
+        snprintf(buffer, sizeof(buffer) - 1, "%s%d", creationText[8], fcdd->otherSel + 1);
+    }
+    drawText(font, c555, buffer, 32, TFT_HEIGHT / 2 - 6);
 }

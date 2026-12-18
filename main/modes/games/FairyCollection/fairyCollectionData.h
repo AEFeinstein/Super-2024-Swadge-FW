@@ -263,8 +263,8 @@ typedef struct __attribute__((packed))
 
 extern const int fairyMaxList[];
 extern const char* const nvsStrs[];
-extern const char* const fcOptionTypes[];
 extern const char* const fcAttendeeText[];
+/* extern const char* const fcOptionTypes[];
 extern const char* const fcCardText[];
 extern const char* const fcTeamText[];
 extern const char* const fcShapeText[];
@@ -274,7 +274,7 @@ extern const char* const fcPedestalText[];
 extern const char* const fcColorsText[];
 extern const char* const fcWingText[];
 extern const char* const fcBodyText[];
-extern const char* const fcAuraText[];
+extern const char* const fcAuraText[]; */
 
 extern const cnfsFileIdx_t fcJarImages[];
 extern const cnfsFileIdx_t fcCharmImages[];
