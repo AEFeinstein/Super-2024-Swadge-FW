@@ -93,10 +93,16 @@ void fcInitCreation(fcCreationData_t* fcdd, savedProfile_t* sp)
     loadWsg(FC_HAND_OPEN_WSG, &fcdd->pointer, true);
     loadWsg(FC_ORNAMENTAL_ARROW_0_WSG, &fcdd->arrows[0], true);
     loadWsg(FC_ORNAMENTAL_ARROW_2_WSG, &fcdd->arrows[1], true);
+
+    // Get system vars
     structToArray(fcdd);
+    fcdd->nd                 = getSystemUsername();
+    fcdd->df.fsp->totalScore = trophyGetPoints(true, NULL);
+    fcdd->df.fsp->pt         = trophyGetLatestPacked();
+
+    // Init
     fcdd->firstTouch = false;
     fcdd->state      = CS_FAIRY;
-    fcdd->nd         = getSystemUsername();
 }
 
 void fcDeInitCreation(fcCreationData_t* fcdd)
@@ -294,8 +300,11 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                             case CS_SAVE:
                             {
                                 // Draw card until player presses A again
-                                // Save fairy to NVS
-                                saveFairyToNVS(fcdd);
+                                if (fcdd->displayCard)
+                                {
+                                    saveFairyToNVS(fcdd);
+                                }
+                                fcdd->displayCard = !fcdd->displayCard;
                                 break;
                             }
                             case CS_QUIT:
@@ -310,7 +319,14 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                     }
                     else if (evt.button & PB_B)
                     {
-                        return true;
+                        if (fcdd->displayCard)
+                        {
+                            fcdd->displayCard = false;
+                        }
+                        else
+                        {
+                            return true;
+                        }
                     }
                     break;
                 }
@@ -501,7 +517,16 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
     // Draw centerline
     drawLineFast(TFT_WIDTH / 2, 0, TFT_WIDTH / 2, TFT_HEIGHT, c000);
     // Draw Fairy/bottle
-    fcFairyAnimate(&fcdd->df, elapsedUs);
+    if (!fcdd->displayCard)
+    {
+        fcFairyAnimate(&fcdd->df, elapsedUs);
+    }
+    else
+    {
+        fcdd->df.x = 0;
+        fcdd->df.y = 0;
+    }
+
     fcDrawFairy(&fcdd->df, TFT_WIDTH / 2 + FAIRY_OFFSET, 4 + TFT_HEIGHT / 2 - JAR_HEIGHT, 1, true);
     // Draw options
     int optCenter = (TFT_WIDTH / 4 + (fcdd->tabImgs[0].w + TAB_EXTEND) / 2);
@@ -618,6 +643,12 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
         drawText(font, c000, creationText[7],
                  (TFT_WIDTH + (fcdd->tabImgs[13].w - textWidth(font, creationText[7]))) / 2 + 8 + fcdd->tabImgs[13].w,
                  TFT_HEIGHT - 13);
+    }
+    if (fcdd->displayCard)
+    {
+        nameData_t nd = *fcdd->nd;
+        fcdd->df.fsp->packedName = GET_PACKED_USERNAME(nd);
+        fcDrawFairyCard(&fcdd->df, font, fcdd->nd, elapsedUs);
     }
 }
 

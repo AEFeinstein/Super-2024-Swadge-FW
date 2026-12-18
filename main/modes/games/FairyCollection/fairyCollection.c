@@ -149,6 +149,8 @@ static void fcEnterMode(void)
                                  fcd->background);
     fcd->zr = initMenuZorldoRenderer(NULL, NULL);
 
+    // Init team
+
     // Time
     struct timeval tv;
     gettimeofday(&tv, NULL);
@@ -177,6 +179,7 @@ static void fcEnterMode(void)
     // TODO: Auto assign a team
     // TODO: Make the name picker prettier
     // TODO: Change names in name picker for 2027
+    // TODO: Make software/mode to black random swadgepasses for stress testing
 }
 
 static void fcExitMode(void)
@@ -322,7 +325,7 @@ static void loadFromSwadgePass(void)
             memcpy(&sfp->mac, i, 3 * sizeof(uint8_t));
 
             // Clean up
-            //setPacketUsedByMode(spd, &fairyCollectionMode, true);
+            setPacketUsedByMode(spd, &fairyCollectionMode, true);
             if (!alreadyExists)
             {
                 currIdx++;
