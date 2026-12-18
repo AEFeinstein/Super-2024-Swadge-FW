@@ -245,10 +245,6 @@ void drawForeground2d(ray_t* ray)
         }
     }
 
-    drawCommonList(&ray->scenery, camX, camY, cTransparent); // Scenery first to push boxes on top of flowers
-    drawCommonList(&ray->items, camX, camY, cTransparent);
-    drawCommonList(&ray->enemies, camX, camY, cTransparent);
-
     for (int bIdx = 0; bIdx < MAX_RAY_BULLETS; bIdx++)
     {
         rayObjCommon_t* obj = &ray->bullets[bIdx].c;
@@ -285,6 +281,10 @@ void drawForeground2d(ray_t* ray)
             // }
         }
     }
+
+    drawCommonList(&ray->scenery, camX, camY, cTransparent); // Scenery first to push boxes on top of flowers
+    drawCommonList(&ray->items, camX, camY, cTransparent);
+    drawCommonList(&ray->enemies, camX, camY, cTransparent);
 
     paletteColor_t playerSolidColor = cTransparent;
     if (ray->ps.iFrameTimer > 0)
