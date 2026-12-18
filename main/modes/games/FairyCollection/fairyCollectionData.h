@@ -79,7 +79,7 @@ typedef enum
 } fcAttendeeType_t;
 
 typedef enum
-{                    // FIXME: Add proper card names here
+{ // FIXME: Add proper card names here
     FC_CARD_ROULETTE,
     FC_CARD_BIG_BUG,
     FC_CARD_PROPHECY,
@@ -101,10 +101,11 @@ typedef enum
 
 typedef enum
 {
+    FC_UNSET,
     FC_BLUE,
     FC_RED,
     FC_YELLOW,
-    FC_NONE // Count + unset
+    //FC_NONE // Count + unset
 } fcTeams_t;
 
 typedef enum
@@ -261,7 +262,7 @@ typedef struct __attribute__((packed))
 // Consts
 //==============================================================================
 
-extern const int fairyMaxList[];
+//extern const int fairyMaxList[];
 extern const char* const nvsStrs[];
 extern const char* const fcAttendeeText[];
 /* extern const char* const fcOptionTypes[];

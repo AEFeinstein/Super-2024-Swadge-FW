@@ -533,8 +533,6 @@ void app_main(void)
     // Initialize username settings, must be done before the swadge mode
     initUsernameSystem();
 
-    // TODO: Init Team color
-
     // Initialize the swadge mode
     if (NULL != cSwadgeMode->fnEnterMode)
     {

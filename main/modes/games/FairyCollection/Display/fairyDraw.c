@@ -230,56 +230,67 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd, int64_t elaps
 
     // Team
     paletteColor_t colorBG, colorText;
+    char buffer[32];
+    bool set = false;
     switch (f->fsp->pCard.team)
     {
         case FC_BLUE:
         {
             colorBG   = c003;
             colorText = c445;
+            set       = true;
             break;
         }
         case FC_YELLOW:
         {
             colorBG   = c330;
             colorText = c554;
+            set       = true;
             break;
         }
         case FC_RED:
-        default:
         {
             colorBG   = c300;
             colorText = c544;
+            set       = true;
             break;
         }
-    }
-    drawRectFilled(NAME_BOX_CORNER, TEAM_BOX_TOP + CARD_CORNER, NAME_BOX_CORNER + JAR_WIDTH,
-                   TEAM_BOX_TOP + font->height + 2 + CARD_CORNER, colorText);
-    drawRectFilled(NAME_BOX_CORNER, TEAM_BOX_TOP + CARD_CORNER + font->height + 2, NAME_BOX_CORNER + JAR_WIDTH,
-                   TEAM_BOX_TOP + TEAM_BOX_HEIGHT + CARD_CORNER, colorBG);
-    char buffer[32];
-    snprintf(buffer, sizeof(buffer) - 1, "Team");
-    drawText(font, colorBG, buffer, NAME_BOX_CORNER + 1, TEAM_BOX_TOP + 1 + CARD_CORNER);
-    switch (f->fsp->pCard.team)
-    {
-        case FC_BLUE:
-        {
-            snprintf(buffer, sizeof(buffer) - 1, "Blue");
-            break;
-        }
-        case FC_RED:
-        {
-            snprintf(buffer, sizeof(buffer) - 1, "Red");
-            break;
-        }
-        case FC_YELLOW:
         default:
         {
-            snprintf(buffer, sizeof(buffer) - 1, "Yellow");
             break;
         }
     }
-    drawText(font, colorText, buffer, NAME_BOX_CORNER + JAR_WIDTH - (1 + textWidth(font, buffer)),
-             169 + CARD_CORNER - (1 + font->height));
+    if (set)
+    {
+        drawRectFilled(NAME_BOX_CORNER, TEAM_BOX_TOP + CARD_CORNER, NAME_BOX_CORNER + JAR_WIDTH,
+                       TEAM_BOX_TOP + font->height + 2 + CARD_CORNER, colorText);
+        drawRectFilled(NAME_BOX_CORNER, TEAM_BOX_TOP + CARD_CORNER + font->height + 2, NAME_BOX_CORNER + JAR_WIDTH,
+                       TEAM_BOX_TOP + TEAM_BOX_HEIGHT + CARD_CORNER, colorBG);
+        
+        snprintf(buffer, sizeof(buffer) - 1, "Team");
+        drawText(font, colorBG, buffer, NAME_BOX_CORNER + 1, TEAM_BOX_TOP + 1 + CARD_CORNER);
+        switch (f->fsp->pCard.team)
+        {
+            case FC_BLUE:
+            {
+                snprintf(buffer, sizeof(buffer) - 1, "Blue");
+                break;
+            }
+            case FC_RED:
+            {
+                snprintf(buffer, sizeof(buffer) - 1, "Red");
+                break;
+            }
+            case FC_YELLOW:
+            default:
+            {
+                snprintf(buffer, sizeof(buffer) - 1, "Yellow");
+                break;
+            }
+        }
+        drawText(font, colorText, buffer, NAME_BOX_CORNER + JAR_WIDTH - (1 + textWidth(font, buffer)),
+                 169 + CARD_CORNER - (1 + font->height));
+    }
 
     // Time since last seen:
     struct timeval tv;
