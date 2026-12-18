@@ -80,9 +80,9 @@ typedef enum
 
 typedef enum
 {                    // FIXME: Add proper card names here
-    FC_CARD_SCROLLS, // Paper
-    FC_CARD_PACMAN,
-    FC_CARD_SHEET_MUSIC,
+    FC_CARD_ROULETTE,
+    FC_CARD_BIG_BUG,
+    FC_CARD_PROPHECY,
     FC_CARD_4,
     FC_CARD_5,
     FC_CARD_6,

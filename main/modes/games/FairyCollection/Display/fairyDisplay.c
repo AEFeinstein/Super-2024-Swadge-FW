@@ -313,7 +313,7 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* s
         {
             nameData_t nd = {0};
             setUsernameFrom32(&nd, fcspf->f[fcspf->fairyIndex].fsp->packedName);
-            fcDrawFairyCard(fcspf->f, smallFont, &nd);
+            fcDrawFairyCard(fcspf->f, smallFont, &nd, elapsedUs);
             return;
         }
         else
