@@ -49,7 +49,7 @@ typedef struct rayEnemy
 
 Let's break this down in the context of a simple enemy, the Grunt.
 
-First, the enemy gets a `rayMapCellType_t`: `OBJ_ENEMY_GRUNT`. You can pick the next available one.
+First, the enemy gets a `rayMapCellType_t`: `OBJ_ENEMY_ELEPHANT`. You can pick the next available one.
 
 ### Initialization
 

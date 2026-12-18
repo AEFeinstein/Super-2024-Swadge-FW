@@ -175,10 +175,10 @@ typedef enum __attribute__((packed))
     BG_DOOR_30            = (BG | DOOR | 30),
     BG_DOOR_31            = (BG | DOOR | 31),
     // Self and Enemies
-    OBJ_ENEMY_CAMEL  = (OBJ | ENEMY | 0),
-    OBJ_ENEMY_BOX    = (OBJ | ENEMY | 1),
-    OBJ_ENEMY_GRUNT  = (OBJ | ENEMY | 2),
-    OBJ_ENEMY_TURRET = (OBJ | ENEMY | 3),
+    OBJ_ENEMY_CAMEL    = (OBJ | ENEMY | 0),
+    OBJ_ENEMY_BOX      = (OBJ | ENEMY | 1),
+    OBJ_ENEMY_ELEPHANT = (OBJ | ENEMY | 2),
+    OBJ_ENEMY_TURRET   = (OBJ | ENEMY | 3),
     // Forest NPCs
     OBJ_ENEMY_NPC_FAIRY_KAITIE     = (OBJ | ENEMY | 4),
     OBJ_ENEMY_NPC_FAIRY_SABLE      = (OBJ | ENEMY | 5),

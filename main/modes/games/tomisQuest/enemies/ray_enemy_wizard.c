@@ -70,8 +70,8 @@ void rayInitEnemyWizard(ray_t* ray, rayEnemy_t* e)
     wizardState_t* ws = e->state;
 
     // Load sprites
-    ws->sprites[0]      = loadTexture(ray, OBJ_ENEMY_WIZARD_WSG, OBJ_ENEMY_GRUNT);
-    ws->sprites[1]      = loadTexture(ray, OBJ_ENEMY_WIZARD_1_WSG, OBJ_ENEMY_GRUNT);
+    ws->sprites[0]      = loadTexture(ray, OBJ_ENEMY_WIZARD_WSG, OBJ_ENEMY_WIZARD);
+    ws->sprites[1]      = loadTexture(ray, OBJ_ENEMY_WIZARD_1_WSG, EMPTY);
     ws->spriteIdx       = 0;
     e->c.sprite         = ws->sprites[ws->spriteIdx];
     e->portrait         = e->c.sprite;

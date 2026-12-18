@@ -63,8 +63,8 @@ void rayInitEnemyGuard(ray_t* ray, rayEnemy_t* e)
     guardState_t* gs = e->state;
 
     // Load sprites
-    gs->sprites[0] = loadTexture(ray, OBJ_ENEMY_GUARD_WSG, OBJ_ENEMY_GRUNT);
-    gs->sprites[1] = loadTexture(ray, OBJ_ENEMY_GUARD_1_WSG, OBJ_ENEMY_GRUNT);
+    gs->sprites[0] = loadTexture(ray, OBJ_ENEMY_GUARD_WSG, OBJ_ENEMY_GUARD);
+    gs->sprites[1] = loadTexture(ray, OBJ_ENEMY_GUARD_1_WSG, EMPTY);
     gs->spriteIdx  = 0;
     e->c.sprite    = gs->sprites[gs->spriteIdx];
     e->portrait    = e->c.sprite;
