@@ -123,7 +123,7 @@ class tileType(Enum):
     # Self and Enemies
     OBJ_ENEMY_CAMEL = OBJ | ENEMY | 0
     OBJ_ENEMY_BOX = OBJ | ENEMY | 1
-    OBJ_ENEMY_GRUNT = OBJ | ENEMY | 2
+    OBJ_ENEMY_ELEPHANT = OBJ | ENEMY | 2
     OBJ_ENEMY_TURRET = OBJ | ENEMY | 3
     # Forest NPCs
     OBJ_ENEMY_NPC_FAIRY_KAITIE      = OBJ | ENEMY | 4
@@ -402,7 +402,7 @@ objTiles: list[list[tileType]] = [
     [
         tileType.DELETE,
         tileType.OBJ_ENEMY_BOX,
-        tileType.OBJ_ENEMY_GRUNT,
+        tileType.OBJ_ENEMY_ELEPHANT,
         tileType.OBJ_ENEMY_TURRET,
         tileType.OBJ_ENEMY_GUARD,
         tileType.OBJ_ENEMY_NINJA,

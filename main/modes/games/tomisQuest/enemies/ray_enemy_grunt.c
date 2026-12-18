@@ -15,10 +15,17 @@ typedef struct
     int32_t dirTimer;  ///< A timer to randomly pick new directions to face
     vec_q24_8 bumpVel; ///< The direction the grunt got bumped
     int32_t bumpTimer; ///< A timer to use bumpVel instead of dir for movement
-    wsg_t* sprites[2];
+    wsg_t* sprites[4][3];
     int32_t animTimer;
-    int8_t spriteIdx;
+    int8_t spriteDirIdx;
+    int8_t spriteCycleIdx;
 } gruntState_t;
+
+//==============================================================================
+// Const data
+//==============================================================================
+
+static const int walkCycle[] = {0, 1, 2, 1};
 
 //==============================================================================
 // Function Declarations
@@ -51,11 +58,26 @@ void rayInitEnemyGrunt(ray_t* ray, rayEnemy_t* e)
     gruntState_t* gs = e->state;
 
     // Load sprites
-    gs->sprites[0] = loadTexture(ray, OBJ_ENEMY_GRUNT_WSG, OBJ_ENEMY_GRUNT);
-    gs->sprites[1] = loadTexture(ray, OBJ_ENEMY_GRUNT_1_WSG, OBJ_ENEMY_GRUNT);
-    gs->spriteIdx  = 0;
-    e->c.sprite    = gs->sprites[gs->spriteIdx];
-    e->portrait    = e->c.sprite;
+    gs->sprites[0][0] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_WSG, OBJ_ENEMY_ELEPHANT);
+    gs->sprites[0][1] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_D2_WSG, EMPTY);
+    gs->sprites[0][2] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_D3_WSG, EMPTY);
+
+    gs->sprites[1][0] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_L1_WSG, EMPTY);
+    gs->sprites[1][1] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_L2_WSG, EMPTY);
+    gs->sprites[1][2] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_L3_WSG, EMPTY);
+
+    gs->sprites[2][0] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_U1_WSG, EMPTY);
+    gs->sprites[2][1] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_U2_WSG, EMPTY);
+    gs->sprites[2][2] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_U3_WSG, EMPTY);
+
+    gs->sprites[3][0] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_R1_WSG, EMPTY);
+    gs->sprites[3][1] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_R2_WSG, EMPTY);
+    gs->sprites[3][2] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_R3_WSG, EMPTY);
+
+    gs->spriteDirIdx   = 0;
+    gs->spriteCycleIdx = 0;
+    e->c.sprite        = gs->sprites[gs->spriteDirIdx][walkCycle[gs->spriteCycleIdx]];
+    e->portrait        = e->c.sprite;
 
     // Set function pointers
     e->mainFn           = rayEnemyGruntMain;
@@ -83,27 +105,31 @@ static void rayEnemyGruntPickDirection(rayEnemy_t* enemy)
     {
         case 0x00:
         {
-            state->dir.x            = TO_FX_FRAC(1, 2);
-            enemy->c.spriteMirrored = false;
+            state->dir.x        = TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 3;
             break;
         }
         case 0x01:
         {
-            state->dir.x            = -TO_FX_FRAC(1, 2);
-            enemy->c.spriteMirrored = true;
+            state->dir.x        = -TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 1;
             break;
         }
         case 0x02:
         {
-            state->dir.y = TO_FX_FRAC(1, 2);
+            state->dir.y        = TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 0;
             break;
         }
         case 0x03:
         {
-            state->dir.y = -TO_FX_FRAC(1, 2);
+            state->dir.y        = -TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 2;
             break;
         }
     }
+
+    enemy->c.sprite = state->sprites[state->spriteDirIdx][walkCycle[state->spriteCycleIdx]];
 }
 
 /**
@@ -130,12 +156,12 @@ bool rayEnemyGruntMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
     // Quarter second animation timer
     RUN_TIMER_EVERY(state->animTimer, 250000, elapsedUs, {
-        state->spriteIdx++;
-        if (state->spriteIdx == ARRAY_SIZE(state->sprites))
+        state->spriteCycleIdx++;
+        if (state->spriteCycleIdx == ARRAY_SIZE(walkCycle))
         {
-            state->spriteIdx = 0;
+            state->spriteCycleIdx = 0;
         }
-        enemy->c.sprite = state->sprites[state->spriteIdx];
+        enemy->c.sprite = state->sprites[state->spriteDirIdx][walkCycle[state->spriteCycleIdx]];
     });
 
     // Pick the velocity to use based on bumpTimer

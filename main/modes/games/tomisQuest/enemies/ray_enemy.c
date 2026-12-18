@@ -65,7 +65,7 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
             rayInitEnemyBox(ray, newObj);
             break;
         }
-        case OBJ_ENEMY_GRUNT:
+        case OBJ_ENEMY_ELEPHANT:
         {
             rayInitEnemyGrunt(ray, newObj);
             break;
