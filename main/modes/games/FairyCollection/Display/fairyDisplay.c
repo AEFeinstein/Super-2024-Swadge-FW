@@ -22,8 +22,15 @@
 #define SHELF_OFFSET  15
 
 //==============================================================================
-// Functions
+// Consts
 //==============================================================================
+
+static const cnfsFileIdx_t uiArrows[] = {
+    FC_ORNAMENTAL_ARROW_0_WSG,
+    FC_ORNAMENTAL_ARROW_1_WSG,
+    FC_ORNAMENTAL_ARROW_2_WSG,
+    FC_ORNAMENTAL_ARROW_3_WSG,
+};
 
 // WARNING: All of these need to be the same size!
 static const cnfsFileIdx_t shelfDay[] = {
@@ -94,8 +101,10 @@ void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, boo
         }
     }
     loadWsg(FC_HAND_OPEN_WSG, &fcspf->cursor, true);
-    loadWsg(FC_ARROW_WSG, &fcspf->arrow[0], true);
-    loadWsg(FC_ARROW_2_WSG, &fcspf->arrow[1], true);
+    for (int idx = 0; idx < 4; idx++)
+    {
+        loadWsg(uiArrows[idx], &fcspf->arrow[idx], true);
+    }
     fcspf->cursorX = TFT_WIDTH / 2;
     fcspf->cursorY = TFT_HEIGHT / 2;
     for (int idx = 0; idx < NUM_PER_PAGE; idx++)
@@ -119,12 +128,15 @@ void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, boo
     fcspf->cursorRect.height = fcspf->cursor.h;
     fcspf->cursorRect.width  = fcspf->cursor.w;
     fcspf->scale             = 1;
+    fcspf->pageNum           = 0;
 }
 
 void fcDeInitSPField(fcspField_t* fcspf)
 {
-    freeWsg(&fcspf->arrow[0]);
-    freeWsg(&fcspf->arrow[1]);
+    for (int idx = 0; idx < 4; idx++)
+    {
+        freeWsg(&fcspf->arrow[idx]);
+    }
     freeWsg(&fcspf->cursor);
     for (int idx = 0; idx < 16; idx++)
     {
@@ -302,10 +314,12 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* s
             nameData_t nd = {0};
             setUsernameFrom32(&nd, fcspf->f[fcspf->fairyIndex].fsp->packedName);
             fcDrawFairyCard(fcspf->f, smallFont, &nd);
-        } else {
+            return;
+        }
+        else
+        {
             fcspf->drawCard = false;
         }
-        return;
     }
     // Draw field
     // TODO: Add animations to the backgrounds
@@ -335,10 +349,16 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* s
              (TFT_WIDTH - (textWidth(font, buffer) / 2)) / fcspf->scale - fcspf->xPos,
              (TFT_HEIGHT * 2 - 42) / fcspf->scale - fcspf->yPos);
     // Draw buttons
-    drawWsgSimpleScaled(&fcspf->arrow[0], (X_PADDING / fcspf->scale) - fcspf->xPos,
+    vec_t temp;
+    fcspf->cursorRect.pos.x = fcspf->cursorX + fcspf->xPos;
+    fcspf->cursorRect.pos.y = fcspf->cursorY + fcspf->yPos;
+    drawWsgSimpleScaled(&fcspf->arrow[(rectRectIntersection(fcspf->cursorRect, fcspf->buttons[0], &temp)) ? 1 : 0],
+                        (X_PADDING / fcspf->scale) - fcspf->xPos,
                         (((TFT_HEIGHT * 2) - (BUTTON_OFFSET + BUTTON_HEIGHT)) / fcspf->scale) - fcspf->yPos,
                         -(fcspf->scale - 1), -(fcspf->scale - 1));
-    drawWsgSimpleScaled(&fcspf->arrow[1], (((TFT_WIDTH * 2) - (X_PADDING + BUTTON_WIDTH)) / fcspf->scale) - fcspf->xPos,
+
+    drawWsgSimpleScaled(&fcspf->arrow[(rectRectIntersection(fcspf->cursorRect, fcspf->buttons[1], &temp)) ? 3 : 2],
+                        (((TFT_WIDTH * 2) - (X_PADDING + BUTTON_WIDTH)) / fcspf->scale) - fcspf->xPos,
                         (((TFT_HEIGHT * 2) - (BUTTON_OFFSET + BUTTON_HEIGHT)) / fcspf->scale) - fcspf->yPos,
                         -(fcspf->scale - 1), -(fcspf->scale - 1));
     // Draw cursor
