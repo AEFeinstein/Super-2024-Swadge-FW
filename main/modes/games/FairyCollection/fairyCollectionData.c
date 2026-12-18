@@ -17,16 +17,16 @@ const char* const nvsStrs[] = {
 };
 
 // User facing Text
-const char* const fcOptionTypes[] = {
+/* const char* const fcOptionTypes[] = {
     "Years Attended:", "Type of Attendee:", "Card Background:",  "Team:",
     "Bottle shape:",   "Bottle Charm:",     "Bottle filling:",   "Bottle Pedestal:",
     "Fairy Colors:",   "Fairy Wing Shape:", "Fairy Ball Shape:", "Fairy Aura:",
-};
+}; */
 const char* const fcAttendeeText[] = {
     "Attendee",     "Staff", "Volunteer", "Guest",  "Performer", "Cosplayer", "Maker", "Panelist",
     "Photographer", "Gamer", "Developer", "Artist", "Musician",  "Partier",   "Furry", "Pinball Wizard",
 };
-const char* const fcCardText[] = {
+/* const char* const fcCardText[] = {
     "Scrolls", "Pac-Man", "Sheet Music", "Unused1", "Unused2", "Unused3", "Unused4", "Unused5",
     "Red",     "Orange",  "Yellow",      "Green",   "Blue",    "Indigo",  "Violet",  "White",
 };
@@ -55,11 +55,11 @@ const char* const fcWingText[] = {
     "No Wings", "Bat", "Classic", "Crystal", "Dragonfly", "Feather", "Monarch", "Small",
 };
 const char* const fcBodyText[] = {
-    "Bisected", "Heart", "Oval", "Round", "Square", /* "Star", */ "Teardrop", "Tomi", "Triangle",
+    "Bisected", "Heart", "Oval", "Round", "Square", "Teardrop", "Tomi", "Triangle",
 };
 const char* const fcAuraText[] = {
     "No Aura", "Bubbly", "Ghoulish", "Lovely", "Autumnal", "Musical", "Stinky", "Sudsy",
-};
+}; */
 
 // Images
 const cnfsFileIdx_t fcJarImages[] = {
@@ -103,6 +103,8 @@ const cnfsFileIdx_t fcAuraImages[] = {
     FC_AURA_SUDS_WSG,
 };
 const cnfsFileIdx_t fcCardImages[] = {
-    // FIXME: Add all cards
-    FC_CARD_TEMPLATE_WSG,
-};
+    FC_CARD_ROULETTE_WSG, FC_CARD_BIG_BUG_WSG, FC_CARD_PROPHECY_WSG, FC_CARD_TEMPLATE_WSG,
+    FC_CARD_TEMPLATE_WSG, FC_CARD_TEMPLATE_WSG, FC_CARD_TEMPLATE_WSG, FC_CARD_TEMPLATE_WSG,
+    FC_CARD_TEMPLATE_WSG, FC_CARD_TEMPLATE_WSG, FC_CARD_TEMPLATE_WSG, FC_CARD_TEMPLATE_WSG,
+    FC_CARD_TEMPLATE_WSG, FC_CARD_TEMPLATE_WSG, FC_CARD_TEMPLATE_WSG, FC_CARD_TEMPLATE_WSG,
+}; // FIXME: Add all cards
