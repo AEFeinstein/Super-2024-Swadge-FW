@@ -324,6 +324,10 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd)
         snprintf(buffer, sizeof(buffer) - 1, "Num Years: %" PRId16, f->fsp->pCard.years);
     }
     drawText(font, c000, buffer, CARD_CORNER + TEXT_BOX_OFFSET + 1, CARD_CORNER + 10 + TEXT_OFFSET * 3 + 1);
+
+    // TODO: Draw Gaymer score
+
+    // TODO: Draw Last trophy earned
 }
 
 //==============================================================================
