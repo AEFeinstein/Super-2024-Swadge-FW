@@ -28,7 +28,7 @@ typedef struct
     wsg_t* bgImgs;
     wsg_t* mgImgs;
     wsg_t cursor;
-    wsg_t arrow[2];
+    wsg_t arrow[4];
     int xPos, yPos;
     int cursorX, cursorY;
     int pageNum;
