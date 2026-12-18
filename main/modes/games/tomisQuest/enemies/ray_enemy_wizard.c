@@ -29,6 +29,9 @@ typedef struct
     vec_q24_8 vel;     ///< The direction the wizard got bumped
     vec_q24_8 tempPos; ///< Used to put wizard off screen to make it "invisible"
     bool visible;
+    wsg_t* sprites[2];
+    int32_t animTimer;
+    int8_t spriteIdx;
 } wizardState_t;
 
 //==============================================================================
@@ -52,10 +55,6 @@ static bool rayEnemyWizardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_
  */
 void rayInitEnemyWizard(ray_t* ray, rayEnemy_t* e)
 {
-    // Wizard has one texture, for now
-    e->c.sprite = loadTexture(ray, OBJ_ENEMY_WIZARD_WSG, OBJ_ENEMY_WIZARD);
-    e->portrait = e->c.sprite;
-
     // Load bullet textures
     loadTexture(ray, OBJ_BULLET_SHIELD_0_WSG, OBJ_BULLET_SHIELD_0);
     loadTexture(ray, OBJ_BULLET_SHIELD_1_WSG, OBJ_BULLET_SHIELD_1);
@@ -68,9 +67,19 @@ void rayInitEnemyWizard(ray_t* ray, rayEnemy_t* e)
     // Allocate state for this enemy
     e->state = heap_caps_calloc(1, sizeof(wizardState_t), MALLOC_CAP_8BIT);
 
-    ((wizardState_t*)e->state)->state      = TQ_EN_WIZARD_ST_WARPING;
-    ((wizardState_t*)e->state)->stateTimer = -1;
-    ((wizardState_t*)e->state)->visible    = true;
+    wizardState_t* ws = e->state;
+
+    // Load sprites
+    ws->sprites[0]      = loadTexture(ray, OBJ_ENEMY_WIZARD_WSG, OBJ_ENEMY_GRUNT);
+    ws->sprites[1]      = loadTexture(ray, OBJ_ENEMY_WIZARD_1_WSG, OBJ_ENEMY_GRUNT);
+    ws->spriteIdx       = 0;
+    e->c.sprite         = ws->sprites[ws->spriteIdx];
+    e->portrait         = e->c.sprite;
+    e->c.spriteRotation = 0;
+
+    ws->state      = TQ_EN_WIZARD_ST_WARPING;
+    ws->stateTimer = -1;
+    ws->visible    = true;
 
     // Set function pointers
     e->mainFn           = rayEnemyWizardMain;
@@ -100,6 +109,16 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
     // Get a bounding box for where the enemy is
     rectangle_t bb = rayGetObjBB(&enemy->c);
+
+    // Quarter second animation timer
+    RUN_TIMER_EVERY(state->animTimer, 250000, elapsedUs, {
+        state->spriteIdx++;
+        if (state->spriteIdx == ARRAY_SIZE(state->sprites))
+        {
+            state->spriteIdx = 0;
+        }
+        enemy->c.sprite = state->sprites[state->spriteIdx];
+    });
 
     switch (state->state)
     {
@@ -154,35 +173,24 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 enemy->c.posX = state->tempPos.x;
                 enemy->c.posY = state->tempPos.y;
 
-                vec_q24_8 shotVec;
+                vec_q24_8 shotVec = {
+                    .x = enemy->c.posX - ray->p.posX,
+                    .y = enemy->c.posY - ray->p.posY,
+                };
 
-                bool xAxisMatch = FROM_FX(ray->p.posX) == FROM_FX(enemy->c.posX);
-                bool yAxisMatch = FROM_FX(ray->p.posY) == FROM_FX(enemy->c.posY);
-                bool randomAxis = esp_random() & 0b1;
-
-                /*
-                    Face directly towards the player if player is axis aligned
-                    Otherwise face towards the player on either axis.
-
-                    xAxisMatch | 0 | 1 | 0 | 1 |
-                    yAxisMatch | 0 | 0 | 1 | 1 |
-                    randomAxis | * | * | * | * |
-                    ----------------------------
-                    axisSelect | * | 0 | 1 | * |
-                */
-
-                bool axisSelect = (xAxisMatch == yAxisMatch) ? randomAxis : yAxisMatch;
-
-                if (axisSelect)
+                if (ABS(shotVec.x) > ABS(shotVec.y))
                 {
-                    if (ray->p.posX > enemy->c.posX)
+                    // Closer on X axis
+                    if (shotVec.x < 0)
                     {
+                        // shoot right
                         enemy->c.spriteRotation = 90;
                         shotVec.x               = TO_FX(1);
                         shotVec.y               = 0;
                     }
                     else
                     {
+                        // shoot left
                         enemy->c.spriteRotation = 270;
                         shotVec.x               = -TO_FX(1);
                         shotVec.y               = 0;
@@ -190,14 +198,17 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 }
                 else
                 {
-                    if (ray->p.posY > enemy->c.posY)
+                    // Closer on Y axis
+                    if (shotVec.y < 0)
                     {
+                        // shoot down
                         enemy->c.spriteRotation = 0;
                         shotVec.x               = 0;
                         shotVec.y               = TO_FX(1);
                     }
                     else
                     {
+                        // shoot up
                         enemy->c.spriteRotation = 180;
                         shotVec.x               = 0;
                         shotVec.y               = -TO_FX(1);
@@ -225,7 +236,8 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
             if (state->stateTimer < 0)
             {
-                state->state = TQ_EN_WIZARD_ST_WARPING;
+                state->state            = TQ_EN_WIZARD_ST_WARPING;
+                enemy->c.spriteRotation = 0;
             }
             break;
         }
@@ -235,8 +247,9 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
             if (state->stateTimer <= 0)
             {
-                state->state      = TQ_EN_WIZARD_ST_WARPING;
-                state->stateTimer = 200000;
+                state->state            = TQ_EN_WIZARD_ST_WARPING;
+                state->stateTimer       = 200000;
+                enemy->c.spriteRotation = 0;
             }
             break;
         }
@@ -253,7 +266,8 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     bb.pos.y += delta.y;
 
     // Update the enemy position if it's in bounds
-    if (rayBoundingBoxFitsInMap(ray, bb, NULL))
+    vec_t collision;
+    if (rayBoundingBoxFitsInMap(ray, bb, &collision))
     {
         enemy->c.posX += delta.x;
         enemy->c.posY += delta.y;
@@ -261,8 +275,14 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     else
     {
         // Can't move this way, pick a new direction
-        state->vel.x = -state->vel.x;
-        state->vel.y = -state->vel.y;
+        if (collision.x)
+        {
+            state->vel.x *= -1;
+        }
+        else
+        {
+            state->vel.y *= -1;
+        }
     }
 
     // Not dead yet!
