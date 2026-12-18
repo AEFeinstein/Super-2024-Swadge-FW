@@ -127,7 +127,7 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
             }
             break;
         }
-        case OBJ_ENEMY_GUARD:
+        case OBJ_ENEMY_GOOSE:
         {
             rayInitEnemyGuard(ray, newObj);
             break;

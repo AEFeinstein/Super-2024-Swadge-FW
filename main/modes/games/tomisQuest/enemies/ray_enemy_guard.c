@@ -27,10 +27,17 @@ typedef struct
     int32_t stateTimer;
     vec_q24_8 dir; ///< The direction the guard is facing
     vec_q24_8 vel; ///< The direction the guard got bumped
-    wsg_t* sprites[2];
+    wsg_t* sprites[4][3];
     int32_t animTimer;
-    int8_t spriteIdx;
+    int8_t spriteDirIdx;
+    int8_t spriteCycleIdx;
 } guardState_t;
+
+//==============================================================================
+// Const data
+//==============================================================================
+
+static const int walkCycle[] = {0, 1, 2, 1};
 
 //==============================================================================
 // Function Declarations
@@ -63,11 +70,26 @@ void rayInitEnemyGuard(ray_t* ray, rayEnemy_t* e)
     guardState_t* gs = e->state;
 
     // Load sprites
-    gs->sprites[0] = loadTexture(ray, OBJ_ENEMY_GUARD_WSG, OBJ_ENEMY_GUARD);
-    gs->sprites[1] = loadTexture(ray, OBJ_ENEMY_GUARD_1_WSG, EMPTY);
-    gs->spriteIdx  = 0;
-    e->c.sprite    = gs->sprites[gs->spriteIdx];
-    e->portrait    = e->c.sprite;
+    gs->sprites[0][0] = loadTexture(ray, OBJ_ENEMY_GOOSE_WSG, OBJ_ENEMY_GOOSE);
+    gs->sprites[0][1] = loadTexture(ray, OBJ_ENEMY_GOOSE_WD2_WSG, EMPTY);
+    gs->sprites[0][2] = loadTexture(ray, OBJ_ENEMY_GOOSE_WD3_WSG, EMPTY);
+
+    gs->sprites[1][0] = loadTexture(ray, OBJ_ENEMY_GOOSE_WL1_WSG, EMPTY);
+    gs->sprites[1][1] = loadTexture(ray, OBJ_ENEMY_GOOSE_WL2_WSG, EMPTY);
+    gs->sprites[1][2] = loadTexture(ray, OBJ_ENEMY_GOOSE_WL3_WSG, EMPTY);
+
+    gs->sprites[2][0] = loadTexture(ray, OBJ_ENEMY_GOOSE_WU1_WSG, EMPTY);
+    gs->sprites[2][1] = loadTexture(ray, OBJ_ENEMY_GOOSE_WU2_WSG, EMPTY);
+    gs->sprites[2][2] = loadTexture(ray, OBJ_ENEMY_GOOSE_WU3_WSG, EMPTY);
+
+    gs->sprites[3][0] = loadTexture(ray, OBJ_ENEMY_GOOSE_WR1_WSG, EMPTY);
+    gs->sprites[3][1] = loadTexture(ray, OBJ_ENEMY_GOOSE_WR2_WSG, EMPTY);
+    gs->sprites[3][2] = loadTexture(ray, OBJ_ENEMY_GOOSE_WR3_WSG, EMPTY);
+
+    gs->spriteDirIdx   = 0;
+    gs->spriteCycleIdx = 1;
+    e->c.sprite        = gs->sprites[gs->spriteDirIdx][walkCycle[gs->spriteCycleIdx]];
+    e->portrait        = e->c.sprite;
 
     ((guardState_t*)e->state)->state      = TQ_EN_GUARD_ST_WATCHING;
     ((guardState_t*)e->state)->stateTimer = -1;
@@ -99,29 +121,31 @@ static void rayEnemyGuardPickDirection(rayEnemy_t* enemy)
     {
         case 0x00:
         {
-            state->dir.x            = TO_FX_FRAC(1, 2);
-            enemy->c.spriteRotation = 90;
+            state->dir.x        = TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 3;
             break;
         }
         case 0x01:
         {
-            state->dir.x            = -TO_FX_FRAC(1, 2);
-            enemy->c.spriteRotation = 270;
+            state->dir.x        = -TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 1;
             break;
         }
         case 0x02:
         {
-            state->dir.y            = TO_FX_FRAC(1, 2);
-            enemy->c.spriteRotation = 180;
+            state->dir.y        = TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 0;
             break;
         }
         case 0x03:
         {
-            state->dir.y            = -TO_FX_FRAC(1, 2);
-            enemy->c.spriteRotation = 0;
+            state->dir.y        = -TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 2;
             break;
         }
     }
+
+    enemy->c.sprite = state->sprites[state->spriteDirIdx][walkCycle[state->spriteCycleIdx]];
 }
 
 /**
@@ -146,13 +170,14 @@ bool rayEnemyGuardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     // Quarter second animation timer when not in the watching state
     if (TQ_EN_GUARD_ST_WATCHING != state->state)
     {
+        // Quarter second animation timer
         RUN_TIMER_EVERY(state->animTimer, 250000, elapsedUs, {
-            state->spriteIdx++;
-            if (state->spriteIdx == ARRAY_SIZE(state->sprites))
+            state->spriteCycleIdx++;
+            if (state->spriteCycleIdx == ARRAY_SIZE(walkCycle))
             {
-                state->spriteIdx = 0;
+                state->spriteCycleIdx = 0;
             }
-            enemy->c.sprite = state->sprites[state->spriteIdx];
+            enemy->c.sprite = state->sprites[state->spriteDirIdx][walkCycle[state->spriteCycleIdx]];
         });
     }
 
@@ -235,12 +260,12 @@ bool rayEnemyGuardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 if (state->vel.x > 0)
                 {
                     // Going right
-                    enemy->c.spriteRotation = 90;
+                    state->spriteDirIdx = 3;
                 }
                 else
                 {
                     // going left
-                    enemy->c.spriteRotation = 270;
+                    state->spriteDirIdx = 1;
                 }
             }
             else
@@ -248,21 +273,23 @@ bool rayEnemyGuardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 if (state->vel.y > 0)
                 {
                     // going up
-                    enemy->c.spriteRotation = 0;
+                    state->spriteDirIdx = 0;
                 }
                 else
                 {
                     // going down
-                    enemy->c.spriteRotation = 180;
+                    state->spriteDirIdx = 2;
                 }
             }
+            enemy->c.sprite = state->sprites[state->spriteDirIdx][walkCycle[state->spriteCycleIdx]];
 
             state->vel = fpvMulSc(state->vel, TO_FX_FRAC(3, 5));
 
             state->stateTimer -= elapsedUs;
             if (state->stateTimer < 0)
             {
-                state->state = TQ_EN_GUARD_ST_WATCHING;
+                state->state          = TQ_EN_GUARD_ST_WATCHING;
+                state->spriteCycleIdx = 1;
             }
 
             break;
