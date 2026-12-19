@@ -307,7 +307,6 @@ static void fcEnterMode(void)
     }
 
     fcd->state = FC_MENU;
-    // TODO: Change names in name picker for 2027
     // TODO: Make software/mode to blast random swadgepasses for stress testing
 }
 
