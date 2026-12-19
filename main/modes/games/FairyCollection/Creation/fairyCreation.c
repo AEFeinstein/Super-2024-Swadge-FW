@@ -100,6 +100,12 @@ void fcInitCreation(fcCreationData_t* fcdd, savedProfile_t* sp)
     fcdd->df.fsp->totalScore = trophyGetPoints(true, NULL);
     fcdd->df.fsp->pt         = trophyGetLatestPacked();
 
+    // MAC
+    uint8_t mac[6];
+    getMacAddrNvs(mac);
+    int team = 1 + (mac[5]*mac[4]*mac[3]) % 3;
+    fcdd->options[FC_OPT_TEAM] = team;
+
     // Init
     fcdd->firstTouch = false;
     fcdd->state      = CS_FAIRY;
