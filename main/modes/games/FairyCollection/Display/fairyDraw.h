@@ -62,6 +62,10 @@ void fcGenerateBottleImage(fairy_t* fairy, wsg_t* wsg);
 /// @param f fairy data
 void fcGenerateFairy(drawFairy_t* f);
 
+/// @brief Generates a randomize fairy
+/// @param df 
+void fcGenerateRandomFairy(drawFairy_t* df);
+
 /// @brief Frees all generated images
 /// @param f fairy data
 void fcFreeFairyImgs(drawFairy_t* f);
