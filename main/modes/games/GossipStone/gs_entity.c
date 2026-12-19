@@ -1839,21 +1839,26 @@ void gs_drawCrystalBall(gs_entity_t* self)
 
     int w               = 128;
     int h               = 128;
-    int halfW = w >> 1;
-    int halfH = h >> 1;
+    int halfW           = w >> 1;
+    int halfH           = h >> 1;
     uint64_t clock      = self->gameData->clock;
-    int16_t clockAngle1 = (clock * 229183U / 100000U) % 360;
-    int16_t clockAngle2 = (clock * 114591U / 100000U) % 360;
-    int16_t clockAngle3 = (clock * 171887U / 100000U) % 360;
-    int16_t clockAngle4 = (clock * 40107U / 100000U) % 360;
-    for (int x = 0, foo = -halfW; x < w; x++, foo++)
+    int16_t clockAngle1 = (clock * 114591U / 100000U) % 360;
+    int16_t clockAngle2 = (clock * 57295U / 100000U) % 360;
+    int16_t clockAngle3 = (clock * 85943U / 100000U) % 360;
+    int16_t clockAngle4 = (clock * 20053U / 100000U) % 360;
+
+    // Get a pointer to the framebuffer for fast pixel setting
+    paletteColor_t* fb = &getPxTftFramebuffer()[TFT_WIDTH * 3 + 76];
+
+    // we can skip the bottom 5 pixels which would be behind the globe holder
+    for (int y = 0, bar = -halfH; y < 123; y++, bar++)
     {
-        // we can skip the bottom 5 pixels which would be behind the globe holder
-        for (int y = 0, bar = -halfH; y < 123; y++, bar++)
+        for (int x = 0, foo = -halfW; x < w; x++, foo++)
         {
             // don't draw outside the crystal ball (circle check)
             if (sqMagVec2d(subVec2d((vec_t){x, y}, (vec_t){64, 64})) > 4090)
             {
+                fb++;
                 continue;
             }
 
@@ -1867,11 +1872,10 @@ void gs_drawCrystalBall(gs_entity_t* self)
             color += getSin1024(centerRadiusAngle) + getSin1024(originRadiusAngle);
 
             // We've added four sine waves, so -4 thru 4 must become 0 thru 216 (number of colors)
-            color = ((color + 4096) * cbData->colorScaling) / 4096;
-
-            TURBO_SET_PIXEL(x + 76, y + 3, (paletteColor_t)color);
+            color = ((color + 4096) * cbData->colorScaling) >> 12;
+            *(fb++) = (paletteColor_t)color;
         }
-        
+        fb+=152; //TFT_WIDTH - w
     }
 
     drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[0], 7, 122);
