@@ -66,7 +66,7 @@ static void ntMainLoop(int64_t elapsedUs)
         }
     }
 
-    drawUsernamePicker((nt->user) ? &nt->sys : &nt->nd);
+    drawUsernamePicker((nt->user) ? &nt->sys : &nt->nd, elapsedUs);
 
     if (finished)
     {

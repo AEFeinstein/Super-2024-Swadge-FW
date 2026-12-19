@@ -176,10 +176,10 @@ static void fcEnterMode(void)
     }
 
     fcd->state = FC_MENU;
-    // TODO: Make the name picker prettier
     // TODO: Change names in name picker for 2027
     // TODO: Make software/mode to black random swadgepasses for stress testing
     // TODO: Trophies
+    // TODO: LEDs
 }
 
 static void fcExitMode(void)
