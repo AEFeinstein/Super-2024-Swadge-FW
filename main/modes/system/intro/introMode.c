@@ -15,6 +15,7 @@
 #include "shapes.h"
 #include "wsg.h"
 #include "nameList.h"
+#include "fairyDraw.h"
 
 #include "embeddedOut.h"
 #include "bunny.h"
@@ -50,7 +51,7 @@ static void introDrawSwadgeImu(int64_t elapsedUs);
 static void introDrawSwadgeSpeaker(int64_t elapsedUs);
 static void introDrawSwadgeMicrophone(int64_t elapsedUs, uint16_t* fuzzed_bins, uint16_t maxValue);
 static void introSwadgePass(int64_t elapsedUs);
-static void introSona(int64_t elapsedUs);
+static void introFairy(drawFairy_t* df, int64_t elapsedUs);
 static void playIntro(int64_t elapsedUs);
 
 #define ALL_BUTTONS  (PB_UP | PB_DOWN | PB_LEFT | PB_RIGHT | PB_A | PB_B | PB_START | PB_SELECT)
@@ -79,7 +80,7 @@ static const char touchpadTitle[] = "Touchpad";
 #endif
 static const char imuTitle[]  = "Tilt Controls";
 static const char passTitle[] = "SwadgePass";
-static const char sonaTitle[] = "Your Sona";
+static const char sonaTitle[] = "Your fairy";
 static const char exitTitle[] = "Mission Complete";
 
 static const char* suffixes[] = {"\nIf you don't like it, you can adjust it in the next step. Leave the main menu "
@@ -505,6 +506,10 @@ typedef struct
     int8_t sparkleIdx;   // which of the 5 sparkle positions is being rendered. -1 for none.
     int8_t sparkleFrame; // the current sparkle frame being rendered. Increment sparkleIdx when it exceeds 4.
 
+    // Fairy
+    savedProfile_t fsp;
+    drawFairy_t df;
+
 } introVars_t;
 
 static introVars_t* iv;
@@ -627,6 +632,10 @@ static void introEnterMode(void)
     // Init CC
     InitColorChord(&iv->end, &iv->dd);
     iv->maxValue = 1;
+
+    // Fairy
+    iv->df.fsp = &iv->fsp;
+    fcGenerateRandomFairy(&iv->df);
 }
 
 /**
@@ -643,6 +652,8 @@ static void introExitMode(void)
     freeFont(&iv->bigFont);
     freeFont(&iv->logoFont);
     freeFont(&iv->logoFontOutline);
+
+    fcFreeFairyImgs(&iv->df);
 
     freeWsg(&iv->icon.button.a);
     freeWsg(&iv->icon.button.b);
@@ -920,7 +931,7 @@ static void introMainLoop(int64_t elapsedUs)
         }
         case SONA:
         {
-            introSona(elapsedUs);
+            introFairy(&iv->df, elapsedUs);
             break;
         }
         case END:
@@ -1473,9 +1484,10 @@ static void introDrawSwadgeMicrophone(int64_t elapsedUs, uint16_t* fuzzed_bins, 
     }
 }
 
-static void introSona(int64_t elapsedUs)
+static void introFairy(drawFairy_t* df, int64_t elapsedUs)
 {
-    drawWsgSimpleScaled(&iv->icon.sona, (TFT_WIDTH / 2) - iv->icon.sona.w, TFT_HEIGHT / 2 - 64 - 14, 2, 2);
+    fcFairyAnimate(df, elapsedUs);
+    fcDrawFairy(df, (TFT_WIDTH - df->imgs[0].w) / 2, (TFT_HEIGHT - df->imgs[0].h) / 2, 0, false);
 }
 
 static void playIntro(int64_t elapsedUs)

@@ -11,13 +11,8 @@
 
 #include "menu.h"
 
-//==============================================================================
-// Defines
-//==============================================================================
-
-/* #define FAIRY_GRID_SIZE   60
-#define FAIRY_GRID_WIDTH  (FAIRY_GRID_SIZE * 8)
-#define FAIRY_GRID_HEIGHT (FAIRY_GRID_SIZE * (MAX_NUM_SWADGE_PASSES / 8 + 1)) */
+#include <sys/time.h>
+#include <time.h>
 
 //==============================================================================
 // Consts
@@ -37,10 +32,10 @@ static const char* const fcBGOptions[] = {
     "Lab",
 };
 static const int32_t fcBGOptionVals[] = {
-    0,
-    1,
-    2,
-    3,
+    FC_BG_GREENHOUSE,
+    FC_BG_FOREST,
+    FC_BG_BOOKSHELF,
+    FC_BG_LAB,
 };
 const settingParam_t opts = {
     .min = 0,
@@ -52,7 +47,7 @@ const settingParam_t opts = {
 /*
 Trophies:
 - OLDHEAD: Find someone with 15+ years
-- Gets around: FInd one of each attendancer type
+- Gets around: Find one of each attendee type
 */
 
 //==============================================================================
@@ -74,10 +69,14 @@ typedef struct
 {
     // Resources
     font_t font;
+    font_t halfFont;
+    font_t smallFont;
+    midiFile_t bgmDay;
+    midiFile_t bgmNight;
 
     // Data
-    fairy_t userFairy;
-    profileCard_t userCard;
+    savedProfile_t sp;
+    savedProfile_t sps[FC_MAX_NUM_FAIRIES];
 
     // Menu
     menu_t* menu;
@@ -88,6 +87,7 @@ typedef struct
     fcState_t state;
     fcCreationData_t* fcdd;
     fcspField_t* fcspf;
+    bool night;
 } fairyCollectionData_t;
 
 //==============================================================================
@@ -103,6 +103,7 @@ static void fcAddToSwadgePassPacket(struct swadgePassPacket* packet);
 static void loadUserFairy(void);
 static void loadFromSwadgePass(void);
 static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu);
+static void convertMACToInt(char* mac, uint8_t* i);
 
 //==============================================================================
 // Variables
@@ -132,10 +133,13 @@ static void fcEnterMode(void)
     fcd        = (fairyCollectionData_t*)heap_caps_calloc(1, sizeof(fairyCollectionData_t), MALLOC_CAP_8BIT);
     fcd->fcdd  = (fcCreationData_t*)heap_caps_calloc(1, sizeof(fcCreationData_t), MALLOC_CAP_8BIT);
     fcd->fcspf = (fcspField_t*)heap_caps_calloc(1, sizeof(fcspField_t), MALLOC_CAP_8BIT);
-    loadFont(IBM_VGA_8_FONT, &fcd->font, true);
+    loadFont(PIX_ROMANA_FONT, &fcd->font, true);
+    loadFont(PIX_ROMANA_HALF_FONT, &fcd->halfFont, true);
+    loadFont(IBM_VGA_8_FONT, &fcd->smallFont, true);
     loadUserFairy();
-    fcInitCreation(fcd->fcdd, &fcd->userFairy, &fcd->userCard);
     loadFromSwadgePass();
+    loadMidiFile(FREDWARD_2_MID, &fcd->bgmDay, true);
+    loadMidiFile(NIGHTTIME_FREDWARD_MID, &fcd->bgmNight, true);
 
     // Init menu
     fcd->menu = initMenu(fcModeName, fcMenuCb);
@@ -145,18 +149,70 @@ static void fcEnterMode(void)
                                  fcd->background);
     fcd->zr = initMenuZorldoRenderer(NULL, NULL);
 
-    // TEST
+    // Init team
+
+    // Time
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    const time_t t = tv.tv_sec;
+    struct tm* time = gmtime(&t);
+    if (time->tm_hour < 6 || time->tm_hour > 18)
+    {
+        fcd->night = true;
+    }
+
+    // Audio
+    midiPlayer_t* p = globalMidiPlayerGet(MIDI_BGM);
+    p->loop         = true;
+    midiGmOn(p);
+    if (fcd->night)
+    {
+        // Play night theme
+        // FIXME: uncomment for final release: globalMidiPlayerPlaySong(&fcd->bgmNight, MIDI_BGM);
+    }
+    else
+    {
+        // Play day theme
+        // FIXME: uncomment for final release:globalMidiPlayerPlaySong(&fcd->bgmDay, MIDI_BGM);
+    }
+
     fcd->state = FC_MENU;
+    // TODO: Change names in name picker for 2027
+    // TODO: Make software/mode to blast random swadgepasses for stress testing
+    // TODO: Trophies
+    // TODO: LEDs
 }
 
 static void fcExitMode(void)
 {
+    switch (fcd->state)
+    {
+        case FC_SP:
+        {
+            fcDeInitSPField(fcd->fcspf);
+            break;
+        }
+        case FC_CREATOR:
+        {
+            fcDeInitCreation(fcd->fcdd);
+            break;
+        }
+        default:
+        {
+            break;
+        }
+    }
+    globalMidiPlayerStop(false);
+    unloadMidiFile(&fcd->bgmDay);
+    unloadMidiFile(&fcd->bgmNight);
     deinitMenuZorldoRenderer(fcd->zr);
     deinitMenu(fcd->menu);
+    freeFont(&fcd->smallFont);
+    freeFont(&fcd->halfFont);
     freeFont(&fcd->font);
-    free(fcd->fcspf);
-    free(fcd->fcdd);
-    free(fcd);
+    heap_caps_free(fcd->fcspf);
+    heap_caps_free(fcd->fcdd);
+    heap_caps_free(fcd);
 }
 
 static void fcMainLoop(int64_t elapsedUs)
@@ -175,21 +231,22 @@ static void fcMainLoop(int64_t elapsedUs)
         }
         case FC_SP:
         {
+            fcDrawSPField(fcd->fcspf, &fcd->font, &fcd->halfFont, &fcd->smallFont, elapsedUs);
             if (fcRunSPField(fcd->fcspf))
             {
+                fcDeInitSPField(fcd->fcspf);
                 fcd->state = FC_MENU;
             }
-            fcDrawSPField(fcd->fcspf, &fcd->font, elapsedUs);
             break;
         }
         case FC_CREATOR:
         {
+            fcDrawCreation(fcd->fcdd, &fcd->smallFont, elapsedUs);
             if (fcRunCreation(fcd->fcdd))
             {
+                fcDeInitCreation(fcd->fcdd);
                 fcd->state = FC_MENU;
             }
-            fcDrawCreation(fcd->fcdd, &fcd->font);
-            // fcDrawFairy(&fcd->userFairy, 200, 200);
             break;
         }
         default:
@@ -207,26 +264,25 @@ static void fcMainLoop(int64_t elapsedUs)
 static void fcAddToSwadgePassPacket(struct swadgePassPacket* packet)
 {
     // Load from NVS
-    profileCard_t card;
-    fairy_t fairy;
-    size_t sCard  = sizeof(profileCard_t);
-    size_t sFairy = sizeof(fairy_t);
-    if (!readNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], &fairy, &sFairy)
-        || !readNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_CARD], &card, &sCard))
+    savedProfile_t fsp = {0};
+    size_t fspSize     = sizeof(savedProfile_t);
+    if (readNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], &fsp, &fspSize))
     {
         // Uninitialized
-        card.initialized = false;
+        fsp.pCard.initialized = true;
     }
-    packet->fairyCol.fairy = fairy;
-    packet->fairyCol.card  = card;
+    packet->fairyCol.fairy = fsp.fairy;
+    packet->fairyCol.card  = fsp.pCard;
 }
 
 static void loadUserFairy(void)
 {
-    size_t size = sizeof(fairy_t);
-    readNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], &fcd->userFairy, &size);
-    size = sizeof(profileCard_t);
-    readNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], &fcd->userCard, &size);
+    size_t size = sizeof(savedProfile_t);
+    if (readNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], &fcd->sp, &size))
+    {
+        ESP_LOGE("SP", "No saved fairy");
+        writeNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], &fcd->sp, size);
+    }
 }
 
 static void loadFromSwadgePass(void)
@@ -236,24 +292,48 @@ static void loadFromSwadgePass(void)
     dacStop();
     int32_t currIdx = 0;
     readNamespaceNvs32(nvsStrs[FC_NAMESPACE], nvsStrs[FC_SPP_NEXT_IDX], &currIdx);
-    size_t size = sizeof(fcd->fcspf->spFairies);
-    readNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_SPP_SAVED], &fcd->fcspf->spFairies, &size);
+    size_t size = sizeof(fcd->sps);
+    readNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_SPP_SAVED], &fcd->sps, &size);
     list_t spList = {0};
     getSwadgePasses(&spList, &fairyCollectionMode, true);
     node_t* spNode = spList.first;
     while (spNode)
     {
-        swadgePassData_t* spd = (swadgePassData_t*)spNode->val;
+        uint8_t i[3]           = {0};
+        bool alreadyExists     = false;
+        swadgePassData_t* spd  = (swadgePassData_t*)spNode->val;
+        savedProfile_t* sfp    = &fcd->sps[currIdx];
+        swadgePassPacket_t spp = spd->data.packet;
+        // Convert MAC
+        convertMACToInt(spd->key, i);
+        for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
+        {
+            if (0 == memcmp(i, fcd->sps[idx].mac, 3 * sizeof(int8_t)))
+            {
+                alreadyExists = true;
+                sfp           = &fcd->sps[idx];
+                break;
+            }
+        }
         if (!isPacketUsedByMode(spd, &fairyCollectionMode))
         {
-            fcd->fcspf->spFairies[currIdx].fairy      = spd->data.packet.fairyCol.fairy;
-            fcd->fcspf->spFairies[currIdx].pCard      = spd->data.packet.fairyCol.card;
-            fcd->fcspf->spFairies[currIdx].packedName = spd->data.packet.username;
+            memcpy(&sfp->fairy, &spp.fairyCol.fairy, sizeof(fairy_t));
+            memcpy(&sfp->pCard, &spp.fairyCol.card, sizeof(profileCard_t));
+            memcpy(&sfp->packedName, &spp.username, sizeof(int32_t));
+            memcpy(&sfp->timeOfPacket, &spd->data.timeRecv, sizeof(int32_t));
+            memcpy(&sfp->totalScore, &spp.totalScore, sizeof(uint16_t));
+            memcpy(&sfp->pt, &spp.packedTrophy, sizeof(packedTrophy_t));
+            memcpy(&sfp->mac, i, 3 * sizeof(uint8_t));
+
+            // Clean up
             setPacketUsedByMode(spd, &fairyCollectionMode, true);
-            currIdx++;
-            if (currIdx >= FC_MAX_NUM_FAIRIES)
+            if (!alreadyExists)
             {
-                currIdx = 0;
+                currIdx++;
+                if (currIdx >= FC_MAX_NUM_FAIRIES)
+                {
+                    currIdx = 0;
+                }
             }
         }
         spNode = spNode->next;
@@ -261,8 +341,7 @@ static void loadFromSwadgePass(void)
     dacStart();
     // Save to NVS
     writeNamespaceNvs32(nvsStrs[FC_NAMESPACE], nvsStrs[FC_SPP_NEXT_IDX], currIdx);
-    writeNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_SPP_SAVED], fcd->fcspf->spFairies,
-                          sizeof(fcd->fcspf->spFairies));
+    writeNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_SPP_SAVED], fcd->sps, sizeof(fcd->sps));
 }
 
 static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu)
@@ -271,12 +350,25 @@ static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu
     {
         if (label == fcMenuText[0])
         {
+            fcInitCreation(fcd->fcdd, &fcd->sp);
             fcd->state = FC_CREATOR;
         }
         else if (label == fcMenuText[1])
         {
+            // Load proper backgrounds
+            fcInitSPField(fcd->fcspf, fcd->sps, settingVal, fcd->night);
             fcd->state = FC_SP;
         }
     }
     return false;
+}
+
+static void convertMACToInt(char* mac, uint8_t* i)
+{
+    for (int idx = 0; idx < 3; idx++)
+    {
+        char c[3];
+        strncpy(c, &mac[6 + idx * 2], 2);
+        i[idx] = strtol(c, NULL, 16);
+    }
 }

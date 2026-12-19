@@ -142,6 +142,7 @@
 
 #include "swadge.h"
 #include "fairyCollectionData.h"
+#include "trophy.h"
 
 //==============================================================================
 // Defines
@@ -158,10 +159,13 @@
  */
 typedef struct __attribute__((packed)) swadgePassPacket
 {
-    uint16_t preamble; ///< Two bytes that specifically begin a SwadgePass packet
-    uint8_t version;   ///< A version byte to differentiate packets per-year
-    int32_t username;  ///< Username associated with the swadge
-                       ///< FIXME: Need to save during tutorial
+    uint16_t preamble;           ///< Two bytes that specifically begin a SwadgePass packet
+    uint8_t version;             ///< A version byte to differentiate packets per-year
+    int32_t username;            ///< Username associated with the swadge
+                                 // FIXME: Need to save during tutorial
+    uint16_t totalScore;         ///< Trophy total score
+    packedTrophy_t packedTrophy; ///< Latest trophy achieved
+
     struct
     {
         fairy_t fairy;
@@ -195,6 +199,7 @@ typedef struct __attribute__((packed)) swadgePassPacket
 typedef struct
 {
     uint32_t usedModeMask;     ///< A bitmask indicating if a mode has used this data
+    uint32_t timeRecv;         ///< Time packet received
     swadgePassPacket_t packet; ///< The received SwadgePass packet
 } swadgePassNvs_t;
 

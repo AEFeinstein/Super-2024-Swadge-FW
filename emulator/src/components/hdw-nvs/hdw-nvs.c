@@ -359,7 +359,7 @@ bool writeNamespaceNvs32(const char* namespace, const char* key, int32_t val)
                 cJSON_AddItemToObject(json, namespace, jsonNs);
             }
 
-            // Check if the key alredy exists
+            // Check if the key already exists
             cJSON* jsonIter;
             bool keyExists = false;
             cJSON_ArrayForEach(jsonIter, jsonNs)
@@ -545,7 +545,7 @@ bool writeNamespaceNvsBlob(const char* namespace, const char* key, const void* v
                 cJSON_AddItemToObject(json, namespace, jsonNs);
             }
 
-            // Check if the key alredy exists
+            // Check if the key already exists
             cJSON* jsonIter;
             bool keyExists = false;
             cJSON_ArrayForEach(jsonIter, jsonNs)
