@@ -86,7 +86,7 @@ typedef enum
     FC_CARD_ZELDAMAP,
     FC_CARD_FRUIT,
     FC_CARD_NATURE,
-    FC_CARD_7,
+    FC_CARD_URINAL,
     FC_CARD_8,
     FC_CARD_RED,
     FC_CARD_ORANGE,
