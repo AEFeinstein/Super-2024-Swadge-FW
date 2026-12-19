@@ -308,6 +308,7 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                                 // Draw card until player presses A again
                                 if (fcdd->displayCard)
                                 {
+                                    fcdd->df.fsp->pCard.initialized = true;
                                     saveFairyToNVS(fcdd);
                                 }
                                 fcdd->displayCard = !fcdd->displayCard;
