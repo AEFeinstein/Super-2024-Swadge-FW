@@ -174,8 +174,6 @@
  * - menu.h: A tree-like data structure to represent multi-level menus with static and dynamic entries
  *     - menu_utils.h: Utilities for working with a menu data structure
  * - Renderers
- *     - menuMegaRenderer.h: Render a menu in the Mega style
- *     - menuManiaRenderer.h: Render a menu in the Mania style
  *     - menuZorldoRenderer.h: Render a menu in the Zorldo style
  *     - menuSimpleRenderer.h: Render a menu in a simple style
  *

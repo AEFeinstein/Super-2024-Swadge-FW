@@ -200,8 +200,6 @@
 #include "shapes.h"
 #include "fill.h"
 #include "menu.h"
-#include "menuManiaRenderer.h"
-#include "menuMegaRenderer.h"
 #include "menuZorldoRenderer.h"
 
 // Asset loaders
@@ -305,7 +303,7 @@ typedef struct swadgeMode
 
     /**
      * @brief This function is called whenever audio samples are read from the microphone (ADC) and are ready for
-     * processing. Samples are read at 8KHz. If this function is not NULL, then readBattmon() will not work
+     * processing. Samples are read at 8KHz. If this function is not NULL, then reading battery level will not work
      *
      * @param samples A pointer to 12 bit audio samples
      * @param sampleCnt The number of samples read
