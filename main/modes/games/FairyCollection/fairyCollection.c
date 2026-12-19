@@ -49,7 +49,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "Do they need air holes?",
         .description = "Create your fairy",
-        .image       = NO_IMAGE_SET,
+        .image       = NO_IMAGE_SET, // FIXME: Replace art
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 1,
@@ -57,7 +57,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "Welcome to MAGFest",
         .description = "Meet someone who's attending for the first time",
-        .image       = NO_IMAGE_SET,
+        .image       = NO_IMAGE_SET, // FIXME: Replace art
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 1,
@@ -65,7 +65,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "You've been here how long?",
         .description = "Meet someone who's attended for 15+ years",
-        .image       = NO_IMAGE_SET,
+        .image       = NO_IMAGE_SET, // FIXME: Replace art
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_HARD,
         .maxVal      = 1,
@@ -73,7 +73,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "Rainbow of people",
         .description = "Meet one of each type of attendee",
-        .image       = NO_IMAGE_SET,
+        .image       = NO_IMAGE_SET, // FIXME: Replace art
         .type        = TROPHY_TYPE_CHECKLIST,
         .difficulty  = TROPHY_DIFF_EXTREME,
         .maxVal      = 0xFFFF, // 16 options
@@ -81,7 +81,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "Full page",
         .description = "Meet 20 fairies",
-        .image       = NO_IMAGE_SET,
+        .image       = NO_IMAGE_SET, // FIXME: Replace art
         .type        = TROPHY_TYPE_ADDITIVE,
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 20,
@@ -89,7 +89,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "Full book",
         .description = "Meet 60 fairies",
-        .image       = NO_IMAGE_SET,
+        .image       = NO_IMAGE_SET, // FIXME: Replace art
         .type        = TROPHY_TYPE_ADDITIVE,
         .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 60,
@@ -97,7 +97,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "A lot of fairies",
         .description = "Meet 100 fairies",
-        .image       = NO_IMAGE_SET,
+        .image       = NO_IMAGE_SET, // FIXME: Replace art
         .type        = TROPHY_TYPE_ADDITIVE,
         .difficulty  = TROPHY_DIFF_HARD,
         .maxVal      = 100,
@@ -105,7 +105,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "Like, most of the fairies",
         .description = "Meet 1000 fairies",
-        .image       = NO_IMAGE_SET,
+        .image       = NO_IMAGE_SET, // FIXME: Replace art
         .type        = TROPHY_TYPE_ADDITIVE,
         .difficulty  = TROPHY_DIFF_EXTREME,
         .maxVal      = 1000,
@@ -113,10 +113,34 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "A new coat of paint",
         .description = "Meet someone more than once",
-        .image       = NO_IMAGE_SET,
+        .image       = NO_IMAGE_SET, // FIXME: Replace art
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 1,
+    },
+    {
+        .title       = "Red Team's Score",
+        .description = "Shred the Competition",
+        .image       = NO_IMAGE_SET, // FIXME: Replace art
+        .type        = TROPHY_TYPE_PROGRESS,
+        .difficulty  = TROPHY_DIFF_EXTREME,
+        .maxVal      = 15000,
+    },
+    {
+        .title       = "Blue Team's Score",
+        .description = "Rhythm Rules",
+        .image       = NO_IMAGE_SET, // FIXME: Replace art
+        .type        = TROPHY_TYPE_PROGRESS,
+        .difficulty  = TROPHY_DIFF_EXTREME,
+        .maxVal      = 15000,
+    },
+    {
+        .title       = "Yellow Team's Score",
+        .description = "Number One, as Expected",
+        .image       = NO_IMAGE_SET,  // FIXME: Replace art
+        .type        = TROPHY_TYPE_PROGRESS,
+        .difficulty  = TROPHY_DIFF_EXTREME,
+        .maxVal      = 15000,
     },
 };
 
