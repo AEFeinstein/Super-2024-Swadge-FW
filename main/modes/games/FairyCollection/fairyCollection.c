@@ -18,7 +18,8 @@
 // Consts
 //==============================================================================
 
-const char fcModeName[] = "Fairy Collection";
+const char fcModeName[]        = "Fairy Collection";
+const char fcTrophyNamespace[] = "fcTrophies";
 
 static const char* const fcMenuText[] = {
     "Create-a-fairy",
@@ -44,11 +45,93 @@ const settingParam_t opts = {
     .key = "fc-bg-key",
 };
 
-/*
-Trophies:
-- OLDHEAD: Find someone with 15+ years
-- Gets around: Find one of each attendee type
-*/
+const trophyData_t fcTrophies[] = {
+    {
+        .title       = "Do they need air holes?",
+        .description = "Create your fairy",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "Welcome to MAGFest",
+        .description = "Meet someone who's attending for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "You've been here how long?",
+        .description = "Meet someone who's attended for 15+ years",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_HARD,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "Rainbow of people",
+        .description = "Meet one of each type of attendee",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_CHECKLIST,
+        .difficulty  = TROPHY_DIFF_EXTREME,
+        .maxVal      = 0xFFFF, // 16 options
+    },
+    {
+        .title       = "Full page",
+        .description = "Meet 20 fairies",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_ADDITIVE,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 20,
+    },
+    {
+        .title       = "Full book",
+        .description = "Meet 60 fairies",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_ADDITIVE,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
+        .maxVal      = 60,
+    },
+    {
+        .title       = "A lot of fairies",
+        .description = "Meet 100 fairies",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_ADDITIVE,
+        .difficulty  = TROPHY_DIFF_HARD,
+        .maxVal      = 100,
+    },
+    {
+        .title       = "Like, most of the fairies",
+        .description = "Meet 1000 fairies",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_ADDITIVE,
+        .difficulty  = TROPHY_DIFF_EXTREME,
+        .maxVal      = 1000,
+    },
+    {
+        .title       = "A new coat of paint",
+        .description = "Meet someone more than once",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
+        .maxVal      = 1,
+    },
+};
+
+const trophySettings_t fcTrophySettings = {
+    .drawFromBottom   = false,
+    .staticDurationUs = DRAW_STATIC_US * 4,
+    .slideDurationUs  = DRAW_SLIDE_US,
+    .namespaceKey     = fcTrophyNamespace,
+};
+
+const trophyDataList_t fcTrophyData = {
+    .length   = ARRAY_SIZE(fcTrophies),
+    .list     = fcTrophies,
+    .settings = &fcTrophySettings,
+};
 
 //==============================================================================
 // Enum
@@ -60,6 +143,19 @@ typedef enum
     FC_SP,
     FC_CREATOR,
 } fcState_t;
+
+typedef enum
+{
+    FC_TR_CREATE,
+    FC_TR_FIRST_TIME,
+    FC_TR_FIFTEEN_PLUS,
+    FC_TR_ONE_OF_EACH,
+    FC_TR_20,
+    FC_TR_60,
+    FC_TR_100,
+    FC_TR_1000,
+    FC_TR_SAME,
+} fcTrEnum_t;
 
 //==============================================================================
 // Structs
@@ -120,6 +216,7 @@ swadgeMode_t fairyCollectionMode = {
     .fnMainLoop              = fcMainLoop,
     .overrideSelectBtn       = false,
     .fnAddToSwadgePassPacket = &fcAddToSwadgePassPacket,
+    .trophyData              = &fcTrophyData,
 };
 
 fairyCollectionData_t* fcd;
@@ -154,7 +251,7 @@ static void fcEnterMode(void)
     // Time
     struct timeval tv;
     gettimeofday(&tv, NULL);
-    const time_t t = tv.tv_sec;
+    const time_t t  = tv.tv_sec;
     struct tm* time = gmtime(&t);
     if (time->tm_hour < 6 || time->tm_hour > 18)
     {
@@ -179,7 +276,6 @@ static void fcEnterMode(void)
     fcd->state = FC_MENU;
     // TODO: Change names in name picker for 2027
     // TODO: Make software/mode to blast random swadgepasses for stress testing
-    // TODO: Trophies
     // TODO: LEDs
 }
 
@@ -244,6 +340,10 @@ static void fcMainLoop(int64_t elapsedUs)
             fcDrawCreation(fcd->fcdd, &fcd->smallFont, elapsedUs);
             if (fcRunCreation(fcd->fcdd))
             {
+                if (fcd->fcdd->df.fsp->pCard.initialized)
+                {
+                    trophyUpdate(&fcTrophies[FC_TR_CREATE], 1, true);
+                }
                 fcDeInitCreation(fcd->fcdd);
                 fcd->state = FC_MENU;
             }
@@ -280,7 +380,6 @@ static void loadUserFairy(void)
     size_t size = sizeof(savedProfile_t);
     if (readNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], &fcd->sp, &size))
     {
-        ESP_LOGE("SP", "No saved fairy");
         writeNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], &fcd->sp, size);
     }
 }
@@ -294,6 +393,9 @@ static void loadFromSwadgePass(void)
     readNamespaceNvs32(nvsStrs[FC_NAMESPACE], nvsStrs[FC_SPP_NEXT_IDX], &currIdx);
     size_t size = sizeof(fcd->sps);
     readNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_SPP_SAVED], &fcd->sps, &size);
+    // Trophies
+    int currFairies = trophyGetSavedValue(&fcTrophies[FC_TR_1000]);
+    // Nodes
     list_t spList = {0};
     getSwadgePasses(&spList, &fairyCollectionMode, true);
     node_t* spNode = spList.first;
@@ -312,6 +414,7 @@ static void loadFromSwadgePass(void)
             {
                 alreadyExists = true;
                 sfp           = &fcd->sps[idx];
+                trophyUpdate(&fcTrophies[FC_TR_SAME], 1, true);
                 break;
             }
         }
@@ -324,6 +427,22 @@ static void loadFromSwadgePass(void)
             memcpy(&sfp->totalScore, &spp.totalScore, sizeof(uint16_t));
             memcpy(&sfp->pt, &spp.packedTrophy, sizeof(packedTrophy_t));
             memcpy(&sfp->mac, i, 3 * sizeof(uint8_t));
+
+            // Update trophies
+            currFairies++;
+            trophyUpdateMilestone(&fcTrophies[FC_TR_20], currFairies, 100);
+            trophyUpdateMilestone(&fcTrophies[FC_TR_60], currFairies, 100);
+            trophyUpdateMilestone(&fcTrophies[FC_TR_100], currFairies, 25);
+            trophyUpdateMilestone(&fcTrophies[FC_TR_1000], currFairies, 25);
+            if (sfp->pCard.years == 0)
+            {
+                trophyUpdate(&fcTrophies[FC_TR_FIRST_TIME], 1, true);
+            }
+            else if (sfp->pCard.years == 15)
+            {
+                trophyUpdate(&fcTrophies[FC_TR_FIFTEEN_PLUS], 1, true);
+            }
+            trophySetChecklistTask(&fcTrophies[FC_TR_ONE_OF_EACH], 0x1 << sfp->pCard.attendeeType, true, true);
 
             // Clean up
             setPacketUsedByMode(spd, &fairyCollectionMode, true);
