@@ -154,7 +154,8 @@ static void fcEnterMode(void)
     // Time
     struct timeval tv;
     gettimeofday(&tv, NULL);
-    struct tm* time = gmtime(&tv.tv_sec);
+    const time_t t = tv.tv_sec;
+    struct tm* time = gmtime(&t);
     if (time->tm_hour < 6 || time->tm_hour > 18)
     {
         fcd->night = true;
