@@ -1466,7 +1466,7 @@ void gs_updateCrystalBall(gs_entity_t* self)
 {
     if (self->gameData->touchState[0].touched)
     {
-        ((gs_crystalBall_t*)self->data)->colorScaling = self->gameData->touchState[0].position / 10;
+        ((gs_crystalBall_t*)self->data)->colorScaling = (1023 - self->gameData->touchState[0].position) / 10;
     }
 }
 
@@ -1477,6 +1477,11 @@ void gs_drawCrystalBall(gs_entity_t* self)
 
     int w = 128;
     int h = 128;
+    uint64_t clock = self->gameData->clock;
+    int16_t clockAngle1 = (clock * 229183U / 100000U) % 360;
+    int16_t clockAngle2 = (clock * 114591U / 100000U) % 360;
+    int16_t clockAngle3 = (clock * 171887U / 100000U) % 360;
+    int16_t clockAngle4 = (clock * 40107U / 100000U) % 360;
     for (int x = 0; x < w; x++)
     {
         // we can skip the bottom 5 pixels which would be behind the globe holder
@@ -1489,13 +1494,22 @@ void gs_drawCrystalBall(gs_entity_t* self)
             }
 
             // https://lodev.org/cgtutor/plasma.html
-            float color = sin(x / 8.0f + self->gameData->clock * 0.04f) + sin(y / 16.0f + self->gameData->clock * 0.02f)
-                          + sin(sqrt((double)((x - w / 2.0f) * (x - w / 2.0f) + (y - h / 2.0f) * (y - h / 2.0f))) / 8.0f
-                                + self->gameData->clock * 0.03f)
-                          + sin(sqrt((double)(x * x + y * y)) / 8.0f + self->gameData->clock * 0.007f);
+            int32_t color = getSin1024((int16_t)(((x * 1432/4) / 100 + clockAngle1) % 360));
+            color += getSin1024((int16_t)(((y * 716/4) / 100 + clockAngle2) % 360));
+            int16_t centerRadiusAngle
+                = (int16_t)(((int32_t)(sqrt((double)((x - w / 2) * (x - w / 2)
+                                                    + (y - h / 2) * (y - h / 2)))
+                                        * 2292/3)
+                             / 100
+                             + clockAngle3)
+                            % 360);
+            int16_t originRadiusAngle
+                = (int16_t)(((int32_t)(sqrt((double)(x * x + y * y)) * 2292/3) / 100 + clockAngle4) % 360);
+            color += getSin1024(centerRadiusAngle);
+            color += getSin1024(originRadiusAngle);
 
             // We've added four sine waves, so -4 thru 4 must become 0 thru 216 (number of colors)
-            color = (int)((color + 4.0f) * cbData->colorScaling);
+            color = ((color + 4096) * cbData->colorScaling) / 4096;
 
             if (color > 216)
                 color = 216;
