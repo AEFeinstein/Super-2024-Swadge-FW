@@ -52,22 +52,21 @@
 //==============================================================================
 
 static const char* const adjList1[] = {
-    "groovy",  "fuzzy",  "shiny",   "modal",  "playful", "fun",   "flexy", "wiggly", "live",  "steady",
-    "amusing", "strong", "pastel",  "plucky", "quirky",  "keen",  "sick",  "lovely", "sassy", "muted",
-    "smart",   "speedy", "silent",  "blue",   "quick",   "antsy", "zippy", "silly",  "dewy",  "plain",
-    "loud",    "zany",   "festive", "pink",   "noxious", "sly",   "known", "sudden", "sharp", "moist",
+    "wise",    "fuzzy",  "shiny",  "little", "playful", "fun",   "flexy", "wiggly", "live",  "steady",
+    "amusing", "strong", "pastel", "plucky", "quirky",  "keen",  "sick",  "lovely", "sassy", "muted",
+    "smart",   "speedy", "silent", "blue",   "quick",   "antsy", "artsy", "silly",  "dewy",  "plain",
+    "loud",    "zany",   "proud",  "pink",   "noxious", "sly",   "known", "sudden", "sharp", "moist",
 };
 static const char* const adjList2[] = {
-    "idle",   "weepy",  "honest", "faded", "shaggy",  "lax",    "gaunt",   "measly", "absurd", "healthy",
+    "idle",   "weepy",  "honest", "faded", "shaggy",  "lax",    "gaunt",   "gaming", "absurd", "eating",
     "zany",   "kind",   "smart",  "messy", "upset",   "cheeky", "even",    "gentle", "useful", "ruddy",
-    "gentle", "smoggy", "lumpy",  "odd",   "helpful", "round",  "short",   "weird",  "rabid",  "steady",
-    "eerie",  "bright", "macho",  "nutty", "crisp",   "tuned",  "excited", "wry",    "meek",   "hungry",
+    "gentle", "smoggy", "lumpy",  "odd",   "jamming", "round",  "short",   "weird",  "rabid",  "steady",
+    "eerie",  "bright", "macho",  "nutty", "crisp",   "tuned",  "running", "wry",    "meek",   "hungry",
 };
 static const char* const nounList[] = {
-    "fox",   "quill",  "singer", "smurf",   "noob",  "bass",   "boss",  "badger", "drums",  "board",
-    "pitch", "octave", "hotdog", "warthog", "cat",   "gamer",  "lemon", "dog",    "song",   "ghost",
-    "deer",  "guitar", "gecko",  "pilot",   "raven", "osprey", "wheel", "string", "weasel", "pixel",
-    "pango", "donut",  "rocker", "wolf",    "snake", "driver", "berry", "artist", "foxbat", "eagle",
+    "fox",   "forest", "zelda",   "smurf", "noob",   "tingle", "boss",   "link",   "ganon", "song",  " poe ",
+    "deer",  "guitar", "sheikah", "pilot", "raven",  "fairy",  "goron",  "gerudo", "sword", "pixel", "horse",
+    "donut", "twili",  "wolf",    "snake", "driver", "berry",  "artist", "tomi",   "hyut",
 };
 
 static const char nvsKeys[] = "username";
@@ -328,18 +327,20 @@ void drawUsernamePicker(nameData_t* nd, int64_t elapsedUs)
     fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c000);
 
     // Handle timer
-    RUN_TIMER_EVERY(nd->timer, NAME_PERIOD, elapsedUs, for (int i = 0; i<3; i++)
-    {
-        if(nd->cog[i] != 0)
-        {
-            if (nd->cog[i] > 0)
+    RUN_TIMER_EVERY(
+        nd->timer, NAME_PERIOD, elapsedUs, for (int i = 0; i < 3; i++) {
+            if (nd->cog[i] != 0)
             {
-                nd->cog[i]--;
-            } else {
-                nd->cog[i]++;
+                if (nd->cog[i] > 0)
+                {
+                    nd->cog[i]--;
+                }
+                else
+                {
+                    nd->cog[i]++;
+                }
             }
-        }
-    });
+        });
 
     // Draw current selection
     _drawWordCenteredOnX(ADJ1_X, 0, adjList1[nd->idxs[ADJ1]], c544, nd->cog[0]);
@@ -535,8 +536,8 @@ static void _drawFadingWords(nameData_t* nd)
                                      curr[(nd->idxs[listId] - offset + listLen[listId]) % listLen[listId]],
                                      color - offset * COLOR_OFFSET, nd->cog[listId]);
                 _drawWordCenteredOnX(ADJ1_X + listId * WORDSPACING, WORD_OFFSET * offset,
-                                     curr[(nd->idxs[listId] + offset) % listLen[listId]],
-                                     color - offset * COLOR_OFFSET, nd->cog[listId]);
+                                     curr[(nd->idxs[listId] + offset) % listLen[listId]], color - offset * COLOR_OFFSET,
+                                     nd->cog[listId]);
             }
         }
     }
