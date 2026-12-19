@@ -123,8 +123,8 @@ class tileType(Enum):
     # Self and Enemies
     OBJ_ENEMY_CAMEL = OBJ | ENEMY | 0
     OBJ_ENEMY_BOX = OBJ | ENEMY | 1
-    OBJ_ENEMY_GRUNT = OBJ | ENEMY | 2
-    OBJ_ENEMY_TURRET = OBJ | ENEMY | 3
+    OBJ_ENEMY_ELEPHANT = OBJ | ENEMY | 2
+    OBJ_ENEMY_BANANAROK = OBJ | ENEMY | 3
     # Forest NPCs
     OBJ_ENEMY_NPC_FAIRY_KAITIE      = OBJ | ENEMY | 4
     OBJ_ENEMY_NPC_FAIRY_SABLE       = OBJ | ENEMY | 5
@@ -147,10 +147,10 @@ class tileType(Enum):
     OBJ_ENEMY_NPC_THE_MAYOR = OBJ | ENEMY | 20
     OBJ_ENEMY_NPC_FREDWARD = OBJ | ENEMY | 21
     # Unallocated enemies
-    OBJ_ENEMY_GUARD = OBJ | ENEMY | 22
+    OBJ_ENEMY_GOOSE = OBJ | ENEMY | 22
     OBJ_ENEMY_NINJA = OBJ | ENEMY | 23
     OBJ_ENEMY_BAT = OBJ | ENEMY | 24
-    OBJ_ENEMY_WIZARD = OBJ | ENEMY | 25
+    OBJ_ENEMY_OWL = OBJ | ENEMY | 25
     OBJ_ENEMY_SLIME = OBJ | ENEMY | 26
     OBJ_ENEMY_TURTLE = OBJ | ENEMY | 27
     OBJ_ENEMY_ROCKLION = OBJ | ENEMY | 28
@@ -402,12 +402,12 @@ objTiles: list[list[tileType]] = [
     [
         tileType.DELETE,
         tileType.OBJ_ENEMY_BOX,
-        tileType.OBJ_ENEMY_GRUNT,
-        tileType.OBJ_ENEMY_TURRET,
-        tileType.OBJ_ENEMY_GUARD,
+        tileType.OBJ_ENEMY_ELEPHANT,
+        tileType.OBJ_ENEMY_BANANAROK,
+        tileType.OBJ_ENEMY_GOOSE,
         tileType.OBJ_ENEMY_NINJA,
         tileType.OBJ_ENEMY_BAT,
-        tileType.OBJ_ENEMY_WIZARD,
+        tileType.OBJ_ENEMY_OWL,
         tileType.OBJ_ENEMY_SLIME,
         tileType.OBJ_ENEMY_TURTLE,
         tileType.OBJ_ENEMY_ROCKLION,

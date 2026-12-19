@@ -15,7 +15,17 @@ typedef struct
     int32_t dirTimer;  ///< A timer to randomly pick new directions to face
     vec_q24_8 bumpVel; ///< The direction the grunt got bumped
     int32_t bumpTimer; ///< A timer to use bumpVel instead of dir for movement
+    wsg_t* sprites[4][3];
+    int32_t animTimer;
+    int8_t spriteDirIdx;
+    int8_t spriteCycleIdx;
 } gruntState_t;
+
+//==============================================================================
+// Const data
+//==============================================================================
+
+static const int walkCycle[] = {0, 1, 2, 1};
 
 //==============================================================================
 // Function Declarations
@@ -24,7 +34,7 @@ typedef struct
 static bool rayEnemyGruntMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
 static void rayEnemyGruntCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
                                               rectangle_t player, q24_8* deltaX, q24_8* deltaY);
-static bool rayEnemyGruntGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static bool rayEnemyGruntGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData);
 static void rayEnemyGruntPickDirection(rayEnemy_t* enemy);
 
 //==============================================================================
@@ -39,15 +49,35 @@ static void rayEnemyGruntPickDirection(rayEnemy_t* enemy);
  */
 void rayInitEnemyGrunt(ray_t* ray, rayEnemy_t* e)
 {
-    // Grunt has one texture, for now
-    e->c.sprite = loadTexture(ray, OBJ_ENEMY_GRUNT_WSG, OBJ_ENEMY_GRUNT);
-    e->portrait = e->c.sprite;
-
     // Grunt has 3hp to not die
     e->health = 3;
 
     // Allocate state for this enemy
     e->state = heap_caps_calloc(1, sizeof(gruntState_t), MALLOC_CAP_8BIT);
+
+    gruntState_t* gs = e->state;
+
+    // Load sprites
+    gs->sprites[0][0] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_WSG, OBJ_ENEMY_ELEPHANT);
+    gs->sprites[0][1] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_D2_WSG, EMPTY);
+    gs->sprites[0][2] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_D3_WSG, EMPTY);
+
+    gs->sprites[1][0] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_L1_WSG, EMPTY);
+    gs->sprites[1][1] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_L2_WSG, EMPTY);
+    gs->sprites[1][2] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_L3_WSG, EMPTY);
+
+    gs->sprites[2][0] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_U1_WSG, EMPTY);
+    gs->sprites[2][1] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_U2_WSG, EMPTY);
+    gs->sprites[2][2] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_U3_WSG, EMPTY);
+
+    gs->sprites[3][0] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_R1_WSG, EMPTY);
+    gs->sprites[3][1] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_R2_WSG, EMPTY);
+    gs->sprites[3][2] = loadTexture(ray, OBJ_ENEMY_ELEPHANT_R3_WSG, EMPTY);
+
+    gs->spriteDirIdx   = 0;
+    gs->spriteCycleIdx = 0;
+    e->c.sprite        = gs->sprites[gs->spriteDirIdx][walkCycle[gs->spriteCycleIdx]];
+    e->portrait        = e->c.sprite;
 
     // Set function pointers
     e->mainFn           = rayEnemyGruntMain;
@@ -60,7 +90,7 @@ void rayInitEnemyGrunt(ray_t* ray, rayEnemy_t* e)
 }
 
 /**
- * @brief Pick a new direction for the grunt to travel, adjusting direction and sprite rotation
+ * @brief Pick a new direction for the grunt to travel, adjusting direction and sprite mirroring
  *
  * @param enemy The grunt which is picking a new direction to travel
  */
@@ -69,36 +99,37 @@ static void rayEnemyGruntPickDirection(rayEnemy_t* enemy)
     gruntState_t* state = enemy->state;
 
     // Pick a random cardinal direction
-    state->dir.x            = 0;
-    state->dir.y            = 0;
-    enemy->c.spriteRotation = 0;
+    state->dir.x = 0;
+    state->dir.y = 0;
     switch (esp_random() & 0x03)
     {
         case 0x00:
         {
-            state->dir.x            = TO_FX_FRAC(1, 2);
-            enemy->c.spriteRotation = 90;
+            state->dir.x        = TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 3;
             break;
         }
         case 0x01:
         {
-            state->dir.x            = -TO_FX_FRAC(1, 2);
-            enemy->c.spriteRotation = 270;
+            state->dir.x        = -TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 1;
             break;
         }
         case 0x02:
         {
-            state->dir.y            = TO_FX_FRAC(1, 2);
-            enemy->c.spriteRotation = 180;
+            state->dir.y        = TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 0;
             break;
         }
         case 0x03:
         {
-            state->dir.y            = -TO_FX_FRAC(1, 2);
-            enemy->c.spriteRotation = 0;
+            state->dir.y        = -TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 2;
             break;
         }
     }
+
+    enemy->c.sprite = state->sprites[state->spriteDirIdx][walkCycle[state->spriteCycleIdx]];
 }
 
 /**
@@ -122,6 +153,16 @@ bool rayEnemyGruntMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
     // Change direction every second
     RUN_TIMER_EVERY(state->dirTimer, 1000000, elapsedUs, { rayEnemyGruntPickDirection(enemy); });
+
+    // Quarter second animation timer
+    RUN_TIMER_EVERY(state->animTimer, 250000, elapsedUs, {
+        state->spriteCycleIdx++;
+        if (state->spriteCycleIdx == ARRAY_SIZE(walkCycle))
+        {
+            state->spriteCycleIdx = 0;
+        }
+        enemy->c.sprite = state->sprites[state->spriteDirIdx][walkCycle[state->spriteCycleIdx]];
+    });
 
     // Pick the velocity to use based on bumpTimer
     vec_q24_8 dir;
@@ -190,7 +231,7 @@ void rayEnemyGruntCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_
  * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
  * @return true if the enemy was damaged, false otherwise
  */
-bool rayEnemyGruntGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyGruntGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData)
 {
     // Convenience pointer
     gruntState_t* state = enemy->state;

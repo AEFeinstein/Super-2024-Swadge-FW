@@ -21,10 +21,9 @@ typedef struct
 // Function Declarations
 //==============================================================================
 
-static bool rayEnemyNpcMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
 static void rayEnemyNpcCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
                                             rectangle_t player, q24_8* deltaX, q24_8* deltaY);
-static bool rayEnemyNpcGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static bool rayEnemyNpcGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData);
 
 //==============================================================================
 // Functions
@@ -37,7 +36,7 @@ static bool rayEnemyNpcGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t b
  * @param e The npc to initialize
  * @return true if the NPC should spawn, false otherwise
  */
-bool rayInitEnemyNpc(ray_t* ray, rayEnemy_t* e, rayMapCellType_t type)
+bool rayInitEnemyNpc(ray_t* ray, rayEnemy_t* e, rayMapCellType_t type, int32_t id)
 {
     // These fairies don't spawn in Tomi's House after the cutscene
     switch (type)
@@ -117,8 +116,19 @@ bool rayInitEnemyNpc(ray_t* ray, rayEnemy_t* e, rayMapCellType_t type)
         }
         case OBJ_ENEMY_NPC_FAIRY_TOMI:
         {
-            ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_NPC_FAIRY_TOMI_WSG, OBJ_ENEMY_NPC_FAIRY_TOMI);
-            ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_NPC_FAIRY_TOMI_1_WSG, EMPTY);
+            // I hate this hack so much. There are two Tomis in the final map
+            // ID 7 is singing
+            if (7 == id)
+            {
+                ns->sprites[0] = loadTexture(ray, TOMI_1_WSG, OBJ_ENEMY_NPC_FAIRY_TOMI);
+                ns->sprites[1] = loadTexture(ray, TOMI_2_WSG, EMPTY);
+            }
+            // ID 54 is normal
+            else
+            {
+                ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_NPC_FAIRY_TOMI_WSG, OBJ_ENEMY_NPC_FAIRY_TOMI);
+                ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_NPC_FAIRY_TOMI_1_WSG, EMPTY);
+            }
             break;
         }
         case OBJ_ENEMY_NPC_GREAT_DEJAY_TREE:
@@ -324,7 +334,7 @@ void rayEnemyNpcCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t 
  * @param bullet The thing that hit the enemy
  * @return true if the enemy was damaged, false otherwise
  */
-static bool rayEnemyNpcGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+static bool rayEnemyNpcGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData)
 {
     switch (bullet)
     {

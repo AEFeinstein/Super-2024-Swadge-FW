@@ -175,10 +175,10 @@ typedef enum __attribute__((packed))
     BG_DOOR_30            = (BG | DOOR | 30),
     BG_DOOR_31            = (BG | DOOR | 31),
     // Self and Enemies
-    OBJ_ENEMY_CAMEL  = (OBJ | ENEMY | 0),
-    OBJ_ENEMY_BOX    = (OBJ | ENEMY | 1),
-    OBJ_ENEMY_GRUNT  = (OBJ | ENEMY | 2),
-    OBJ_ENEMY_TURRET = (OBJ | ENEMY | 3),
+    OBJ_ENEMY_CAMEL     = (OBJ | ENEMY | 0),
+    OBJ_ENEMY_BOX       = (OBJ | ENEMY | 1),
+    OBJ_ENEMY_ELEPHANT  = (OBJ | ENEMY | 2),
+    OBJ_ENEMY_BANANAROK = (OBJ | ENEMY | 3),
     // Forest NPCs
     OBJ_ENEMY_NPC_FAIRY_KAITIE     = (OBJ | ENEMY | 4),
     OBJ_ENEMY_NPC_FAIRY_SABLE      = (OBJ | ENEMY | 5),
@@ -201,10 +201,10 @@ typedef enum __attribute__((packed))
     OBJ_ENEMY_NPC_THE_MAYOR   = (OBJ | ENEMY | 20),
     OBJ_ENEMY_NPC_FREDWARD    = (OBJ | ENEMY | 21),
     // Enemies
-    OBJ_ENEMY_GUARD          = (OBJ | ENEMY | 22),
+    OBJ_ENEMY_GOOSE          = (OBJ | ENEMY | 22),
     OBJ_ENEMY_NINJA          = (OBJ | ENEMY | 23),
     OBJ_ENEMY_BAT            = (OBJ | ENEMY | 24),
-    OBJ_ENEMY_WIZARD         = (OBJ | ENEMY | 25),
+    OBJ_ENEMY_OWL            = (OBJ | ENEMY | 25),
     OBJ_ENEMY_SLIME          = (OBJ | ENEMY | 26),
     OBJ_ENEMY_TURTLE         = (OBJ | ENEMY | 27),
     OBJ_ENEMY_ROCKLION       = (OBJ | ENEMY | 28),
@@ -602,6 +602,7 @@ typedef struct
     rayMapCellType_t doorType; ///< The door type of this cell, while the current type may be floor
     q8_8 doorOpen;             ///< A timer for this cell, if it happens to be a door
     int8_t openingDirection;   ///< If the door is opening or closing
+    uint8_t swordSwingId;      ///< The ID of the last sword swing to hit this cell
 } rayMapCell_t;
 
 /**
@@ -657,6 +658,7 @@ typedef struct
     bool spriteMirrored;       ///< Whether or not the sprite should be drawn mirrored
     int16_t spriteRotation;    ///< Degrees rotation
     paletteColor_t solidColor; ///< A solid color to draw the sprite as, or cTransparent to ignore
+    uint8_t swordSwingId;      ///< The ID of the last sword swing to hit this object
 } rayObjCommon_t;
 
 /**
@@ -681,7 +683,8 @@ struct rayEnemy;
 typedef bool (*rayEnemyMain_t)(struct rayGame* ray, struct rayEnemy* enemy, uint32_t elapsedUs);
 typedef void (*rayEnemyCheckCollision_t)(struct rayGame* ray, struct rayEnemy* enemy, rectangle_t playerInitial,
                                          rectangle_t player, q24_8* deltaX, q24_8* deltaY);
-typedef bool (*rayEnemyGetShot_t)(struct rayGame* ray, struct rayEnemy* enemy, rayMapCellType_t bullet);
+typedef bool (*rayEnemyGetShot_t)(struct rayGame* ray, struct rayEnemy* enemy, rayMapCellType_t bullet,
+                                  rayBullet_t* bData);
 typedef rayMapCellType_t (*rayEnemyDropAfterDeath_t)(void);
 
 /**
@@ -764,6 +767,7 @@ typedef struct
     int32_t swordAngle;
     int32_t swordTimerUs;
     bool swordActive;
+    uint8_t swordSwingId; ///< An ID to not double-hit stuff when swinging
 
     int32_t shieldZone;
     int32_t shieldTimerUs;

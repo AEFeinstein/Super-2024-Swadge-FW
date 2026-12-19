@@ -27,7 +27,7 @@ typedef struct
 static bool rayEnemyCaromedaryMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
 static void rayEnemyCaromedaryCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
                                                    rectangle_t player, q24_8* deltaX, q24_8* deltaY);
-static bool rayEnemyCaromedaryGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static bool rayEnemyCaromedaryGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData);
 static void rayEnemyCaromedaryPickDirection(rayEnemy_t* enemy);
 
 //==============================================================================
@@ -238,7 +238,7 @@ void rayEnemyCaromedaryCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, recta
  * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
  * @return true if the enemy was damaged, false otherwise
  */
-bool rayEnemyCaromedaryGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyCaromedaryGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData)
 {
     // Convenience pointer
     caromedaryState_t* state = enemy->state;
