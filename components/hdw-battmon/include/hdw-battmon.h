@@ -20,24 +20,19 @@
  *
  * You don't need to call initBattmon() or deinitBattmon(). The system does at the appropriate times.
  *
- * readBattmon() should be called to read the instantaneous battery voltage.
+ * readBatteryStatus() should be called to read the battery charge level, charge state, and battery health.
  *
  * \section battmon_example Example
  *
  * \code{.c}
- * printf("%d\n", readBattmon());
+ * batteryStatus_t status = readBatteryStatus();
+ * printf("Charge level: %d%%\n", status->percent);
  * \endcode
  */
 
 #include <soc/gpio_num.h>
 #include <stdbool.h>
 #include <stdint.h>
-
-void initBattmon(gpio_num_t gpio);
-void deinitBattmon(void);
-void powerDownBattmon(void);
-void powerUpBattmon(void);
-int readBattmon(void);
 
 typedef enum
 {
@@ -49,11 +44,15 @@ typedef enum
 
 typedef struct
 {
-    uint8_t percent;                 // Always 0 through 100
+    uint8_t percent; ///< Always 0 through 100
     batteryChargeState_t chargeState;
     bool valid;
 } batteryStatus_t;
 
+void initBattmon(gpio_num_t gpio);
+void deinitBattmon(void);
+void powerDownBattmon(void);
+void powerUpBattmon(void);
 batteryStatus_t readBatteryStatus(void);
 
 #endif

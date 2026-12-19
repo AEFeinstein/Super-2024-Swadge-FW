@@ -56,10 +56,12 @@ static adc_cali_handle_t adc_cali_handle = NULL;
 /// @brief True if the ADC is initialized, false if it is not
 static bool is_initialized = false;
 
+#ifndef CONFIG_HARDWARE_FAIRY
 /// @brief A history of raw ADC readings
 static int adc_raw[2][10];
 /// @brief A history of calibrated voltage ADC readings
 static int voltage[2][10];
+#endif
 
 //==============================================================================
 // Function Prototypes
@@ -153,27 +155,6 @@ void powerUpBattmon(void)
 }
 
 /**
- * @brief Read the legacy ESP32 ADC battery-monitor value.
- *
- * @return Calibrated ADC voltage in millivolts, or -1 if unavailable
- */
-int readBattmon(void)
-{
-    if (is_initialized)
-    {
-        ESP_ERROR_CHECK(adc_oneshot_read(adc_handle, battMonChannel, &adc_raw[0][0]));
-        // ESP_LOGI(TAG, "ADC%d Channel[%d] Raw Data: %d", ADC_UNIT_1 + 1, battMonChannel, adc_raw[0][0]);
-        if (is_calibrated)
-        {
-            ESP_ERROR_CHECK(adc_cali_raw_to_voltage(adc_cali_handle, adc_raw[0][0], &voltage[0][0]));
-            // ESP_LOGI(TAG, "ADC%d Channel[%d] Cali Voltage: %d mV", ADC_UNIT_1 + 1, battMonChannel, voltage[0][0]);
-            return voltage[0][0];
-        }
-    }
-    return -1;
-}
-
-/**
  * @brief Read the battery percentage and charging state.
  * Fairy hardware gets its battery signals from the CH32 coprocessor.
  * Other hardware uses the legacy ESP32 battery ADC.
@@ -224,11 +205,23 @@ batteryStatus_t readBatteryStatus(void)
 
 #else
 
-    int measuredMv = readBattmon();
+    int measuredMv = -1;
+    if (is_initialized)
+    {
+        ESP_ERROR_CHECK(adc_oneshot_read(adc_handle, battMonChannel, &adc_raw[0][0]));
+        // ESP_LOGI(TAG, "ADC%d Channel[%d] Raw Data: %d", ADC_UNIT_1 + 1, battMonChannel, adc_raw[0][0]);
+        if (is_calibrated)
+        {
+            ESP_ERROR_CHECK(adc_cali_raw_to_voltage(adc_cali_handle, adc_raw[0][0], &voltage[0][0]));
+            // ESP_LOGI(TAG, "ADC%d Channel[%d] Cali Voltage: %d mV", ADC_UNIT_1 + 1, battMonChannel, voltage[0][0]);
+            measuredMv = voltage[0][0];
+        }
+    }
     if (measuredMv >= 0)
     {
         status.valid
             = batteryPercentFromReading(measuredMv, LEGACY_BATT_EMPTY_MV, LEGACY_BATT_FULL_MV, &status.percent);
+        status.chargeState = BATT_NOT_CHARGING;
     }
 
 #endif

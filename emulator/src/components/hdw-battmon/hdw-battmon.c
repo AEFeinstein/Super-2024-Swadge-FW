@@ -35,16 +35,6 @@ void powerUpBattmon(void)
     WARN_UNIMPLEMENTED();
 }
 
-/**
- * @brief Read and return the battery voltage
- *
- * @return The voltage if read, or -1 if there was an error
- */
-int readBattmon(void)
-{
-    return -1;
-}
-
 batteryStatus_t readBatteryStatus(void)
 {
     return (batteryStatus_t){
