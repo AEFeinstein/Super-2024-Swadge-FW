@@ -1454,9 +1454,9 @@ void gs_delayBigMoon(gs_entity_t* self)
 {
     gs_bigMoon_t* bmData = (gs_bigMoon_t*)self->data;
     bmData->deltaScale++;
-    //bmData->scale = (bmData->deltaScale * 64 / 1000);
+    // bmData->scale = (bmData->deltaScale * 64 / 1000);
     q24_8 increaseBy = gs_lerp(1, bmData->deltaScale, bmData->scale);
-    if(bmData->deltaScale % MAX(1,((1000/40)-(bmData->scale/40))) == 0)
+    if (bmData->deltaScale % MAX(1, ((1000 / 40) - (bmData->scale / 40))) == 0)
     {
         bmData->scale += increaseBy;
     }
@@ -1837,17 +1837,19 @@ void gs_drawCrystalBall(gs_entity_t* self)
     gs_crystalBall_t* cbData = (gs_crystalBall_t*)self->data;
     SETUP_FOR_TURBO();
 
-    int w = 128;
-    int h = 128;
-    uint64_t clock = self->gameData->clock;
+    int w               = 128;
+    int h               = 128;
+    int halfW = w >> 1;
+    int halfH = h >> 1;
+    uint64_t clock      = self->gameData->clock;
     int16_t clockAngle1 = (clock * 229183U / 100000U) % 360;
     int16_t clockAngle2 = (clock * 114591U / 100000U) % 360;
     int16_t clockAngle3 = (clock * 171887U / 100000U) % 360;
     int16_t clockAngle4 = (clock * 40107U / 100000U) % 360;
-    for (int x = 0; x < w; x++)
+    for (int x = 0, foo = -halfW; x < w; x++, foo++)
     {
         // we can skip the bottom 5 pixels which would be behind the globe holder
-        for (int y = 0; y < 123; y++)
+        for (int y = 0, bar = -halfH; y < 123; y++, bar++)
         {
             // don't draw outside the crystal ball (circle check)
             if (sqMagVec2d(subVec2d((vec_t){x, y}, (vec_t){64, 64})) > 4090)
@@ -1856,28 +1858,20 @@ void gs_drawCrystalBall(gs_entity_t* self)
             }
 
             // https://lodev.org/cgtutor/plasma.html
-            int32_t color = getSin1024((int16_t)(((x * 1432/4) / 100 + clockAngle1) % 360));
-            color += getSin1024((int16_t)(((y * 716/4) / 100 + clockAngle2) % 360));
+            int32_t color = getSin1024((int16_t)((((x * 358) >> 7) + clockAngle1) % 360));
+            color += getSin1024((int16_t)((((y * 179) >> 7) + clockAngle2) % 360));
             int16_t centerRadiusAngle
-                = (int16_t)(((int32_t)(sqrt((double)((x - w / 2) * (x - w / 2)
-                                                    + (y - h / 2) * (y - h / 2)))
-                                        * 2292/3)
-                             / 100
-                             + clockAngle3)
-                            % 360);
+                = (int16_t)((((int32_t)(sqrt((double)(foo * foo + bar * bar)) * 764) >> 7) + clockAngle3) % 360);
             int16_t originRadiusAngle
-                = (int16_t)(((int32_t)(sqrt((double)(x * x + y * y)) * 2292/3) / 100 + clockAngle4) % 360);
-            color += getSin1024(centerRadiusAngle);
-            color += getSin1024(originRadiusAngle);
+                = (int16_t)((((int32_t)(sqrt((double)(x * x + y * y)) * 764) >> 7) + clockAngle4) % 360);
+            color += getSin1024(centerRadiusAngle) + getSin1024(originRadiusAngle);
 
             // We've added four sine waves, so -4 thru 4 must become 0 thru 216 (number of colors)
             color = ((color + 4096) * cbData->colorScaling) / 4096;
 
-            if (color > 216)
-                color = 216;
-
             TURBO_SET_PIXEL(x + 76, y + 3, (paletteColor_t)color);
         }
+        
     }
 
     drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[0], 7, 122);

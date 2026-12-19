@@ -657,8 +657,8 @@ void gs_submodeStateEnter(gs_submode_t submode)
                 gs_entity_t* curEntity = (gs_entity_t*)curNode->val;
                 if (curEntity->assetIndex == GS_STAR_ASSET)
                 {
-                    curEntity->pos = (vec_t){gs_randomInt(-(TFT_WIDTH >> 1), TFT_WIDTH >> 1) << DECIMAL_BITS,
-                                             gs_randomInt(-(TFT_HEIGHT >> 1), 2) << DECIMAL_BITS};
+                    curEntity->pos = (vec_t){gs_randomInt(-(TFT_WIDTH >> 1), TFT_WIDTH >> 1) * 16,
+                                             gs_randomInt(-(TFT_HEIGHT >> 1), 2) * 16};
                 }
                 curNode = curNode->next;
             }
