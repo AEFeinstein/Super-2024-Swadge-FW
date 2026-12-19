@@ -204,7 +204,7 @@ typedef enum __attribute__((packed))
     OBJ_ENEMY_GOOSE          = (OBJ | ENEMY | 22),
     OBJ_ENEMY_NINJA          = (OBJ | ENEMY | 23),
     OBJ_ENEMY_BAT            = (OBJ | ENEMY | 24),
-    OBJ_ENEMY_WIZARD         = (OBJ | ENEMY | 25),
+    OBJ_ENEMY_OWL            = (OBJ | ENEMY | 25),
     OBJ_ENEMY_SLIME          = (OBJ | ENEMY | 26),
     OBJ_ENEMY_TURTLE         = (OBJ | ENEMY | 27),
     OBJ_ENEMY_ROCKLION       = (OBJ | ENEMY | 28),

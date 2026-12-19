@@ -142,7 +142,7 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
             rayInitEnemyBat(ray, newObj);
             break;
         }
-        case OBJ_ENEMY_WIZARD:
+        case OBJ_ENEMY_OWL:
         {
             rayInitEnemyWizard(ray, newObj);
             break;
