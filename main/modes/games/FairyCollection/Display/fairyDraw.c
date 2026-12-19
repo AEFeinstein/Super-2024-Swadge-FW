@@ -231,7 +231,7 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd, int64_t elaps
     // Name
     setUsernameFrom32(nd, f->fsp->packedName);
     paletteColor_t textCol = c555;
-    if (f->fsp->pCard.cardBG == FC_CARD_BIG_BUG)
+    if (f->fsp->pCard.cardBG == FC_CARD_BIG_BUG || f->fsp->pCard.cardBG == FC_CARD_ZELDAMAP)
     {
         textCol = c000;
     }
