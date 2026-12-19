@@ -9,7 +9,7 @@
 #include "esp_adc/adc_cali_scheme.h"
 #include "hdw-battmon.h"
 
-#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+#ifdef CONFIG_HARDWARE_FAIRY
     #include "hdw-ch32v003.h"
 #endif
 
@@ -21,12 +21,13 @@
 #define LEGACY_BATT_EMPTY_MV 452
 #define LEGACY_BATT_FULL_MV  872
 
-#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+#ifdef CONFIG_HARDWARE_FAIRY
 
-//Fairy Rechargeable battery-monitor thresholds, measured using benchtop power supply @2.94V & 4.2V
-//This was the lowest the Swadge still functioned, i increased the numbers slightly for a buffer. Battery Datasheet gives Minimum discharge cutoff @2.75V.
-#define FAIRY_BATT_EMPTY_RAW 600
-#define FAIRY_BATT_FULL_RAW  700
+    // Fairy Rechargeable battery-monitor thresholds, measured using benchtop power supply @2.94V & 4.2V
+    // This was the lowest the Swadge still functioned, i increased the numbers slightly for a buffer. Battery Datasheet
+    // gives Minimum discharge cutoff @2.75V.
+    #define FAIRY_BATT_EMPTY_RAW 600
+    #define FAIRY_BATT_FULL_RAW  700
 
     // Bits returned by getCh32v003Chargemon()
     #define CH32_CHARGE_STANDBY (1u << 0)
@@ -188,7 +189,7 @@ batteryStatus_t readBatteryStatus(void)
         .valid       = false,
     };
 
-#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+#ifdef CONFIG_HARDWARE_FAIRY
 
     uint32_t rawVoltage    = getCh32v003Vmon();
     uint32_t chargeSignals = getCh32v003Chargemon();

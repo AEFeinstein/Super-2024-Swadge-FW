@@ -36,7 +36,7 @@ typedef struct
     bool modeEnterTrophyShowing;
     const swadgeMode_t* pendingMode;
 
-#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+#ifdef CONFIG_HARDWARE_FAIRY
     char batteryRawLabel[32];
     char chargerStateLabel[32];
     char standbyPinLabel[32];
@@ -64,7 +64,7 @@ static void fanfareFinishedCb(void);
 #endif
 static bool _winTrophy(swadgeMode_t* sm);
 
-#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+#ifdef CONFIG_HARDWARE_FAIRY
 static void sampleBatteryCalibration(int64_t elapsedUs);
 static void updateBatteryCalibrationLabels(void);
 #endif
@@ -381,7 +381,7 @@ static void mainMenuMainLoop(int64_t elapsedUs)
     }
 
 #endif // CONFIG_FACTORY_TEST_NORMAL
-#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+#ifdef CONFIG_HARDWARE_FAIRY
     if (mainMenu->debugMode)
     {
         sampleBatteryCalibration(elapsedUs);
@@ -539,7 +539,7 @@ static bool mainMenuCb(const char* label, bool selected, uint32_t settingVal, me
     return false;
 }
 
-#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+#ifdef CONFIG_HARDWARE_FAIRY
 static void sampleBatteryCalibration(int64_t elapsedUs)
 {
     mainMenu->batteryAverageTimerUs += elapsedUs;
@@ -620,7 +620,7 @@ void addSecretsMenu(void)
 
     addSingleItemToMenu(mainMenu->menu, "Git Hash: " GIT_SHA1);
 
-#if defined(CONFIG_HARDWARE_FAIRY_PROTO) || defined(CONFIG_HARDWARE_FAIRY_PRODUCTION)
+#ifdef CONFIG_HARDWARE_FAIRY
     // Battery diagnostic submenu
     mainMenu->menu = startSubMenu(mainMenu->menu, "Battery");
 
