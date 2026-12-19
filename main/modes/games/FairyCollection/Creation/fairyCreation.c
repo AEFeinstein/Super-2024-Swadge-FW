@@ -386,7 +386,7 @@ void fcDrawCreation(fcCreationData_t* fcdd, font_t* font, int64_t elapsedUs)
         }
         case CS_NAME:
         {
-            drawUsernamePicker(fcdd->nd);
+            drawUsernamePicker(fcdd->nd, elapsedUs);
             break;
         }
         case CS_CARD:
