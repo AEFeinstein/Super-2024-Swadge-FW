@@ -13,7 +13,7 @@
     FC_DECO_COUNT,       FC_PED_COUNT, FC_COL_COUNT,  FC_WING_COUNT, FC_BODY_COUNT,  FC_AURA_COUNT,
 }; */
 const char* const nvsStrs[] = {
-    "fairy-col", "user-fairy", "user-card", "spp-saved", "spp-nextIdx",
+    "fairy-col", "user-fairy", "user-card", "spp-saved", "spp-nextIdx", "fc-bg",
 };
 
 // User facing Text
