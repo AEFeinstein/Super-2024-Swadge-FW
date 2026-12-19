@@ -103,7 +103,7 @@ void fcInitCreation(fcCreationData_t* fcdd, savedProfile_t* sp)
     // MAC
     uint8_t mac[6];
     getMacAddrNvs(mac);
-    int team = 1 + (mac[5]*mac[4]*mac[3]) % 3;
+    int team                   = 1 + (mac[5] * mac[4] * mac[3]) % 3;
     fcdd->options[FC_OPT_TEAM] = team;
 
     // Init
@@ -338,35 +338,37 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                 }
             }
             // Touch strip selection
-            linearTouch_t touches[2] = {0};
-            getTouchLinear(touches, ARRAY_SIZE(touches));
-            if (touches[0].touched)
+            if (!fcdd->displayCard)
             {
-                // Set selection
-                fcdd->optionSel  = touches[0].position >> 7;
-                fcdd->touched    = true;
-                fcdd->firstTouch = true;
-            }
-            else if (!touches[0].touched && !touches[1].touched && fcdd->touched)
-            {
-                fcdd->touched = false;
-                if (fcdd->optionSel < MAX_OPTIONS)
+                linearTouch_t touches[2] = {0};
+                getTouchLinear(touches, ARRAY_SIZE(touches));
+                if (touches[0].touched)
                 {
-                    for (int idx = 0; idx < MAX_OPTIONS; idx++)
+                    // Set selection
+                    fcdd->optionSel  = touches[0].position >> 7;
+                    fcdd->touched    = true;
+                    fcdd->firstTouch = true;
+                }
+                else if (!touches[0].touched && !touches[1].touched && fcdd->touched)
+                {
+                    fcdd->touched = false;
+                    if (fcdd->optionSel < MAX_OPTIONS)
                     {
-                        loadWsg(imgArrs[fcdd->optionSel][idx], &fcdd->optionImgs[idx], true);
+                        for (int idx = 0; idx < MAX_OPTIONS; idx++)
+                        {
+                            loadWsg(imgArrs[fcdd->optionSel][idx], &fcdd->optionImgs[idx], true);
+                        }
                     }
                 }
-            }
-            if (touches[1].touched)
-            {
-                fcdd->optionSel  = 8 + touches[1].position / RIGHT_TOUCH_WIDTH;
-                fcdd->touched    = true;
-                fcdd->firstTouch = true;
+                if (touches[1].touched)
+                {
+                    fcdd->optionSel  = 8 + touches[1].position / RIGHT_TOUCH_WIDTH;
+                    fcdd->touched    = true;
+                    fcdd->firstTouch = true;
+                }
             }
         }
     }
-
     return false;
 }
 
@@ -652,7 +654,7 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
     }
     if (fcdd->displayCard)
     {
-        nameData_t nd = *fcdd->nd;
+        nameData_t nd            = *fcdd->nd;
         fcdd->df.fsp->packedName = GET_PACKED_USERNAME(nd);
         fcDrawFairyCard(&fcdd->df, font, fcdd->nd, elapsedUs);
     }
