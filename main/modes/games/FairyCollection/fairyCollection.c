@@ -179,6 +179,7 @@ static void fcEnterMode(void)
     // TODO: Make the name picker prettier
     // TODO: Change names in name picker for 2027
     // TODO: Make software/mode to black random swadgepasses for stress testing
+    // TODO: Trophies
 }
 
 static void fcExitMode(void)
