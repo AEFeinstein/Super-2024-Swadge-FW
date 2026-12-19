@@ -184,6 +184,11 @@ typedef struct
     fcCreationData_t* fcdd;
     fcspField_t* fcspf;
     bool night;
+
+    // LEDs
+    led_t leds[CONFIG_NUM_LEDS];
+    int64_t decayTimer;
+    int64_t spawnTimer;
 } fairyCollectionData_t;
 
 //==============================================================================
@@ -200,6 +205,9 @@ static void loadUserFairy(void);
 static void loadFromSwadgePass(void);
 static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu);
 static void convertMACToInt(char* mac, uint8_t* i);
+
+// LEDs
+static void updateLEDs(int64_t elapsedUs);
 
 //==============================================================================
 // Variables
@@ -237,6 +245,7 @@ static void fcEnterMode(void)
     loadFromSwadgePass();
     loadMidiFile(FREDWARD_2_MID, &fcd->bgmDay, true);
     loadMidiFile(NIGHTTIME_FREDWARD_MID, &fcd->bgmNight, true);
+    readNamespaceNvs32(nvsStrs[FC_NAMESPACE], nvsStrs[FC_BG], &fcd->background);
 
     // Init menu
     fcd->menu = initMenu(fcModeName, fcMenuCb);
@@ -276,7 +285,6 @@ static void fcEnterMode(void)
     fcd->state = FC_MENU;
     // TODO: Change names in name picker for 2027
     // TODO: Make software/mode to blast random swadgepasses for stress testing
-    // TODO: LEDs
 }
 
 static void fcExitMode(void)
@@ -359,6 +367,7 @@ static void fcMainLoop(int64_t elapsedUs)
             break;
         }
     }
+    updateLEDs(elapsedUs);
 }
 
 static void fcAddToSwadgePassPacket(struct swadgePassPacket* packet)
@@ -479,6 +488,11 @@ static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu
             fcd->state = FC_SP;
         }
     }
+    if (label == fcMenuText[2])
+    {
+        fcd->background = settingVal;
+        writeNamespaceNvs32(nvsStrs[FC_NAMESPACE], nvsStrs[FC_BG], fcd->background);
+    }
     return false;
 }
 
@@ -490,4 +504,154 @@ static void convertMACToInt(char* mac, uint8_t* i)
         strncpy(c, &mac[6 + idx * 2], 2);
         i[idx] = strtol(c, NULL, 16);
     }
+}
+
+static void updateLEDs(int64_t elapsedUs)
+{
+    switch (fcd->state)
+    {
+        case FC_MENU:
+        {
+            // Let menu handle it
+            return;
+        }
+        case FC_SP:
+        {
+            for (int idx = 0; idx < 6; idx++)
+            {
+                if (fcd->fcspf->drawCard)
+                {
+                    switch (fcd->fcspf->f[fcd->fcspf->fairyIndex].fsp->pCard.team)
+                    {
+                        case FC_RED:
+                        {
+                            fcd->leds[idx].r = 128;
+                            fcd->leds[idx].g = 0;
+                            fcd->leds[idx].b = 0;
+                            break;
+                        }
+                        case FC_BLUE:
+                        {
+                            fcd->leds[idx].r = 0;
+                            fcd->leds[idx].g = 0;
+                            fcd->leds[idx].b = 128;
+                            break;
+                        }
+                        case FC_YELLOW:
+                        {
+                            fcd->leds[idx].r = 128;
+                            fcd->leds[idx].g = 128;
+                            fcd->leds[idx].b = 0;
+                            break;
+                        }
+                        case FC_UNSET:
+                        {
+                            // DEBUG: Should never be used
+                            fcd->leds[idx].r = 128;
+                            fcd->leds[idx].g = 0;
+                            fcd->leds[idx].b = 128;
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    switch (fcd->background)
+                    {
+                        case FC_BG_GREENHOUSE:
+                        {
+                            fcd->leds[idx].r = 64;
+                            fcd->leds[idx].g = 128;
+                            fcd->leds[idx].b = 64;
+                            break;
+                        }
+                        case FC_BG_FOREST:
+                        {
+                            fcd->leds[idx].r = 64;
+                            fcd->leds[idx].g = 128;
+                            fcd->leds[idx].b = 0;
+                            break;
+                        }
+                        case FC_BG_BOOKSHELF:
+                        {
+                            fcd->leds[idx].r = 128;
+                            fcd->leds[idx].g = 128;
+                            fcd->leds[idx].b = 0;
+                            break;
+                        }
+                        case FC_BG_LAB:
+                        {
+                            fcd->leds[idx].r = 0;
+                            fcd->leds[idx].g = 64;
+                            fcd->leds[idx].b = 128;
+                            break;
+                        }
+                    }
+                }
+            }
+            break;
+        }
+        case FC_CREATOR:
+        {
+            for (int idx = 0; idx < 6; idx++)
+            {
+                switch (fcd->fcdd->df.fsp->pCard.team)
+                {
+                    case FC_RED:
+                    {
+                        fcd->leds[idx].r = 128;
+                        fcd->leds[idx].g = 0;
+                        fcd->leds[idx].b = 0;
+                        break;
+                    }
+                    case FC_BLUE:
+                    {
+                        fcd->leds[idx].r = 0;
+                        fcd->leds[idx].g = 0;
+                        fcd->leds[idx].b = 128;
+                        break;
+                    }
+                    case FC_YELLOW:
+                    {
+                        fcd->leds[idx].r = 128;
+                        fcd->leds[idx].g = 128;
+                        fcd->leds[idx].b = 0;
+                        break;
+                    }
+                    case FC_UNSET:
+                    {
+                        // NOTE: Should never be used
+                        fcd->leds[idx].r = 128;
+                        fcd->leds[idx].b = 0;
+                        fcd->leds[idx].b = 128;
+                        break;
+                    }
+                }
+            }
+            break;
+        }
+    }
+
+    // Outer LEDs
+    RUN_TIMER_EVERY(
+        fcd->decayTimer, 33000, elapsedUs, for (int i = 6; i < CONFIG_NUM_LEDS; i++) {
+            if (fcd->leds[i].b > 2)
+            {
+                fcd->leds[i].b -= 2;
+                fcd->leds[i].g -= 2;
+            }
+            else if (fcd->leds[i].b > 0)
+            {
+                fcd->leds[i].b = 0;
+                fcd->leds[i].g = 0;
+            }
+        });
+
+    RUN_TIMER_EVERY(fcd->spawnTimer, 1500000, elapsedUs,
+        int idx = 6 + esp_random() % (CONFIG_NUM_LEDS - 6);
+        fcd->leds[idx].b = 240;
+        fcd->leds[idx].g = 240;
+    );
+
+    setLeds(fcd->leds, CONFIG_NUM_LEDS);
 }
