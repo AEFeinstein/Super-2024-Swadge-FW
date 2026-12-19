@@ -130,6 +130,19 @@ void fcGenerateFairy(drawFairy_t* f)
     fcGenerateBottleImage(&f->fsp->fairy, &f->imgs[FC_IMG_LAYER_JAR]);
 }
 
+void fcGenerateRandomFairy(drawFairy_t* df)
+{
+    df->fsp->fairy.aura = esp_random() % 8;
+    df->fsp->fairy.body = esp_random() % 8;
+    df->fsp->fairy.charm = esp_random() % 8;
+    df->fsp->fairy.color = esp_random() % 8;
+    df->fsp->fairy.filling = esp_random() % 8;
+    df->fsp->fairy.pedestal = esp_random() % 8;
+    df->fsp->fairy.shape = esp_random() % 8;
+    df->fsp->fairy.wing = esp_random() % 8;
+    fcGenerateFairy(df);
+}
+
 void fcFreeFairyImgs(drawFairy_t* f)
 {
     freeWsg(&f->cardImg);
