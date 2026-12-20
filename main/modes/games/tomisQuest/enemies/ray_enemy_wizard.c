@@ -121,16 +121,18 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     // Get a bounding box for where the enemy is
     rectangle_t bb = rayGetObjBB(&enemy->c);
 
-    if(TQ_EN_WIZARD_ST_IDLE != state->state){
-    // Quarter second animation timer
-    RUN_TIMER_EVERY(state->animTimer, 250000, elapsedUs, {
-        state->spriteIdx++;
-        if (state->spriteIdx == ARRAY_SIZE(state->sprites[0]))
-        {
-            state->spriteIdx = 0;
-        }
-        enemy->c.sprite = state->sprites[state->spriteDirIdx][state->spriteIdx];
-    });}
+    if (TQ_EN_WIZARD_ST_IDLE != state->state)
+    {
+        // Quarter second animation timer
+        RUN_TIMER_EVERY(state->animTimer, 250000, elapsedUs, {
+            state->spriteIdx++;
+            if (state->spriteIdx == ARRAY_SIZE(state->sprites[0]))
+            {
+                state->spriteIdx = 0;
+            }
+            enemy->c.sprite = state->sprites[state->spriteDirIdx][state->spriteIdx];
+        });
+    }
 
     switch (state->state)
     {
