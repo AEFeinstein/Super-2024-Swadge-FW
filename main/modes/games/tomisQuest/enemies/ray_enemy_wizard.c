@@ -121,21 +121,47 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     // Get a bounding box for where the enemy is
     rectangle_t bb = rayGetObjBB(&enemy->c);
 
-    if(TQ_EN_WIZARD_ST_IDLE != state->state){
-    // Quarter second animation timer
-    RUN_TIMER_EVERY(state->animTimer, 250000, elapsedUs, {
-        state->spriteIdx++;
-        if (state->spriteIdx == ARRAY_SIZE(state->sprites[0]))
-        {
-            state->spriteIdx = 0;
-        }
-        enemy->c.sprite = state->sprites[state->spriteDirIdx][state->spriteIdx];
-    });}
+    if (TQ_EN_WIZARD_ST_IDLE != state->state)
+    {
+        // Quarter second animation timer
+        RUN_TIMER_EVERY(state->animTimer, 250000, elapsedUs, {
+            state->spriteIdx++;
+            if (state->spriteIdx == ARRAY_SIZE(state->sprites[0]))
+            {
+                state->spriteIdx = 0;
+            }
+            enemy->c.sprite = state->sprites[state->spriteDirIdx][state->spriteIdx];
+        });
+    }
 
     switch (state->state)
     {
         case TQ_EN_WIZARD_ST_WARPING:
         {
+            // First make sure the camera is not moving
+            if (ray->p.cameraTarget.x != ray->camera.x || ray->p.cameraTarget.y != ray->camera.y)
+            {
+                // No warping during camera movement
+                break;
+            }
+
+            // Then make sure the wizard is in a visible cell
+            vec_t wizCell = {.x = FROM_FX(enemy->c.posX), .y = FROM_FX(enemy->c.posY)};
+
+            vec_t camCell = {
+                .x = ray->camera.x / CELL_SIZE,
+                .y = ray->camera.y / CELL_SIZE,
+            };
+
+            if (wizCell.x < camCell.x ||                            //
+                wizCell.x >= camCell.x + (TFT_WIDTH / CELL_SIZE) || //
+                wizCell.y < camCell.y ||                            //
+                wizCell.y >= camCell.y + (TFT_HEIGHT / CELL_SIZE))
+            {
+                // Off-screen wizards don't warp
+                break;
+            }
+
             state->vel.x = 0;
             state->vel.y = 0;
 
@@ -145,7 +171,7 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             {
                 warpTile.x = (ray->camera.x / CELL_SIZE) + (esp_random() % (TFT_WIDTH / CELL_SIZE));
                 warpTile.y = (ray->camera.y / CELL_SIZE) + (esp_random() % (TFT_HEIGHT / CELL_SIZE));
-            } while (!isPassableCell(&ray->map.tiles[warpTile.x][warpTile.y]));
+            } while (!isPassableCell(&ray->map.tiles[warpTile.x][warpTile.y], true));
             enemy->c.posX = TO_FX(warpTile.x) + TO_FX_FRAC(1, 2);
             enemy->c.posY = TO_FX(warpTile.y) + TO_FX_FRAC(1, 2);
             // update bb after warping
@@ -161,7 +187,7 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 .height = TO_FX(4),
             };
 
-            if (rayBoundingBoxFitsInMap(ray, bb, NULL)
+            if (rayBoundingBoxFitsInMap(ray, bb, true, NULL)
                 && !rectRectIntersection(rayGetPlayerBB(ray), proximityBox, NULL))
             {
                 state->state      = TQ_EN_WIZARD_ST_APPEARING;
@@ -282,7 +308,7 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
     // Update the enemy position if it's in bounds
     vec_t collision;
-    if (rayBoundingBoxFitsInMap(ray, bb, &collision))
+    if (rayBoundingBoxFitsInMap(ray, bb, true, &collision))
     {
         enemy->c.posX += delta.x;
         enemy->c.posY += delta.y;

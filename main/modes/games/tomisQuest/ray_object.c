@@ -409,7 +409,7 @@ static bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oTyp
     }
 
     // If the bullet hit something (but not water)
-    if ((BG_WALL_WATER != cell->type) && !isPassableCell(cell))
+    if ((BG_WALL_WATER != cell->type) && !isPassableCell(cell, false))
     {
         // If this is a player's bullet
         if (1 == oId)
@@ -827,6 +827,9 @@ void checkRayCollisions(ray_t* ray)
     currentNode = ray->scenery.first;
     while (currentNode != NULL)
     {
+        // Save this now to allow list iteration if the node is removed by a script
+        node_t* nextNode = currentNode->next;
+
         // Get a pointer from the linked list
         rayObjCommon_t* scenery = ((rayObjCommon_t*)currentNode->val);
         rectangle_t sceneryBB   = rayGetObjBB(scenery);
@@ -852,29 +855,51 @@ void checkRayCollisions(ray_t* ray)
 
                     // Scenery was shot
                     checkScriptShootObjs(ray, scenery->id, scenery->sprite);
+
+                    // Check if the current node was removed
+                    if (!nodeInList(&ray->scenery, currentNode))
+                    {
+                        // Node was removed by script
+                        currentNode = NULL;
+                        scenery     = NULL;
+                    }
                 }
             }
         }
 
-        // If a sword is being swung
-        if (ray->ps.swordActive > 0)
+        if (NULL != scenery)
         {
-            // If this scenery hasn't been hit with this slash yet
-            if (scenery->swordSwingId != ray->ps.swordSwingId)
+            // If a sword is being swung
+            if (ray->ps.swordActive > 0)
             {
-                // Check if the sword touches scenery
-                if (rectLineIntersection(rayGetObjBB(scenery), sword, NULL))
+                // If this scenery hasn't been hit with this slash yet
+                if (scenery->swordSwingId != ray->ps.swordSwingId)
                 {
-                    // Check scripts
-                    checkScriptShootObjs(ray, scenery->id, scenery->sprite);
-                    // Save the ID to not double-hit
-                    scenery->swordSwingId = ray->ps.swordSwingId;
+                    // Check if the sword touches scenery
+                    if (rectLineIntersection(rayGetObjBB(scenery), sword, NULL))
+                    {
+                        // Check scripts
+                        checkScriptShootObjs(ray, scenery->id, scenery->sprite);
+
+                        // Check if the current node was removed
+                        if (!nodeInList(&ray->scenery, currentNode))
+                        {
+                            // Node was removed by script
+                            currentNode = NULL;
+                            scenery     = NULL;
+                        }
+                        else
+                        {
+                            // Save the ID to not double-hit
+                            scenery->swordSwingId = ray->ps.swordSwingId;
+                        }
+                    }
                 }
             }
         }
 
-        // Iterate to the next node
-        currentNode = currentNode->next;
+        // Iterate to the next node safely
+        currentNode = nextNode;
     }
 }
 
@@ -885,7 +910,7 @@ void checkRayCollisions(ray_t* ray)
  * @param bb The bounding box
  * @return true if the bounding box exists entirely in passable cells, false otherwise
  */
-bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
+bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, bool isEnemy, vec_t* collisionVec)
 {
     // Find the cells for the four corners of the bounding box
     int32_t x1 = FROM_FX(bb.pos.x);
@@ -932,10 +957,10 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
     }
 
     bool blockedCells[] = {
-        !isPassableCell(&ray->map.tiles[x1][y1]), // Up left
-        !isPassableCell(&ray->map.tiles[x1][y2]), // Down left
-        !isPassableCell(&ray->map.tiles[x2][y1]), // Up Right
-        !isPassableCell(&ray->map.tiles[x2][y2]), // Down Right
+        !isPassableCell(&ray->map.tiles[x1][y1], isEnemy), // Up left
+        !isPassableCell(&ray->map.tiles[x1][y2], isEnemy), // Down left
+        !isPassableCell(&ray->map.tiles[x2][y1], isEnemy), // Up Right
+        !isPassableCell(&ray->map.tiles[x2][y2], isEnemy), // Down Right
     };
 
     if (!blockedCells[0] && !blockedCells[1] && !blockedCells[2] && !blockedCells[3])
@@ -1027,16 +1052,32 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
  */
 void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool setScriptOpen, bool playSfx)
 {
+    // Convenience
+    rayMapCell_t* dCell = &ray->map.tiles[x][y];
+
+    // If opening something that isn't a door
+    if (!CELL_IS_TYPE(dCell->type, BG | DOOR))
+    {
+        // Simply change the type and be done with it
+        dCell->type = rayGetDefaultFloor();
+
+        if (setScriptOpen)
+        {
+            ray->map.visitedTiles[(y * ray->map.w) + x] = SCRIPT_DOOR_OPEN;
+        }
+        return;
+    }
+
     // Do additional things if the door is opening
     if (isOpening)
     {
         // Turn DOOR into FLOOR for drawing the background. The animated door will be in the foreground
-        ray->map.tiles[x][y].type = rayGetDefaultFloor();
+        dCell->type = rayGetDefaultFloor();
 
         // Start opening if not already open
-        if (ray->map.tiles[x][y].doorOpen < TO_FX(1))
+        if (dCell->doorOpen < TO_FX(1))
         {
-            ray->map.tiles[x][y].openingDirection = 1;
+            dCell->openingDirection = 1;
 
             if (setScriptOpen)
             {
@@ -1056,10 +1097,18 @@ void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool se
     }
     else
     {
-        // Start closing if not already closed
-        if (ray->map.tiles[x][y].doorOpen > TO_FX(0))
+        // If the door is partially open
+        if ((0 < dCell->openingDirection) && (dCell->doorOpen > TO_FX(0)))
         {
-            ray->map.tiles[x][y].openingDirection = -1;
+            // Switch door type to unlocked (which usually happens when fully open)
+            // so that a locked door isn't accidentally closed forever
+            dCell->doorType = rayGetDefaultDoor();
+        }
+
+        // Start closing if not already closed
+        if (dCell->doorOpen > TO_FX(0))
+        {
+            dCell->openingDirection = -1;
         }
     }
 
@@ -1099,6 +1148,14 @@ void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool se
                 }
                 else
                 {
+                    // If the door is partially open
+                    if ((0 < cell->openingDirection) && (cell->doorOpen > TO_FX(0)))
+                    {
+                        // Switch door type to unlocked (which usually happens when fully open)
+                        // so that a locked door isn't accidentally closed forever
+                        cell->doorType = rayGetDefaultDoor();
+                    }
+
                     // Start closing if not already closed
                     if (cell->doorOpen > TO_FX(0))
                     {

@@ -155,7 +155,7 @@ static void summonEnemy(ray_t* ray, rayMapCellType_t type)
         tileBB.pos.x = warpTile.x;
         tileBB.pos.y = warpTile.y;
         // If the tile is not passable, or it intersects with the player, try again
-    } while (!isPassableCell(&ray->map.tiles[warpTile.x][warpTile.y]) || rectRectIntersection(pBB, tileBB, NULL));
+    } while (!isPassableCell(&ray->map.tiles[warpTile.x][warpTile.y], true) || rectRectIntersection(pBB, tileBB, NULL));
 
     // Create an enemy on the random tile
     rayCreateEnemy(ray, type, 0, TO_FX(warpTile.x) + TO_FX_FRAC(1, 2), TO_FX(warpTile.y) + TO_FX_FRAC(1, 2));
@@ -356,7 +356,7 @@ bool rayEnemyHankMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
     // Update the enemy position if it's in bounds
     vec_t collision;
-    if (rayBoundingBoxFitsInMap(ray, bb, &collision))
+    if (rayBoundingBoxFitsInMap(ray, bb, true, &collision))
     {
         // Move Hank
         enemy->c.posX += delta.x;

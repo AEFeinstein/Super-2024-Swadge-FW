@@ -145,6 +145,14 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
                     map->tiles[x][y].doorType = map->tiles[x][y].type;
                 }
             }
+            else if (!CELL_IS_TYPE(cType, BG | DOOR))
+            {
+                // Change all opened non-door cells to floor
+                if (SCRIPT_DOOR_OPEN == map->visitedTiles[(y * ray->map.w) + x])
+                {
+                    map->tiles[x][y].type = rayGetDefaultFloor();
+                }
+            }
 
             // If the oType isn't empty
             if (EMPTY != oType)
@@ -477,7 +485,7 @@ void freeRayMap(rayMap_t* map)
  * @param cell The cell type to check
  * @return true if the cell can be passed through, false if it cannot
  */
-bool isPassableCell(rayMapCell_t* cell)
+bool isPassableCell(rayMapCell_t* cell, bool isEnemy)
 {
     // Never pass through walls or closed doors
     if (CELL_IS_TYPE(cell->type, BG | WALL) ||
@@ -486,6 +494,11 @@ bool isPassableCell(rayMapCell_t* cell)
         // or opening doors
         cell->openingDirection > 0)
     {
+        return false;
+    }
+    else if (isEnemy && BG_FLOOR_HOLE == cell->type)
+    {
+        // Enemies won't walk over holes
         return false;
     }
     else
