@@ -45,5 +45,5 @@ int gs_randomInt(int lowerBound, int upperBound)
 // Use pos 0 to check if the rightmost bit is 1.
 bool gs_checkBit(uint32_t var, uint8_t pos)
 {
-    return (var) & (1 << pos);
+    return (var) & (((uint32_t)1) << pos);
 }

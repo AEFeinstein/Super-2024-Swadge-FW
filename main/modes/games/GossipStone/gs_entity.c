@@ -1510,32 +1510,32 @@ void gs_drawCrystalBall(gs_entity_t* self)
             color += getSin1024(centerRadiusAngle) + getSin1024(originRadiusAngle);
 
             // We've added four sine waves, so -4 thru 4 must become 0 thru 216 (number of colors)
-            color = ((color + 4096) * cbData->colorScaling) >> 12;
+            color   = ((color + 4096) * cbData->colorScaling) >> 12;
             *(fb++) = (paletteColor_t)color;
         }
-        fb+=152; //TFT_WIDTH - w
+        fb += 152; // TFT_WIDTH - w
     }
 
     drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[0], 7, 122);
     drawWsg(&self->gameData->assets[self->assetIndex].frames[0], 140, 122, true, false, 0);
     drawWsg(&self->gameData->assets[self->assetIndex].frames[1], 76, 3, false, false, 0);
 
-    int16_t xOff = 5;
+    int16_t xOff = 10;
     int16_t yOff = 50;
     if (self->gameData->attendeesMisery >= 0)
     {
-        drawTextWordWrapCentered(&self->gameData->font_big, c543, cbData->dynamicText, &xOff, &yOff, 275, yOff + 80);
-        xOff = 5;
-        yOff = 212;
-        drawTextWordWrapCentered(&self->gameData->font_gossip, c543, "chance to hear new gossip", &xOff, &yOff, 275,
-                                 TFT_HEIGHT);
+        drawTextWordWrapCentered(&self->gameData->font_big, c543, cbData->dynamicText, &xOff, &yOff, 270, yOff + 80);
+        xOff = 10;
+        yOff = 204;
+        drawTextWordWrapCentered(&self->gameData->font_gossip, c543, "chance to hear new gossip", &xOff, &yOff, 270,
+                                 TFT_HEIGHT + 1);
     }
     else
     {
-        xOff = 5;
-        yOff = 212;
-        drawTextWordWrapCentered(&self->gameData->font_gossip, c543, cbData->dynamicText, &xOff, &yOff, 275,
-                                 TFT_HEIGHT);
+        xOff = 10;
+        yOff = 204;
+        drawTextWordWrapCentered(&self->gameData->font_gossip, c543, cbData->dynamicText, &xOff, &yOff, 270,
+                                 TFT_HEIGHT + 1);
     }
 }
 
