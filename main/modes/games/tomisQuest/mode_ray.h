@@ -381,8 +381,14 @@ typedef enum
 
 typedef enum
 {
-    LULLABY = 0, ///< Doria's Lullaby
-    SAINTS  = 1, ///< When the Saints Go Marching In
+    LULLABY               = 0, ///< Doria's Lullaby
+    SAINTS                = 1, ///< When the Saints Go Marching In
+    _34518                = 2, ///< 34518
+    FLINTSTONES           = 3, ///< Meet the Flintstones
+    HOT_CROSS_BUNS        = 4, ///< Hot Cross Buns
+    RING_AROUND_THE_ROSIE = 5, ///< Ring Around the Rosie
+    SHAVE_AND_A_HAIRCUT   = 6, ///< Shave and a Haircut
+    ZELDAS_LULLABY        = 7, ///< Zelda's Lullaby
 } songType_t;
 
 typedef enum
