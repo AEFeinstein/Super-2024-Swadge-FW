@@ -475,6 +475,8 @@ static void loadFromSwadgePass(void)
             }
             trophySetChecklistTask(&fcTrophies[FC_TR_ONE_OF_EACH], sfp->pCard.attendeeType, true, true);
 
+            // TODO: Add team score
+
             // Clean up
             setPacketUsedByMode(spd, &fairyCollectionMode, true);
             if (!alreadyExists)
