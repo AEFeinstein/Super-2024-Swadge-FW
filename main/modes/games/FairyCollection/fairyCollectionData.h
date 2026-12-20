@@ -15,7 +15,7 @@
 // Defines
 //==============================================================================
 
-#define FC_MAX_NUM_FAIRIES  60
+#define FC_MAX_NUM_FAIRIES  300
 #define FC_NUM_YEAR_OPTIONS 16
 
 //==============================================================================
@@ -87,8 +87,8 @@ typedef enum
     FC_CARD_FRUIT,
     FC_CARD_NATURE,
     FC_CARD_URINAL,
-    FC_CARD_8,
-    FC_CARD_RED,
+    FC_CARD_BEAN_CATCH,
+    FC_CARD_BOMBADEETLE,
     FC_CARD_ORANGE,
     FC_CARD_YELLOW,
     FC_CARD_GREEN,
