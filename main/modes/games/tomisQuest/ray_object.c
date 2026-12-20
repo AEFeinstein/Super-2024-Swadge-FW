@@ -1027,16 +1027,19 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
  */
 void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool setScriptOpen, bool playSfx)
 {
+    // Convenience
+    rayMapCell_t* cell = &ray->map.tiles[x][y];
+
     // Do additional things if the door is opening
     if (isOpening)
     {
         // Turn DOOR into FLOOR for drawing the background. The animated door will be in the foreground
-        ray->map.tiles[x][y].type = rayGetDefaultFloor();
+        cell->type = rayGetDefaultFloor();
 
         // Start opening if not already open
-        if (ray->map.tiles[x][y].doorOpen < TO_FX(1))
+        if (cell->doorOpen < TO_FX(1))
         {
-            ray->map.tiles[x][y].openingDirection = 1;
+            cell->openingDirection = 1;
 
             if (setScriptOpen)
             {
@@ -1056,10 +1059,18 @@ void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool se
     }
     else
     {
-        // Start closing if not already closed
-        if (ray->map.tiles[x][y].doorOpen > TO_FX(0))
+        // If the door is partially open
+        if ((0 < cell->openingDirection) && (cell->doorOpen > TO_FX(0)))
         {
-            ray->map.tiles[x][y].openingDirection = -1;
+            // Switch door type to unlocked (which usually happens when fully open)
+            // so that a locked door isn't accidentally closed forever
+            cell->doorType = rayGetDefaultDoor();
+        }
+
+        // Start closing if not already closed
+        if (cell->doorOpen > TO_FX(0))
+        {
+            cell->openingDirection = -1;
         }
     }
 
@@ -1099,6 +1110,14 @@ void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool se
                 }
                 else
                 {
+                    // If the door is partially open
+                    if ((0 < cell->openingDirection) && (cell->doorOpen > TO_FX(0)))
+                    {
+                        // Switch door type to unlocked (which usually happens when fully open)
+                        // so that a locked door isn't accidentally closed forever
+                        cell->doorType = rayGetDefaultDoor();
+                    }
+
                     // Start closing if not already closed
                     if (cell->doorOpen > TO_FX(0))
                     {
