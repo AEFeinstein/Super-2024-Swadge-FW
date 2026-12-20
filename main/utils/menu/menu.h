@@ -184,6 +184,7 @@ typedef struct _menu_t
     int32_t batteryReadTimer;       ///< A timer to read the battery every 10s
     int batteryLevel;               ///< Legacy battery measurement for older swadges
     batteryStatus_t batteryStatus;  ///< Percentage, charge state, and validity
+    uint8_t batteryPercentSmoothed; ///< Averaged battery percentage
     uint8_t batteryHistory[20];     ///< Recent battery level readings to smooth data over time
     uint8_t batteryHistoryIdx;      ///< Index of next battery level history reading to be inserted
     uint8_t batteryChargeAnimState; ///< Level for charging animation

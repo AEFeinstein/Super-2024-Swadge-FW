@@ -437,7 +437,7 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
     // Only poll the battery if requested
     if (menu->showBattery)
     {
-        // Read battery every 10s
+        // Read battery every .5s
         RUN_TIMER_EVERY(menu->batteryReadTimer, 500000, elapsedUs, {
             menu->batteryStatus = readBatteryStatus();
             if (menu->batteryStatus.valid)
@@ -450,6 +450,26 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
             }
             menu->batteryHistoryIdx = (menu->batteryHistoryIdx + 1) % ARRAY_SIZE(menu->batteryHistory);
 
+            // Set first value after 5 readings (2.5s), then refresh every 20 readings (10s)
+            if (menu->batteryHistoryIdx == 5)
+            {
+                uint32_t batteryPctSum   = 0;
+                uint16_t batteryReadings = 0;
+                for (int i = 0; i < ARRAY_SIZE(menu->batteryHistory); i++)
+                {
+                    if (menu->batteryHistory[i] > 0)
+                    {
+                        batteryPctSum += menu->batteryHistory[i];
+                        batteryReadings++;
+                    }
+                }
+                if (batteryReadings > 0)
+                {
+                    menu->batteryPercentSmoothed = batteryPctSum / batteryReadings;
+                }
+            }
+
+            // 3-step animation while charging: 33%, 67%, 100%
             if (menu->batteryStatus.chargeState == BATT_CHARGING)
             {
                 menu->batteryChargeAnimState = (menu->batteryChargeAnimState + 1) % 3;
@@ -627,23 +647,8 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
             switch (battery->chargeState)
             {
                 case BATT_NOT_CHARGING:
-                {
-                    uint32_t batteryPctSum   = 0;
-                    uint16_t batteryReadings = 0;
-                    for (int i = 0; i < ARRAY_SIZE(menu->batteryHistory); i++)
-                    {
-                        if (menu->batteryHistory[i] > 0)
-                        {
-                            batteryPctSum += menu->batteryHistory[i];
-                            batteryReadings++;
-                        }
-                    }
-                    if (batteryReadings > 10)
-                    {
-                        batteryPct = batteryPctSum / batteryReadings;
-                    }
+                    batteryPct = menu->batteryPercentSmoothed;
                     break;
-                }
 
                 case BATT_CHARGING:
                     batteryPct = 100 * (menu->batteryChargeAnimState + 1) / 3;
