@@ -125,7 +125,7 @@ static void gs_enterMode(void)
     // 99328 is 1024 * 97
     gs_decodeSpace
         = heap_caps_malloc_tag(99328, MALLOC_CAP_SPIRAM, "decodeSpace"); // TODO change the size to the largest sprite
-    loadFont(IBM_VGA_8_FONT, &gameData->font_gossip, true);
+    loadFont(MINISHCAP_FONT, &gameData->font_gossip, true);
     makeOutlineFont(&gameData->font_gossip, &gameData->font_outline, true);
     loadFont(OXANIUM_FONT, &gameData->font_big, true);
 
