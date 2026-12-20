@@ -288,6 +288,12 @@ static void rayEnterMode(void)
     loadMidiFile(TQM_DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, true);
     loadMidiFile(TQM_DORIAS_LULLABY_REPRISE_MID, &ray->song_lullaby_reprise, true);
     loadMidiFile(TQM_SAINTS_MID, &ray->song_saints, true);
+    loadMidiFile(TQM_34518_MID, &ray->song_34518, true);
+    loadMidiFile(TQM_FLINTSTONES_MID, &ray->song_flintstones, true);
+    loadMidiFile(TQM_HOT_CROSS_BUNS_MID, &ray->song_hot_cross_buns, true);
+    loadMidiFile(TQM_RING_AROUND_THE_ROSIE_MID, &ray->song_ring_around_the_rosie, true);
+    loadMidiFile(TQM_SHAVE_AND_A_HAIRCUT_MID, &ray->song_shave_and_a_haircut, true);
+    loadMidiFile(TQM_ZELDAS_LULLABY_MID, &ray->song_zeldas_lullaby, true);
 
     // Set the menu as the screen
     raySwitchToScreen(RAY_MENU);
@@ -350,6 +356,12 @@ static void rayExitMode(void)
     unloadMidiFile(&ray->song_lullaby_short);
     unloadMidiFile(&ray->song_lullaby_reprise);
     unloadMidiFile(&ray->song_saints);
+    unloadMidiFile(&ray->song_34518);
+    unloadMidiFile(&ray->song_flintstones);
+    unloadMidiFile(&ray->song_hot_cross_buns);
+    unloadMidiFile(&ray->song_ring_around_the_rosie);
+    unloadMidiFile(&ray->song_shave_and_a_haircut);
+    unloadMidiFile(&ray->song_zeldas_lullaby);
 
     // Free the game state
     heap_caps_free(ray);

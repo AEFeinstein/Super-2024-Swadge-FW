@@ -940,10 +940,16 @@ typedef struct rayGame
     midiFile_t sfx_item_get;    ///< SFX when an item is obtained
     midiFile_t sfx_game_over;   ///< SFX when the game is over
 
-    midiFile_t song_lullaby_first;   ///<
-    midiFile_t song_lullaby_short;   ///<
-    midiFile_t song_lullaby_reprise; ///<
-    midiFile_t song_saints;          ///<
+    midiFile_t song_lullaby_first;         ///<
+    midiFile_t song_lullaby_short;         ///<
+    midiFile_t song_lullaby_reprise;       ///<
+    midiFile_t song_saints;                ///<
+    midiFile_t song_34518;                 ///<
+    midiFile_t song_flintstones;           ///<
+    midiFile_t song_hot_cross_buns;        ///<
+    midiFile_t song_ring_around_the_rosie; ///<
+    midiFile_t song_shave_and_a_haircut;   ///<
+    midiFile_t song_zeldas_lullaby;        ///<
 
     int32_t ledTimer;     ///< A timer to change LED hue
     int32_t ledHue;       ///< The current LED hue
