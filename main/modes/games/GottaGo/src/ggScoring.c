@@ -475,6 +475,7 @@ static void initHSTableFomSwadgepass(swadgeMode_t* mode, ggHSTable_t* tables)
         updateHSTable(&tables[2], packet->gottaGo.totalScore, packet->username);
         updateHSTable(&tables[3], packet->gottaGo.adjScore, packet->username);
         setPacketUsedByMode(data, mode, true);
+        currNode = currNode->next;
     }
     dacStart();
 }
