@@ -145,6 +145,14 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
                     map->tiles[x][y].doorType = map->tiles[x][y].type;
                 }
             }
+            else if (!CELL_IS_TYPE(cType, BG | DOOR))
+            {
+                // Change all opened non-door cells to floor
+                if (SCRIPT_DOOR_OPEN == map->visitedTiles[(y * ray->map.w) + x])
+                {
+                    map->tiles[x][y].type = rayGetDefaultFloor();
+                }
+            }
 
             // If the oType isn't empty
             if (EMPTY != oType)
