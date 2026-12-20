@@ -524,26 +524,10 @@ static void convertMACToInt(char* mac, uint8_t* i)
 {
     for (int idx = 0; idx < 3; idx++)
     {
-        char c[3];
-        char* endptr;
+        char c[3] = {0};
         strncpy(c, &mac[6 + idx * 2], 2);
-        ESP_LOGE("SP", "mac[%d] = %s", idx, &mac[6 + idx * 2]);
-        // FIXME: Randomly crashes?
-        // - 43AA23E046BE
-        // - A45527058EB5
-        i[idx] = strtol(c, &endptr, 16);
-        if (endptr == mac)
-        {
-            ESP_LOGI("SP", "No digits were found.\n");
-        }
-        else if (*endptr != '\0')
-        {
-            ESP_LOGI("SP", "Invalid character: %c\n", *endptr);
-        }
-        else
-        {
-            ESP_LOGI("SP", "The number is: %x\n", i[idx]);
-        }
+        i[idx] = strtol(c, NULL, 16);
+        // NOTE: If this crashes here, see if it's a specific MAC Address
     }
 }
 
