@@ -137,7 +137,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "Yellow Team's Score",
         .description = "Number One, as Expected",
-        .image       = NO_IMAGE_SET,  // FIXME: Replace art
+        .image       = NO_IMAGE_SET, // FIXME: Replace art
         .type        = TROPHY_TYPE_PROGRESS,
         .difficulty  = TROPHY_DIFF_EXTREME,
         .maxVal      = 15000,
@@ -190,7 +190,7 @@ typedef struct
     // Resources
     font_t font;
     font_t halfFont;
-    font_t smallFont;
+    font_t* smallFont;
     midiFile_t bgmDay;
     midiFile_t bgmNight;
 
@@ -264,7 +264,7 @@ static void fcEnterMode(void)
     fcd->fcspf = (fcspField_t*)heap_caps_calloc(1, sizeof(fcspField_t), MALLOC_CAP_8BIT);
     loadFont(PIX_ROMANA_FONT, &fcd->font, true);
     loadFont(PIX_ROMANA_HALF_FONT, &fcd->halfFont, true);
-    loadFont(IBM_VGA_8_FONT, &fcd->smallFont, true);
+    fcd->smallFont = getSysFont();
     loadUserFairy();
     loadFromSwadgePass();
     loadMidiFile(FREDWARD_2_MID, &fcd->bgmDay, true);
@@ -307,7 +307,6 @@ static void fcEnterMode(void)
     }
 
     fcd->state = FC_MENU;
-    // TODO: Make software/mode to blast random swadgepasses for stress testing
 }
 
 static void fcExitMode(void)
@@ -334,7 +333,6 @@ static void fcExitMode(void)
     unloadMidiFile(&fcd->bgmNight);
     deinitMenuZorldoRenderer(fcd->zr);
     deinitMenu(fcd->menu);
-    freeFont(&fcd->smallFont);
     freeFont(&fcd->halfFont);
     freeFont(&fcd->font);
     heap_caps_free(fcd->fcspf);
@@ -358,7 +356,7 @@ static void fcMainLoop(int64_t elapsedUs)
         }
         case FC_SP:
         {
-            fcDrawSPField(fcd->fcspf, &fcd->font, &fcd->halfFont, &fcd->smallFont, elapsedUs);
+            fcDrawSPField(fcd->fcspf, &fcd->font, &fcd->halfFont, fcd->smallFont, elapsedUs);
             if (fcRunSPField(fcd->fcspf))
             {
                 fcDeInitSPField(fcd->fcspf);
@@ -368,7 +366,7 @@ static void fcMainLoop(int64_t elapsedUs)
         }
         case FC_CREATOR:
         {
-            fcDrawCreation(fcd->fcdd, &fcd->smallFont, elapsedUs);
+            fcDrawCreation(fcd->fcdd, fcd->smallFont, elapsedUs);
             if (fcRunCreation(fcd->fcdd))
             {
                 if (fcd->fcdd->df.fsp->pCard.initialized)
@@ -439,6 +437,7 @@ static void loadFromSwadgePass(void)
         savedProfile_t* sfp    = &fcd->sps[currIdx];
         swadgePassPacket_t spp = spd->data.packet;
         // Convert MAC
+        ESP_LOGE("SP", "CurrIdx: %d", currIdx);
         convertMACToInt(spd->key, i);
         for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
         {
@@ -474,7 +473,7 @@ static void loadFromSwadgePass(void)
             {
                 trophyUpdate(&fcTrophies[FC_TR_FIFTEEN_PLUS], 1, true);
             }
-            trophySetChecklistTask(&fcTrophies[FC_TR_ONE_OF_EACH], 0x1 << sfp->pCard.attendeeType, true, true);
+            trophySetChecklistTask(&fcTrophies[FC_TR_ONE_OF_EACH], sfp->pCard.attendeeType, true, true);
 
             // Clean up
             setPacketUsedByMode(spd, &fairyCollectionMode, true);
@@ -524,8 +523,25 @@ static void convertMACToInt(char* mac, uint8_t* i)
     for (int idx = 0; idx < 3; idx++)
     {
         char c[3];
+        char* endptr;
         strncpy(c, &mac[6 + idx * 2], 2);
-        i[idx] = strtol(c, NULL, 16);
+        ESP_LOGE("SP", "mac[%d] = %s", idx, &mac[6 + idx * 2]);
+        // FIXME: Randomly crashes?
+        // - 43AA23E046BE
+        // - A45527058EB5
+        i[idx] = strtol(c, &endptr, 16);
+        if (endptr == mac)
+        {
+            ESP_LOGI("SP", "No digits were found.\n");
+        }
+        else if (*endptr != '\0')
+        {
+            ESP_LOGI("SP", "Invalid character: %c\n", *endptr);
+        }
+        else
+        {
+            ESP_LOGI("SP", "The number is: %x\n", i[idx]);
+        }
     }
 }
 
@@ -544,6 +560,10 @@ static void updateLEDs(int64_t elapsedUs)
             {
                 if (fcd->fcspf->drawCard)
                 {
+                    if (fcd->fcspf->f[fcd->fcspf->fairyIndex].fsp == NULL)
+                    {
+                        continue;
+                    }
                     switch (fcd->fcspf->f[fcd->fcspf->fairyIndex].fsp->pCard.team)
                     {
                         case FC_RED:
@@ -670,11 +690,8 @@ static void updateLEDs(int64_t elapsedUs)
             }
         });
 
-    RUN_TIMER_EVERY(fcd->spawnTimer, 1500000, elapsedUs,
-        int idx = 6 + esp_random() % (CONFIG_NUM_LEDS - 6);
-        fcd->leds[idx].b = 240;
-        fcd->leds[idx].g = 240;
-    );
+    RUN_TIMER_EVERY(fcd->spawnTimer, 1500000, elapsedUs, int idx = 6 + esp_random() % (CONFIG_NUM_LEDS - 6);
+                    fcd->leds[idx].b = 240; fcd->leds[idx].g = 240;);
 
     setLeds(fcd->leds, CONFIG_NUM_LEDS);
 }
