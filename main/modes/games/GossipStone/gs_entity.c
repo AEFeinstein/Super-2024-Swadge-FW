@@ -1830,6 +1830,10 @@ void gs_updateCrystalBall(gs_entity_t* self)
     {
         ((gs_crystalBall_t*)self->data)->colorScaling = (1023 - self->gameData->touchState[0].position) / 10;
     }
+    if (self->gameData->touchState[1].touched)
+    {
+        ((gs_crystalBall_t*)self->data)->radiusShift = (1023 - self->gameData->touchState[1].position) / 171 + 3;
+    }
 }
 
 void gs_drawCrystalBall(gs_entity_t* self)
@@ -1865,14 +1869,22 @@ void gs_drawCrystalBall(gs_entity_t* self)
             // https://lodev.org/cgtutor/plasma.html
             int32_t color = getSin1024((int16_t)((((x * 358) >> 7) + clockAngle1) % 360));
             color += getSin1024((int16_t)((((y * 179) >> 7) + clockAngle2) % 360));
+            uint32_t radiusSquared = (uint32_t)(foo * foo + bar * bar);
             int16_t centerRadiusAngle
-                = (int16_t)((((int32_t)(sqrt((double)(foo * foo + bar * bar)) * 764) >> 7) + clockAngle3) % 360);
+                = (int16_t)((((int32_t)integerSquareRoot(radiusSquared) * 764) >> cbData->radiusShift) + clockAngle3)
+                  % 360;
+            color += radiusSquared << 1;
+            radiusSquared = (uint32_t)(x * x + y * y);
             int16_t originRadiusAngle
-                = (int16_t)((((int32_t)(sqrt((double)(x * x + y * y)) * 764) >> 7) + clockAngle4) % 360);
+                = (int16_t)((((int32_t)integerSquareRoot(radiusSquared) * 764) >> 7) + clockAngle4) % 360;
             color += getSin1024(centerRadiusAngle) + getSin1024(originRadiusAngle);
 
             // We've added four sine waves, so -4 thru 4 must become 0 thru 216 (number of colors)
-            color   = ((color + 4096) * cbData->colorScaling) >> 12;
+            color = ((color + 4096) * cbData->colorScaling) >> 12;
+            if (color > cTransparent)
+            {
+                color = cTransparent;
+            }
             *(fb++) = (paletteColor_t)color;
         }
         fb += 152; // TFT_WIDTH - w

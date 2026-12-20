@@ -674,6 +674,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
             if (gameData->attendeesMisery >= 0)
             {
                 cbData->colorScaling = 102;
+                cbData->radiusShift  = 6;
                 sprintf(cbData->dynamicText, "%.1f%%\n",
                         (float)100
                             * (float)((GOSSIP_COUNT - 1)
@@ -684,6 +685,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
             else
             {
                 cbData->colorScaling = 27;
+                cbData->radiusShift  = 6;
                 sprintf(cbData->dynamicText, "After %d shakes, a new item appeared in the menu.\n",
                         (int)(gameData->attendeesMisery * -1));
                 crystalBall->updateFunction = gs_updateCrystalBall;
