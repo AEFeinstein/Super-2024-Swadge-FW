@@ -138,6 +138,30 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     {
         case TQ_EN_WIZARD_ST_WARPING:
         {
+            // First make sure the camera is not moving
+            if (ray->p.cameraTarget.x != ray->camera.x || ray->p.cameraTarget.y != ray->camera.y)
+            {
+                // No warping during camera movement
+                break;
+            }
+
+            // Then make sure the wizard is in a visible cell
+            vec_t wizCell = {.x = FROM_FX(enemy->c.posX), .y = FROM_FX(enemy->c.posY)};
+
+            vec_t camCell = {
+                .x = ray->camera.x / CELL_SIZE,
+                .y = ray->camera.y / CELL_SIZE,
+            };
+
+            if (wizCell.x < camCell.x ||                            //
+                wizCell.x >= camCell.x + (TFT_WIDTH / CELL_SIZE) || //
+                wizCell.y < camCell.y ||                            //
+                wizCell.y >= camCell.y + (TFT_HEIGHT / CELL_SIZE))
+            {
+                // Off-screen wizards don't warp
+                break;
+            }
+
             state->vel.x = 0;
             state->vel.y = 0;
 
