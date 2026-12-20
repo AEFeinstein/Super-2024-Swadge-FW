@@ -231,6 +231,7 @@ typedef struct
     uint16_t score;
     int32_t highScoreGameA;
     int32_t highScoreGameB;
+    uint8_t beanSoundBank;
 
     menu_t* menu;
     menuZorldoRenderer_t* menuRenderer;
@@ -355,6 +356,8 @@ void beancatchEnterMode(void)
         beancatch->highScoreGameB = 0;
     }
 
+    beancatch->beanSoundBank = 0;
+
     beancatch->state     = BC_ST_ACL;
     beancatch->tempState = BC_ST_NULL;
 
@@ -421,7 +424,7 @@ void beancatchMainLoop(int64_t elapsedUs)
 
     beancatch->prevBtnState = beancatch->btnState;
 
-    DRAW_FPS_COUNTER(beancatch->lcdNumbersFont);
+    //DRAW_FPS_COUNTER(beancatch->lcdNumbersFont);
 }
 
 void bcPopulateMenu(void)
@@ -598,7 +601,7 @@ void bcUpdateGame(void)
 
                     if (beancatch->state != BC_ST_CLOCK)
                     {
-                        globalMidiPlayerPlaySong(&beancatch->sounds[beancatch->currentConveyor], MIDI_SFX);
+                        globalMidiPlayerPlaySong(&beancatch->sounds[BC_SOUND_CHORDS[beancatch->beanSoundBank][beancatch->currentConveyor]], MIDI_SFX);
                     }
                     /* comment out the below "else" for AUTOPLAY*/
                     else if (beancatch->beans[beancatch->currentConveyor] & 0b100000)
@@ -1204,6 +1207,7 @@ void bcScorePoint(void)
     if (previousScoreHundredsDigit != scoreHundredsDigit && scoreHundredsDigit != 9)
     {
         beancatch->waitLoopMax += 7;
+        beancatch->beanSoundBank = 0;
 
         if (beancatch->strikes > 0 && (scoreHundredsDigit == 2 || scoreHundredsDigit == 5))
         {
@@ -1216,6 +1220,8 @@ void bcScorePoint(void)
     }
     else if (previousScoreTensDigit != scoreTensDigit)
     {
+        beancatch->beanSoundBank = scoreTensDigit;
+        
         beancatch->waitLoopMax--;
         if (beancatch->waitLoopMax < 6)
         {
@@ -1277,6 +1283,7 @@ void bcNewGame(void)
     beancatch->beanInDanger        = BC_CONVEYOR_NULL;
     beancatch->emptyLoopCountdown  = 0;
     beancatch->eggyDevitoed        = false;
+    beancatch->beanSoundBank = 0;
 
     beancatch->refreshScreen = true;
 }
