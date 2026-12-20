@@ -66,8 +66,9 @@ typedef struct
     bool menuFontAllocated;          ///< true if this font was allocated by the renderer and should be freed by
                                      ///< deinitMenuZorldoRenderer()
 
+    int32_t titleMarqueeTimer;    ///< The timer for marquee-ing the title text, if too long to fit
+    const char* prevTitle;        ///< The last title we were displaying. Used for resetting the marquee timer.
     int32_t selectedMarqueeTimer; ///< The timer for marquee-ing the selected item text, if too long to fit
-    int32_t shadowMarqueeTimer;   ///< The timer for marquee-ing the selected item text, if too long to fit
     int32_t pageArrowTimer;       ///< The timer for blinking page up/down arrows
     node_t* currentItem;          ///< The currently selected menu item, resets ::selectedMarqueeTimer when changed
 

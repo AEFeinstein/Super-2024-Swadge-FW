@@ -92,7 +92,7 @@ menuZorldoRenderer_t* initMenuZorldoRenderer(font_t* titleFont, font_t* menuFont
     loadWsg(ZORLDO_MENU_EWI_WSG, &renderer->ewi, true);
     loadWsg(ZORLDO_MENU_BATTERY_WSG, &renderer->battery, true);
     loadWsg(ZORLDO_MENU_BATTERY_ERROR_WSG, &renderer->batteryError, true);
-    loadWsg(ZORLDO_MENU_TOMI_WSG, &renderer->tomi, true);
+    loadWsg(OBJ_ENEMY_NPC_FAIRY_TOMI_WSG, &renderer->tomi, true);
 
     loadWsg(ZORLDO_MENU_ARROW_PAGE_UP_WSG, &renderer->arrowPageUp, true);
     loadWsg(ZORLDO_MENU_ARROW_RIGHT_WSG, &renderer->arrowRight, true);
@@ -267,7 +267,7 @@ static void drawMenuText(menuZorldoRenderer_t* renderer, const char* text, int16
         drawRoundedRect(boxX - 2, boxY - 2, TFT_WIDTH - boxX + 2, boxY + boxHeight + 2, 1, cTransparent,
                         renderer->textOutlineColor);
 
-        renderer->tomiYTarget = y + renderer->menuFont->height / 2 - 2;
+        renderer->tomiYTarget = y + renderer->menuFont->height / 2 - 7;
         if (renderer->tomiYPos == 0)
         {
             renderer->tomiYPos = renderer->tomiYTarget;
@@ -279,13 +279,13 @@ static void drawMenuText(menuZorldoRenderer_t* renderer, const char* text, int16
     {
         // Drop shadow
         drawTextMarquee(renderer->menuFont, renderer->textOutlineColor, text, textX + 1, textY + 0,
-                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->shadowMarqueeTimer);
+                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->selectedMarqueeTimer);
         drawTextMarquee(renderer->menuFont, renderer->textOutlineColor, text, textX - 1, textY + 0,
-                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->shadowMarqueeTimer);
+                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->selectedMarqueeTimer);
         drawTextMarquee(renderer->menuFont, renderer->textOutlineColor, text, textX + 0, textY + 1,
-                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->shadowMarqueeTimer);
+                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->selectedMarqueeTimer);
         drawTextMarquee(renderer->menuFont, renderer->textOutlineColor, text, textX + 0, textY - 1,
-                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->shadowMarqueeTimer);
+                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->selectedMarqueeTimer);
         // Text
         drawTextMarquee(renderer->menuFont, renderer->textFillColor, text, textX, textY,
                         textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->selectedMarqueeTimer);
@@ -465,17 +465,24 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
     RUN_TIMER_EVERY(renderer->pageArrowTimer, ARROW_PERIOD_US, elapsedUs, {});
 
     // Run a timer to scroll text
+    if (menu->title != renderer->prevTitle)
+    {
+        renderer->titleMarqueeTimer = 0;
+        renderer->prevTitle         = menu->title;
+    }
+    else
+    {
+        renderer->titleMarqueeTimer += elapsedUs;
+    }
     if (menu->currentItem != renderer->currentItem)
     {
         // Reset the timer when the item changes
         renderer->currentItem          = menu->currentItem;
         renderer->selectedMarqueeTimer = 0;
-        renderer->shadowMarqueeTimer   = 0;
     }
     else
     {
         renderer->selectedMarqueeTimer += elapsedUs;
-        renderer->shadowMarqueeTimer += elapsedUs;
     }
 
     // Clear the background
@@ -515,7 +522,23 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
     // Draw the title
     int16_t ewiY = y + (renderer->titleFont->height / 2 - renderer->ewi.h / 2) - 3;
     drawWsgSimple(&renderer->ewi, 11, ewiY);
-    drawTextShadow(renderer->titleFont, c555, c111, menu->title, 15, y);
+
+    int16_t titleRightPadding = 16;
+    if (menu->showBattery)
+    {
+        titleRightPadding = 22;
+    }
+    if (textWidth(renderer->titleFont, menu->title) > TFT_WIDTH - 15 - titleRightPadding)
+    {
+        drawTextMarquee(renderer->titleFont, c111, menu->title, 15 + 1, y + 1, TFT_WIDTH - titleRightPadding,
+                        &renderer->titleMarqueeTimer);
+        drawTextMarquee(renderer->titleFont, c555, menu->title, 15, y, TFT_WIDTH - titleRightPadding,
+                        &renderer->titleMarqueeTimer);
+    }
+    else
+    {
+        drawTextShadow(renderer->titleFont, c555, c111, menu->title, 15, y);
+    }
 
     // Move to drawing the rows
     y = Y_ITEM_START;
@@ -587,7 +610,7 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
         }
         float tomiX = getSin1024(renderer->tomiXDegrees) / 50.0;
         float tomiY = getSin1024(renderer->tomiYDegrees) / 300.0;
-        drawWsgSimple(&renderer->tomi, 175 + tomiX, renderer->tomiYPos + tomiY);
+        drawWsgSimple(&renderer->tomi, 185 + tomiX, renderer->tomiYPos + tomiY);
     }
 
     if (menu->showBattery)
