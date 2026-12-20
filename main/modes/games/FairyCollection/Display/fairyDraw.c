@@ -132,14 +132,14 @@ void fcGenerateFairy(drawFairy_t* f)
 
 void fcGenerateRandomFairy(drawFairy_t* df)
 {
-    df->fsp->fairy.aura = esp_random() % 8;
-    df->fsp->fairy.body = esp_random() % 8;
-    df->fsp->fairy.charm = esp_random() % 8;
-    df->fsp->fairy.color = esp_random() % 8;
-    df->fsp->fairy.filling = esp_random() % 8;
+    df->fsp->fairy.aura     = esp_random() % 8;
+    df->fsp->fairy.body     = esp_random() % 8;
+    df->fsp->fairy.charm    = esp_random() % 8;
+    df->fsp->fairy.color    = esp_random() % 8;
+    df->fsp->fairy.filling  = esp_random() % 8;
     df->fsp->fairy.pedestal = esp_random() % 8;
-    df->fsp->fairy.shape = esp_random() % 8;
-    df->fsp->fairy.wing = esp_random() % 8;
+    df->fsp->fairy.shape    = esp_random() % 8;
+    df->fsp->fairy.wing     = esp_random() % 8;
     fcGenerateFairy(df);
 }
 
@@ -231,7 +231,9 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd, int64_t elaps
     // Name
     setUsernameFrom32(nd, f->fsp->packedName);
     paletteColor_t textCol = c555;
-    if (f->fsp->pCard.cardBG == FC_CARD_BIG_BUG || f->fsp->pCard.cardBG == FC_CARD_ZELDAMAP || f->fsp->pCard.cardBG == FC_CARD_URINAL)
+    if (f->fsp->pCard.cardBG == FC_CARD_BIG_BUG || f->fsp->pCard.cardBG == FC_CARD_ZELDAMAP
+        || f->fsp->pCard.cardBG == FC_CARD_URINAL || f->fsp->pCard.cardBG == FC_CARD_BEAN_CATCH
+        || f->fsp->pCard.cardBG == FC_CARD_BOMBADEETLE)
     {
         textCol = c000;
     }
