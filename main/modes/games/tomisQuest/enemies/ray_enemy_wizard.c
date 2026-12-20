@@ -30,7 +30,6 @@ typedef struct
     vec_q24_8 tempPos; ///< Used to put wizard off screen to make it "invisible"
     bool visible;
     wsg_t* sprites[4][2];
-    int32_t animTimer;
     int8_t spriteDirIdx;
     int8_t spriteIdx;
 } wizardState_t;
@@ -78,7 +77,7 @@ void rayInitEnemyWizard(ray_t* ray, rayEnemy_t* e)
     ws->sprites[3][1] = loadTexture(ray, OBJ_ENEMY_OWL_R2_WSG, EMPTY);
 
     ws->spriteDirIdx = 0;
-    ws->spriteIdx    = 1;
+    ws->spriteIdx    = 0;
     e->c.sprite      = ws->sprites[ws->spriteDirIdx][ws->spriteIdx];
     e->portrait      = e->c.sprite;
 
@@ -120,19 +119,6 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
     // Get a bounding box for where the enemy is
     rectangle_t bb = rayGetObjBB(&enemy->c);
-
-    if (TQ_EN_WIZARD_ST_IDLE != state->state)
-    {
-        // Quarter second animation timer
-        RUN_TIMER_EVERY(state->animTimer, 250000, elapsedUs, {
-            state->spriteIdx++;
-            if (state->spriteIdx == ARRAY_SIZE(state->sprites[0]))
-            {
-                state->spriteIdx = 0;
-            }
-            enemy->c.sprite = state->sprites[state->spriteDirIdx][state->spriteIdx];
-        });
-    }
 
     switch (state->state)
     {
@@ -191,6 +177,8 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 && !rectRectIntersection(rayGetPlayerBB(ray), proximityBox, NULL))
             {
                 state->state      = TQ_EN_WIZARD_ST_APPEARING;
+                state->spriteIdx  = 0;
+                enemy->c.sprite   = state->sprites[state->spriteDirIdx][state->spriteIdx];
                 state->tempPos.x  = enemy->c.posX;
                 state->tempPos.y  = enemy->c.posY;
                 state->stateTimer = 3000000;
@@ -262,9 +250,11 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                                 0, 0,                                     // Acceleration
                                 -1, false);
 
-                state->state = TQ_EN_WIZARD_ST_IDLE;
-
+                state->state      = TQ_EN_WIZARD_ST_IDLE;
                 state->stateTimer = 3000000;
+
+                state->spriteIdx = 1;
+                enemy->c.sprite  = state->sprites[state->spriteDirIdx][state->spriteIdx];
             }
 
             break;
@@ -276,6 +266,7 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             if (state->stateTimer < 0)
             {
                 state->state        = TQ_EN_WIZARD_ST_WARPING;
+                state->spriteIdx    = 0;
                 state->spriteDirIdx = 0;
                 enemy->c.sprite     = state->sprites[state->spriteDirIdx][state->spriteIdx];
             }
@@ -289,6 +280,7 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             {
                 state->state        = TQ_EN_WIZARD_ST_WARPING;
                 state->stateTimer   = 200000;
+                state->spriteIdx    = 0;
                 state->spriteDirIdx = 0;
                 enemy->c.sprite     = state->sprites[state->spriteDirIdx][state->spriteIdx];
             }
@@ -381,6 +373,8 @@ bool rayEnemyWizardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bulle
             // Bump for 250ms
             state->state      = TQ_EN_WIZARD_ST_BUMPED;
             state->stateTimer = 250000;
+            state->spriteIdx  = 1;
+            enemy->c.sprite   = state->sprites[state->spriteDirIdx][state->spriteIdx];
         }
         // fall through
         case OBJ_BULLET_ARROW:
