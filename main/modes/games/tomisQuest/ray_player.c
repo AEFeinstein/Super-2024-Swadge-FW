@@ -69,6 +69,8 @@ bool initializePlayer(ray_t* ray)
         // ray->p.i.haveBoomerang     = true;
         // ray->p.i.haveTurntables    = true;
         // ray->p.i.haveDoriasLullaby = true;
+        // ray->p.drawGame            = true;
+        // ray->p.cutsceneViewed      = 0xFFFFFFFF;
     }
     else
     {
@@ -401,7 +403,7 @@ void rayPlayerMove(ray_t* ray, uint32_t elapsedUs)
             // Check for horizontal movement
             movedBoundingBox.pos.x += deltaX;
             // If the player's new location doesn't fit
-            if (!rayBoundingBoxFitsInMap(ray, movedBoundingBox, NULL))
+            if (!rayBoundingBoxFitsInMap(ray, movedBoundingBox, false, NULL))
             {
                 // Unmove the player's bounding box
                 movedBoundingBox.pos.x -= deltaX;
@@ -412,7 +414,7 @@ void rayPlayerMove(ray_t* ray, uint32_t elapsedUs)
             // Check for vertical movement
             movedBoundingBox.pos.y += deltaY;
             // If the player's new location doesn't fit
-            if (!rayBoundingBoxFitsInMap(ray, movedBoundingBox, NULL))
+            if (!rayBoundingBoxFitsInMap(ray, movedBoundingBox, false, NULL))
             {
                 // Unmove the player's bounding box
                 movedBoundingBox.pos.y -= deltaY;
