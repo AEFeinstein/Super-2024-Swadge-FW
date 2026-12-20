@@ -149,7 +149,6 @@ void fcDeInitSPField(fcspField_t* fcspf)
     {
         fcFreeFairyImgs(&fcspf->f[idx]);
     }
-    // No free needed for fcspf->f since it's initialized with fcspf, not inside of it
 }
 
 bool fcRunSPField(fcspField_t* fcspf)
@@ -313,7 +312,7 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* s
         {
             nameData_t nd = {0};
             setUsernameFrom32(&nd, fcspf->f[fcspf->fairyIndex].fsp->packedName);
-            fcDrawFairyCard(fcspf->f, smallFont, &nd, elapsedUs);
+            fcDrawFairyCard(&fcspf->f[fcspf->fairyIndex], smallFont, &nd, elapsedUs);
             return;
         }
         else
