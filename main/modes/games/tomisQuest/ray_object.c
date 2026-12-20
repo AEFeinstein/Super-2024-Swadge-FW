@@ -827,6 +827,9 @@ void checkRayCollisions(ray_t* ray)
     currentNode = ray->scenery.first;
     while (currentNode != NULL)
     {
+        // Save this now to allow list iteration if the node is removed by a script
+        node_t* nextNode = currentNode->next;
+
         // Get a pointer from the linked list
         rayObjCommon_t* scenery = ((rayObjCommon_t*)currentNode->val);
         rectangle_t sceneryBB   = rayGetObjBB(scenery);
@@ -852,29 +855,51 @@ void checkRayCollisions(ray_t* ray)
 
                     // Scenery was shot
                     checkScriptShootObjs(ray, scenery->id, scenery->sprite);
+
+                    // Check if the current node was removed
+                    if (!nodeInList(&ray->scenery, currentNode))
+                    {
+                        // Node was removed by script
+                        currentNode = NULL;
+                        scenery     = NULL;
+                    }
                 }
             }
         }
 
-        // If a sword is being swung
-        if (ray->ps.swordActive > 0)
+        if (NULL != scenery)
         {
-            // If this scenery hasn't been hit with this slash yet
-            if (scenery->swordSwingId != ray->ps.swordSwingId)
+            // If a sword is being swung
+            if (ray->ps.swordActive > 0)
             {
-                // Check if the sword touches scenery
-                if (rectLineIntersection(rayGetObjBB(scenery), sword, NULL))
+                // If this scenery hasn't been hit with this slash yet
+                if (scenery->swordSwingId != ray->ps.swordSwingId)
                 {
-                    // Check scripts
-                    checkScriptShootObjs(ray, scenery->id, scenery->sprite);
-                    // Save the ID to not double-hit
-                    scenery->swordSwingId = ray->ps.swordSwingId;
+                    // Check if the sword touches scenery
+                    if (rectLineIntersection(rayGetObjBB(scenery), sword, NULL))
+                    {
+                        // Check scripts
+                        checkScriptShootObjs(ray, scenery->id, scenery->sprite);
+
+                        // Check if the current node was removed
+                        if (!nodeInList(&ray->scenery, currentNode))
+                        {
+                            // Node was removed by script
+                            currentNode = NULL;
+                            scenery     = NULL;
+                        }
+                        else
+                        {
+                            // Save the ID to not double-hit
+                            scenery->swordSwingId = ray->ps.swordSwingId;
+                        }
+                    }
                 }
             }
         }
 
-        // Iterate to the next node
-        currentNode = currentNode->next;
+        // Iterate to the next node safely
+        currentNode = nextNode;
     }
 }
 
@@ -1029,6 +1054,19 @@ void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool se
 {
     // Convenience
     rayMapCell_t* dCell = &ray->map.tiles[x][y];
+
+    // If opening something that isn't a door
+    if (!CELL_IS_TYPE(dCell->type, BG | DOOR))
+    {
+        // Simply change the type and be done with it
+        dCell->type = rayGetDefaultFloor();
+
+        if (setScriptOpen)
+        {
+            ray->map.visitedTiles[(y * ray->map.w) + x] = SCRIPT_DOOR_OPEN;
+        }
+        return;
+    }
 
     // Do additional things if the door is opening
     if (isOpening)
