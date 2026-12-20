@@ -260,7 +260,6 @@ static void bcUpdateGameOver(void);
 static void bcUpdatePause(void);
 static void bcUpdateMainMenu(void);
 
-
 static void bcDrawGame(void);
 static void bcDrawScoreHud(uint16_t value);
 static void bcDrawStrikes(void);
@@ -330,11 +329,11 @@ void beancatchEnterMode(void)
 
     loadFont(LCD_NUMBERS_FONT, &beancatch->lcdNumbersFont, false);
 
-    beancatch->usCounter             = 0;
-    beancatch->clockHours            = 0;
-    beancatch->clockMinutes          = 0;
-    beancatch->clockSeconds          = 0;
-    beancatch->clockSecondsPulse     = false;
+    beancatch->usCounter         = 0;
+    beancatch->clockHours        = 0;
+    beancatch->clockMinutes      = 0;
+    beancatch->clockSeconds      = 0;
+    beancatch->clockSecondsPulse = false;
 
     beancatch->refreshScreen = true;
 
@@ -402,13 +401,13 @@ void beancatchMainLoop(int64_t elapsedUs)
     beancatch->update();
 
     beancatch->clockSecondsPulse = false;
-    
+
     beancatch->usCounter += elapsedUs;
-    
+
     if (beancatch->usCounter > 999999)
     {
         beancatch->usCounter -= 1000000;
-        beancatch->clockSecondsPulse     = true;
+        beancatch->clockSecondsPulse = true;
     }
 
     // Get the current time
@@ -424,7 +423,7 @@ void beancatchMainLoop(int64_t elapsedUs)
 
     beancatch->prevBtnState = beancatch->btnState;
 
-    //DRAW_FPS_COUNTER(beancatch->lcdNumbersFont);
+    // DRAW_FPS_COUNTER(beancatch->lcdNumbersFont);
 }
 
 void bcPopulateMenu(void)
@@ -601,7 +600,9 @@ void bcUpdateGame(void)
 
                     if (beancatch->state != BC_ST_CLOCK)
                     {
-                        globalMidiPlayerPlaySong(&beancatch->sounds[BC_SOUND_CHORDS[beancatch->beanSoundBank][beancatch->currentConveyor]], MIDI_SFX);
+                        globalMidiPlayerPlaySong(
+                            &beancatch->sounds[BC_SOUND_CHORDS[beancatch->beanSoundBank][beancatch->currentConveyor]],
+                            MIDI_SFX);
                     }
                     /* comment out the below "else" for AUTOPLAY*/
                     else if (beancatch->beans[beancatch->currentConveyor] & 0b100000)
@@ -634,7 +635,7 @@ void bcUpdateGame(void)
     }
 
     beancatch->frameCounter++;
-    if(beancatch->frameCounter > 59)
+    if (beancatch->frameCounter > 59)
     {
         beancatch->frameCounter = 0;
     }
@@ -806,7 +807,7 @@ void bcUpdateMissClear(void)
 
     if (beancatch->frameCounter > 238)
     {
-        beancatch->strikes = 0;
+        beancatch->strikes    = 0;
         beancatch->halfStrike = false;
         bcResumeTempState();
         return;
@@ -1070,8 +1071,8 @@ void bcDrawGame(void)
                     {
                         segment = BC_LCD_SEGMENTS[BC_SEG_AM_LABEL];
                         drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
-                    } 
-                    else 
+                    }
+                    else
                     {
                         segment = BC_LCD_SEGMENTS[BC_SEG_PM_LABEL];
                         drawWsgSimple(&beancatch->wsgs[segment.wsgIndex], segment.x, segment.y);
@@ -1221,7 +1222,7 @@ void bcScorePoint(void)
     else if (previousScoreTensDigit != scoreTensDigit)
     {
         beancatch->beanSoundBank = scoreTensDigit;
-        
+
         beancatch->waitLoopMax--;
         if (beancatch->waitLoopMax < 6)
         {
@@ -1283,7 +1284,7 @@ void bcNewGame(void)
     beancatch->beanInDanger        = BC_CONVEYOR_NULL;
     beancatch->emptyLoopCountdown  = 0;
     beancatch->eggyDevitoed        = false;
-    beancatch->beanSoundBank = 0;
+    beancatch->beanSoundBank       = 0;
 
     beancatch->refreshScreen = true;
 }
@@ -1426,11 +1427,11 @@ void bcUpdateLeds(void)
 {
     for (uint8_t i = 0; i < CONFIG_NUM_LEDS; i++)
     {
-        switch(i)
+        switch (i)
         {
             case 0:
-                
-                if(beancatch->droppedBeanLocation != BC_CONVEYOR_LD)
+
+                if (beancatch->droppedBeanLocation != BC_CONVEYOR_LD)
                 {
                     beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_LD] << 3);
                     beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_LD] << 3);
@@ -1444,7 +1445,7 @@ void bcUpdateLeds(void)
                 }
                 break;
             case 1:
-                if(beancatch->droppedBeanLocation != BC_CONVEYOR_RD)
+                if (beancatch->droppedBeanLocation != BC_CONVEYOR_RD)
                 {
                     beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_RD] << 3);
                     beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_RD] << 3);
@@ -1458,7 +1459,7 @@ void bcUpdateLeds(void)
                 }
                 break;
             case 3:
-                if(beancatch->droppedBeanLocation != BC_CONVEYOR_RU)
+                if (beancatch->droppedBeanLocation != BC_CONVEYOR_RU)
                 {
                     beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_RU] << 3);
                     beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_RU] << 3);
@@ -1472,7 +1473,7 @@ void bcUpdateLeds(void)
                 }
                 break;
             case 4:
-                if(beancatch->droppedBeanLocation != BC_CONVEYOR_LU)
+                if (beancatch->droppedBeanLocation != BC_CONVEYOR_LU)
                 {
                     beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_LU] << 3);
                     beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_LU] << 3);
@@ -1486,23 +1487,31 @@ void bcUpdateLeds(void)
                 }
                 break;
             case 6:
-                beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_LD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LD] << 2) : 0;
-                beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_LD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LD] << 2) : 0;
+                beancatch->leds[i].r
+                    = (beancatch->beans[BC_CONVEYOR_LD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LD] << 2) : 0;
+                beancatch->leds[i].g
+                    = (beancatch->beans[BC_CONVEYOR_LD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LD] << 2) : 0;
                 beancatch->leds[i].b = 0;
                 break;
             case 7:
-                beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_RD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RD] << 2) : 0;
-                beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_RD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RD] << 2) : 0;
+                beancatch->leds[i].r
+                    = (beancatch->beans[BC_CONVEYOR_RD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RD] << 2) : 0;
+                beancatch->leds[i].g
+                    = (beancatch->beans[BC_CONVEYOR_RD] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RD] << 2) : 0;
                 beancatch->leds[i].b = 0;
                 break;
             case 10:
-                beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_RU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RU] << 2) : 0;
-                beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_RU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RU] << 2) : 0;
+                beancatch->leds[i].r
+                    = (beancatch->beans[BC_CONVEYOR_RU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RU] << 2) : 0;
+                beancatch->leds[i].g
+                    = (beancatch->beans[BC_CONVEYOR_RU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_RU] << 2) : 0;
                 beancatch->leds[i].b = 0;
                 break;
             case 11:
-                beancatch->leds[i].r = (beancatch->beans[BC_CONVEYOR_LU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LU] << 2) : 0;
-                beancatch->leds[i].g = (beancatch->beans[BC_CONVEYOR_LU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LU] << 2) : 0;
+                beancatch->leds[i].r
+                    = (beancatch->beans[BC_CONVEYOR_LU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LU] << 2) : 0;
+                beancatch->leds[i].g
+                    = (beancatch->beans[BC_CONVEYOR_LU] > 0) ? ~(beancatch->beans[BC_CONVEYOR_LU] << 2) : 0;
                 beancatch->leds[i].b = 0;
                 break;
             default:
@@ -1511,7 +1520,6 @@ void bcUpdateLeds(void)
                 beancatch->leds[i].b = 0;
                 break;
         }
-        
     }
     setLeds(beancatch->leds, CONFIG_NUM_LEDS);
 }
