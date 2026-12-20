@@ -502,6 +502,8 @@ void rayPlayerMove(ray_t* ray, uint32_t elapsedUs)
 
         // Cancel touchpad states
         memset(&ray->ps.ts, 0, sizeof(ray->ps.ts));
+        ray->ps.ts.initialTouchPos = -1;
+        ray->ps.ts.lastTouchPos    = -1;
 
         // Cancel timer to enter RAY_INSTRUMENT
         ray->ps.pbaDown       = false;
