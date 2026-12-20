@@ -190,7 +190,7 @@ bool rayEnemyCaromedaryMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
     // Update the enemy position if it's in bounds
     vec_t collision;
-    if (rayBoundingBoxFitsInMap(ray, bb, &collision))
+    if (rayBoundingBoxFitsInMap(ray, bb, true, &collision))
     {
         enemy->c.posX += delta.x;
         enemy->c.posY += delta.y;

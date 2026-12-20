@@ -409,7 +409,7 @@ static bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oTyp
     }
 
     // If the bullet hit something (but not water)
-    if ((BG_WALL_WATER != cell->type) && !isPassableCell(cell))
+    if ((BG_WALL_WATER != cell->type) && !isPassableCell(cell, false))
     {
         // If this is a player's bullet
         if (1 == oId)
@@ -885,7 +885,7 @@ void checkRayCollisions(ray_t* ray)
  * @param bb The bounding box
  * @return true if the bounding box exists entirely in passable cells, false otherwise
  */
-bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
+bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, bool isEnemy, vec_t* collisionVec)
 {
     // Find the cells for the four corners of the bounding box
     int32_t x1 = FROM_FX(bb.pos.x);
@@ -932,10 +932,10 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
     }
 
     bool blockedCells[] = {
-        !isPassableCell(&ray->map.tiles[x1][y1]), // Up left
-        !isPassableCell(&ray->map.tiles[x1][y2]), // Down left
-        !isPassableCell(&ray->map.tiles[x2][y1]), // Up Right
-        !isPassableCell(&ray->map.tiles[x2][y2]), // Down Right
+        !isPassableCell(&ray->map.tiles[x1][y1], isEnemy), // Up left
+        !isPassableCell(&ray->map.tiles[x1][y2], isEnemy), // Down left
+        !isPassableCell(&ray->map.tiles[x2][y1], isEnemy), // Up Right
+        !isPassableCell(&ray->map.tiles[x2][y2], isEnemy), // Down Right
     };
 
     if (!blockedCells[0] && !blockedCells[1] && !blockedCells[2] && !blockedCells[3])
@@ -1028,18 +1028,18 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
 void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool setScriptOpen, bool playSfx)
 {
     // Convenience
-    rayMapCell_t* cell = &ray->map.tiles[x][y];
+    rayMapCell_t* dCell = &ray->map.tiles[x][y];
 
     // Do additional things if the door is opening
     if (isOpening)
     {
         // Turn DOOR into FLOOR for drawing the background. The animated door will be in the foreground
-        cell->type = rayGetDefaultFloor();
+        dCell->type = rayGetDefaultFloor();
 
         // Start opening if not already open
-        if (cell->doorOpen < TO_FX(1))
+        if (dCell->doorOpen < TO_FX(1))
         {
-            cell->openingDirection = 1;
+            dCell->openingDirection = 1;
 
             if (setScriptOpen)
             {
@@ -1060,17 +1060,17 @@ void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool se
     else
     {
         // If the door is partially open
-        if ((0 < cell->openingDirection) && (cell->doorOpen > TO_FX(0)))
+        if ((0 < dCell->openingDirection) && (dCell->doorOpen > TO_FX(0)))
         {
             // Switch door type to unlocked (which usually happens when fully open)
             // so that a locked door isn't accidentally closed forever
-            cell->doorType = rayGetDefaultDoor();
+            dCell->doorType = rayGetDefaultDoor();
         }
 
         // Start closing if not already closed
-        if (cell->doorOpen > TO_FX(0))
+        if (dCell->doorOpen > TO_FX(0))
         {
-            cell->openingDirection = -1;
+            dCell->openingDirection = -1;
         }
     }
 
