@@ -36,17 +36,17 @@
 
 typedef enum
 {
-    BATT_NOT_CHARGING,
-    BATT_CHARGING,
-    BATT_FULL,
-    BATT_UNKNOWN,
+    BATT_NOT_CHARGING, ///< Neither charger signal is asserted. This is the normal unplugged state.
+    BATT_CHARGING,     ///< Device is plugged in and charging the battery
+    BATT_FULL,         ///< Device is plugged in and battery is full
+    BATT_UNKNOWN,      ///< Battery is missing or other unknown state
 } batteryChargeState_t;
 
 typedef struct
 {
     uint8_t percent; ///< Always 0 through 100
     batteryChargeState_t chargeState;
-    bool valid;
+    bool valid; ///< Whether the calculated battery percent reading was successful
 } batteryStatus_t;
 
 void initBattmon(gpio_num_t gpio);

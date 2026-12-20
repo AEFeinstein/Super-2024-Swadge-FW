@@ -175,16 +175,19 @@ typedef struct
  */
 typedef struct _menu_t
 {
-    const char* title;        ///< The title for this menu
-    menuCb cbFunc;            ///< The callback function to call when menu items are selected
-    list_t* items;            ///< A list_t of menu items to display
-    node_t* currentItem;      ///< The currently selected menu item
-    menu_t* parentMenu;       ///< The parent menu, may be NULL if this is not a submenu
-    bool showBattery;         ///< true if the battery measurement should be shown. false by default
-    int32_t batteryReadTimer; ///< A timer to read the battery every 10s
-    int batteryLevel;         ///< Legacy battery measurement for older swadges
-    batteryStatus_t batteryStatus; ///< Percentage, charge state, and validity
-    uint32_t memCaps;         ///< Where to allocate memory
+    const char* title;              ///< The title for this menu
+    menuCb cbFunc;                  ///< The callback function to call when menu items are selected
+    list_t* items;                  ///< A list_t of menu items to display
+    node_t* currentItem;            ///< The currently selected menu item
+    menu_t* parentMenu;             ///< The parent menu, may be NULL if this is not a submenu
+    bool showBattery;               ///< true if the battery measurement should be shown. false by default
+    int32_t batteryReadTimer;       ///< A timer to read the battery every 10s
+    int batteryLevel;               ///< Legacy battery measurement for older swadges
+    batteryStatus_t batteryStatus;  ///< Percentage, charge state, and validity
+    uint8_t batteryHistory[20];     ///< Recent battery level readings to smooth data over time
+    uint8_t batteryHistoryIdx;      ///< Index of next battery level history reading to be inserted
+    uint8_t batteryChargeAnimState; ///< Level for charging animation
+    uint32_t memCaps;               ///< Where to allocate memory
 } menu_t;
 
 /// @brief A string used to return to super-menus that says "Back"
