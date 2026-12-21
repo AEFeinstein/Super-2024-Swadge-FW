@@ -759,7 +759,8 @@ void checkRayCollisions(ray_t* ray)
     }
 
     // Get a sword line segment
-    line_t sword = rayGetSwordLineSegment(ray);
+    line_t sword        = rayGetSwordLineSegment(ray);
+    vec_t swordMidpoint = divVec2d(addVec2d(sword.p1, sword.p2), 2);
 
     // Only check the sword if it's active
     if (ray->ps.swordActive > 0)
@@ -767,6 +768,7 @@ void checkRayCollisions(ray_t* ray)
         rayMapCellType_t type = ray->p.i.haveEwiOfTime ? OBJ_BULLET_SWORD : OBJ_BULLET_GHOST_SWORD;
         // Check for sword / background collisions
         checkBgCollision(ray, sword.p1.x, sword.p1.y, type, 1);
+        checkBgCollision(ray, swordMidpoint.x, swordMidpoint.y, type, 1);
         checkBgCollision(ray, sword.p2.x, sword.p2.y, type, 1);
     }
 
