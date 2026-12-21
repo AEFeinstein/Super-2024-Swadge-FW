@@ -3,7 +3,12 @@
 #include <stdint.h>
 #include "dance.h"
 
-void danceFire(uint32_t tElapsedUs, uint32_t arg, bool reset);
+typedef struct
+{
+    uint32_t tAccumulated;
+} danceFireState_t;
+
+void danceFire(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor __attribute__((unused)), void* state);
 
 #ifdef DANCE_IMPLEMENTATION
 
@@ -15,13 +20,13 @@ void danceFire(uint32_t tElapsedUs, uint32_t arg, bool reset);
  * @param tElapsedUs The time elapsed since last call, in microseconds
  * @param reset      true to reset this dance's variables
  */
-void danceFire(uint32_t tElapsedUs, uint32_t arg, bool reset)
+void danceFire(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useArgColor __attribute__((unused)), void* state)
 {
-    static uint32_t tAccumulated = 0;
+    danceFireState_t* danceState = state;
 
     if (reset)
     {
-        tAccumulated = 100000;
+        danceState->tAccumulated = 100000;
         return;
     }
 
@@ -29,19 +34,19 @@ void danceFire(uint32_t tElapsedUs, uint32_t arg, bool reset)
     led_t leds[CONFIG_NUM_LEDS] = {{0}};
     bool ledsUpdated            = false;
 
-    tAccumulated += tElapsedUs;
-    while (tAccumulated >= 75000)
+    danceState->tAccumulated += tElapsedUs;
+    while (danceState->tAccumulated >= 75000)
     {
-        tAccumulated -= 75000;
+        danceState->tAccumulated -= 75000;
         ledsUpdated = true;
 
-        // How bright each level flickers
-        const int32_t baseLevels[][2] = {{105, 150}, {40, 24}, {16, 4}};
+        // How bright each level flickers (randomness, base value)
+        const int32_t baseLevels[][2] = {
+            {105, 150}, {90, 126}, {75, 101}, {61, 77}, {46, 53}, {31, 28}, {16, 4},
+        };
         // What LEDs are in each level. -1 means "no led"
         static const int8_t baseLeds[][2] = {
-            {4, 1},
-            {3, 2},
-            {5, 0},
+            {6, 7}, {13, 8}, {0, 1}, {5, 2}, {12, 9}, {4, 3}, {11, 10},
         };
 
         // for each level of the fire

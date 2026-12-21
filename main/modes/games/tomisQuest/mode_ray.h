@@ -9,6 +9,7 @@
 #include "fp_math.h"
 #include "esp_random.h"
 #include "credits_utils.h"
+#include "cutscene.h"
 
 //==============================================================================
 // Defines
@@ -57,6 +58,9 @@
 // The pixel size of each cell
 #define CELL_SIZE 20
 
+// Turntable minigame
+#define MAX_NOTES_PER_TURNTABLE 3
+
 //==============================================================================
 // Enums
 //==============================================================================
@@ -75,7 +79,7 @@ typedef enum __attribute__((packed))
     BG_FLOOR_HOLE    = (BG | FLOOR | 0),
     BG_FLOOR_GRASS   = (BG | FLOOR | 1),
     BG_FLOOR_DUNGEON = (BG | FLOOR | 2),
-    BG_FLOOR_3       = (BG | FLOOR | 3),
+    BG_FLOOR_TOWN    = (BG | FLOOR | 3),
     BG_FLOOR_4       = (BG | FLOOR | 4),
     BG_FLOOR_5       = (BG | FLOOR | 5),
     BG_FLOOR_6       = (BG | FLOOR | 6),
@@ -113,21 +117,21 @@ typedef enum __attribute__((packed))
     BG_WALL_DUNGEON_UR = (BG | WALL | 5),
     BG_WALL_DUNGEON_DR = (BG | WALL | 6),
     BG_WALL_DUNGEON_DL = (BG | WALL | 7),
-    BG_WALL_8          = (BG | WALL | 8),
-    BG_WALL_9          = (BG | WALL | 9),
-    BG_WALL_10         = (BG | WALL | 10),
-    BG_WALL_11         = (BG | WALL | 11),
-    BG_WALL_12         = (BG | WALL | 12),
-    BG_WALL_13         = (BG | WALL | 13),
-    BG_WALL_14         = (BG | WALL | 14),
-    BG_WALL_15         = (BG | WALL | 15),
-    BG_WALL_16         = (BG | WALL | 16),
-    BG_WALL_17         = (BG | WALL | 17),
-    BG_WALL_18         = (BG | WALL | 18),
-    BG_WALL_19         = (BG | WALL | 19),
-    BG_WALL_20         = (BG | WALL | 20),
-    BG_WALL_21         = (BG | WALL | 21),
-    BG_WALL_22         = (BG | WALL | 22),
+    BG_WALL_BOX        = (BG | WALL | 8),
+    BG_WALL_WATER      = (BG | WALL | 9),
+    BG_WALL_FENCE      = (BG | WALL | 10),
+    BG_WALL_K0         = (BG | WALL | 11),
+    BG_WALL_K1         = (BG | WALL | 12),
+    BG_WALL_K2         = (BG | WALL | 13),
+    BG_WALL_K3         = (BG | WALL | 14),
+    BG_WALL_K4         = (BG | WALL | 15),
+    BG_WALL_K5         = (BG | WALL | 16),
+    BG_WALL_TOWN_H     = (BG | WALL | 17),
+    BG_WALL_TOWN_V     = (BG | WALL | 18),
+    BG_WALL_TOWN_UL    = (BG | WALL | 19),
+    BG_WALL_TOWN_UR    = (BG | WALL | 20),
+    BG_WALL_TOWN_DR    = (BG | WALL | 21),
+    BG_WALL_TOWN_DL    = (BG | WALL | 22),
     BG_WALL_23         = (BG | WALL | 23),
     BG_WALL_24         = (BG | WALL | 24),
     BG_WALL_25         = (BG | WALL | 25),
@@ -138,170 +142,175 @@ typedef enum __attribute__((packed))
     BG_WALL_30         = (BG | WALL | 30),
     BG_WALL_31         = (BG | WALL | 31),
     // Door tiles
-    BG_DOOR_BUSH    = (BG | DOOR | 0),
-    BG_DOOR_CRACK_H = (BG | DOOR | 1),
-    BG_DOOR_CRACK_V = (BG | DOOR | 2),
-    BG_DOOR_LOCKED  = (BG | DOOR | 3),
-    BG_DOOR_ROCKS   = (BG | DOOR | 4),
-    BG_DOOR_5       = (BG | DOOR | 5),
-    BG_DOOR_6       = (BG | DOOR | 6),
-    BG_DOOR_7       = (BG | DOOR | 7),
-    BG_DOOR_8       = (BG | DOOR | 8),
-    BG_DOOR_9       = (BG | DOOR | 9),
-    BG_DOOR_10      = (BG | DOOR | 10),
-    BG_DOOR_11      = (BG | DOOR | 11),
-    BG_DOOR_12      = (BG | DOOR | 12),
-    BG_DOOR_13      = (BG | DOOR | 13),
-    BG_DOOR_14      = (BG | DOOR | 14),
-    BG_DOOR_15      = (BG | DOOR | 15),
-    BG_DOOR_16      = (BG | DOOR | 16),
-    BG_DOOR_17      = (BG | DOOR | 17),
-    BG_DOOR_18      = (BG | DOOR | 18),
-    BG_DOOR_19      = (BG | DOOR | 19),
-    BG_DOOR_20      = (BG | DOOR | 20),
-    BG_DOOR_21      = (BG | DOOR | 21),
-    BG_DOOR_22      = (BG | DOOR | 22),
-    BG_DOOR_23      = (BG | DOOR | 23),
-    BG_DOOR_24      = (BG | DOOR | 24),
-    BG_DOOR_25      = (BG | DOOR | 25),
-    BG_DOOR_26      = (BG | DOOR | 26),
-    BG_DOOR_27      = (BG | DOOR | 27),
-    BG_DOOR_28      = (BG | DOOR | 28),
-    BG_DOOR_29      = (BG | DOOR | 29),
-    BG_DOOR_30      = (BG | DOOR | 30),
-    BG_DOOR_31      = (BG | DOOR | 31),
+    BG_DOOR_BUSH          = (BG | DOOR | 0),
+    BG_DOOR_CRACK_H       = (BG | DOOR | 1),
+    BG_DOOR_CRACK_V       = (BG | DOOR | 2),
+    BG_DOOR_R_KEY_LOCKED  = (BG | DOOR | 3),
+    BG_DOOR_ROCKS         = (BG | DOOR | 4),
+    BG_DOOR_SCRIPT_LOCKED = (BG | DOOR | 5),
+    BG_DOOR_G_KEY_LOCKED  = (BG | DOOR | 6),
+    BG_DOOR_B_KEY_LOCKED  = (BG | DOOR | 7),
+    BG_DOOR_K_KEY_LOCKED  = (BG | DOOR | 8),
+    BG_DOOR_DUNGEON       = (BG | DOOR | 9),
+    BG_DOOR_TREES         = (BG | DOOR | 10),
+    BG_DOOR_11            = (BG | DOOR | 11),
+    BG_DOOR_12            = (BG | DOOR | 12),
+    BG_DOOR_13            = (BG | DOOR | 13),
+    BG_DOOR_14            = (BG | DOOR | 14),
+    BG_DOOR_15            = (BG | DOOR | 15),
+    BG_DOOR_16            = (BG | DOOR | 16),
+    BG_DOOR_17            = (BG | DOOR | 17),
+    BG_DOOR_18            = (BG | DOOR | 18),
+    BG_DOOR_19            = (BG | DOOR | 19),
+    BG_DOOR_20            = (BG | DOOR | 20),
+    BG_DOOR_21            = (BG | DOOR | 21),
+    BG_DOOR_22            = (BG | DOOR | 22),
+    BG_DOOR_23            = (BG | DOOR | 23),
+    BG_DOOR_24            = (BG | DOOR | 24),
+    BG_DOOR_25            = (BG | DOOR | 25),
+    BG_DOOR_26            = (BG | DOOR | 26),
+    BG_DOOR_27            = (BG | DOOR | 27),
+    BG_DOOR_28            = (BG | DOOR | 28),
+    BG_DOOR_29            = (BG | DOOR | 29),
+    BG_DOOR_30            = (BG | DOOR | 30),
+    BG_DOOR_31            = (BG | DOOR | 31),
     // Self and Enemies
     OBJ_ENEMY_START_POINT = (OBJ | ENEMY | 0),
     OBJ_ENEMY_BOX         = (OBJ | ENEMY | 1),
     OBJ_ENEMY_GRUNT       = (OBJ | ENEMY | 2),
     OBJ_ENEMY_TURRET      = (OBJ | ENEMY | 3),
-    OBJ_ENEMY_4           = (OBJ | ENEMY | 4),
-    OBJ_ENEMY_5           = (OBJ | ENEMY | 5),
-    OBJ_ENEMY_6           = (OBJ | ENEMY | 6),
-    OBJ_ENEMY_7           = (OBJ | ENEMY | 7),
-    OBJ_ENEMY_8           = (OBJ | ENEMY | 8),
-    OBJ_ENEMY_9           = (OBJ | ENEMY | 9),
-    OBJ_ENEMY_10          = (OBJ | ENEMY | 10),
-    OBJ_ENEMY_11          = (OBJ | ENEMY | 11),
-    OBJ_ENEMY_12          = (OBJ | ENEMY | 12),
-    OBJ_ENEMY_13          = (OBJ | ENEMY | 13),
-    OBJ_ENEMY_14          = (OBJ | ENEMY | 14),
-    OBJ_ENEMY_15          = (OBJ | ENEMY | 15),
-    OBJ_ENEMY_16          = (OBJ | ENEMY | 16),
-    OBJ_ENEMY_17          = (OBJ | ENEMY | 17),
-    OBJ_ENEMY_18          = (OBJ | ENEMY | 18),
-    OBJ_ENEMY_19          = (OBJ | ENEMY | 19),
-    OBJ_ENEMY_20          = (OBJ | ENEMY | 20),
-    OBJ_ENEMY_21          = (OBJ | ENEMY | 21),
-    OBJ_ENEMY_22          = (OBJ | ENEMY | 22),
-    OBJ_ENEMY_23          = (OBJ | ENEMY | 23),
-    OBJ_ENEMY_24          = (OBJ | ENEMY | 24),
-    OBJ_ENEMY_25          = (OBJ | ENEMY | 25),
-    OBJ_ENEMY_26          = (OBJ | ENEMY | 26),
-    OBJ_ENEMY_27          = (OBJ | ENEMY | 27),
-    OBJ_ENEMY_28          = (OBJ | ENEMY | 28),
-    OBJ_ENEMY_29          = (OBJ | ENEMY | 29),
-    OBJ_ENEMY_30          = (OBJ | ENEMY | 30),
-    OBJ_ENEMY_31          = (OBJ | ENEMY | 31),
+    // Forest NPCs
+    OBJ_ENEMY_NPC_FAIRY_KAITIE      = (OBJ | ENEMY | 4),
+    OBJ_ENEMY_NPC_FAIRY_SABLE       = (OBJ | ENEMY | 5),
+    OBJ_ENEMY_NPC_FAIRY_BEAN        = (OBJ | ENEMY | 6),
+    OBJ_ENEMY_NPC_FAIRY_DACC        = (OBJ | ENEMY | 7),
+    OBJ_ENEMY_NPC_FAIRY_KIKI        = (OBJ | ENEMY | 8),
+    OBJ_ENEMY_NPC_FAIRY_BOUBA       = (OBJ | ENEMY | 9),
+    OBJ_ENEMY_NPC_FAIRY_BARRY       = (OBJ | ENEMY | 10),
+    OBJ_ENEMY_NPC_HYUT              = (OBJ | ENEMY | 11),
+    OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE = (OBJ | ENEMY | 12),
+    // Field NPCs
+    OBJ_ENEMY_NPC_LOOT  = (OBJ | ENEMY | 13),
+    OBJ_ENEMY_NPC_DORIA = (OBJ | ENEMY | 14),
+    // Town NPCs
+    OBJ_ENEMY_NPC_KING_DONUT  = (OBJ | ENEMY | 15),
+    OBJ_ENEMY_NPC_MEGA_PULSE  = (OBJ | ENEMY | 16),
+    OBJ_ENEMY_NPC_CHO         = (OBJ | ENEMY | 17),
+    OBJ_ENEMY_NPC_TRASH_MAN   = (OBJ | ENEMY | 18),
+    OBJ_ENEMY_NPC_EMBER_DEMON = (OBJ | ENEMY | 19),
+    OBJ_ENEMY_NPC_THE_MAYOR   = (OBJ | ENEMY | 20),
+    OBJ_ENEMY_NPC_FREDWARD    = (OBJ | ENEMY | 21),
+    // Enemies
+    OBJ_ENEMY_GUARD          = (OBJ | ENEMY | 22),
+    OBJ_ENEMY_NINJA          = (OBJ | ENEMY | 23),
+    OBJ_ENEMY_BAT            = (OBJ | ENEMY | 24),
+    OBJ_ENEMY_WIZARD         = (OBJ | ENEMY | 25),
+    OBJ_ENEMY_26             = (OBJ | ENEMY | 26),
+    OBJ_ENEMY_27             = (OBJ | ENEMY | 27),
+    OBJ_ENEMY_28             = (OBJ | ENEMY | 28),
+    OBJ_ENEMY_29             = (OBJ | ENEMY | 29),
+    OBJ_ENEMY_30             = (OBJ | ENEMY | 30),
+    OBJ_ENEMY_NPC_FAIRY_TOMI = (OBJ | ENEMY | 31),
     // Item pickups
-    OBJ_ITEM_EWI        = (OBJ | ITEM | 0),
-    OBJ_ITEM_BOMB       = (OBJ | ITEM | 1),
-    OBJ_ITEM_BOOTS      = (OBJ | ITEM | 2),
-    OBJ_ITEM_SHIELD     = (OBJ | ITEM | 3),
-    OBJ_ITEM_BOW        = (OBJ | ITEM | 4),
-    OBJ_ITEM_BOOMERANG  = (OBJ | ITEM | 5),
-    OBJ_ITEM_TURNTABLES = (OBJ | ITEM | 6),
-    OBJ_ITEM_LULLABY    = (OBJ | ITEM | 7),
-    OBJ_ITEM_HEART      = (OBJ | ITEM | 8),
-    OBJ_ITEM_MPOINT_1   = (OBJ | ITEM | 9),
-    OBJ_ITEM_MPOINT_5   = (OBJ | ITEM | 10),
-    OBJ_ITEM_MPOINT_10  = (OBJ | ITEM | 11),
-    OBJ_ITEM_MPOINT_20  = (OBJ | ITEM | 12),
-    OBJ_ITEM_KEY        = (OBJ | ITEM | 13),
-    OBJ_ITEM_14         = (OBJ | ITEM | 14),
-    OBJ_ITEM_15         = (OBJ | ITEM | 15),
-    OBJ_ITEM_16         = (OBJ | ITEM | 16),
-    OBJ_ITEM_17         = (OBJ | ITEM | 17),
-    OBJ_ITEM_18         = (OBJ | ITEM | 18),
-    OBJ_ITEM_19         = (OBJ | ITEM | 19),
-    OBJ_ITEM_20         = (OBJ | ITEM | 20),
-    OBJ_ITEM_21         = (OBJ | ITEM | 21),
-    OBJ_ITEM_22         = (OBJ | ITEM | 22),
-    OBJ_ITEM_23         = (OBJ | ITEM | 23),
-    OBJ_ITEM_24         = (OBJ | ITEM | 24),
-    OBJ_ITEM_25         = (OBJ | ITEM | 25),
-    OBJ_ITEM_26         = (OBJ | ITEM | 26),
-    OBJ_ITEM_27         = (OBJ | ITEM | 27),
-    OBJ_ITEM_28         = (OBJ | ITEM | 28),
-    OBJ_ITEM_29         = (OBJ | ITEM | 29),
-    OBJ_ITEM_30         = (OBJ | ITEM | 30),
-    OBJ_ITEM_31         = (OBJ | ITEM | 31),
+    OBJ_ITEM_EWI             = (OBJ | ITEM | 0),
+    OBJ_ITEM_BOMB            = (OBJ | ITEM | 1),
+    OBJ_ITEM_BOOTS           = (OBJ | ITEM | 2),
+    OBJ_ITEM_SHIELD          = (OBJ | ITEM | 3),
+    OBJ_ITEM_BOW             = (OBJ | ITEM | 4),
+    OBJ_ITEM_BOOMERANG       = (OBJ | ITEM | 5),
+    OBJ_ITEM_TURNTABLES      = (OBJ | ITEM | 6),
+    OBJ_ITEM_LULLABY         = (OBJ | ITEM | 7),
+    OBJ_ITEM_HEART           = (OBJ | ITEM | 8),
+    OBJ_ITEM_MPOINT_1        = (OBJ | ITEM | 9),
+    OBJ_ITEM_MPOINT_5        = (OBJ | ITEM | 10),
+    OBJ_ITEM_MPOINT_10       = (OBJ | ITEM | 11),
+    OBJ_ITEM_MPOINT_20       = (OBJ | ITEM | 12),
+    OBJ_ITEM_R_KEY           = (OBJ | ITEM | 13),
+    OBJ_ITEM_G_KEY           = (OBJ | ITEM | 14),
+    OBJ_ITEM_B_KEY           = (OBJ | ITEM | 15),
+    OBJ_ITEM_K_KEY           = (OBJ | ITEM | 16),
+    OBJ_ITEM_HEART_CONTAINER = (OBJ | ITEM | 17),
+    OBJ_ITEM_18              = (OBJ | ITEM | 18),
+    OBJ_ITEM_19              = (OBJ | ITEM | 19),
+    OBJ_ITEM_20              = (OBJ | ITEM | 20),
+    OBJ_ITEM_21              = (OBJ | ITEM | 21),
+    OBJ_ITEM_22              = (OBJ | ITEM | 22),
+    OBJ_ITEM_23              = (OBJ | ITEM | 23),
+    OBJ_ITEM_24              = (OBJ | ITEM | 24),
+    OBJ_ITEM_25              = (OBJ | ITEM | 25),
+    OBJ_ITEM_26              = (OBJ | ITEM | 26),
+    OBJ_ITEM_27              = (OBJ | ITEM | 27),
+    OBJ_ITEM_28              = (OBJ | ITEM | 28),
+    OBJ_ITEM_29              = (OBJ | ITEM | 29),
+    OBJ_ITEM_30              = (OBJ | ITEM | 30),
+    OBJ_ITEM_31              = (OBJ | ITEM | 31),
     // Bullets
-    OBJ_BULLET_ARROW     = (OBJ | BULLET | 0),
-    OBJ_BULLET_BOMB      = (OBJ | BULLET | 1),
-    OBJ_BULLET_BOOMERANG = (OBJ | BULLET | 2),
-    OBJ_BULLET_SWORD     = (OBJ | BULLET | 3),
-    OBJ_BULLET_SHIELD_0  = (OBJ | BULLET | 4),
-    OBJ_BULLET_SHIELD_1  = (OBJ | BULLET | 5),
-    OBJ_BULLET_SHIELD_2  = (OBJ | BULLET | 6),
-    OBJ_BULLET_SHIELD_3  = (OBJ | BULLET | 7),
-    OBJ_BULLET_8         = (OBJ | BULLET | 8),
-    OBJ_BULLET_9         = (OBJ | BULLET | 9),
-    OBJ_BULLET_10        = (OBJ | BULLET | 10),
-    OBJ_BULLET_11        = (OBJ | BULLET | 11),
-    OBJ_BULLET_12        = (OBJ | BULLET | 12),
-    OBJ_BULLET_13        = (OBJ | BULLET | 13),
-    OBJ_BULLET_14        = (OBJ | BULLET | 14),
-    OBJ_BULLET_15        = (OBJ | BULLET | 15),
-    OBJ_BULLET_16        = (OBJ | BULLET | 16),
-    OBJ_BULLET_17        = (OBJ | BULLET | 17),
-    OBJ_BULLET_18        = (OBJ | BULLET | 18),
-    OBJ_BULLET_19        = (OBJ | BULLET | 19),
-    OBJ_BULLET_20        = (OBJ | BULLET | 20),
-    OBJ_BULLET_21        = (OBJ | BULLET | 21),
-    OBJ_BULLET_22        = (OBJ | BULLET | 22),
-    OBJ_BULLET_23        = (OBJ | BULLET | 23),
-    OBJ_BULLET_24        = (OBJ | BULLET | 24),
-    OBJ_BULLET_25        = (OBJ | BULLET | 25),
-    OBJ_BULLET_26        = (OBJ | BULLET | 26),
-    OBJ_BULLET_27        = (OBJ | BULLET | 27),
-    OBJ_BULLET_28        = (OBJ | BULLET | 28),
-    OBJ_BULLET_29        = (OBJ | BULLET | 29),
-    OBJ_BULLET_30        = (OBJ | BULLET | 30),
-    OBJ_BULLET_31        = (OBJ | BULLET | 31),
+    OBJ_BULLET_ARROW       = (OBJ | BULLET | 0),
+    OBJ_BULLET_BOMB        = (OBJ | BULLET | 1),
+    OBJ_BULLET_BOOMERANG   = (OBJ | BULLET | 2),
+    OBJ_BULLET_SWORD       = (OBJ | BULLET | 3),
+    OBJ_BULLET_SHIELD_0    = (OBJ | BULLET | 4),
+    OBJ_BULLET_SHIELD_1    = (OBJ | BULLET | 5),
+    OBJ_BULLET_SHIELD_2    = (OBJ | BULLET | 6),
+    OBJ_BULLET_SHIELD_3    = (OBJ | BULLET | 7),
+    OBJ_BULLET_GHOST_SWORD = (OBJ | BULLET | 8), // Similar to OBJ_BULLET_SWORD, but used when the player doesn't have a
+                                                 // sword to open doors and interact with enemies
+    OBJ_BULLET_9  = (OBJ | BULLET | 9),
+    OBJ_BULLET_10 = (OBJ | BULLET | 10),
+    OBJ_BULLET_11 = (OBJ | BULLET | 11),
+    OBJ_BULLET_12 = (OBJ | BULLET | 12),
+    OBJ_BULLET_13 = (OBJ | BULLET | 13),
+    OBJ_BULLET_14 = (OBJ | BULLET | 14),
+    OBJ_BULLET_15 = (OBJ | BULLET | 15),
+    OBJ_BULLET_16 = (OBJ | BULLET | 16),
+    OBJ_BULLET_17 = (OBJ | BULLET | 17),
+    OBJ_BULLET_18 = (OBJ | BULLET | 18),
+    OBJ_BULLET_19 = (OBJ | BULLET | 19),
+    OBJ_BULLET_20 = (OBJ | BULLET | 20),
+    OBJ_BULLET_21 = (OBJ | BULLET | 21),
+    OBJ_BULLET_22 = (OBJ | BULLET | 22),
+    OBJ_BULLET_23 = (OBJ | BULLET | 23),
+    OBJ_BULLET_24 = (OBJ | BULLET | 24),
+    OBJ_BULLET_25 = (OBJ | BULLET | 25),
+    OBJ_BULLET_26 = (OBJ | BULLET | 26),
+    OBJ_BULLET_27 = (OBJ | BULLET | 27),
+    OBJ_BULLET_28 = (OBJ | BULLET | 28),
+    OBJ_BULLET_29 = (OBJ | BULLET | 29),
+    OBJ_BULLET_30 = (OBJ | BULLET | 30),
+    OBJ_BULLET_31 = (OBJ | BULLET | 31),
     // Scenery
-    OBJ_SCENERY_SHOP_BOMB    = (OBJ | SCENERY | 0),
-    OBJ_SCENERY_CAVE         = (OBJ | SCENERY | 1),
-    OBJ_SCENERY_STAIRS       = (OBJ | SCENERY | 2),
-    OBJ_SCENERY_ITEM_SHOP    = (OBJ | SCENERY | 3),
-    OBJ_SCENERY_MAYORS_HOUSE = (OBJ | SCENERY | 4),
-    OBJ_SCENERY_TURNTABLE    = (OBJ | SCENERY | 5),
-    OBJ_SCENERY_6            = (OBJ | SCENERY | 6),
-    OBJ_SCENERY_7            = (OBJ | SCENERY | 7),
-    OBJ_SCENERY_8            = (OBJ | SCENERY | 8),
-    OBJ_SCENERY_9            = (OBJ | SCENERY | 9),
-    OBJ_SCENERY_10           = (OBJ | SCENERY | 10),
-    OBJ_SCENERY_11           = (OBJ | SCENERY | 11),
-    OBJ_SCENERY_12           = (OBJ | SCENERY | 12),
-    OBJ_SCENERY_13           = (OBJ | SCENERY | 13),
-    OBJ_SCENERY_14           = (OBJ | SCENERY | 14),
-    OBJ_SCENERY_15           = (OBJ | SCENERY | 15),
-    OBJ_SCENERY_16           = (OBJ | SCENERY | 16),
-    OBJ_SCENERY_17           = (OBJ | SCENERY | 17),
-    OBJ_SCENERY_18           = (OBJ | SCENERY | 18),
-    OBJ_SCENERY_19           = (OBJ | SCENERY | 19),
-    OBJ_SCENERY_20           = (OBJ | SCENERY | 20),
-    OBJ_SCENERY_21           = (OBJ | SCENERY | 21),
-    OBJ_SCENERY_22           = (OBJ | SCENERY | 22),
-    OBJ_SCENERY_23           = (OBJ | SCENERY | 23),
-    OBJ_SCENERY_24           = (OBJ | SCENERY | 24),
-    OBJ_SCENERY_25           = (OBJ | SCENERY | 25),
-    OBJ_SCENERY_26           = (OBJ | SCENERY | 26),
-    OBJ_SCENERY_27           = (OBJ | SCENERY | 27),
-    OBJ_SCENERY_28           = (OBJ | SCENERY | 28),
-    OBJ_SCENERY_29           = (OBJ | SCENERY | 29),
-    OBJ_SCENERY_30           = (OBJ | SCENERY | 30),
-    OBJ_SCENERY_31           = (OBJ | SCENERY | 31),
+    OBJ_SCENERY_SHOP_BOMB            = (OBJ | SCENERY | 0),
+    OBJ_SCENERY_CAVE                 = (OBJ | SCENERY | 1),
+    OBJ_SCENERY_STAIRS               = (OBJ | SCENERY | 2),
+    OBJ_SCENERY_ITEM_SHOP            = (OBJ | SCENERY | 3),
+    OBJ_SCENERY_MAYORS_HOUSE         = (OBJ | SCENERY | 4),
+    OBJ_SCENERY_TURNTABLE            = (OBJ | SCENERY | 5),
+    OBJ_SCENERY_SIGNPOST             = (OBJ | SCENERY | 6),
+    OBJ_SCENERY_WARP_PAD             = (OBJ | SCENERY | 7),
+    OBJ_SCENERY_FOUNTAIN             = (OBJ | SCENERY | 8),
+    OBJ_SCENERY_SHOP_HEART_CONTAINER = (OBJ | SCENERY | 9),
+    OBJ_SCENERY_SHOP_HEART           = (OBJ | SCENERY | 10),
+    OBJ_SCENERY_STATUE               = (OBJ | SCENERY | 11),
+    OBJ_SCENERY_CRYSTAL              = (OBJ | SCENERY | 12),
+    OBJ_SCENERY_TOMBSTONE            = (OBJ | SCENERY | 13),
+    OBJ_SCENERY_FLOWER               = (OBJ | SCENERY | 14),
+    OBJ_SCENERY_HOUSE                = (OBJ | SCENERY | 15),
+    OBJ_SCENERY_16                   = (OBJ | SCENERY | 16),
+    OBJ_SCENERY_17                   = (OBJ | SCENERY | 17),
+    OBJ_SCENERY_18                   = (OBJ | SCENERY | 18),
+    OBJ_SCENERY_19                   = (OBJ | SCENERY | 19),
+    OBJ_SCENERY_20                   = (OBJ | SCENERY | 20),
+    OBJ_SCENERY_21                   = (OBJ | SCENERY | 21),
+    OBJ_SCENERY_22                   = (OBJ | SCENERY | 22),
+    OBJ_SCENERY_23                   = (OBJ | SCENERY | 23),
+    OBJ_SCENERY_24                   = (OBJ | SCENERY | 24),
+    OBJ_SCENERY_25                   = (OBJ | SCENERY | 25),
+    OBJ_SCENERY_26                   = (OBJ | SCENERY | 26),
+    OBJ_SCENERY_27                   = (OBJ | SCENERY | 27),
+    OBJ_SCENERY_28                   = (OBJ | SCENERY | 28),
+    OBJ_SCENERY_29                   = (OBJ | SCENERY | 29),
+    OBJ_SCENERY_30                   = (OBJ | SCENERY | 30),
+    OBJ_SCENERY_31                   = (OBJ | SCENERY | 31),
 } rayMapCellType_t;
 
 /**
@@ -338,6 +347,7 @@ typedef enum
     CAMERA    = 14, ///< Move the camera
     SHOP      = 15, ///< Try to buy an object
     GET_THING = 16, ///< Get a thing
+    LOCK      = 17, ///< Close doors and lock them
 } thenOp_t;
 
 /**
@@ -370,6 +380,7 @@ typedef enum
 typedef enum
 {
     LULLABY = 0, ///< Doria's Lullaby
+    SAINTS  = 1, ///< When the Saints Go Marching In
 } songType_t;
 
 typedef enum
@@ -399,6 +410,7 @@ typedef enum
     RAY_WARP_SCREEN,  ///< The warp screen animation is being shown
     RAY_DEATH_SCREEN, ///< The player has died
     RAY_CREDITS,      ///< Showing the credits for the game
+    RAY_CUTSCENE,     ///< A cutscene (similar to RAY_DIALOG)
 } rayScreen_t;
 
 /**
@@ -406,8 +418,9 @@ typedef enum
  */
 typedef enum
 {
-    RP_LOCAL_MAP,   ///< The map the player is currently in
-    RP_NUM_SCREENS, ///< The number of pause screens
+    RP_LOCAL_MAP,     ///< The map the player is currently in
+    RP_SONG_REMINDER, ///< A reminder how to play the song
+    RP_NUM_SCREENS,   ///< The number of pause screens
 } rayPauseScreen_t;
 
 /**
@@ -577,10 +590,10 @@ typedef struct
  */
 typedef struct
 {
-    uint16_t closeTimer;     ///< Timer to close the door after opening
-    q8_8 doorOpen;           ///< A timer for this cell, if it happens to be a door
-    rayMapCellType_t type;   ///< The type of this cell
-    int8_t openingDirection; ///< If the door is opening or closing
+    rayMapCellType_t type;     ///< The type of this cell
+    rayMapCellType_t doorType; ///< The door type of this cell, while the current type may be floor
+    q8_8 doorOpen;             ///< A timer for this cell, if it happens to be a door
+    int8_t openingDirection;   ///< If the door is opening or closing
 } rayMapCell_t;
 
 /**
@@ -667,15 +680,17 @@ typedef rayMapCellType_t (*rayEnemyDropAfterDeath_t)(void);
  */
 typedef struct rayEnemy
 {
+    // Common Variables
     rayObjCommon_t c;    ///< Common object properties
     int32_t health;      ///< The enemy's health
     wsg_t* portrait;     ///< Portrait used for scripts
     int32_t iFrameTimer; ///< Timer for invincibility frames
-    rayEnemyMain_t mainFn;
-    rayEnemyCheckCollision_t collisionFn;
-    rayEnemyGetShot_t getShotFn;
-    rayEnemyDropAfterDeath_t dropAfterDeathFn;
-    void* state; ///< Enemy specific state
+    void* state;         ///< Enemy specific state
+    // Function Pointers
+    rayEnemyMain_t mainFn;                     ///< The main function for this enemy, handles gameplay logic
+    rayEnemyCheckCollision_t collisionFn;      ///< A function called to check if the player collides with an enemy
+    rayEnemyGetShot_t getShotFn;               ///< A function called when the enemy is hit with something
+    rayEnemyDropAfterDeath_t dropAfterDeathFn; ///< A function called after the enemy dies to drop an item
 } rayEnemy_t;
 
 /**
@@ -708,6 +723,7 @@ typedef struct
     bool haveTurntables;
     bool haveDoriasLullaby;
     bool haveMayorHouseTrigger;
+    bool haveShopHeartHolder;
 } rayInventory_t;
 
 /**
@@ -715,17 +731,20 @@ typedef struct
  */
 typedef struct
 {
-    q24_8 posX;         ///< The player's X position
-    q24_8 posY;         ///< The player's Y position
-    q24_8 dirX;         ///< The player's X direction
-    q24_8 dirY;         ///< The player's Y direction
-    vec_t cameraTarget; ///< The target position of the 2D camera
-    int32_t mapId;      ///< The ID of the current map
+    q24_8 posX;          ///< The player's X position
+    q24_8 posY;          ///< The player's Y position
+    q24_8 dirX;          ///< The player's X direction
+    q24_8 dirY;          ///< The player's Y direction
+    vec_t cameraTarget;  ///< The target position of the 2D camera
+    bool cameraScripted; ///< True if the camera is controlled by scripts, false to free-roam
+    bool drawGame;       ///< False to draw black, true to draw the game
+    int32_t mapId;       ///< The ID of the current map
     // Current status
-    int32_t health;    ///< The player's current health
-    int32_t maxHealth; ///< The player's current max health.
-    rayInventory_t i;  ///< All the players items
-    uint32_t mpoints;  ///< Currency
+    int32_t health;          ///< The player's current health
+    int32_t maxHealth;       ///< The player's current max health.
+    rayInventory_t i;        ///< All the players items
+    uint32_t mpoints;        ///< Currency
+    uint32_t cutsceneViewed; ///< Cutscenes viewed
 } rayPlayer_t;
 
 /**
@@ -755,6 +774,7 @@ typedef struct
     vec_t lastGoodCell;          ///< The last known good cell, used for moving after falling into a hole
     int32_t fallTimerUs;         ///< Timer for falling down a hole
     int32_t fallRotationTimerUs; ///< Timer for animating falling down a hole
+    int32_t fallAngle;           ///< Angle for fall animation
 
     bool pbaDown;           ///< If PB_A is down, used to differentiate short and long presses
     uint32_t pbaDownTimeUs; ///< The time PB_A has been held down
@@ -765,13 +785,34 @@ typedef struct
     int32_t iFrameTimer; ///< A timer for invincibility frames
 
     wsg_t* sprite;
+    wsg_t* spritesTomi[4];
+    wsg_t* spritesHyut[8][3];
+    wsg_t* ewiOfTime;
+    int32_t animTimer;
+    int32_t spriteIdx;
+    int32_t spriteCycleIdx;
 
-    int32_t keyCount; ///< A count of small keys for the current map
+    /// @brief A mask of keys held for the current map
+    struct
+    {
+        bool r_key;
+        bool g_key;
+        bool b_key;
+        bool k_key;
+    } keyMask;
+
+    bool firstShopVisit; ///< For Fredward's dialog, if this is the first time the player visits the shop
+    bool itemPurchased;  ///< For Fredward's dialog, if the player purchased an item in the current map
+
+    bool isTomi; ///< True if the player is currently Tomi, false if Hyut
+    int16_t bob; ///< A Y offset bob to apply to Tomi sprites
+    bool bobUp;  ///< The direction of Tomi's bob
 } rayPlayerState_t;
 
 typedef struct
 {
     uint32_t noteHistory;       ///< Notes are 0-7 (3 bits) and invalid (4th bit) so this stores a history of 8 notes
+    uint32_t numNotesPlayed;    ///< A count of notes played, used during the tutorial
     const char* lastPlayedSong; ///< Text indicating the last song played
     int8_t lTouchZone;          ///< The current left touch zone, or -1
     int8_t rTouchZone;          ///< The current right touch zone, or -1
@@ -781,10 +822,41 @@ typedef struct
 typedef struct
 {
     rayScript_t* turntableScript; ///< The script to execute after the turntable minigame
-    // TODO @jarettmillard to add turntable minigame state variables here
-    uint32_t rotationTimer;
-    uint32_t angle;
-    uint32_t turns;
+    uint32_t scoreTimer;
+    int32_t score;
+
+    int64_t nextNoteSpawnUs;
+    uint8_t nextNoteSpawnSide;
+
+    uint32_t bgmOriginalTempo;
+    float bgmTimeScale;
+
+    struct
+    {
+        linearTouch_t touch;
+        linearTouch_t previousTouch;
+        int64_t recordUs; ///< Rotation time of record
+        int16_t catcherAngle;
+
+        struct
+        {
+            uint16_t angle;
+            float distance;    ///< Distance from the center of the note to the center of the turntable
+            int64_t hitTimeUs; ///< Time remaining for the hit image to display
+            int8_t wsgIdx;
+        } notes[MAX_NOTES_PER_TURNTABLE];
+    } tables[2];
+
+    struct
+    {
+        wsg_t turntable;
+        wsg_t recordGrooves;
+        wsg_t knobs;
+        wsg_t knobsMirrored;
+        wsg_t notes[2];
+        wsg_t noteHit;
+        wsg_t meterCorner;
+    } wsg;
 } rayTurntableState_t;
 
 /**
@@ -805,7 +877,6 @@ typedef struct rayGame
 
     vec_t camera;        ///< The position of the 2D camera
     int32_t cameraTimer; ///< A timer to move the camera from current to target positions
-    bool cameraScripted; ///< True if the camera is controlled by scripts, false to free-roam
 
     rayPlayer_t p;       ///< All the player's state, loaded from NVM
     rayPlayerState_t ps; ///< All the player's temporary state
@@ -827,9 +898,6 @@ typedef struct rayGame
     list_t loadedTextures;    ///< A list of all currently loaded textures
     wsg_t* typeToTexMap[256]; ///< A map of rayMapCellType_t to texture
 
-    font_t ibm;     ///< A font to draw the HUD
-    font_t logbook; ///< A font to draw the menu
-
     const char* dialogText;     ///< A pointer to the current dialog text
     const char* nextDialogText; ///< A pointer to the next dialog text, if it doesn't fit in one box
     wsg_t* dialogPortrait;      ///< A portrait to draw above the dialog text
@@ -837,10 +905,13 @@ typedef struct rayGame
     int32_t btnLockoutUs; ///< A timer to block buttons when first showing a dialog
     int32_t blinkTimer;   ///< A timer to blink things on the pause menu
     bool blink;           ///< Boolean for two draw states on the pause menu
+    wsg_t* lullaby_notes; ///< Notes displayed on the pause screen
 
     list_t scripts[NUM_IF_OP_TYPES]; ///< An array of lists of scripts
     uint32_t scriptTimer;            ///< A microsecond timer to check for time based scripts
     uint32_t secondsSinceStart;      ///< The number of seconds since this map was loaded
+    bool forceExecute;               ///< A flag to force execution of a script
+    rayScript_t* spawnToExecute;     ///< The next spawn script to execute
 
     list_t bgmSongs;
     midiFile_t sfx_door_open;      ///< SFX when a door opens
@@ -861,6 +932,11 @@ typedef struct rayGame
     midiFile_t sfx_health;         ///< SFX when picking up health
     midiFile_t sfx_game_over;      ///< SFX when the game is over
 
+    midiFile_t song_lullaby_first; ///<
+    midiFile_t song_lullaby_short; ///<
+    midiFile_t song_lullaby_full;  ///<
+    midiFile_t song_saints;        ///<
+
     int32_t ledTimer;     ///< A timer to change LED hue
     int32_t ledHue;       ///< The current LED hue
     int32_t targetLedHue; ///< The target LED hue
@@ -869,7 +945,11 @@ typedef struct rayGame
 
     const char* deathText; ///< Text shown on the death screen
 
-    rayInstrumentState_t is; // The instrument state
+    bool instrumentTutorial;          ///< True if the instrument is in tutorial mode, false for free-play
+    bool instrumentTutorialAutoPlay;  ///< True if the song is auto-playing in tutorial mode
+    uint32_t instrumentAutoPlayTimer; ///< A timer to auto-play the song in the tutorial
+    uint32_t instrumentAutoPlayIdx;   ///< The index of the note in the song being auto-played
+    rayInstrumentState_t is;          ///< The instrument state
 
     synthOscillator_t lOsc;            ///< An oscillator for the left touchpad
     synthOscillator_t rOsc;            ///< An oscillator for the right touchpad
@@ -880,7 +960,11 @@ typedef struct rayGame
     rayMapCellType_t shopObj; ///< The item currently being purchased
     char* shopDescription;    ///< A description of item and cost
 
-    rayTurntableState_t ts; // The turntable state
+    rayTurntableState_t ts; ///< The turntable state
+
+    cutscene_t* cutscene;      ///< The cutscene state
+    uint16_t cutsceneBtnState; ///< The cutscene button state
+    bool cutsceneDone;         ///< Flag to finish the cutscene in the main loop
 } ray_t;
 
 //==============================================================================

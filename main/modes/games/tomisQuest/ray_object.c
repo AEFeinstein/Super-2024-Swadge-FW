@@ -115,19 +115,6 @@ void moveRayObjects(ray_t* ray, uint32_t elapsedUs)
                 // Get a reference to this cell
                 rayMapCell_t* cell = &(ray->map.tiles[x][y]);
 
-                // If the timer to start closing the door is running
-                if (0 < cell->closeTimer)
-                {
-                    // Decrement it
-                    cell->closeTimer--;
-                    // If it expired
-                    if (0 == cell->closeTimer)
-                    {
-                        // When this elapses, start closing the door
-                        cell->openingDirection = -1;
-                    }
-                }
-
                 // If the door is opening
                 if (0 < cell->openingDirection)
                 {
@@ -142,15 +129,21 @@ void moveRayObjects(ray_t* ray, uint32_t elapsedUs)
                         // Door is fully open
                         cell->openingDirection = 0;
 
-                        // Turn DOOR into FLOOR
-                        cell->type = rayGetDefaultFloor();
+                        // Switch door type to unlocked for drawing during the close animation
+                        cell->doorType = rayGetDefaultDoor();
                     }
                 }
                 // Else if the door is closing
                 else if (0 > cell->openingDirection)
                 {
                     // Make sure not to close on the player
-                    if (x != FROM_FX(ray->p.posX) || y != FROM_FX(ray->p.posY))
+                    rectangle_t doorBB;
+                    doorBB.pos.x  = TO_FX(x);
+                    doorBB.pos.y  = TO_FX(y);
+                    doorBB.width  = TO_FX(1);
+                    doorBB.height = TO_FX(1);
+
+                    if (!rectRectIntersection(rayGetPlayerBB(ray), doorBB, NULL))
                     {
                         // Close it a little more
                         if (cell->doorOpen > 0)
@@ -163,7 +156,11 @@ void moveRayObjects(ray_t* ray, uint32_t elapsedUs)
                             cell->openingDirection = 0;
 
                             // Turn FLOOR into DOOR
-                            cell->type = rayGetDefaultDoor();
+                            if (!CELL_IS_TYPE(cell->type, BG | DOOR))
+                            {
+                                cell->type     = rayGetDefaultDoor();
+                                cell->doorType = cell->type;
+                            }
                         }
                     }
                 }
@@ -352,10 +349,21 @@ bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int3
     }
 
     // Get the cell the bullet is in now
-    rayMapCell_t* cell = &ray->map.tiles[FROM_FX(x)][FROM_FX(y)];
+    vec_t vCell = {
+        .x = FROM_FX(x),
+        .y = FROM_FX(y),
+    };
 
-    // If the bullet hit something
-    if (!isPassableCell(cell))
+    // Map bounds check
+    if (vCell.x < 0 || vCell.x >= ray->map.w || vCell.y < 0 || vCell.y >= ray->map.h)
+    {
+        return false;
+    }
+
+    rayMapCell_t* cell = &ray->map.tiles[vCell.x][vCell.y];
+
+    // If the bullet hit something (but not water)
+    if ((BG_WALL_WATER != cell->type) && !isPassableCell(cell))
     {
         // If this is a player's bullet
         if (1 == oId)
@@ -364,7 +372,7 @@ bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int3
             if (CELL_IS_TYPE(cell->type, BG | WALL) && OBJ_BULLET_ARROW == oType)
             {
                 // Check wall scripts
-                checkScriptShootWall(ray, FROM_FX(x), FROM_FX(y));
+                checkScriptShootWall(ray, vCell.x, vCell.y);
             }
             // If it hit a door
             else if (CELL_IS_TYPE(cell->type, BG | DOOR))
@@ -372,15 +380,16 @@ bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int3
                 // If the door is closed
                 if (0 == cell->doorOpen)
                 {
-                    bool opened = false;
+                    bool opened    = false;
+                    bool keyOpened = false;
                     switch (cell->type)
                     {
                         case BG_DOOR_BUSH:
                         {
-                            if (OBJ_BULLET_SWORD == oType)
+                            if (OBJ_BULLET_SWORD == oType) // OBJ_BULLET_GHOST_SWORD doesn't slash bush
                             {
                                 // Slash the bush by chaning the type to floor
-                                cell->type            = BG_FLOOR_GRASS;
+                                cell->type            = rayGetDefaultFloor();
                                 rayMapCellType_t drop = rayEnemyStandardItemDrop();
                                 if (EMPTY != drop)
                                 {
@@ -400,32 +409,73 @@ bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int3
                             // Do nothing. Explosion radius checked against crackedWalls elsewhere
                             break;
                         }
-                        case BG_DOOR_LOCKED:
+                        case BG_DOOR_R_KEY_LOCKED:
+                        case BG_DOOR_G_KEY_LOCKED:
+                        case BG_DOOR_B_KEY_LOCKED:
+                        case BG_DOOR_K_KEY_LOCKED:
                         {
-                            // Check if the player has an unused key
-                            for (int idx = 0; idx < ARRAY_SIZE(ray->p.i.items); idx++)
+                            if (OBJ_BULLET_SWORD == oType || OBJ_BULLET_GHOST_SWORD == oType)
                             {
-                                invItem_t* invItem = &ray->p.i.items[idx];
-                                if (invItem->occupied &&                         // Has item
-                                    invItem->mapId == ray->p.mapId &&            // in this map
-                                    invItem->type == (OBJ_ITEM_KEY & ID_MASK) && // of type key
-                                    !invItem->keyUsed)                           // not used yet
+                                // Check if the player has an unused key that matches
+                                for (int idx = 0; idx < ARRAY_SIZE(ray->p.i.items); idx++)
                                 {
-                                    // Use the key
-                                    invItem->keyUsed = true;
-                                    ray->ps.keyCount--;
+                                    invItem_t* invItem = &ray->p.i.items[idx];
+                                    if (invItem->occupied &&                            // Has item
+                                        invItem->mapId == ray->p.mapId &&               // in this map
+                                        (((invItem->type == (OBJ_ITEM_R_KEY & ID_MASK)) // And type matches the door
+                                          && (BG_DOOR_R_KEY_LOCKED == cell->type))
+                                         || ((invItem->type == (OBJ_ITEM_G_KEY & ID_MASK))
+                                             && (BG_DOOR_G_KEY_LOCKED == cell->type))
+                                         || ((invItem->type == (OBJ_ITEM_B_KEY & ID_MASK))
+                                             && (BG_DOOR_B_KEY_LOCKED == cell->type))
+                                         || ((invItem->type == (OBJ_ITEM_K_KEY & ID_MASK))
+                                             && (BG_DOOR_K_KEY_LOCKED == cell->type)))
+                                        && !invItem->keyUsed) // not used yet
+                                    {
+                                        // Use the key
+                                        invItem->keyUsed = true;
 
-                                    // Open the door
-                                    opened = true;
-
-                                    // Mark it as permanently open
-                                    ray->map.visitedTiles[(FROM_FX(y) * ray->map.w) + FROM_FX(x)] = SCRIPT_DOOR_OPEN;
-
-                                    // Autosave
-                                    raySavePlayer(ray);
-                                    raySaveVisitedTiles(ray);
-                                    break;
+                                        switch (cell->type)
+                                        {
+                                            case BG_DOOR_R_KEY_LOCKED:
+                                            {
+                                                ray->ps.keyMask.r_key = false;
+                                                break;
+                                            }
+                                            case BG_DOOR_G_KEY_LOCKED:
+                                            {
+                                                ray->ps.keyMask.g_key = false;
+                                                break;
+                                            }
+                                            case BG_DOOR_B_KEY_LOCKED:
+                                            {
+                                                ray->ps.keyMask.b_key = false;
+                                                break;
+                                            }
+                                            case BG_DOOR_K_KEY_LOCKED:
+                                            {
+                                                ray->ps.keyMask.k_key = false;
+                                                break;
+                                            }
+                                            default:
+                                            {
+                                                break;
+                                            }
+                                        }
+                                        // Open the door
+                                        opened    = true;
+                                        keyOpened = true;
+                                        break;
+                                    }
                                 }
+                            }
+                            break;
+                        }
+                        case BG_DOOR_DUNGEON:
+                        {
+                            if (OBJ_BULLET_SWORD == oType || OBJ_BULLET_GHOST_SWORD == oType)
+                            {
+                                opened = true;
                             }
                             break;
                         }
@@ -440,10 +490,13 @@ bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int3
                     if (opened)
                     {
                         // Start opening the door
-                        cell->openingDirection = 1;
+                        raySetDoorState(ray, vCell.x, vCell.y, true, keyOpened, keyOpened);
 
-                        // Play SFX
-                        globalMidiPlayerPlaySong(&ray->sfx_door_open, MIDI_SFX);
+                        // Autosave when a key is used
+                        if (keyOpened)
+                        {
+                            raySaveGame(ray);
+                        }
                     }
                 }
             }
@@ -496,8 +549,8 @@ void checkRayCollisions(ray_t* ray)
     // Create a 'player' for collision comparison
     rectangle_t pbb       = rayGetPlayerBB(ray);
     rayObjCommon_t player = {
-        .posX        = pbb.pos.x,
-        .posY        = pbb.pos.y,
+        .posX        = pbb.pos.x + (pbb.width / 2),
+        .posY        = pbb.pos.y + (pbb.height / 2),
         .bound.box.w = pbb.width,
         .bound.box.h = pbb.height,
     };
@@ -600,8 +653,7 @@ void checkRayCollisions(ray_t* ray)
                 if (circleRectIntersection(bomb, wall, NULL))
                 {
                     // open the door by changing the floor type
-                    // TODO door animation
-                    cell->type = BG_FLOOR_GRASS;
+                    cell->type = rayGetDefaultFloor();
 
                     // Remove this address from the list
                     node_t* next = cNode->next;
@@ -656,9 +708,10 @@ void checkRayCollisions(ray_t* ray)
     // Only check the sword if it's active
     if (ray->ps.swordActive)
     {
+        rayMapCellType_t type = ray->p.i.haveEwiOfTime ? OBJ_BULLET_SWORD : OBJ_BULLET_GHOST_SWORD;
         // Check for sword / background collisions
-        checkBgCollision(ray, sword.p1.x, sword.p1.y, OBJ_BULLET_SWORD, 1);
-        checkBgCollision(ray, sword.p2.x, sword.p2.y, OBJ_BULLET_SWORD, 1);
+        checkBgCollision(ray, sword.p1.x, sword.p1.y, type, 1);
+        checkBgCollision(ray, sword.p2.x, sword.p2.y, type, 1);
         // Don't set swordActive to false so that multiple bushes can be slashed
     }
 
@@ -699,7 +752,7 @@ void checkRayCollisions(ray_t* ray)
             // Check for a collision between bounding box and sword
             if (rectLineIntersection(rayGetObjBB(&enemy->c), sword, NULL))
             {
-                rayEnemyGetShot(ray, enemy, OBJ_BULLET_SWORD);
+                rayEnemyGetShot(ray, enemy, ray->p.i.haveEwiOfTime ? OBJ_BULLET_SWORD : OBJ_BULLET_GHOST_SWORD);
                 // Stop the sword swing
                 ray->ps.swordActive = false;
             }
@@ -768,17 +821,198 @@ void checkRayCollisions(ray_t* ray)
  * @param bb The bounding box
  * @return true if the bounding box exists entirely in passable cells, false otherwise
  */
-bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb)
+bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
 {
     // Find the cells for the four corners of the bounding box
     int32_t x1 = FROM_FX(bb.pos.x);
-    int32_t x2 = FROM_FX(bb.pos.x + bb.width);
+    int32_t x2 = FROM_FX(bb.pos.x + bb.width - 1);
     int32_t y1 = FROM_FX(bb.pos.y);
-    int32_t y2 = FROM_FX(bb.pos.y + bb.height);
+    int32_t y2 = FROM_FX(bb.pos.y + bb.height - 1);
 
-    // Check if each corner is in a passable cell
-    return isPassableCell(&ray->map.tiles[x1][y1]) && //
-           isPassableCell(&ray->map.tiles[x1][y2]) && //
-           isPassableCell(&ray->map.tiles[x2][y1]) && //
-           isPassableCell(&ray->map.tiles[x2][y2]);
+    // Map bounds checks
+    if (x1 < 0)
+    {
+        if (collisionVec)
+        {
+            collisionVec->x = 1;
+            collisionVec->y = 0;
+        }
+        return false;
+    }
+    if (y1 < 0)
+    {
+        if (collisionVec)
+        {
+            collisionVec->x = 0;
+            collisionVec->y = 1;
+        }
+        return false;
+    }
+    if (x2 >= ray->map.w)
+    {
+        if (collisionVec)
+        {
+            collisionVec->x = -1;
+            collisionVec->y = 0;
+        }
+        return false;
+    }
+    if (y2 >= ray->map.h)
+    {
+        if (collisionVec)
+        {
+            collisionVec->x = 0;
+            collisionVec->y = -1;
+        }
+        return false;
+    }
+
+    // If we need to return a collision vector
+    if (collisionVec)
+    {
+        // Find the corner which is invalid
+        vec_t invalidCell;
+        if (!isPassableCell(&ray->map.tiles[x1][y1]))
+        {
+            invalidCell.x = x1;
+            invalidCell.y = y1;
+        }
+        else if (!isPassableCell(&ray->map.tiles[x1][y2]))
+        {
+            invalidCell.x = x1;
+            invalidCell.y = y2;
+        }
+        else if (!isPassableCell(&ray->map.tiles[x2][y1]))
+        {
+            invalidCell.x = x2;
+            invalidCell.y = y1;
+        }
+        else if (!isPassableCell(&ray->map.tiles[x2][y2]))
+        {
+            invalidCell.x = x2;
+            invalidCell.y = y2;
+        }
+        else
+        {
+            // All corners are valid, the bounding box fits
+            return true;
+        }
+
+        // Some corner was not valid, build a bounding box for that tile
+        rectangle_t mapTile = {
+                .height = TO_FX(1),
+                .width = TO_FX(1),
+                .pos = {
+                    .x = TO_FX(invalidCell.x),
+                    .y = TO_FX(invalidCell.y),
+                },
+            };
+
+        // Do the intersection to fill collisionVec
+        rectRectIntersection(bb, mapTile, collisionVec);
+        return false;
+    }
+    else
+    {
+        // Simply return if all four corners are passable
+        return isPassableCell(&ray->map.tiles[x1][y1]) && //
+               isPassableCell(&ray->map.tiles[x1][y2]) && //
+               isPassableCell(&ray->map.tiles[x2][y1]) && //
+               isPassableCell(&ray->map.tiles[x2][y2]);
+    }
+}
+
+/**
+ * @brief Open or close the door on the given cell
+ *
+ * @param ray The entire game state
+ * @param x The X position of the door tile
+ * @param y The Y position of the door tile
+ * @param isOpening True to open the door, false to close it
+ * @param setScriptOpen True to mark the door as permanently open, false to not
+ * @param playSfx True to play a jingle, false to stay silent
+ */
+void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool setScriptOpen, bool playSfx)
+{
+    // Do additional things if the door is opening
+    if (isOpening)
+    {
+        // Turn DOOR into FLOOR for drawing the background. The animated door will be in the foreground
+        ray->map.tiles[x][y].type = rayGetDefaultFloor();
+
+        // Start opening if not already open
+        if (ray->map.tiles[x][y].doorOpen < TO_FX(1))
+        {
+            ray->map.tiles[x][y].openingDirection = 1;
+
+            if (setScriptOpen)
+            {
+                ray->map.visitedTiles[(y * ray->map.w) + x] = SCRIPT_DOOR_OPEN;
+
+                // When opened, doors turn into default floor tiles.
+                // When closed again, doors turn into default doors.
+                // This keeps doors unlocked after the initial unlock.
+            }
+
+            if (playSfx)
+            {
+                // Play SFX
+                globalMidiPlayerPlaySong(&ray->sfx_door_open, MIDI_SFX);
+            }
+        }
+    }
+    else
+    {
+        // Start closing if not already closed
+        if (ray->map.tiles[x][y].doorOpen > TO_FX(0))
+        {
+            ray->map.tiles[x][y].openingDirection = -1;
+        }
+    }
+
+    // Also check cardinal adjacent doors
+    vec_t adj[4] = {
+        {.x = x - 1, .y = y},
+        {.x = x + 1, .y = y},
+        {.x = x, .y = y - 1},
+        {.x = x, .y = y + 1},
+    };
+
+    // For each adjacent tile
+    for (uint32_t i = 0; i < ARRAY_SIZE(adj); i++)
+    {
+        // If it's in-bounds
+        if (0 <= adj[i].x && adj[i].x < ray->map.w && //
+            0 <= adj[i].y && adj[i].y < ray->map.h)
+        {
+            // If the cell is a door
+            rayMapCell_t* cell = &ray->map.tiles[adj[i].x][adj[i].y];
+            if (CELL_IS_TYPE(cell->type, BG | DOOR))
+            {
+                if (isOpening)
+                {
+                    // Turn DOOR into FLOOR for drawing the background. The animated door will be in the foreground
+                    cell->type = rayGetDefaultFloor();
+
+                    // Start opening if not already open
+                    if (cell->doorOpen < TO_FX(1))
+                    {
+                        cell->openingDirection = 1;
+                        if (setScriptOpen)
+                        {
+                            ray->map.visitedTiles[(adj[i].y * ray->map.w) + adj[i].x] = SCRIPT_DOOR_OPEN;
+                        }
+                    }
+                }
+                else
+                {
+                    // Start closing if not already closed
+                    if (cell->doorOpen > TO_FX(0))
+                    {
+                        cell->openingDirection = -1;
+                    }
+                }
+            }
+        }
+    }
 }

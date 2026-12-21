@@ -19,8 +19,14 @@
 // Defines
 //==============================================================================
 
-#define SWORD_SWING_TIME  300000
+#define SWORD_SWING_TIME  250000
 #define SWORD_SWING_ANGLE 180
+
+//==============================================================================
+// Const Variables
+//==============================================================================
+
+static const uint8_t walkCycleIdxs[] = {0, 1, 2, 1};
 
 //==============================================================================
 // Functions
@@ -40,17 +46,19 @@ bool initializePlayer(ray_t* ray)
     {
         initFromScratch = true;
 
-        // Start at map 0, loaded later
-        ray->p.mapId = 0;
+        // Clear out the entire rayPlayer_t
+        // This also sets mapId = 0 (map is loaded later)
+        // This also clears the rayInventory_t
+        memset(&ray->p, 0, sizeof(rayPlayer_t));
 
         // ray->p.posX and ray->p.posY (starting position) are set by the map
-
         // Set the direction
         ray->p.dirX = TO_FX(0);
         ray->p.dirY = -TO_FX(1);
 
-        // Zero the entire inventory
-        memset(&ray->p.i, 0, sizeof(ray->p.i));
+        // Set initial health
+        ray->p.maxHealth = GAME_START_HEALTH;
+        ray->p.health    = GAME_START_HEALTH;
 
         // Uncomment to start with all items for testing
         // ray->p.i.haveEwiOfTime     = true;
@@ -61,10 +69,6 @@ bool initializePlayer(ray_t* ray)
         // ray->p.i.haveBoomerang     = true;
         // ray->p.i.haveTurntables    = true;
         // ray->p.i.haveDoriasLullaby = true;
-
-        // Set initial health
-        ray->p.maxHealth = GAME_START_HEALTH;
-        ray->p.health    = GAME_START_HEALTH;
     }
     else
     {
@@ -72,11 +76,55 @@ bool initializePlayer(ray_t* ray)
         ray->camera = ray->p.cameraTarget;
     }
 
+    // Clear transient player state
+    memset(&ray->ps, 0, sizeof(ray->ps));
+
     // Load sprites
-    ray->ps.sprite = loadTexture(ray, HYUT_WSG, EMPTY);
+    ray->ps.spritesTomi[0]    = loadTexture(ray, TOMI_0_WSG, EMPTY);
+    ray->ps.spritesTomi[1]    = loadTexture(ray, TOMI_1_WSG, EMPTY);
+    ray->ps.spritesTomi[2]    = loadTexture(ray, TOMI_2_WSG, EMPTY);
+    ray->ps.spritesTomi[3]    = loadTexture(ray, TOMI_3_WSG, EMPTY);
+    ray->ps.spritesHyut[0][0] = loadTexture(ray, HYUT_D_0_WSG, EMPTY);
+    ray->ps.spritesHyut[0][1] = loadTexture(ray, HYUT_D_1_WSG, EMPTY);
+    ray->ps.spritesHyut[0][2] = loadTexture(ray, HYUT_D_2_WSG, EMPTY);
+    ray->ps.spritesHyut[1][0] = loadTexture(ray, HYUT_DL_0_WSG, EMPTY);
+    ray->ps.spritesHyut[1][1] = loadTexture(ray, HYUT_DL_1_WSG, EMPTY);
+    ray->ps.spritesHyut[1][2] = loadTexture(ray, HYUT_DL_2_WSG, EMPTY);
+    ray->ps.spritesHyut[2][0] = loadTexture(ray, HYUT_L_0_WSG, EMPTY);
+    ray->ps.spritesHyut[2][1] = loadTexture(ray, HYUT_L_1_WSG, EMPTY);
+    ray->ps.spritesHyut[2][2] = loadTexture(ray, HYUT_L_2_WSG, EMPTY);
+    ray->ps.spritesHyut[3][0] = loadTexture(ray, HYUT_UL_0_WSG, EMPTY);
+    ray->ps.spritesHyut[3][1] = loadTexture(ray, HYUT_UL_1_WSG, EMPTY);
+    ray->ps.spritesHyut[3][2] = loadTexture(ray, HYUT_UL_2_WSG, EMPTY);
+    ray->ps.spritesHyut[4][0] = loadTexture(ray, HYUT_U_0_WSG, EMPTY);
+    ray->ps.spritesHyut[4][1] = loadTexture(ray, HYUT_U_1_WSG, EMPTY);
+    ray->ps.spritesHyut[4][2] = loadTexture(ray, HYUT_U_2_WSG, EMPTY);
+    ray->ps.spritesHyut[5][0] = loadTexture(ray, HYUT_UR_0_WSG, EMPTY);
+    ray->ps.spritesHyut[5][1] = loadTexture(ray, HYUT_UR_1_WSG, EMPTY);
+    ray->ps.spritesHyut[5][2] = loadTexture(ray, HYUT_UR_2_WSG, EMPTY);
+    ray->ps.spritesHyut[6][0] = loadTexture(ray, HYUT_R_0_WSG, EMPTY);
+    ray->ps.spritesHyut[6][1] = loadTexture(ray, HYUT_R_1_WSG, EMPTY);
+    ray->ps.spritesHyut[6][2] = loadTexture(ray, HYUT_R_2_WSG, EMPTY);
+    ray->ps.spritesHyut[7][0] = loadTexture(ray, HYUT_DR_0_WSG, EMPTY);
+    ray->ps.spritesHyut[7][1] = loadTexture(ray, HYUT_DR_1_WSG, EMPTY);
+    ray->ps.spritesHyut[7][2] = loadTexture(ray, HYUT_DR_2_WSG, EMPTY);
+    ray->ps.ewiOfTime         = loadTexture(ray, EWI_OF_TIME_WSG, EMPTY);
+    if (ray->p.i.haveEwiOfTime)
+    {
+        ray->ps.spriteIdx      = 0;
+        ray->ps.spriteCycleIdx = 0;
+        ray->ps.sprite         = ray->ps.spritesHyut[ray->ps.spriteIdx][ray->ps.spriteCycleIdx];
+        ray->ps.isTomi         = false;
+    }
+    else
+    {
+        ray->ps.sprite = ray->ps.spritesTomi[0];
+        ray->ps.isTomi = true;
+    }
     loadTexture(ray, OBJ_BULLET_NORMAL_WSG, OBJ_BULLET_ARROW);
     loadTexture(ray, OBJ_BULLET_MISSILE_WSG, OBJ_BULLET_BOMB);
     loadTexture(ray, OBJ_BULLET_BOOMERANG_WSG, OBJ_BULLET_BOOMERANG);
+    ray->lullaby_notes = loadTexture(ray, LULLABY_NOTES_WSG, EMPTY);
 
     // Always reload with full health
     ray->p.health = ray->p.maxHealth;
@@ -96,22 +144,17 @@ bool initializePlayer(ray_t* ray)
 }
 
 /**
- * @brief Save the entire player state to NVM
+ * @brief Save the entire player state and map's visited tiles to NVM
  *
  * @param ray The entire game state
  */
-void raySavePlayer(ray_t* ray)
+void raySaveGame(ray_t* ray)
 {
-    writeNvsBlob(RAY_NVS_KEY, &(ray->p), sizeof(ray->p));
-}
+    // Never ever save a camera target that is out of bounds
+    ray->p.cameraTarget.x = CLAMP(ray->camera.x, 0, (ray->map.w * CELL_SIZE) - TFT_WIDTH);
+    ray->p.cameraTarget.y = CLAMP(ray->camera.y, 0, (ray->map.h * CELL_SIZE) - TFT_HEIGHT);
 
-/**
- * @brief Save the tiles the player has visited in this map
- *
- * @param ray The entire game state
- */
-void raySaveVisitedTiles(ray_t* ray)
-{
+    writeNvsBlob(RAY_NVS_KEY, &(ray->p), sizeof(ray->p));
     writeNvsBlob(getRayMapMetadata(ray->p.mapId)->visitedKey, ray->map.visitedTiles,
                  sizeof(rayTileState_t) * ray->map.w * ray->map.h);
 }
@@ -128,7 +171,7 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
     bool acceptInput = (ray->ps.fallTimerUs <= 0);
 
     // If PB_A is held down
-    if (ray->ps.pbaDown && ray->p.i.haveDoriasLullaby)
+    if (ray->ps.pbaDown)
     {
         // Accumulate time
         ray->ps.pbaDownTimeUs += elapsedUs;
@@ -137,8 +180,10 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
         if (ray->ps.pbaDownTimeUs >= 1000000)
         {
             // Switch to instrument mode
-            ray->ps.pbaDown       = false;
-            ray->ps.pbaDownTimeUs = 0;
+            ray->ps.pbaDown                 = false;
+            ray->ps.pbaDownTimeUs           = 0;
+            ray->instrumentTutorial         = false;
+            ray->instrumentTutorialAutoPlay = false;
             raySwitchToScreen(RAY_INSTRUMENT);
         }
     }
@@ -159,30 +204,30 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
         }
         else if (acceptInput)
         {
-            // The B button swings the sword
+            // The B button jumps
             if (PB_B == evt.button)
             {
-                if (ray->p.i.haveEwiOfTime && evt.down && (false == ray->ps.swordActive))
+                // If not already jumping, add an impulse to jump
+                if (ray->p.i.haveJumpBoots && !rayPlayerIsJumping(ray))
                 {
-                    // Start a sword swing
-                    ray->ps.swordAngle   = 270; // -90
-                    ray->ps.swordTimerUs = SWORD_SWING_TIME;
-                    ray->ps.swordActive  = true;
-
-                    // Cancel any shields
-                    ray->ps.shieldTimerUs = 0;
-                    ray->ps.shieldZone    = -1;
+                    ray->ps.jumpVel = -TO_FX_FRAC(5, 8);
                 }
             }
-            // The A button shoots. Make sure there is a gun
+            // The A button swings the sword, if there is one
             else if (PB_A == evt.button)
             {
                 if (evt.down)
                 {
-                    // If not already jumping, add an impulse to jump
-                    if (ray->p.i.haveJumpBoots && !rayPlayerIsJumping(ray))
+                    if (false == ray->ps.swordActive)
                     {
-                        ray->ps.jumpVel = -TO_FX_FRAC(5, 8);
+                        // Start a sword swing
+                        ray->ps.swordAngle   = 270; // -90
+                        ray->ps.swordTimerUs = SWORD_SWING_TIME;
+                        ray->ps.swordActive  = true;
+
+                        // Cancel any shields
+                        ray->ps.shieldTimerUs = 0;
+                        ray->ps.shieldZone    = -1;
                     }
 
                     // When the button is pressed, start accumulating time
@@ -256,6 +301,67 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
         // If there is movement
         if (deltaX || deltaY)
         {
+            // Pick direction for the sprite
+            // Note, indices are into hyutState_t.sprites
+            if (deltaX > 0)
+            {
+                // Looking right
+                if (deltaY > 0)
+                {
+                    // Up right
+                    ray->ps.spriteIdx = 7;
+                }
+                else if (deltaY < 0)
+                {
+                    // Down right
+                    ray->ps.spriteIdx = 5;
+                }
+                else
+                {
+                    // Right
+                    ray->ps.spriteIdx = 6;
+                }
+            }
+            else if (deltaX < 0)
+            {
+                // Looking left
+                if (deltaY > 0)
+                {
+                    // Up left
+                    ray->ps.spriteIdx = 1;
+                }
+                else if (deltaY < 0)
+                {
+                    // Down left
+                    ray->ps.spriteIdx = 3;
+                }
+                else
+                {
+                    // Left
+                    ray->ps.spriteIdx = 2;
+                }
+            }
+            else
+            {
+                // Looking up or down
+                if (deltaY > 0)
+                {
+                    // Up
+                    ray->ps.spriteIdx = 0;
+                }
+                else if (deltaY < 0)
+                {
+                    // Down
+                    ray->ps.spriteIdx = 4;
+                }
+            }
+
+            if (!ray->ps.isTomi)
+            {
+                // Set new directional sprite, preserving the walk cycle
+                ray->ps.sprite = ray->ps.spritesHyut[ray->ps.spriteIdx][walkCycleIdxs[ray->ps.spriteCycleIdx]];
+            }
+
             if (shouldNormalize)
             {
                 // Normalize deltaX and deltaY before scaling with elapsedUs
@@ -274,21 +380,27 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
 
             // Make a bounding box for where the player would move
             rectangle_t movedBoundingBox = rayGetPlayerBB(ray);
+
+            // Check for horizontal movement
             movedBoundingBox.pos.x += deltaX;
-            movedBoundingBox.pos.y += deltaY;
-
             // If the player's new location doesn't fit
-            if (!rayBoundingBoxFitsInMap(ray, movedBoundingBox))
+            if (!rayBoundingBoxFitsInMap(ray, movedBoundingBox, NULL))
             {
-                // Stop movement
-                deltaX = 0;
-                deltaY = 0;
-
                 // Unmove the player's bounding box
                 movedBoundingBox.pos.x -= deltaX;
-                movedBoundingBox.pos.y -= deltaY;
+                // Stop horizontal movement
+                deltaX = 0;
+            }
 
-                // TODO allow axis aligned movement when the input is diagonal on a wall?
+            // Check for vertical movement
+            movedBoundingBox.pos.y += deltaY;
+            // If the player's new location doesn't fit
+            if (!rayBoundingBoxFitsInMap(ray, movedBoundingBox, NULL))
+            {
+                // Unmove the player's bounding box
+                movedBoundingBox.pos.y -= deltaY;
+                // Stop vertical movement
+                deltaY = 0;
             }
 
             // Check for collisions with all enemies in the new location
@@ -313,8 +425,12 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
             // If the cell changed
             if (oldCellX != newCellX || oldCellY != newCellY)
             {
-                // Mark it on the map
-                markTileVisited(&ray->map, newCellX, newCellY);
+                // Mark the new screen as visited, but only if the camera is not scripted.
+                // If the camera is scripted, it gets marked in executeScriptEvent()
+                if (!ray->p.cameraScripted)
+                {
+                    markScreenVisited(ray);
+                }
 
                 // Check scripts when entering cells
                 checkScriptEnter(ray, newCellX, newCellY);
@@ -373,13 +489,11 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
 
         // Run animation for sprite rotation animation
         RUN_TIMER_EVERY(ray->ps.fallRotationTimerUs, 2000000 / 16, elapsedUs, {
-            int32_t angle = rayGetEightWayAngle(ray->p.dirX, ray->p.dirY);
-            angle += 45;
-            if (360 <= angle)
+            ray->ps.fallAngle += 45;
+            if (360 <= ray->ps.fallAngle)
             {
-                angle -= 360;
+                ray->ps.fallAngle -= 360;
             }
-            rayFromEightWayAngle(angle, &ray->p.dirX, &ray->p.dirY);
         });
 
         // If the timer elapsed
@@ -438,6 +552,59 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
     {
         ray->ps.iFrameTimer -= elapsedUs;
     }
+
+    animatePlayer(ray, elapsedUs);
+}
+
+/**
+ * @brief Animate the player
+ *
+ * @param ray The whole game state
+ * @param elapsedUs The time since this function was last called
+ */
+void animatePlayer(ray_t* ray, uint32_t elapsedUs)
+{
+    RUN_TIMER_EVERY(ray->ps.animTimer, 250000, elapsedUs, {
+        if (ray->ps.isTomi)
+        {
+            if (ray->ps.bobUp)
+            {
+                ray->ps.bob++;
+                if (ray->ps.bob > 1)
+                {
+                    ray->ps.bobUp = false;
+                }
+            }
+            else
+            {
+                ray->ps.bob--;
+                if (ray->ps.bob < -1)
+                {
+                    ray->ps.bobUp = true;
+                }
+            }
+
+            // Animate singing on the instrument screen
+            if (RAY_INSTRUMENT == ray->screen)
+            {
+                ray->ps.spriteCycleIdx++;
+                if (ray->ps.spriteCycleIdx >= ARRAY_SIZE(ray->ps.spritesTomi))
+                {
+                    ray->ps.spriteCycleIdx = 0;
+                }
+                ray->ps.sprite = ray->ps.spritesTomi[ray->ps.spriteCycleIdx];
+            }
+        }
+        else // is Hyut
+        {
+            ray->ps.spriteCycleIdx++;
+            if (ray->ps.spriteCycleIdx >= ARRAY_SIZE(walkCycleIdxs))
+            {
+                ray->ps.spriteCycleIdx = 0;
+            }
+            ray->ps.sprite = ray->ps.spritesHyut[ray->ps.spriteIdx][walkCycleIdxs[ray->ps.spriteCycleIdx]];
+        }
+    });
 }
 
 /**
@@ -611,6 +778,8 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
         case OBJ_ITEM_EWI:
         {
             inventory->haveEwiOfTime = true;
+            ray->ps.sprite           = ray->ps.spritesHyut[0][0];
+            ray->ps.isTomi           = false;
             break;
         }
         case OBJ_ITEM_BOMB:
@@ -686,7 +855,11 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             saveAfterObtain = false;
             break;
         }
-        case OBJ_ITEM_KEY:
+        case OBJ_ITEM_R_KEY:
+        case OBJ_ITEM_G_KEY:
+        case OBJ_ITEM_B_KEY:
+        case OBJ_ITEM_K_KEY:
+        case OBJ_ITEM_HEART_CONTAINER:
         {
             for (int idx = 0; idx < ARRAY_SIZE(ray->p.i.items); idx++)
             {
@@ -698,13 +871,45 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
                     invItem->mapId    = mapId;
                     invItem->objId    = item->id;
                     invItem->type     = item->type & ID_MASK;
-                    ray->ps.keyCount++;
+
+                    switch (type)
+                    {
+                        case OBJ_ITEM_R_KEY:
+                        {
+                            ray->ps.keyMask.r_key = true;
+                            break;
+                        }
+                        case OBJ_ITEM_G_KEY:
+                        {
+                            ray->ps.keyMask.g_key = true;
+                            break;
+                        }
+                        case OBJ_ITEM_B_KEY:
+                        {
+                            ray->ps.keyMask.b_key = true;
+                            break;
+                        }
+                        case OBJ_ITEM_K_KEY:
+                        {
+                            ray->ps.keyMask.k_key = true;
+                            break;
+                        }
+                        case OBJ_ITEM_HEART_CONTAINER:
+                        {
+                            ray->p.maxHealth++;
+                            ray->p.health = ray->p.maxHealth;
+                            break;
+                        }
+                        default:
+                        {
+                            break;
+                        }
+                    }
                     break;
                 }
             }
             break;
         }
-        // TODO heart pieces
         default:
         {
             // Don't care about other types
@@ -717,8 +922,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
     if (saveAfterObtain)
     {
         // Autosave
-        raySavePlayer(ray);
-        raySaveVisitedTiles(ray);
+        raySaveGame(ray);
         // Play SFX
         globalMidiPlayerPlaySong(&ray->sfx_item_get, MIDI_SFX);
     }
@@ -798,20 +1002,20 @@ bool rayPlayerDecrementHealth(ray_t* ray, int32_t health)
         return false;
     }
 
-    // Start player iframes
-    ray->ps.iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
-
-    // Decrement health
-    ray->p.health -= health;
-
     if (health > 0)
     {
+        // Start player iframes
+        ray->ps.iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
+
+        // Decrement health
+        ray->p.health -= health;
+
         // Play SFX
         globalMidiPlayerPlaySong(&ray->sfx_p_damage, MIDI_SFX);
-    }
 
-    // Make LEDs red
-    ray->ledHue = 0;
+        // Make LEDs red
+        ray->ledHue = 0;
+    }
 
     // Check for death happens not in the middle of processing because
     // it can free state while it's still being used. Search for
@@ -849,8 +1053,8 @@ line_t rayGetSwordLineSegment(ray_t* ray)
         {
             swordAngle -= 360;
         }
-        sword.p2.x += (9 * getSin1024(swordAngle)) / 32;
-        sword.p2.y += -(9 * getCos1024(swordAngle)) / 32;
+        sword.p2.x += (11 * getSin1024(swordAngle)) / 32;
+        sword.p2.y += -(11 * getCos1024(swordAngle)) / 32;
     }
     return sword;
 }
@@ -1008,19 +1212,72 @@ bool rayPlayerIsHittable(ray_t* ray)
 }
 
 /**
- * @brief Get a bounding box for the player
+ * @brief Return the type of shield the player has up (0, 1, 2, 3), or -1 if the player is not shielding.
  *
- * TODO account for sprite rotation
+ * @param ray The entire game state
+ * @return -1 if the player is not shielding, or the current shield zone (0, 1, 2, 3)
+ */
+int32_t rayPlayerIsShielding(ray_t* ray)
+{
+    if (ray->ps.shieldTimerUs > 0)
+    {
+        return ray->ps.shieldZone;
+    }
+    return -1;
+}
+
+/**
+ * @brief Get a bounding box for the player
  *
  * @param ray The entire game state
  * @return The bounding box for the player
  */
 rectangle_t rayGetPlayerBB(ray_t* ray)
 {
+    // Hyut is 20x20, so ignore rotation
+
+    // Hardcode numbers to avoid math. TO_FX(1) is 20px
+    // Subtracting 13 is a hair more than 1px (12.8) and is necessary so Hyut can slide through 20px doors
+    static const int32_t sz = TO_FX(1) - 13;
+
     rectangle_t bb;
-    bb.width  = (ray->ps.sprite->w * 256) / CELL_SIZE;
-    bb.height = (ray->ps.sprite->h * 256) / CELL_SIZE;
-    bb.pos.x  = (ray->p.posX) - (bb.width / 2);
-    bb.pos.y  = (ray->p.posY) - (bb.height / 2);
+    bb.width  = sz;
+    bb.height = sz;
+    bb.pos.x  = (ray->p.posX) - (sz / 2);
+    bb.pos.y  = (ray->p.posY) - (sz / 2);
     return bb;
+}
+
+/**
+ * @brief Standard check if an enemy intersects the player.
+ * This will damage the player by 1 and bump the player away from the enemy
+ *
+ * @param ray The entire games tate
+ * @param enemy The enemy to check for intersection
+ * @param player The player's bounding box
+ * @param deltaX unused
+ * @param deltaY unused
+ */
+void checkPlayerEnemyStandardCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+{
+    // If the player is currently hittable
+    if (rayPlayerIsHittable(ray))
+    {
+        // Check if there's a bounding box intersection
+        rectangle_t enemyBB = rayGetObjBB(&enemy->c);
+        if (rectRectIntersection(player, enemyBB, NULL))
+        {
+            // Damage the player
+            if (rayPlayerDecrementHealth(ray, 1))
+            {
+                // Give the player a bump away from the enemy
+                ray->ps.vel.x = ray->p.posX - enemy->c.posX;
+                ray->ps.vel.y = ray->p.posY - enemy->c.posY;
+                fastNormVec(&ray->ps.vel.x, &ray->ps.vel.y);
+
+                // Bump for 250ms
+                ray->ps.bumpTimer = 250000;
+            }
+        }
+    }
 }

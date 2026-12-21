@@ -152,17 +152,12 @@ static const jukeboxSong_t bgm_roboRunner[] = {
 
 static const jukeboxSong_t bgm_credits[] = {
     {
-        .fIdx = MAXIMUM_HYPE_CREDITS_MID,
+        .fIdx = ADVENTURE_AWAITS_MID,
         .name = "Maximum Hype",
     },
 };
 
-static const jukeboxSong_t bgm_tutorial[] = {
-    {
-        .fIdx = MAXIMUM_HYPE_CREDITS_TEASER_MID,
-        .name = "Maximum Hype Teaser",
-    },
-};
+static const jukeboxSong_t bgm_tutorial[] = {};
 
 static const jukeboxSong_t sfx_tutorial[] = {
     {

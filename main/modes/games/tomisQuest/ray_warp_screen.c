@@ -35,11 +35,12 @@ void drawWarpBackground(int16_t x, int16_t y, int16_t w, int16_t h)
 void rayWarpScreenRender(ray_t* ray, uint32_t elapsedUs)
 {
     // Draw text with the destination name
+    font_t* font       = ray->renderer->titleFont;
     char warpText[128] = {0};
     snprintf(warpText, sizeof(warpText) - 1, "Traveling to %s", getRayMapMetadata(ray->warpDestMapId)->name);
     int16_t xOff = 20;
-    int16_t yOff = (TFT_HEIGHT) / 2 - ray->logbook.height;
-    drawTextWordWrapCentered(&ray->logbook, c555, warpText, &xOff, &yOff, TFT_WIDTH - xOff, TFT_HEIGHT);
+    int16_t yOff = (TFT_HEIGHT) / 2 - ((3 * font->height) / 2);
+    drawTextWordWrapCentered(font, c555, warpText, &xOff, &yOff, TFT_WIDTH - xOff, TFT_HEIGHT);
 
     // Decrement the timer
     ray->warpTimerUs -= elapsedUs;
@@ -48,6 +49,8 @@ void rayWarpScreenRender(ray_t* ray, uint32_t elapsedUs)
     {
         // Return to the game
         raySwitchToScreen(RAY_GAME);
+        // Do the warp
+        warpToDestination(ray);
         // Don't warp again
         ray->warpTimerUs = 0;
         // Stop warp SFX
@@ -88,7 +91,7 @@ void warpToDestination(ray_t* ray)
     globalMidiPlayerStop(true);
 
     // Save the current map's visited tiles
-    raySaveVisitedTiles(ray);
+    raySaveGame(ray);
 
     // Free the scripts
     rayFreeCurrentState(ray);
@@ -98,9 +101,6 @@ void warpToDestination(ray_t* ray)
     loadRayMap(ray->warpDestMapId, ray, &pStartX, &pStartY, true);
     // Stop again after loading the map starts
     globalMidiPlayerStop(true);
-
-    // Set the map ID
-    ray->p.mapId = ray->warpDestMapId;
 
     // Set the player position after the map is loaded
     ray->p.posX = ray->warpDestPosX;
@@ -124,11 +124,14 @@ void warpToDestination(ray_t* ray)
         ray->p.dirY = TO_FX(0);
     }
 
-    // Save after warping
-    raySavePlayer(ray);
+    // Save again after warping
+    raySaveGame(ray);
 
-    // Mark the starting tile as visited
-    markTileVisited(&ray->map, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY));
+    // Move the camera before checking for enter scripts, which may trigger a cutscene
+    if (false == ray->p.cameraScripted)
+    {
+        rayCenterCameraOnPlayer(ray);
+    }
 
     // Check script from entering the initial cell
     checkScriptEnter(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY));

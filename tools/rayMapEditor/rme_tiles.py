@@ -25,7 +25,7 @@ class tileType(Enum):
     BG_FLOOR_HOLE = BG | FLOOR | 0
     BG_FLOOR_GRASS = BG | FLOOR | 1
     BG_FLOOR_DUNGEON = BG | FLOOR | 2
-    BG_FLOOR_3 = BG | FLOOR | 3
+    BG_FLOOR_TOWN = BG | FLOOR | 3
     BG_FLOOR_4 = BG | FLOOR | 4
     BG_FLOOR_5 = BG | FLOOR | 5
     BG_FLOOR_6 = BG | FLOOR | 6
@@ -63,21 +63,21 @@ class tileType(Enum):
     BG_WALL_DUNGEON_UR = BG | WALL | 5
     BG_WALL_DUNGEON_DR = BG | WALL | 6
     BG_WALL_DUNGEON_DL = BG | WALL | 7
-    BG_WALL_8 = BG | WALL | 8
-    BG_WALL_9 = BG | WALL | 9
-    BG_WALL_10 = BG | WALL | 10
-    BG_WALL_11 = BG | WALL | 11
-    BG_WALL_12 = BG | WALL | 12
-    BG_WALL_13 = BG | WALL | 13
-    BG_WALL_14 = BG | WALL | 14
-    BG_WALL_15 = BG | WALL | 15
-    BG_WALL_16 = BG | WALL | 16
-    BG_WALL_17 = BG | WALL | 17
-    BG_WALL_18 = BG | WALL | 18
-    BG_WALL_19 = BG | WALL | 19
-    BG_WALL_20 = BG | WALL | 20
-    BG_WALL_21 = BG | WALL | 21
-    BG_WALL_22 = BG | WALL | 22
+    BG_WALL_BOX = BG | WALL | 8
+    BG_WALL_WATER = BG | WALL | 9
+    BG_WALL_FENCE = BG | WALL | 10
+    BG_WALL_K0 = BG | WALL | 11
+    BG_WALL_K1 = BG | WALL | 12
+    BG_WALL_K2 = BG | WALL | 13
+    BG_WALL_K3 = BG | WALL | 14
+    BG_WALL_K4 = BG | WALL | 15
+    BG_WALL_K5 = BG | WALL | 16
+    BG_WALL_TOWN_H  = BG | WALL | 17
+    BG_WALL_TOWN_V  = BG | WALL | 18
+    BG_WALL_TOWN_UL = BG | WALL | 19
+    BG_WALL_TOWN_UR = BG | WALL | 20
+    BG_WALL_TOWN_DR = BG | WALL | 21
+    BG_WALL_TOWN_DL = BG | WALL | 22
     BG_WALL_23 = BG | WALL | 23
     BG_WALL_24 = BG | WALL | 24
     BG_WALL_25 = BG | WALL | 25
@@ -91,14 +91,14 @@ class tileType(Enum):
     BG_DOOR_BUSH = BG | DOOR | 0
     BG_DOOR_CRACK_H = BG | DOOR | 1
     BG_DOOR_CRACK_V = BG | DOOR | 2
-    BG_DOOR_LOCKED = BG | DOOR | 3
+    BG_DOOR_R_KEY_LOCKED = BG | DOOR | 3
     BG_DOOR_ROCKS = BG | DOOR | 4
-    BG_DOOR_5 = BG | DOOR | 5
-    BG_DOOR_6 = BG | DOOR | 6
-    BG_DOOR_7 = BG | DOOR | 7
-    BG_DOOR_8 = BG | DOOR | 8
-    BG_DOOR_9 = BG | DOOR | 9
-    BG_DOOR_10 = BG | DOOR | 10
+    BG_DOOR_SCRIPT_LOCKED = BG | DOOR | 5
+    BG_DOOR_G_KEY_LOCKED = BG | DOOR | 6
+    BG_DOOR_B_KEY_LOCKED = BG | DOOR | 7
+    BG_DOOR_K_KEY_LOCKED = BG | DOOR | 8
+    BG_DOOR_DUNGEON = BG | DOOR | 9
+    BG_DOOR_TREES = BG | DOOR | 10
     BG_DOOR_11 = BG | DOOR | 11
     BG_DOOR_12 = BG | DOOR | 12
     BG_DOOR_13 = BG | DOOR | 13
@@ -125,34 +125,38 @@ class tileType(Enum):
     OBJ_ENEMY_BOX = OBJ | ENEMY | 1
     OBJ_ENEMY_GRUNT = OBJ | ENEMY | 2
     OBJ_ENEMY_TURRET = OBJ | ENEMY | 3
-    OBJ_ENEMY_4 = OBJ | ENEMY | 4
-    OBJ_ENEMY_5 = OBJ | ENEMY | 5
-    OBJ_ENEMY_6 = OBJ | ENEMY | 6
-    OBJ_ENEMY_7 = OBJ | ENEMY | 7
-    OBJ_ENEMY_8 = OBJ | ENEMY | 8
-    OBJ_ENEMY_9 = OBJ | ENEMY | 9
-    OBJ_ENEMY_10 = OBJ | ENEMY | 10
-    OBJ_ENEMY_11 = OBJ | ENEMY | 11
-    OBJ_ENEMY_12 = OBJ | ENEMY | 12
-    OBJ_ENEMY_13 = OBJ | ENEMY | 13
-    OBJ_ENEMY_14 = OBJ | ENEMY | 14
-    OBJ_ENEMY_15 = OBJ | ENEMY | 15
-    OBJ_ENEMY_16 = OBJ | ENEMY | 16
-    OBJ_ENEMY_17 = OBJ | ENEMY | 17
-    OBJ_ENEMY_18 = OBJ | ENEMY | 18
-    OBJ_ENEMY_19 = OBJ | ENEMY | 19
-    OBJ_ENEMY_20 = OBJ | ENEMY | 20
-    OBJ_ENEMY_21 = OBJ | ENEMY | 21
-    OBJ_ENEMY_22 = OBJ | ENEMY | 22
-    OBJ_ENEMY_23 = OBJ | ENEMY | 23
-    OBJ_ENEMY_24 = OBJ | ENEMY | 24
-    OBJ_ENEMY_25 = OBJ | ENEMY | 25
+    # Forest NPCs
+    OBJ_ENEMY_NPC_FAIRY_KAITIE      = OBJ | ENEMY | 4
+    OBJ_ENEMY_NPC_FAIRY_SABLE       = OBJ | ENEMY | 5
+    OBJ_ENEMY_NPC_FAIRY_BEAN        = OBJ | ENEMY | 6
+    OBJ_ENEMY_NPC_FAIRY_DACC        = OBJ | ENEMY | 7
+    OBJ_ENEMY_NPC_FAIRY_KIKI        = OBJ | ENEMY | 8
+    OBJ_ENEMY_NPC_FAIRY_BOUBA       = OBJ | ENEMY | 9
+    OBJ_ENEMY_NPC_FAIRY_BARRY       = OBJ | ENEMY | 10
+    OBJ_ENEMY_NPC_HYUT = OBJ | ENEMY | 11
+    OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE = OBJ | ENEMY | 12
+    # Field NPCs
+    OBJ_ENEMY_NPC_LOOT = OBJ | ENEMY | 13
+    OBJ_ENEMY_NPC_DORIA = OBJ | ENEMY | 14
+    # Town NPCs
+    OBJ_ENEMY_NPC_KING_DONUT = OBJ | ENEMY | 15
+    OBJ_ENEMY_NPC_MEGA_PULSE = OBJ | ENEMY | 16
+    OBJ_ENEMY_NPC_CHO = OBJ | ENEMY | 17
+    OBJ_ENEMY_NPC_TRASH_MAN = OBJ | ENEMY | 18
+    OBJ_ENEMY_NPC_EMBER_DEMON = OBJ | ENEMY | 19
+    OBJ_ENEMY_NPC_THE_MAYOR = OBJ | ENEMY | 20
+    OBJ_ENEMY_NPC_FREDWARD = OBJ | ENEMY | 21
+    # Unallocated enemies
+    OBJ_ENEMY_GUARD = OBJ | ENEMY | 22
+    OBJ_ENEMY_NINJA = OBJ | ENEMY | 23
+    OBJ_ENEMY_BAT = OBJ | ENEMY | 24
+    OBJ_ENEMY_WIZARD = OBJ | ENEMY | 25
     OBJ_ENEMY_26 = OBJ | ENEMY | 26
     OBJ_ENEMY_27 = OBJ | ENEMY | 27
     OBJ_ENEMY_28 = OBJ | ENEMY | 28
     OBJ_ENEMY_29 = OBJ | ENEMY | 29
     OBJ_ENEMY_30 = OBJ | ENEMY | 30
-    OBJ_ENEMY_31 = OBJ | ENEMY | 31
+    OBJ_ENEMY_NPC_FAIRY_TOMI = OBJ | ENEMY | 31
     # Item pickups
     OBJ_ITEM_EWI = OBJ | ITEM | 0
     OBJ_ITEM_BOMB = OBJ | ITEM | 1
@@ -167,11 +171,11 @@ class tileType(Enum):
     OBJ_ITEM_MPOINT_5 = OBJ | ITEM | 10
     OBJ_ITEM_MPOINT_10 = OBJ | ITEM | 11
     OBJ_ITEM_MPOINT_20 = OBJ | ITEM | 12
-    OBJ_ITEM_KEY = OBJ | ITEM | 13
-    OBJ_ITEM_14 = OBJ | ITEM | 14
-    OBJ_ITEM_15 = OBJ | ITEM | 15
-    OBJ_ITEM_16 = OBJ | ITEM | 16
-    OBJ_ITEM_17 = OBJ | ITEM | 17
+    OBJ_ITEM_R_KEY = OBJ | ITEM | 13
+    OBJ_ITEM_G_KEY = OBJ | ITEM | 14
+    OBJ_ITEM_B_KEY = OBJ | ITEM | 15
+    OBJ_ITEM_K_KEY = OBJ | ITEM | 16
+    OBJ_ITEM_HEART_CONTAINER = OBJ | ITEM | 17
     OBJ_ITEM_18 = OBJ | ITEM | 18
     OBJ_ITEM_19 = OBJ | ITEM | 19
     OBJ_ITEM_20 = OBJ | ITEM | 20
@@ -226,16 +230,16 @@ class tileType(Enum):
     OBJ_SCENERY_ITEM_SHOP = OBJ | SCENERY | 3
     OBJ_SCENERY_MAYORS_HOUSE = OBJ | SCENERY | 4
     OBJ_SCENERY_TURNTABLE = OBJ | SCENERY | 5
-    OBJ_SCENERY_6 = OBJ | SCENERY | 6
-    OBJ_SCENERY_7 = OBJ | SCENERY | 7
-    OBJ_SCENERY_8 = OBJ | SCENERY | 8
-    OBJ_SCENERY_9 = OBJ | SCENERY | 9
-    OBJ_SCENERY_10 = OBJ | SCENERY | 10
-    OBJ_SCENERY_11 = OBJ | SCENERY | 11
-    OBJ_SCENERY_12 = OBJ | SCENERY | 12
-    OBJ_SCENERY_13 = OBJ | SCENERY | 13
-    OBJ_SCENERY_14 = OBJ | SCENERY | 14
-    OBJ_SCENERY_15 = OBJ | SCENERY | 15
+    OBJ_SCENERY_SIGNPOST = OBJ | SCENERY | 6
+    OBJ_SCENERY_WARP_PAD = OBJ | SCENERY | 7
+    OBJ_SCENERY_FOUNTAIN = OBJ | SCENERY | 8
+    OBJ_SCENERY_SHOP_HEART_CONTAINER = OBJ | SCENERY | 9
+    OBJ_SCENERY_SHOP_HEART = OBJ | SCENERY | 10
+    OBJ_SCENERY_STATUE = OBJ | SCENERY | 11
+    OBJ_SCENERY_CRYSTAL = OBJ | SCENERY | 12
+    OBJ_SCENERY_TOMBSTONE = OBJ | SCENERY | 13
+    OBJ_SCENERY_FLOWER = OBJ | SCENERY | 14
+    OBJ_SCENERY_HOUSE = OBJ | SCENERY | 15
     OBJ_SCENERY_16 = OBJ | SCENERY | 16
     OBJ_SCENERY_17 = OBJ | SCENERY | 17
     OBJ_SCENERY_18 = OBJ | SCENERY | 18
@@ -259,7 +263,7 @@ bgTiles: list[list[tileType]] = [
         tileType.BG_FLOOR_HOLE,
         tileType.BG_FLOOR_GRASS,
         tileType.BG_FLOOR_DUNGEON,
-        tileType.BG_FLOOR_3,
+        tileType.BG_FLOOR_TOWN,
         tileType.BG_FLOOR_4,
         tileType.BG_FLOOR_5,
         tileType.BG_FLOOR_6,
@@ -298,21 +302,21 @@ bgTiles: list[list[tileType]] = [
         tileType.BG_WALL_DUNGEON_UR,
         tileType.BG_WALL_DUNGEON_DL,
         tileType.BG_WALL_DUNGEON_DR,
-        tileType.BG_WALL_8,
-        tileType.BG_WALL_9,
-        tileType.BG_WALL_10,
-        tileType.BG_WALL_11,
-        tileType.BG_WALL_12,
-        tileType.BG_WALL_13,
-        tileType.BG_WALL_14,
-        tileType.BG_WALL_15,
-        tileType.BG_WALL_16,
-        tileType.BG_WALL_17,
-        tileType.BG_WALL_18,
-        tileType.BG_WALL_19,
-        tileType.BG_WALL_20,
-        tileType.BG_WALL_21,
-        tileType.BG_WALL_22,
+        tileType.BG_WALL_BOX,
+        tileType.BG_WALL_WATER,
+        tileType.BG_WALL_FENCE,
+        tileType.BG_WALL_K0,
+        tileType.BG_WALL_K1,
+        tileType.BG_WALL_K2,
+        tileType.BG_WALL_K3,
+        tileType.BG_WALL_K4,
+        tileType.BG_WALL_K5,
+        tileType.BG_WALL_TOWN_H,
+        tileType.BG_WALL_TOWN_V,
+        tileType.BG_WALL_TOWN_UL,
+        tileType.BG_WALL_TOWN_UR,
+        tileType.BG_WALL_TOWN_DR,
+        tileType.BG_WALL_TOWN_DL,
         tileType.BG_WALL_23,
         tileType.BG_WALL_24,
         tileType.BG_WALL_25,
@@ -325,16 +329,16 @@ bgTiles: list[list[tileType]] = [
     ],
     [
         tileType.BG_DOOR_BUSH,
+        tileType.BG_DOOR_ROCKS,
         tileType.BG_DOOR_CRACK_H,
         tileType.BG_DOOR_CRACK_V,
-        tileType.BG_DOOR_LOCKED,
-        tileType.BG_DOOR_ROCKS,
-        tileType.BG_DOOR_5,
-        tileType.BG_DOOR_6,
-        tileType.BG_DOOR_7,
-        tileType.BG_DOOR_8,
-        tileType.BG_DOOR_9,
-        tileType.BG_DOOR_10,
+        tileType.BG_DOOR_DUNGEON,
+        tileType.BG_DOOR_R_KEY_LOCKED,
+        tileType.BG_DOOR_G_KEY_LOCKED,
+        tileType.BG_DOOR_B_KEY_LOCKED,
+        tileType.BG_DOOR_K_KEY_LOCKED,
+        tileType.BG_DOOR_SCRIPT_LOCKED,
+        tileType.BG_DOOR_TREES,
         tileType.BG_DOOR_11,
         tileType.BG_DOOR_12,
         tileType.BG_DOOR_13,
@@ -356,12 +360,12 @@ bgTiles: list[list[tileType]] = [
         tileType.BG_DOOR_29,
         tileType.BG_DOOR_30,
         tileType.BG_DOOR_31,
-        tileType.DELETE,
     ],
 ]
 
 objTiles: list[list[tileType]] = [
     [
+        tileType.DELETE,
         tileType.OBJ_ITEM_EWI,
         tileType.OBJ_ITEM_BOMB,
         tileType.OBJ_ITEM_BOOTS,
@@ -375,11 +379,11 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ITEM_MPOINT_5,
         tileType.OBJ_ITEM_MPOINT_10,
         tileType.OBJ_ITEM_MPOINT_20,
-        tileType.OBJ_ITEM_KEY,
-        tileType.OBJ_ITEM_14,
-        tileType.OBJ_ITEM_15,
-        tileType.OBJ_ITEM_16,
-        tileType.OBJ_ITEM_17,
+        tileType.OBJ_ITEM_R_KEY,
+        tileType.OBJ_ITEM_G_KEY,
+        tileType.OBJ_ITEM_B_KEY,
+        tileType.OBJ_ITEM_K_KEY,
+        tileType.OBJ_ITEM_HEART_CONTAINER,
         tileType.OBJ_ITEM_18,
         tileType.OBJ_ITEM_19,
         tileType.OBJ_ITEM_20,
@@ -396,56 +400,58 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ITEM_31,
     ],
     [
+        tileType.DELETE,
         tileType.OBJ_ENEMY_START_POINT,
         tileType.OBJ_ENEMY_BOX,
         tileType.OBJ_ENEMY_GRUNT,
         tileType.OBJ_ENEMY_TURRET,
-        tileType.OBJ_ENEMY_4,
-        tileType.OBJ_ENEMY_5,
-        tileType.OBJ_ENEMY_6,
-        tileType.OBJ_ENEMY_7,
-        tileType.OBJ_ENEMY_8,
-        tileType.OBJ_ENEMY_9,
-        tileType.OBJ_ENEMY_10,
-        tileType.OBJ_ENEMY_11,
-        tileType.OBJ_ENEMY_12,
-        tileType.OBJ_ENEMY_13,
-        tileType.OBJ_ENEMY_14,
-        tileType.OBJ_ENEMY_15,
-        tileType.OBJ_ENEMY_16,
-        tileType.OBJ_ENEMY_17,
-        tileType.OBJ_ENEMY_18,
-        tileType.OBJ_ENEMY_19,
-        tileType.OBJ_ENEMY_20,
-        tileType.OBJ_ENEMY_21,
-        tileType.OBJ_ENEMY_22,
-        tileType.OBJ_ENEMY_23,
-        tileType.OBJ_ENEMY_24,
-        tileType.OBJ_ENEMY_25,
+        tileType.OBJ_ENEMY_GUARD,
+        tileType.OBJ_ENEMY_NINJA,
+        tileType.OBJ_ENEMY_BAT,
+        tileType.OBJ_ENEMY_WIZARD,
         tileType.OBJ_ENEMY_26,
         tileType.OBJ_ENEMY_27,
         tileType.OBJ_ENEMY_28,
         tileType.OBJ_ENEMY_29,
         tileType.OBJ_ENEMY_30,
-        tileType.OBJ_ENEMY_31,
+        tileType.OBJ_ENEMY_NPC_FAIRY_TOMI,
+        tileType.OBJ_ENEMY_NPC_FAIRY_KAITIE,
+        tileType.OBJ_ENEMY_NPC_FAIRY_SABLE,
+        tileType.OBJ_ENEMY_NPC_FAIRY_BEAN,
+        tileType.OBJ_ENEMY_NPC_FAIRY_DACC,
+        tileType.OBJ_ENEMY_NPC_FAIRY_KIKI,
+        tileType.OBJ_ENEMY_NPC_FAIRY_BOUBA,
+        tileType.OBJ_ENEMY_NPC_FAIRY_BARRY,
+        tileType.OBJ_ENEMY_NPC_HYUT,
+        tileType.OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE,
+        tileType.OBJ_ENEMY_NPC_LOOT,
+        tileType.OBJ_ENEMY_NPC_DORIA,
+        tileType.OBJ_ENEMY_NPC_KING_DONUT,
+        tileType.OBJ_ENEMY_NPC_MEGA_PULSE,
+        tileType.OBJ_ENEMY_NPC_CHO,
+        tileType.OBJ_ENEMY_NPC_TRASH_MAN,
+        tileType.OBJ_ENEMY_NPC_EMBER_DEMON,
+        tileType.OBJ_ENEMY_NPC_THE_MAYOR,
+        tileType.OBJ_ENEMY_NPC_FREDWARD,
     ],
     [
+        tileType.DELETE,
         tileType.OBJ_SCENERY_SHOP_BOMB,
         tileType.OBJ_SCENERY_CAVE,
         tileType.OBJ_SCENERY_STAIRS,
         tileType.OBJ_SCENERY_ITEM_SHOP,
         tileType.OBJ_SCENERY_MAYORS_HOUSE,
         tileType.OBJ_SCENERY_TURNTABLE,
-        tileType.OBJ_SCENERY_6,
-        tileType.OBJ_SCENERY_7,
-        tileType.OBJ_SCENERY_8,
-        tileType.OBJ_SCENERY_9,
-        tileType.OBJ_SCENERY_10,
-        tileType.OBJ_SCENERY_11,
-        tileType.OBJ_SCENERY_12,
-        tileType.OBJ_SCENERY_13,
-        tileType.OBJ_SCENERY_14,
-        tileType.OBJ_SCENERY_15,
+        tileType.OBJ_SCENERY_SIGNPOST,
+        tileType.OBJ_SCENERY_WARP_PAD,
+        tileType.OBJ_SCENERY_FOUNTAIN,
+        tileType.OBJ_SCENERY_SHOP_HEART_CONTAINER,
+        tileType.OBJ_SCENERY_SHOP_HEART,
+        tileType.OBJ_SCENERY_STATUE,
+        tileType.OBJ_SCENERY_CRYSTAL,
+        tileType.OBJ_SCENERY_TOMBSTONE,
+        tileType.OBJ_SCENERY_FLOWER,
+        tileType.OBJ_SCENERY_HOUSE,
         tileType.OBJ_SCENERY_16,
         tileType.OBJ_SCENERY_17,
         tileType.OBJ_SCENERY_18,
@@ -468,7 +474,7 @@ objTiles: list[list[tileType]] = [
 
 class tile:
     def __init__(self):
-        self.background: tileType = tileType.BG_FLOOR_31
+        self.background: tileType = tileType.BG_FLOOR_GRASS
         self.object: tileType = tileType.EMPTY
         self.objectId: int = -1
 

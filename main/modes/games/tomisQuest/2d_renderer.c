@@ -39,6 +39,12 @@ void drawBackground2d(ray_t* ray, int32_t firstRow, int32_t lastRow)
     // Get the framebuffer at this row
     paletteColor_t* fb = getPxTftFramebuffer() + (TFT_WIDTH * firstRow);
 
+    if (false == ray->p.drawGame)
+    {
+        memset(fb, c000, TFT_WIDTH * (lastRow - firstRow));
+        return;
+    }
+
     // Find the row and offset into the texture to start at
     int32_t mapY       = (ray->camera.y + firstRow) / CELL_SIZE;
     int32_t texOffsetY = (ray->camera.y + firstRow) % CELL_SIZE;
@@ -179,12 +185,43 @@ void update2dCamera(ray_t* ray, uint32_t elapsedUs)
  */
 void drawForeground2d(ray_t* ray)
 {
+    if (false == ray->p.drawGame)
+    {
+        return;
+    }
     int32_t camX = ray->camera.x;
     int32_t camY = ray->camera.y;
 
-    drawCommonList(&ray->scenery, camX, camY, cTransparent);
-    drawCommonList(&ray->items, camX, camY, cTransparent);
+    // Iterate through on-screen tiles to draw doors
+    int32_t mapX = (ray->camera.x) / CELL_SIZE;
+    int32_t mapY = (ray->camera.y) / CELL_SIZE;
+    for (int16_t y = mapY; y < mapY + (TFT_HEIGHT / CELL_SIZE) + 1 && y < ray->map.h; y++)
+    {
+        for (int16_t x = mapX; x < mapX + (TFT_WIDTH / CELL_SIZE) + 1 && x < ray->map.w; x++)
+        {
+            // Convenience pointer
+            rayMapCell_t* cell = &ray->map.tiles[x][y];
+
+            // If the door is opening or closing
+            if (cell->openingDirection)
+            {
+                // Find the amount this door is open or closed, in pixels
+                // TO_FX(1) means open, TO_FX(0) is closed
+                int32_t offset = (cell->doorOpen * CELL_SIZE) / TO_FX(1);
+
+                // Draw the partially opened door
+                drawWsgClipY(getTexByType(ray, cell->doorType), //
+                             x * CELL_SIZE - camX,              //
+                             y * CELL_SIZE - camY + offset,     //
+                             (y + 1) * CELL_SIZE - camY - 1);
+            }
+        }
+    }
+
+    // TODO some special logic to draw Waddledorf above the player (i.e. flying)
     drawCommonList(&ray->enemies, camX, camY, cTransparent);
+    drawCommonList(&ray->items, camX, camY, cTransparent);
+    drawCommonList(&ray->scenery, camX, camY, cTransparent);
 
     for (int bIdx = 0; bIdx < MAX_RAY_BULLETS; bIdx++)
     {
@@ -237,21 +274,39 @@ void drawForeground2d(ray_t* ray)
         playerSolidColor = ((6 * ray->ps.iFrameTimer) / ENEMY_DEFAULT_IFRAMES_US) & 0x01 ? c111 : c444;
     }
 
-    drawWsgSolid(ray->ps.sprite, pSpriteX, pSpriteY + TO_PX(ray->ps.jumpPos), false, false,
-                 rayGetEightWayAngle(ray->p.dirX, ray->p.dirY), playerSolidColor);
+    int32_t playerAngle = rayGetEightWayAngle(ray->p.dirX, ray->p.dirY);
+    if (ray->ps.isTomi)
+    {
+        pSpriteY += ray->ps.bob;
+    }
+    drawWsgSolid(ray->ps.sprite, pSpriteX, pSpriteY + TO_PX(ray->ps.jumpPos), false, false, ray->ps.fallAngle,
+                 playerSolidColor);
     // rectangle_t bb = rayGetPlayerBB(ray);
     // drawRect(TO_PX(bb.pos.x) - camX,            //
     //          TO_PX(bb.pos.y) - camY,            //
     //          TO_PX(bb.pos.x + bb.width) - camX, //
     //          TO_PX(bb.pos.y + bb.height) - camY, c050);
 
-    if (ray->ps.swordTimerUs > 0)
+    if (ray->p.i.haveEwiOfTime)
     {
-        line_t sword = rayGetSwordLineSegment(ray);
-        drawLineFast(TO_PX(sword.p1.x) - camX,                   //
-                     TO_PX(sword.p1.y + ray->ps.jumpPos) - camY, //
-                     TO_PX(sword.p2.x) - camX,                   //
-                     TO_PX(sword.p2.y + ray->ps.jumpPos) - camY, c005);
+        if (ray->ps.swordTimerUs > 0)
+        {
+            int16_t ewiX = TO_PX(ray->p.posX) - (ray->ps.ewiOfTime->w / 2) - camX;
+            int16_t ewiY = TO_PX(ray->p.posY + ray->ps.jumpPos) - (ray->ps.ewiOfTime->h / 2) - camY;
+
+            int32_t swordAngle = playerAngle + ray->ps.swordAngle;
+            if (swordAngle > 360)
+            {
+                swordAngle -= 360;
+            }
+
+            drawWsg(ray->ps.ewiOfTime, ewiX, ewiY, false, false, swordAngle);
+            // line_t sword = rayGetSwordLineSegment(ray);
+            // drawLineFast(TO_PX(sword.p1.x) - camX,                   //
+            //              TO_PX(sword.p1.y + ray->ps.jumpPos) - camY, //
+            //              TO_PX(sword.p2.x) - camX,                   //
+            //              TO_PX(sword.p2.y + ray->ps.jumpPos) - camY, c050);
+        }
     }
 
     if (ray->ps.shieldTimerUs > 0)
@@ -262,9 +317,11 @@ void drawForeground2d(ray_t* ray)
             c045,
             c305,
         };
-        drawCircleOutline(TO_PX(ray->p.posX), TO_PX(ray->p.posY + ray->ps.jumpPos), //
-                          CELL_SIZE / 2, 3,                                         //
-                          zColors[ray->ps.shieldZone]);
+        drawCircleOutline(TO_PX(ray->p.posX) - camX,                   // Center
+                          TO_PX(ray->p.posY + ray->ps.jumpPos) - camY, // Center
+                          CELL_SIZE / 2,                               // Radius
+                          3,                                           // Stroke
+                          zColors[ray->ps.shieldZone]);                // Color
     }
 
     // Draw HUD
@@ -282,40 +339,56 @@ void drawForeground2d(ray_t* ray)
         xOff += heart->w + X_SPACING;
     }
 
-    // Measure Keys
-    wsg_t* key        = getTexByType(ray, OBJ_ITEM_KEY);
-    char keyCount[32] = {0};
-    sprintf(keyCount, "%" PRIu32, ray->ps.keyCount);
-    int16_t keyTextWidth = textWidth(&ray->ibm, keyCount);
+    // Start drawing here, right to left
+    xOff = TFT_WIDTH - X_MARGIN;
 
-    // Measure MPoints
-    wsg_t* mpoint        = getTexByType(ray, OBJ_ITEM_MPOINT_1);
+    // Mpoint icon
+    wsg_t* mpoint = getTexByType(ray, OBJ_ITEM_MPOINT_1);
+
+    // Mpoint Text
     char mpointCount[32] = {0};
     sprintf(mpointCount, "%" PRIu32, ray->p.mpoints);
-    int16_t mPointTextWidth = textWidth(&ray->ibm, mpointCount);
+    font_t* font = ray->renderer->menuFont;
+    xOff -= textWidth(font, mpointCount);
+    drawText(font, c555, mpointCount, xOff, (mpoint->h - font->height) / 2);
 
-    // Start drawing here
-    xOff = TFT_WIDTH - X_MARGIN - mPointTextWidth - X_SPACING - mpoint->w - keyTextWidth - X_SPACING - key->w;
+    // Mpoint Icon
+    xOff -= (X_SPACING + mpoint->w);
+    drawWsgSimple(mpoint, xOff, 0);
 
     // Draw Keys
     if (MS_DUNGEON == getRayMapMetadata(ray->p.mapId)->style)
     {
-        drawWsgSimple(key, xOff, 0);
-    }
-    xOff += key->w + X_SPACING;
-    if (MS_DUNGEON == getRayMapMetadata(ray->p.mapId)->style)
-    {
-        drawText(&ray->ibm, c555, keyCount, xOff, (key->h - ray->ibm.height) / 2);
-    }
-    xOff += keyTextWidth;
+        // List of held keys
+        const bool* keys[] = {
+            &ray->ps.keyMask.k_key,
+            &ray->ps.keyMask.b_key,
+            &ray->ps.keyMask.g_key,
+            &ray->ps.keyMask.r_key,
+        };
 
-    // Draw MPoints
-    drawWsgSimple(mpoint, xOff, 0);
-    xOff += mpoint->w + X_SPACING;
-    drawText(&ray->ibm, c555, mpointCount, xOff, (mpoint->h - ray->ibm.height) / 2);
-    xOff += mPointTextWidth + X_SPACING;
+        // Associated icons, in order
+        const wsg_t* wsgs[] = {
+            getTexByType(ray, OBJ_ITEM_K_KEY),
+            getTexByType(ray, OBJ_ITEM_B_KEY),
+            getTexByType(ray, OBJ_ITEM_G_KEY),
+            getTexByType(ray, OBJ_ITEM_R_KEY),
+        };
 
-    // DRAW_FPS_COUNTER(ray->ibm);
+        // For each key
+        for (int kIdx = 0; kIdx < ARRAY_SIZE(keys); kIdx++)
+        {
+            // If it is held
+            if (*keys[kIdx])
+            {
+                // Draw the icon
+                xOff -= (X_SPACING + wsgs[kIdx]->w);
+                drawWsgSimple(wsgs[kIdx], xOff, 0);
+            }
+        }
+    }
+
+    // DRAW_FPS_COUNTER(getSysFont());
 }
 
 /**

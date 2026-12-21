@@ -44,6 +44,7 @@ class thenOpType(Enum):
     CAMERA = 14
     SHOP = 15
     GET_THING = 16
+    LOCK = 17
 
 
 class orderType(Enum):
@@ -63,9 +64,12 @@ class oneTimeType(Enum):
 
 class songType(Enum):
     LULLABY = 0
+    SAINTS = 1
+
 
 class thingType(Enum):
     MAYOR_HOUSE_TRIGGER = 0
+
 
 class spawn:
     def __init__(self, type: tileType, id: int, x: int, y: int) -> None:
@@ -196,7 +200,13 @@ class rme_script:
                 return type[1]
         return None
 
-    def __parseThing(self, thing:str) -> thingType:
+    def __parseTileType(self, obj: str) -> tileType:
+        for type in tileType.__members__.items():
+            if obj == type[0]:
+                return type[1]
+        return None
+
+    def __parseThing(self, thing: str) -> thingType:
         # MAYOR_HOUSE_TRIGGER or other
         for type in thingType.__members__.items():
             if thing == type[0]:
@@ -318,7 +328,7 @@ class rme_script:
         if kCost in self.thenArgs.keys():
             thenArgArray.append(str(self.thenArgs[kCost]))
         if kObj in self.thenArgs.keys():
-            thenArgArray.append(str(self.thenArgs[kObj]))
+            thenArgArray.append(str(self.thenArgs[kObj].name))
         if kThing in self.thenArgs.keys():
             thenArgArray.append(self.thenArgs[kThing].name)
 
@@ -417,7 +427,7 @@ class rme_script:
 
             # Parse the THEN part
             self.thenOp = thenOpType[then_op]
-            if (thenOpType.OPEN == self.thenOp) or (thenOpType.CLOSE == self.thenOp):
+            if (thenOpType.OPEN == self.thenOp) or (thenOpType.CLOSE == self.thenOp) or (thenOpType.LOCK == self.thenOp):
                 # Parse the args
                 self.thenArgs[kCells] = [
                     self.__parseCell(s) for s in self.__parseArray(argParts[0])
@@ -476,7 +486,7 @@ class rme_script:
             elif thenOpType.SHOP == self.thenOp:
                 # Parse the args
                 self.thenArgs[kCost] = int(argParts[0])
-                self.thenArgs[kObj] = int(argParts[1])
+                self.thenArgs[kObj] = self.__parseTileType(argParts[1])
 
             elif thenOpType.GET_THING == self.thenOp:
                 # Parse the args
@@ -561,7 +571,7 @@ class rme_script:
         if kCost in self.thenArgs.keys():
             bytes.append(self.thenArgs[kCost])
         if kObj in self.thenArgs.keys():
-            bytes.append(self.thenArgs[kObj])
+            bytes.append(self.thenArgs[kObj].value)
         if kThing in self.thenArgs.keys():
             bytes.append(self.thenArgs[kThing].value)
 
@@ -683,7 +693,7 @@ class rme_script:
         idx = idx + 1
 
         # Read the then args
-        if (thenOpType.OPEN == self.thenOp) or (thenOpType.CLOSE == self.thenOp):
+        if (thenOpType.OPEN == self.thenOp) or (thenOpType.CLOSE == self.thenOp) or (thenOpType.LOCK == self.thenOp):
             # Read Number of cells
             numCells: int = bytes[idx]
             idx = idx + 1
@@ -746,7 +756,7 @@ class rme_script:
             self.thenArgs[kCost] = bytes[idx]
             idx = idx + 1
             # Read the object type
-            self.thenArgs[kObj] = bytes[idx]
+            self.thenArgs[kObj] = tileType._value2member_map_[bytes[idx]]
             idx = idx + 1
         elif thenOpType.GET_THING == self.thenOp:
             # Read the thing

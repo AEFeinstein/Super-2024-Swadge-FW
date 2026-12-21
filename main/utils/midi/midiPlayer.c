@@ -11,7 +11,6 @@
 #include "hdw-dac.h"
 #include "fp_math.h"
 #include "esp_log.h"
-#include "drums.h"
 #include "macros.h"
 #include "cnfs.h"
 
@@ -581,8 +580,22 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
         // but for 32768Hz, we need to skip every other sample to play it at the "normal" rate
     }
 #endif
+    int32_t sample = 0;
+    switch (voice->sample.format)
+    {
+        case FMT_8_BIT_UNSIGNED:
+        {
+            sample = ((int)voice->sample.data[voice->sampleTick] - 128) * 256;
+            break;
+        }
 
-    int32_t sample = (int)voice->sample.data[voice->sampleTick] - 128;
+        case FMT_16_BIT_SIGNED_BIG:
+        {
+            sample = ((int8_t)voice->sample.data[voice->sampleTick * 2]) * 256
+                     | ((int8_t)voice->sample.data[voice->sampleTick * 2 + 1] & 0xFF);
+            break;
+        }
+    }
 
     // TODO: Possibly change to 0x08000 for rounding at the half?
     if (voice->sample.error > 0x100)
@@ -787,7 +800,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
         case SAMPLE:
         case MULTI_SAMPLE:
         {
-            uint32_t sampleCount             = 0;
+            size_t sampleBytes               = 0;
             const uint8_t* sampleData        = NULL;
             const timbreSample_t* sampleDef  = &timbre->sample;
             const envelope_t* sampleEnvelope = &timbre->envelope;
@@ -800,10 +813,8 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
                     if (timbre->multiSample.map[n].noteStart <= voice->note
                         && voice->note <= timbre->multiSample.map[n].noteEnd)
                     {
-                        size_t len;
                         sampleDef      = &timbre->multiSample.map[n].sample;
-                        sampleData     = cnfsGetFile(sampleDef->fIdx, &len);
-                        sampleCount    = len;
+                        sampleData     = cnfsGetFile(sampleDef->fIdx, &sampleBytes);
                         sampleEnvelope = &timbre->multiSample.map[n].envelope;
                         // now we're done!
                         break;
@@ -812,9 +823,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
             }
             else
             {
-                size_t len;
-                sampleData  = cnfsGetFile(sampleDef->fIdx, &len);
-                sampleCount = len;
+                sampleData = cnfsGetFile(sampleDef->fIdx, &sampleBytes);
             }
 
             if (!sampleData)
@@ -822,11 +831,16 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
                 return false;
             }
 
+            // Default to 16-bit audio if not set
+            sampleFormat_t sampleFormat = sampleDef->format ? sampleDef->format : FMT_16_BIT_SIGNED_BIG;
+            uint32_t sampleCount        = (sampleFormat == FMT_16_BIT_SIGNED_BIG) ? sampleBytes / 2 : sampleBytes;
+
             voice->type             = VOICE_SAMPLE;
             voice->sample.data      = sampleData;
             voice->sample.length    = sampleCount;
             voice->sample.rate      = sampleDef->rate;
-            voice->sample.baseNote  = sampleDef->baseNote;
+            voice->sample.format    = sampleFormat;
+            voice->sample.baseNote  = sampleDef->baseNote ? sampleDef->baseNote : getNoteFreq(voice->note);
             voice->sample.tune      = sampleDef->tune;
             voice->sample.loopStart = (sampleDef->loopStart < sampleCount) ? sampleDef->loopStart : 0;
             voice->sample.loopEnd = (sampleDef->loopEnd <= sampleCount && sampleDef->loopEnd > voice->sample.loopStart)
@@ -1476,7 +1490,7 @@ void midiPlayerReset(midiPlayer_t* player)
     player->clipped        = 0;
     player->eventAvailable = false;
     player->volume         = UINT14_MAX;
-    player->headroom       = MIDI_DEF_HEADROOM;
+    player->headroom       = MIDI_MIX_DEFAULT;
 
     deinitMidiParser(&player->reader);
     player->paused     = true;
@@ -1589,11 +1603,14 @@ int32_t midiPlayerStep(midiPlayer_t* player)
     return sample;
 }
 
-void midiPlayerFillBuffer(midiPlayer_t* player, uint8_t* samples, int16_t len)
+void midiPlayerFillBuffer(midiPlayer_t* player, int16_t* samples, int16_t len)
 {
     if (player->seeking)
     {
-        memset(samples, 128, len);
+        while (len--)
+        {
+            *samples++ = 32768;
+        }
         return;
     }
 
@@ -1604,26 +1621,26 @@ void midiPlayerFillBuffer(midiPlayer_t* player, uint8_t* samples, int16_t len)
 
         // Multiply the sample by 0.3 to provide some headroom for stacking samples
         sample *= player->headroom;
-        sample >>= 16;
+        sample >>= 4;
 
-        if (sample < -128)
+        if (sample < -32768)
         {
-            samples[n] = 0;
+            samples[n] = -32768;
             player->clipped++;
         }
-        else if (sample > 127)
+        else if (sample > 32767)
         {
-            samples[n] = 255;
+            samples[n] = 32767;
             player->clipped++;
         }
         else
         {
-            samples[n] = sample + 128;
+            samples[n] = sample;
         }
     }
 }
 
-void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, uint8_t* samples, int16_t len)
+void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, int16_t* samples, int16_t len)
 {
     for (int16_t n = 0; n < len; n++)
     {
@@ -1636,24 +1653,24 @@ void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, uint8
             }
 
             // Apply the player's headroom to its sample sum
-            sample += (midiPlayerStep(&players[i]) * players[i].headroom);
+            sample += midiPlayerStep(&players[i]) * players[i].headroom;
         }
 
-        // Shift right by 16 to account for the headroom application
-        sample >>= 16;
+        // Shift right by 4 to account for the headroom application
+        sample >>= 4;
 
         // TODO: Can't keep track of clipping here... does it matter?
-        if (sample < -128)
+        if (sample < -32768)
         {
-            samples[n] = 0;
+            samples[n] = -32768;
         }
-        else if (sample > 127)
+        else if (sample > 32767)
         {
-            samples[n] = 255;
+            samples[n] = 32767;
         }
         else
         {
-            samples[n] = sample + 128;
+            samples[n] = sample;
         }
     }
 }
@@ -2294,6 +2311,14 @@ void midiNoteOff(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t ve
     }
 }
 
+void midiSetBank(midiPlayer_t* player, uint8_t channel, uint16_t bank)
+{
+    if (channel < MIDI_CHANNEL_COUNT)
+    {
+        player->channels[channel].bank = bank & UINT14_MAX;
+    }
+}
+
 void midiSetProgram(midiPlayer_t* player, uint8_t channel, uint8_t program)
 {
     // Dynamic voice allocation somehow makes this way simpler
@@ -2892,6 +2917,24 @@ void midiSeek(midiPlayer_t* player, uint32_t ticks)
     midiPause(player, paused || stopped);
 }
 
+void midiSetMasterVolume(midiPlayer_t* player, uint16_t volume)
+{
+    player->volume = MIN(volume, UINT14_MAX);
+}
+
+void midiSetChannelVolume(midiPlayer_t* player, uint8_t channel, uint16_t volume)
+{
+    if (channel < MIDI_CHANNEL_COUNT)
+    {
+        player->channels[channel].volume = MIN(volume, UINT14_MAX);
+    }
+}
+
+void midiSetMixLevel(midiPlayer_t* player, uint8_t mixLevel)
+{
+    player->headroom = MIN(mixLevel, MIDI_MIX_100);
+}
+
 //==============================================================================
 // System-wide MIDI player functions
 //==============================================================================
@@ -2924,7 +2967,7 @@ void deinitGlobalMidiPlayer(void)
     }
 }
 
-void globalMidiPlayerFillBuffer(uint8_t* samples, int16_t len)
+void globalMidiPlayerFillBuffer(int16_t* samples, int16_t len)
 {
     if (globalPlayers)
     {
@@ -2932,7 +2975,10 @@ void globalMidiPlayerFillBuffer(uint8_t* samples, int16_t len)
     }
     else
     {
-        memset(samples, 128, len);
+        while (len--)
+        {
+            *samples++ = 32768;
+        }
     }
 }
 
