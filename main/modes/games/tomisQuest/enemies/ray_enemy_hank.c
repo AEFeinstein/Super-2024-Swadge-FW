@@ -399,24 +399,47 @@ bool rayEnemyHankMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 void rayEnemyHankCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
                                       q24_8* deltaX, q24_8* deltaY)
 {
-    hankData_t* hd = enemy->state;
+    hankData_t* hd    = enemy->state;
+    rayObjCommon_t* c = &enemy->c;
 
-    // No collisions in flying states
-    if (HANK_SUMMONING != hd->state)
+    // Only collide when summoning, not flying
+    if (HANK_SUMMONING == hd->state && rayPlayerIsHittable(ray))
     {
-        return;
-    }
-    else
-    {
-        // TODO replace with hank hitboxes
-        checkPlayerEnemyStandardCollision(ray, enemy, playerInitial, player, deltaX, deltaY);
+        rectangle_t hBB1 = {
+            .pos.x  = c->posX - (c->bound.box.w / 2),
+            .pos.y  = c->posY - (c->bound.box.h / 2),
+            .width  = c->bound.box.w,
+            .height = c->bound.box.h / 2,
+        };
+
+        rectangle_t hBB2 = {
+            .pos.x  = c->posX - (c->bound.box.w / 6),
+            .pos.y  = c->posY,
+            .width  = c->bound.box.w / 3,
+            .height = c->bound.box.h / 2,
+        };
+
+        rectangle_t pBB = rayGetPlayerBB(ray);
+
+        if (rectRectIntersection(pBB, hBB1, NULL) || rectRectIntersection(pBB, hBB2, NULL))
+        {
+            // Damage the player
+            if (rayPlayerDecrementHealth(ray, 1))
+            {
+                // Give the player a bump away from the enemy
+                ray->ps.vel.x = ray->p.posX - enemy->c.posX;
+                ray->ps.vel.y = ray->p.posY - enemy->c.posY;
+                fastNormVec(&ray->ps.vel.x, &ray->ps.vel.y);
+
+                // Bump for 250ms
+                ray->ps.bumpTimer = 250000;
+            }
+        }
     }
 }
 
 /**
  * @brief This function is called when the hank is hit
- *
- * TODO there isn't a way to do custom hurtboxes...
  *
  * @param ray The whole game state
  * @param enemy The enemy which was shot

@@ -297,8 +297,8 @@ typedef enum __attribute__((packed))
     OBJ_SCENERY_HOUSE                = (OBJ | SCENERY | 15),
     OBJ_SCENERY_GREAT_FAIRY          = (OBJ | SCENERY | 16),
     OBJ_SCENERY_GREAT_FAIRIES        = (OBJ | SCENERY | 17),
-    OBJ_SCENERY_SM_FOUNTAIN          = (OBJ | SCENERY | 18),
-    OBJ_SCENERY_19                   = (OBJ | SCENERY | 19),
+    OBJ_SCENERY_SM_FOUNTAIN_L        = (OBJ | SCENERY | 18),
+    OBJ_SCENERY_SM_FOUNTAIN_R        = (OBJ | SCENERY | 19),
     OBJ_SCENERY_20                   = (OBJ | SCENERY | 20),
     OBJ_SCENERY_21                   = (OBJ | SCENERY | 21),
     OBJ_SCENERY_22                   = (OBJ | SCENERY | 22),
@@ -381,8 +381,14 @@ typedef enum
 
 typedef enum
 {
-    LULLABY = 0, ///< Doria's Lullaby
-    SAINTS  = 1, ///< When the Saints Go Marching In
+    LULLABY               = 0, ///< Doria's Lullaby
+    SAINTS                = 1, ///< When the Saints Go Marching In
+    _34518                = 2, ///< 34518
+    FLINTSTONES           = 3, ///< Meet the Flintstones
+    HOT_CROSS_BUNS        = 4, ///< Hot Cross Buns
+    RING_AROUND_THE_ROSIE = 5, ///< Ring Around the Rosie
+    SHAVE_AND_A_HAIRCUT   = 6, ///< Shave and a Haircut
+    ZELDAS_LULLABY        = 7, ///< Zelda's Lullaby
 } songType_t;
 
 typedef enum
@@ -940,10 +946,16 @@ typedef struct rayGame
     midiFile_t sfx_item_get;    ///< SFX when an item is obtained
     midiFile_t sfx_game_over;   ///< SFX when the game is over
 
-    midiFile_t song_lullaby_first;   ///<
-    midiFile_t song_lullaby_short;   ///<
-    midiFile_t song_lullaby_reprise; ///<
-    midiFile_t song_saints;          ///<
+    midiFile_t song_lullaby_first;         ///<
+    midiFile_t song_lullaby_short;         ///<
+    midiFile_t song_lullaby_reprise;       ///<
+    midiFile_t song_saints;                ///<
+    midiFile_t song_34518;                 ///<
+    midiFile_t song_flintstones;           ///<
+    midiFile_t song_hot_cross_buns;        ///<
+    midiFile_t song_ring_around_the_rosie; ///<
+    midiFile_t song_shave_and_a_haircut;   ///<
+    midiFile_t song_zeldas_lullaby;        ///<
 
     int32_t ledTimer;     ///< A timer to change LED hue
     int32_t ledHue;       ///< The current LED hue
@@ -973,6 +985,8 @@ typedef struct rayGame
     cutscene_t* cutscene;      ///< The cutscene state
     uint16_t cutsceneBtnState; ///< The cutscene button state
     bool cutsceneDone;         ///< Flag to finish the cutscene in the main loop
+
+    font_t rodin;
 } ray_t;
 
 //==============================================================================

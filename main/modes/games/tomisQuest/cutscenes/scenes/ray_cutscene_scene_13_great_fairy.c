@@ -37,10 +37,6 @@ bool initCutsceneGreatFairy(ray_t* ray, cutscene_t* cutscene, const char* title)
             return true;
         }
 
-        // Switch to Great Fairy Music
-        // TODO maybe after Waddledorf dies instead
-        raySwapMapBgm(ray, TQM_GREAT_FAIRIES_MID);
-
         // Initialize Styles
 
 #define CS_STYLE_UNKN (CS_STYLE_HYUT + 1)

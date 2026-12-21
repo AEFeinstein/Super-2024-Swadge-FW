@@ -30,7 +30,6 @@ typedef struct
     vec_q24_8 tempPos; ///< Used to put wizard off screen to make it "invisible"
     bool visible;
     wsg_t* sprites[4][2];
-    int32_t animTimer;
     int8_t spriteDirIdx;
     int8_t spriteIdx;
 } wizardState_t;
@@ -43,6 +42,7 @@ static bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs
 static void rayEnemyWizardCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
                                                rectangle_t player, q24_8* deltaX, q24_8* deltaY);
 static bool rayEnemyWizardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData);
+static vec_q24_8 wizardFacePlayer(wizardState_t* ws, rayEnemy_t* enemy, rayPlayer_t* p);
 
 //==============================================================================
 // Functions
@@ -78,7 +78,7 @@ void rayInitEnemyWizard(ray_t* ray, rayEnemy_t* e)
     ws->sprites[3][1] = loadTexture(ray, OBJ_ENEMY_OWL_R2_WSG, EMPTY);
 
     ws->spriteDirIdx = 0;
-    ws->spriteIdx    = 1;
+    ws->spriteIdx    = 0;
     e->c.sprite      = ws->sprites[ws->spriteDirIdx][ws->spriteIdx];
     e->portrait      = e->c.sprite;
 
@@ -120,19 +120,6 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
     // Get a bounding box for where the enemy is
     rectangle_t bb = rayGetObjBB(&enemy->c);
-
-    if (TQ_EN_WIZARD_ST_IDLE != state->state)
-    {
-        // Quarter second animation timer
-        RUN_TIMER_EVERY(state->animTimer, 250000, elapsedUs, {
-            state->spriteIdx++;
-            if (state->spriteIdx == ARRAY_SIZE(state->sprites[0]))
-            {
-                state->spriteIdx = 0;
-            }
-            enemy->c.sprite = state->sprites[state->spriteDirIdx][state->spriteIdx];
-        });
-    }
 
     switch (state->state)
     {
@@ -191,6 +178,8 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                 && !rectRectIntersection(rayGetPlayerBB(ray), proximityBox, NULL))
             {
                 state->state      = TQ_EN_WIZARD_ST_APPEARING;
+                state->spriteIdx  = 0;
+                enemy->c.sprite   = state->sprites[state->spriteDirIdx][state->spriteIdx];
                 state->tempPos.x  = enemy->c.posX;
                 state->tempPos.y  = enemy->c.posY;
                 state->stateTimer = 3000000;
@@ -206,53 +195,14 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
             state->stateTimer -= elapsedUs;
 
+            wizardFacePlayer(state, enemy, &ray->p);
+
             if (state->stateTimer < 0)
             {
                 enemy->c.posX = state->tempPos.x;
                 enemy->c.posY = state->tempPos.y;
 
-                vec_q24_8 shotVec = {
-                    .x = enemy->c.posX - ray->p.posX,
-                    .y = enemy->c.posY - ray->p.posY,
-                };
-
-                if (ABS(shotVec.x) > ABS(shotVec.y))
-                {
-                    // Closer on X axis
-                    if (shotVec.x < 0)
-                    {
-                        // shoot right
-                        state->spriteDirIdx = 3;
-                        shotVec.x           = TO_FX(1);
-                        shotVec.y           = 0;
-                    }
-                    else
-                    {
-                        // shoot left
-                        state->spriteDirIdx = 1;
-                        shotVec.x           = -TO_FX(1);
-                        shotVec.y           = 0;
-                    }
-                }
-                else
-                {
-                    // Closer on Y axis
-                    if (shotVec.y < 0)
-                    {
-                        // shoot down
-                        state->spriteDirIdx = 0;
-                        shotVec.x           = 0;
-                        shotVec.y           = TO_FX(1);
-                    }
-                    else
-                    {
-                        // shoot up
-                        state->spriteDirIdx = 2;
-                        shotVec.x           = 0;
-                        shotVec.y           = -TO_FX(1);
-                    }
-                }
-                enemy->c.sprite = state->sprites[state->spriteDirIdx][state->spriteIdx];
+                vec_q24_8 shotVec = wizardFacePlayer(state, enemy, &ray->p);
 
                 // Shoot a bullet
                 rayCreateBullet(ray,                                      //
@@ -262,9 +212,11 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
                                 0, 0,                                     // Acceleration
                                 -1, false);
 
-                state->state = TQ_EN_WIZARD_ST_IDLE;
-
+                state->state      = TQ_EN_WIZARD_ST_IDLE;
                 state->stateTimer = 3000000;
+
+                state->spriteIdx = 1;
+                enemy->c.sprite  = state->sprites[state->spriteDirIdx][state->spriteIdx];
             }
 
             break;
@@ -275,9 +227,9 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
             if (state->stateTimer < 0)
             {
-                state->state        = TQ_EN_WIZARD_ST_WARPING;
-                state->spriteDirIdx = 0;
-                enemy->c.sprite     = state->sprites[state->spriteDirIdx][state->spriteIdx];
+                state->state     = TQ_EN_WIZARD_ST_WARPING;
+                state->spriteIdx = 0;
+                enemy->c.sprite  = state->sprites[state->spriteDirIdx][state->spriteIdx];
             }
             break;
         }
@@ -287,10 +239,10 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
             if (state->stateTimer <= 0)
             {
-                state->state        = TQ_EN_WIZARD_ST_WARPING;
-                state->stateTimer   = 200000;
-                state->spriteDirIdx = 0;
-                enemy->c.sprite     = state->sprites[state->spriteDirIdx][state->spriteIdx];
+                state->state      = TQ_EN_WIZARD_ST_WARPING;
+                state->stateTimer = 200000;
+                state->spriteIdx  = 0;
+                enemy->c.sprite   = state->sprites[state->spriteDirIdx][state->spriteIdx];
             }
             break;
         }
@@ -328,6 +280,62 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
     // Not dead yet!
     return false;
+}
+
+/**
+ * @brief TODO doc
+ *
+ * @param ws
+ * @param enemy
+ * @param p
+ * @return vec_q24_8
+ */
+static vec_q24_8 wizardFacePlayer(wizardState_t* ws, rayEnemy_t* enemy, rayPlayer_t* p)
+{
+    vec_q24_8 shotVec = {
+        .x = enemy->c.posX - p->posX,
+        .y = enemy->c.posY - p->posY,
+    };
+
+    if (ABS(shotVec.x) > ABS(shotVec.y))
+    {
+        // Closer on X axis
+        if (shotVec.x < 0)
+        {
+            // shoot right
+            ws->spriteDirIdx = 3;
+            shotVec.x        = TO_FX(1);
+            shotVec.y        = 0;
+        }
+        else
+        {
+            // shoot left
+            ws->spriteDirIdx = 1;
+            shotVec.x        = -TO_FX(1);
+            shotVec.y        = 0;
+        }
+    }
+    else
+    {
+        // Closer on Y axis
+        if (shotVec.y < 0)
+        {
+            // shoot down
+            ws->spriteDirIdx = 0;
+            shotVec.x        = 0;
+            shotVec.y        = TO_FX(1);
+        }
+        else
+        {
+            // shoot up
+            ws->spriteDirIdx = 2;
+            shotVec.x        = 0;
+            shotVec.y        = -TO_FX(1);
+        }
+    }
+    enemy->c.sprite = ws->sprites[ws->spriteDirIdx][ws->spriteIdx];
+
+    return shotVec;
 }
 
 /**
@@ -381,6 +389,8 @@ bool rayEnemyWizardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bulle
             // Bump for 250ms
             state->state      = TQ_EN_WIZARD_ST_BUMPED;
             state->stateTimer = 250000;
+            state->spriteIdx  = 1;
+            enemy->c.sprite   = state->sprites[state->spriteDirIdx][state->spriteIdx];
         }
         // fall through
         case OBJ_BULLET_ARROW:

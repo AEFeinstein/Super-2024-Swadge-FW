@@ -112,6 +112,7 @@ typedef struct
     uint32_t tVol;          ///< The target volume (amplitude)
     uint32_t cVol;          ///< The current volume which smoothly transitions to the target volume
     uint8_t chorus;         ///< The number of offset samples to return
+    uint32_t freq;          ///< The current frequency set
 } synthOscillator_t;
 
 //==============================================================================
@@ -125,6 +126,7 @@ void swSynthSetShape(synthOscillator_t* osc, oscillatorShape_t shape);
 void swSynthSetWaveFunc(synthOscillator_t* osc, waveFunc_t waveFunc, void* waveFuncData);
 void swSynthSetFreq(synthOscillator_t* osc, uint32_t freq);
 void swSynthSetFreqPrecise(synthOscillator_t* osc, uq16_16 freq);
+uint32_t swSynthGetFreq(synthOscillator_t* osc);
 void swSynthSetVolume(synthOscillator_t* osc, uint8_t volume);
 int16_t swSynthMixOscillators(synthOscillator_t* oscillators[], uint16_t numOscillators);
 int32_t swSynthSumOscillators(synthOscillator_t* oscillators[], uint16_t numOscillators);

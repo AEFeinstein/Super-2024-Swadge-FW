@@ -6,6 +6,7 @@
 #include "ray_script.h"
 #include "ray_player.h"
 #include "ray_map.h"
+#include "ray_object.h"
 
 //==============================================================================
 // Const data
@@ -23,11 +24,17 @@ static const uint32_t noteFreqs[] = {
     523, // C5
 };
 
-const char str_sing[]    = "Sing Tomi!";
-const char str_listen[]  = "Listen Tomi!";
-const char str_repeat[]  = "Repeat Tomi!";
-const char str_lullaby[] = "Doria's Lullaby";
-const char str_saints[]  = "When the Saints Go Marching In";
+const char str_sing[]                  = "Sing Tomi!";
+const char str_listen[]                = "Listen Tomi!";
+const char str_repeat[]                = "Repeat Tomi!";
+const char str_lullaby[]               = "Doria's Lullaby";
+const char str_saints[]                = "When the Saints Go Marching In";
+const char str_34518[]                 = "34518";
+const char str_flintstones[]           = "Meet the Flintstones";
+const char str_hot_cross_buns[]        = "Hot Cross Buns";
+const char str_ring_around_the_rosie[] = "Ring Around the Rosie";
+const char str_shave_and_a_haircut[]   = "Shave and a Haircut";
+const char str_zeldas_lullaby[]        = "Zelda's Lullaby";
 
 //==============================================================================
 // Functions Prototypes
@@ -117,22 +124,64 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
             // Set the bit for display
             ray->is.notesActive &= (0 == noteOffset ? 0xF0 : 0x0F);
             ray->is.notesActive |= (1 << noteIdx);
+        }
+    }
+    else if (*lastTouchZone >= 0)
+    {
+        // Check for played songs if it's not auto-playing
+        if (!ray->instrumentTutorialAutoPlay)
+        {
+            uint32_t freq   = swSynthGetFreq(osc);
+            int32_t noteIdx = -1;
+            for (int32_t nfIdx = 0; nfIdx < ARRAY_SIZE(noteFreqs); nfIdx++)
+            {
+                if (noteFreqs[nfIdx] == freq)
+                {
+                    noteIdx = nfIdx;
+                    break;
+                }
+            }
 
-            // Check for played songs if it's not auto-playing
-            if (!ray->instrumentTutorialAutoPlay)
+            if (-1 != noteIdx)
             {
                 // Queue the note for song checking
                 ray->is.noteHistory <<= 4;
                 ray->is.noteHistory |= noteIdx;
 
                 // Check for songs played
-                if (0x00744045 == (ray->is.noteHistory & 0xFFFFFFF))
+                if (0x0744045 == (ray->is.noteHistory & 0x0FFFFFFF))
                 {
+                    // Used for scripts
                     ray->is.lastPlayedSong = str_lullaby;
                 }
                 else if (0x02340234 == (ray->is.noteHistory & 0xFFFFFFFF))
                 {
+                    // Used for scripts
                     ray->is.lastPlayedSong = str_saints;
+                }
+                else if (0x23407 == (ray->is.noteHistory & 0x000FFFFF))
+                {
+                    ray->is.lastPlayedSong = str_34518;
+                }
+                else if (0x407540 == (ray->is.noteHistory & 0x00FFFFFF))
+                {
+                    ray->is.lastPlayedSong = str_flintstones;
+                }
+                else if (0x210210 == (ray->is.noteHistory & 0x00FFFFFF))
+                {
+                    ray->is.lastPlayedSong = str_hot_cross_buns;
+                }
+                else if (0x442542 == (ray->is.noteHistory & 0x00FFFFFF))
+                {
+                    ray->is.lastPlayedSong = str_ring_around_the_rosie;
+                }
+                else if (0x7445467 == (ray->is.noteHistory & 0x0FFFFFFF))
+                {
+                    ray->is.lastPlayedSong = str_shave_and_a_haircut;
+                }
+                else if (0x57434574 == (ray->is.noteHistory & 0xFFFFFFFF))
+                {
+                    ray->is.lastPlayedSong = str_zeldas_lullaby;
                 }
                 else
                 {
@@ -181,37 +230,59 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                     {
                         globalMidiPlayerPlaySongCb(&ray->song_saints, MIDI_BGM, songOver);
                     }
+                    else if (str_34518 == ray->is.lastPlayedSong)
+                    {
+                        globalMidiPlayerPlaySongCb(&ray->song_34518, MIDI_BGM, songOver);
+                    }
+                    else if (str_flintstones == ray->is.lastPlayedSong)
+                    {
+                        globalMidiPlayerPlaySongCb(&ray->song_flintstones, MIDI_BGM, songOver);
+                    }
+                    else if (str_hot_cross_buns == ray->is.lastPlayedSong)
+                    {
+                        globalMidiPlayerPlaySongCb(&ray->song_hot_cross_buns, MIDI_BGM, songOver);
+                    }
+                    else if (str_ring_around_the_rosie == ray->is.lastPlayedSong)
+                    {
+                        globalMidiPlayerPlaySongCb(&ray->song_ring_around_the_rosie, MIDI_BGM, songOver);
+                    }
+                    else if (str_shave_and_a_haircut == ray->is.lastPlayedSong)
+                    {
+                        globalMidiPlayerPlaySongCb(&ray->song_shave_and_a_haircut, MIDI_BGM, songOver);
+                    }
+                    else if (str_zeldas_lullaby == ray->is.lastPlayedSong)
+                    {
+                        globalMidiPlayerPlaySongCb(&ray->song_zeldas_lullaby, MIDI_BGM, songOver);
+                    }
                     return;
                 }
+            }
 
-                // If we're in the tutorial
-                if (ray->instrumentTutorial)
+            // If we're in the tutorial
+            if (ray->instrumentTutorial)
+            {
+                // Count the notes played
+                ray->is.numNotesPlayed++;
+                // If the player played at least eight notes without a song
+                if (8 <= ray->is.numNotesPlayed)
                 {
-                    // Count the notes played
-                    ray->is.numNotesPlayed++;
-                    // If the player played at least eight notes without a song
-                    if (8 <= ray->is.numNotesPlayed)
-                    {
-                        // Stop playing notes
-                        linearTouch_t stop = {
-                            .intensity = 0,
-                            .position  = 0,
-                            .touched   = false,
-                        };
-                        handleRayInstrument(ray, &stop, &ray->is.lTouchZone, 0, &ray->lOsc);
-                        handleRayInstrument(ray, &stop, &ray->is.rTouchZone, 4, &ray->rOsc);
+                    // Stop playing notes
+                    linearTouch_t stop = {
+                        .intensity = 0,
+                        .position  = 0,
+                        .touched   = false,
+                    };
+                    handleRayInstrument(ray, &stop, &ray->is.lTouchZone, 0, &ray->lOsc);
+                    handleRayInstrument(ray, &stop, &ray->is.rTouchZone, 4, &ray->rOsc);
 
-                        // Auto play again
-                        ray->instrumentTutorialAutoPlay = true;
-                        ray->instrumentAutoPlayIdx      = 0;
-                        ray->is.numNotesPlayed          = 0;
-                    }
+                    // Auto play again
+                    ray->instrumentTutorialAutoPlay = true;
+                    ray->instrumentAutoPlayIdx      = 0;
+                    ray->is.numNotesPlayed          = 0;
                 }
             }
         }
-    }
-    else if (*lastTouchZone >= 0)
-    {
+
         // There's a saved zone, but no touch, so clear it
         swSynthSetVolume(osc, 0);
         ray->is.notesActive &= (0 == noteOffset ? 0xF0 : 0x0F);
@@ -395,10 +466,54 @@ static void songOver(void)
     rayPlayMapBgm(ray);
 
     songType_t played = LULLABY;
-    if (str_saints == ray->is.lastPlayedSong)
+    if (str_lullaby == ray->is.lastPlayedSong)
+    {
+        played = LULLABY;
+    }
+    else if (str_saints == ray->is.lastPlayedSong)
     {
         played = SAINTS;
     }
+    else if (str_34518 == ray->is.lastPlayedSong)
+    {
+        played = _34518;
+        // Spawn some enemies as punishment
+        raySpawnOnScreen(ray, OBJ_ENEMY_ELEPHANT, 1);
+        raySpawnOnScreen(ray, OBJ_ENEMY_BAT, 1);
+        raySpawnOnScreen(ray, OBJ_ENEMY_GOOSE, 1);
+        raySpawnOnScreen(ray, OBJ_ENEMY_CAMEL, 1);
+    }
+    else if (str_flintstones == ray->is.lastPlayedSong)
+    {
+        played = FLINTSTONES;
+        // Trophy: "High Quality Video Game Rips"
+        trophyUpdate(&rayMode.trophyData->list[3], 1, true);
+    }
+    else if (str_hot_cross_buns == ray->is.lastPlayedSong)
+    {
+        played = HOT_CROSS_BUNS;
+        // Spawn one heart
+        raySpawnOnScreen(ray, OBJ_ITEM_HEART, 1);
+    }
+    else if (str_ring_around_the_rosie == ray->is.lastPlayedSong)
+    {
+        played = RING_AROUND_THE_ROSIE;
+        // We all fall DOWN! Ouch.
+        rayPlayerDecrementHealth(ray, 1);
+    }
+    else if (str_shave_and_a_haircut == ray->is.lastPlayedSong)
+    {
+        played = SHAVE_AND_A_HAIRCUT;
+        // Spawn two Stupees
+        raySpawnOnScreen(ray, OBJ_ITEM_MPOINT_1, 2);
+    }
+    else if (str_zeldas_lullaby == ray->is.lastPlayedSong)
+    {
+        played = ZELDAS_LULLABY;
+        // Trophy: "Concerto for Philodendron & Pothos"
+        trophyUpdate(&rayMode.trophyData->list[4], 1, true);
+    }
+
     // Check for scripts
     checkScriptSong(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY), played, false, NULL);
 

@@ -759,7 +759,8 @@ void checkRayCollisions(ray_t* ray)
     }
 
     // Get a sword line segment
-    line_t sword = rayGetSwordLineSegment(ray);
+    line_t sword        = rayGetSwordLineSegment(ray);
+    vec_t swordMidpoint = divVec2d(addVec2d(sword.p1, sword.p2), 2);
 
     // Only check the sword if it's active
     if (ray->ps.swordActive > 0)
@@ -767,6 +768,7 @@ void checkRayCollisions(ray_t* ray)
         rayMapCellType_t type = ray->p.i.haveEwiOfTime ? OBJ_BULLET_SWORD : OBJ_BULLET_GHOST_SWORD;
         // Check for sword / background collisions
         checkBgCollision(ray, sword.p1.x, sword.p1.y, type, 1);
+        checkBgCollision(ray, swordMidpoint.x, swordMidpoint.y, type, 1);
         checkBgCollision(ray, sword.p2.x, sword.p2.y, type, 1);
     }
 
@@ -1055,22 +1057,22 @@ void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool se
     // Convenience
     rayMapCell_t* dCell = &ray->map.tiles[x][y];
 
-    // If opening something that isn't a door
-    if (!CELL_IS_TYPE(dCell->type, BG | DOOR))
-    {
-        // Simply change the type and be done with it
-        dCell->type = rayGetDefaultFloor();
-
-        if (setScriptOpen)
-        {
-            ray->map.visitedTiles[(y * ray->map.w) + x] = SCRIPT_DOOR_OPEN;
-        }
-        return;
-    }
-
     // Do additional things if the door is opening
     if (isOpening)
     {
+        // If opening something that isn't a door
+        if (!CELL_IS_TYPE(dCell->type, BG | DOOR))
+        {
+            // Simply change the type and be done with it
+            dCell->type = rayGetDefaultFloor();
+
+            if (setScriptOpen)
+            {
+                ray->map.visitedTiles[(y * ray->map.w) + x] = SCRIPT_DOOR_OPEN;
+            }
+            return;
+        }
+
         // Turn DOOR into FLOOR for drawing the background. The animated door will be in the foreground
         dCell->type = rayGetDefaultFloor();
 
@@ -1163,6 +1165,41 @@ void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool se
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * @brief Spawn things somewhere on the screen
+ *
+ * @param ray The entire game state
+ * @param type The type of thing to spawn
+ * @param num The number of things to spawn
+ */
+void raySpawnOnScreen(ray_t* ray, rayMapCellType_t type, uint16_t num)
+{
+    while (num--)
+    {
+        // Find a random passable tile on screen
+        vec_t spawnTile;
+        do
+        {
+            spawnTile.x = (ray->camera.x / CELL_SIZE) + (esp_random() % (TFT_WIDTH / CELL_SIZE));
+            spawnTile.y = (ray->camera.y / CELL_SIZE) + (esp_random() % (TFT_HEIGHT / CELL_SIZE));
+        } while (!isPassableCell(&ray->map.tiles[spawnTile.x][spawnTile.y], true));
+
+        // Translate to world coordinates
+        spawnTile.x = TO_FX(spawnTile.x) + TO_FX_FRAC(1, 2);
+        spawnTile.y = TO_FX(spawnTile.y) + TO_FX_FRAC(1, 2);
+
+        // Spawn the thing
+        if (CELL_IS_TYPE(type, OBJ | ENEMY))
+        {
+            rayCreateEnemy(ray, type, 0, spawnTile.x, spawnTile.y);
+        }
+        else
+        {
+            rayCreateCommonObj(ray, type, 0, spawnTile.x, spawnTile.y);
         }
     }
 }
