@@ -1321,7 +1321,15 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
 
                 if (LOCK == script->thenOp)
                 {
-                    ray->map.tiles[x][y].doorType = BG_DOOR_SCRIPT_LOCKED;
+                    rayMapCell_t* cell = &ray->map.tiles[x][y];
+                    cell->doorType     = BG_DOOR_SCRIPT_LOCKED;
+
+                    // If the door is already closed
+                    if (TO_FX(0) == cell->doorOpen)
+                    {
+                        // Immediately change the type too
+                        cell->type = BG_DOOR_SCRIPT_LOCKED;
+                    }
                 }
             }
             break;
