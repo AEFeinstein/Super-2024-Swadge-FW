@@ -196,7 +196,7 @@ const trophyData_t tqTrophies[] = {
     {
         .title       = "Bad Influence",
         .description = "He's just gonna buy synths, isn't he",
-        .image       = KID_1_WSG,
+        .image       = GOLD_TROPHY_WSG,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_HARD,
         .maxVal      = 1,
@@ -207,6 +207,22 @@ const trophyData_t tqTrophies[] = {
         .image       = WINGED_TROPHY_WSG,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_EXTREME,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "High Quality Rips",
+        .description = "SilvaGunner, is that you?",
+        .image       = BRONZE_TROPHY_WSG,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "Philodendron & Pothos",
+        .description = "Hey, they did it first!",
+        .image       = BRONZE_TROPHY_WSG,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 1,
     },
 };

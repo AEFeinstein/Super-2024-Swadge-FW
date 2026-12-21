@@ -1166,3 +1166,38 @@ void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool se
         }
     }
 }
+
+/**
+ * @brief Spawn things somewhere on the screen
+ *
+ * @param ray The entire game state
+ * @param type The type of thing to spawn
+ * @param num The number of things to spawn
+ */
+void raySpawnOnScreen(ray_t* ray, rayMapCellType_t type, uint16_t num)
+{
+    while (num--)
+    {
+        // Find a random passable tile on screen
+        vec_t spawnTile;
+        do
+        {
+            spawnTile.x = (ray->camera.x / CELL_SIZE) + (esp_random() % (TFT_WIDTH / CELL_SIZE));
+            spawnTile.y = (ray->camera.y / CELL_SIZE) + (esp_random() % (TFT_HEIGHT / CELL_SIZE));
+        } while (!isPassableCell(&ray->map.tiles[spawnTile.x][spawnTile.y], true));
+
+        // Translate to world coordinates
+        spawnTile.x = TO_FX(spawnTile.x) + TO_FX_FRAC(1, 2);
+        spawnTile.y = TO_FX(spawnTile.y) + TO_FX_FRAC(1, 2);
+
+        // Spawn the thing
+        if (CELL_IS_TYPE(type, OBJ | ENEMY))
+        {
+            rayCreateEnemy(ray, type, 0, spawnTile.x, spawnTile.y);
+        }
+        else
+        {
+            rayCreateCommonObj(ray, type, 0, spawnTile.x, spawnTile.y);
+        }
+    }
+}

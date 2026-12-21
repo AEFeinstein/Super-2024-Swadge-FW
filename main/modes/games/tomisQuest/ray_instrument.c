@@ -6,6 +6,7 @@
 #include "ray_script.h"
 #include "ray_player.h"
 #include "ray_map.h"
+#include "ray_object.h"
 
 //==============================================================================
 // Const data
@@ -160,32 +161,26 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                 }
                 else if (0x23407 == (ray->is.noteHistory & 0x000FFFFF))
                 {
-                    // TODO spawn some enemies
                     ray->is.lastPlayedSong = str_34518;
                 }
                 else if (0x407540 == (ray->is.noteHistory & 0x00FFFFFF))
                 {
-                    // TODO Achievement "SilvaGunner, is that you?"
                     ray->is.lastPlayedSong = str_flintstones;
                 }
                 else if (0x210210 == (ray->is.noteHistory & 0x00FFFFFF))
                 {
-                    // TODO spawn a heart
                     ray->is.lastPlayedSong = str_hot_cross_buns;
                 }
                 else if (0x442542 == (ray->is.noteHistory & 0x00FFFFFF))
                 {
-                    // TODO Decrement a heart
                     ray->is.lastPlayedSong = str_ring_around_the_rosie;
                 }
                 else if (0x7445467 == (ray->is.noteHistory & 0x0FFFFFFF))
                 {
-                    // TODO spawn two stupees
                     ray->is.lastPlayedSong = str_shave_and_a_haircut;
                 }
                 else if (0x57434574 == (ray->is.noteHistory & 0xFFFFFFFF))
                 {
-                    // TODO Achievement "Concerto for Philodendron & Pothos"
                     ray->is.lastPlayedSong = str_zeldas_lullaby;
                 }
                 else
@@ -482,26 +477,41 @@ static void songOver(void)
     else if (str_34518 == ray->is.lastPlayedSong)
     {
         played = _34518;
+        // Spawn some enemies as punishment
+        raySpawnOnScreen(ray, OBJ_ENEMY_ELEPHANT, 1);
+        raySpawnOnScreen(ray, OBJ_ENEMY_BAT, 1);
+        raySpawnOnScreen(ray, OBJ_ENEMY_GOOSE, 1);
+        raySpawnOnScreen(ray, OBJ_ENEMY_CAMEL, 1);
     }
     else if (str_flintstones == ray->is.lastPlayedSong)
     {
         played = FLINTSTONES;
+        // Trophy: "High Quality Video Game Rips"
+        trophyUpdate(&rayMode.trophyData->list[3], 1, true);
     }
     else if (str_hot_cross_buns == ray->is.lastPlayedSong)
     {
         played = HOT_CROSS_BUNS;
+        // Spawn one heart
+        raySpawnOnScreen(ray, OBJ_ITEM_HEART, 1);
     }
     else if (str_ring_around_the_rosie == ray->is.lastPlayedSong)
     {
         played = RING_AROUND_THE_ROSIE;
+        // We all fall DOWN! Ouch.
+        rayPlayerDecrementHealth(ray, 1);
     }
     else if (str_shave_and_a_haircut == ray->is.lastPlayedSong)
     {
         played = SHAVE_AND_A_HAIRCUT;
+        // Spawn two Stupees
+        raySpawnOnScreen(ray, OBJ_ITEM_MPOINT_1, 2);
     }
     else if (str_zeldas_lullaby == ray->is.lastPlayedSong)
     {
         played = ZELDAS_LULLABY;
+        // Trophy: "Concerto for Philodendron & Pothos"
+        trophyUpdate(&rayMode.trophyData->list[4], 1, true);
     }
 
     // Check for scripts
