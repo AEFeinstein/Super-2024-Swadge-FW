@@ -1057,22 +1057,22 @@ void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool se
     // Convenience
     rayMapCell_t* dCell = &ray->map.tiles[x][y];
 
-    // If opening something that isn't a door
-    if (!CELL_IS_TYPE(dCell->type, BG | DOOR))
-    {
-        // Simply change the type and be done with it
-        dCell->type = rayGetDefaultFloor();
-
-        if (setScriptOpen)
-        {
-            ray->map.visitedTiles[(y * ray->map.w) + x] = SCRIPT_DOOR_OPEN;
-        }
-        return;
-    }
-
     // Do additional things if the door is opening
     if (isOpening)
     {
+        // If opening something that isn't a door
+        if (!CELL_IS_TYPE(dCell->type, BG | DOOR))
+        {
+            // Simply change the type and be done with it
+            dCell->type = rayGetDefaultFloor();
+
+            if (setScriptOpen)
+            {
+                ray->map.visitedTiles[(y * ray->map.w) + x] = SCRIPT_DOOR_OPEN;
+            }
+            return;
+        }
+
         // Turn DOOR into FLOOR for drawing the background. The animated door will be in the foreground
         dCell->type = rayGetDefaultFloor();
 
