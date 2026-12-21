@@ -72,6 +72,8 @@
 #define COLLISION_RANGE                 12
 
 #define COLOR_BOMBLUE                   c225
+#define COLOR_SHADOW                    c013
+#define COLOR_TEXT                      c444
 
 #define TIMING_SUCCESS                  500
 #define TIMING_DELAY                    1500
@@ -110,6 +112,8 @@
 #define SWADGEMENU_TILE_HEIGHT          16    
 #define SWADGEMENU_TILE_H_OFFSET        SWADGEMENU_TILE_WIDTH + 2   
 
+#define TEXT_FINAL_OFFSETY              40
+#define INSTRUCTIONS_COUNT              4
 
 #ifndef M_PIf
     #define M_PIf ((float)M_PI)
@@ -294,7 +298,7 @@ static const int bombadeetleGoalAnimation[] = {
 };
 
 static bool bombadeetleReadInstructions[] = {
-    true, false, false,
+    true, false, false, false,
 };
 
 static const int bombadeetleTitleXLocations[] = {110, 75, 115};
@@ -333,6 +337,7 @@ static void bombadeetleSwadgeMenuInit();
 static void bombadeetleSwadgeMenuLoop(int16_t elapsedUs);
 static void bombadeetleSwadgeMenuUnload();
 
+static void drawShadowText(paletteColor_t tColor,paletteColor_t bColor, const char* text, int16_t xOff, int16_t yOff);
 
 
 static bool bombadeetleMainMenuCb(const char* label, bool selected, uint32_t settingVal);
@@ -1416,7 +1421,7 @@ static void bombadeetleInstructionsLoop(int64_t elapsedUs)
                 bombadeetle->instructionsPage--;
                 if (bombadeetle->instructionsPage < 0)
                 {
-                    bombadeetle->instructionsPage = ARRAY_SIZE(bombadeetleInstructions) - 1;
+                    bombadeetle->instructionsPage = INSTRUCTIONS_COUNT - 1;
                 }
 
                 if (bombadeetle->instructionsPage  < ARRAY_SIZE(bombadeetleReadInstructions) - 1)
@@ -1440,15 +1445,15 @@ static void bombadeetleInstructionsLoop(int64_t elapsedUs)
             if (evt.button & PB_RIGHT || evt.button & PB_A)
             {
                 bombadeetle->instructionsPage++;
-                bombadeetle->instructionsPage %= ARRAY_SIZE(bombadeetleInstructions);
+                bombadeetle->instructionsPage %= INSTRUCTIONS_COUNT;
 
                 
-                if (bombadeetle->instructionsPage  < ARRAY_SIZE(bombadeetleReadInstructions) - 1)
+                if (bombadeetle->instructionsPage  < INSTRUCTIONS_COUNT - 1)
                 {
                     success = true;
                     bombadeetleReadInstructions[bombadeetle->instructionsPage] = true;
 
-                    for (int i = 0; i < ARRAY_SIZE(bombadeetleReadInstructions); i++)
+                    for (int i = 0; i < INSTRUCTIONS_COUNT; i++)
                     {
                         if (bombadeetleReadInstructions[i] != true)
                         {
@@ -1470,7 +1475,50 @@ static void bombadeetleInstructionsLoop(int64_t elapsedUs)
 
     bombadeetleDrawBackground();
 
-    drawWsgSimple(&bombadeetle->instructionsPages[bombadeetle->instructionsPage], 15, 15);
+    drawWsgSimple(&bombadeetle->genericBackground, BG_POPUP_X, BG_POPUP_Y);
+    switch (bombadeetle->instructionsPage)
+    {
+        case 0:            
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Bombadeetles move straight", 35, 0 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Bombadeetles turn on walls", 37, 50 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Bombadeetles turn on arrows", 35, 100 + TEXT_FINAL_OFFSETY);
+            break;
+        case 1:         
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Press 'A' and Dpad for arrows", 30, 0 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Press 'A' to remove arrow", 40, 50 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Press 'B' to start and", 65, 100 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "reset bombadeetles run", 60, 120 + TEXT_FINAL_OFFSETY);
+
+            drawWsgSimple(&bombadeetle->arrows[0], 85, TEXT_FINAL_OFFSETY + 25);
+            drawWsgSimple(&bombadeetle->arrows[1], 115, TEXT_FINAL_OFFSETY + 25);
+            drawWsgSimple(&bombadeetle->arrows[2], 145, TEXT_FINAL_OFFSETY + 25);
+            drawWsgSimple(&bombadeetle->arrows[3], 175, TEXT_FINAL_OFFSETY + 25);
+            drawWsgSimple(&bombadeetle->cursor[0],135,TEXT_FINAL_OFFSETY + 75);
+            break;
+        case 2:
+            
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Bombadeetles fall in holes", 40, 0 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Shloogs eat bombadeetles", 40, 50 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Teleporters teleport things", 40, 100 + TEXT_FINAL_OFFSETY);
+            break;
+        default:
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Send Bombadeetles home", 40, 0 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Avoid the shloogs and holes", 40, 50 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Get all Bombadeetles home", 40, 100 + TEXT_FINAL_OFFSETY);
+
+            drawWsgSimple(&bombadeetle->bombadeetleSprites[0], 125, 20 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->goal[0], 145, 20 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->goal[GOAL_WINFR], 135, 120 + TEXT_FINAL_OFFSETY);
+            break;
+
+    }
+    
+    char buffer[16];
+    sprintf(buffer, "  / %d", 4);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, buffer, 128, 155 + TEXT_FINAL_OFFSETY);
+    sprintf(buffer, "%d", ((int)bombadeetle->instructionsPage + 1));
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, buffer, 128, 155 + TEXT_FINAL_OFFSETY);
+
 }
 
 static void bombadeetleStageSelectLoop(int64_t elapsedUs)
@@ -2300,7 +2348,7 @@ static void bombadeetleDrawSelect()
     {
         // ESP_LOGI(TAG,"%i", (int)sizeof(bombadeetle->mapFile.name));
         sprintf(buffer, "%s", bombadeetle->mapFile.name);
-        drawText(&bombadeetle->mainFont, c124, buffer, (TFT_WIDTH - bombadeetle->mapFile.nameWidthOffset) / 2, 200);
+        drawText(&bombadeetle->mainFont, COLOR_SHADOW, buffer, (TFT_WIDTH - bombadeetle->mapFile.nameWidthOffset) / 2, 200);
     }
 
     // ESP_LOGI(TAG, "%d ", bombadeetle->mapFile.nameWidthOffset);
@@ -2309,7 +2357,24 @@ static void bombadeetleDrawSelect()
 static void bombadeetleDrawFinalWin()
 {
     bombadeetleDrawBackground();
+    drawWsgSimple(&bombadeetle->genericBackground, BG_POPUP_X, BG_POPUP_Y);
     
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "You did it!", 105, 50 + TEXT_FINAL_OFFSETY);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "You saved all of the", 65, 65 + TEXT_FINAL_OFFSETY);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "bombadeetles. Thank you! >", 50, 80 + TEXT_FINAL_OFFSETY);
+    
+}
+
+static void drawShadowText(paletteColor_t tColor,paletteColor_t bColor, const char* text, int16_t xOff, int16_t yOff)
+{
+    drawText(&bombadeetle->mainFont, bColor, text, xOff, yOff - 1);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff, yOff + 1);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff, yOff + 2);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff, yOff + 3);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff -1, yOff);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff + 1, yOff);
+    drawText(&bombadeetle->mainFont, tColor, text, xOff, yOff);
+
 }
 
 // This is sloppy Troy, you need to be ashamed of yourself! >:(
