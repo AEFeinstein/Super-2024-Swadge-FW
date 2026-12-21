@@ -75,7 +75,7 @@ void drawCredits(credits_t* credits, uint32_t elapsedUs)
     credits->tElapsedUs += elapsedUs;
 
     // If enough time has passed, translate and redraw text
-    uint32_t updateTime = 100000 / ABS(credits->scrollMod);
+    uint32_t updateTime = 50000 / ABS(credits->scrollMod);
     if (credits->tElapsedUs > updateTime)
     {
         credits->tElapsedUs -= updateTime;

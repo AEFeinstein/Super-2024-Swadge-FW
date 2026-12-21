@@ -985,6 +985,8 @@ typedef struct rayGame
     cutscene_t* cutscene;      ///< The cutscene state
     uint16_t cutsceneBtnState; ///< The cutscene button state
     bool cutsceneDone;         ///< Flag to finish the cutscene in the main loop
+
+    font_t rodin;
 } ray_t;
 
 //==============================================================================

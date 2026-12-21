@@ -311,6 +311,8 @@ static void rayEnterMode(void)
     loadMidiFile(TQM_SHAVE_AND_A_HAIRCUT_MID, &ray->song_shave_and_a_haircut, true);
     loadMidiFile(TQM_ZELDAS_LULLABY_MID, &ray->song_zeldas_lullaby, true);
 
+    loadFont(RODIN_EB_FONT, &ray->rodin, true);
+
     // Set the menu as the screen
     raySwitchToScreen(RAY_MENU);
 
@@ -378,6 +380,8 @@ static void rayExitMode(void)
     unloadMidiFile(&ray->song_ring_around_the_rosie);
     unloadMidiFile(&ray->song_shave_and_a_haircut);
     unloadMidiFile(&ray->song_zeldas_lullaby);
+
+    freeFont(&ray->rodin);
 
     // Free the game state
     heap_caps_free(ray);
