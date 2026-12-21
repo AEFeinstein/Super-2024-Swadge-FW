@@ -10,5 +10,6 @@ void checkRayCollisions(ray_t* ray);
 rectangle_t rayGetObjBB(const rayObjCommon_t* obj);
 bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, bool isEnemy, vec_t* collisionVec);
 void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool setScriptOpen, bool playSfx);
+void raySpawnOnScreen(ray_t* ray, rayMapCellType_t type, uint16_t num);
 
 #endif
