@@ -12,9 +12,8 @@
 typedef struct
 {
     int32_t dirTimer; ///< A timer to randomly pick new directions to face
-    wsg_t* sprites[3];
+    wsg_t* sprites[24];
     uint32_t animTimer;
-    uint32_t spriteIdx;
 } turretState_t;
 
 //==============================================================================
@@ -47,11 +46,32 @@ void rayInitEnemyTurret(ray_t* ray, rayEnemy_t* e)
     turretState_t* ts = e->state;
 
     // Load sprites
-    ts->sprites[0] = loadTexture(ray, OBJ_ENEMY_BANANAROK_WSG, OBJ_ENEMY_BANANAROK);
-    ts->sprites[1] = loadTexture(ray, OBJ_ENEMY_BANANAROK_2_WSG, EMPTY);
-    ts->sprites[2] = loadTexture(ray, OBJ_ENEMY_BANANAROK_3_WSG, EMPTY);
-    e->c.sprite    = ts->sprites[0];
-    e->portrait    = e->c.sprite;
+    ts->sprites[0]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_WSG, OBJ_ENEMY_BANANAROK);
+    ts->sprites[1]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_01_WSG, EMPTY);
+    ts->sprites[2]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_02_WSG, EMPTY);
+    ts->sprites[3]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_03_WSG, EMPTY);
+    ts->sprites[4]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_04_WSG, EMPTY);
+    ts->sprites[5]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_05_WSG, EMPTY);
+    ts->sprites[6]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_06_WSG, EMPTY);
+    ts->sprites[7]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_07_WSG, EMPTY);
+    ts->sprites[8]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_08_WSG, EMPTY);
+    ts->sprites[9]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_09_WSG, EMPTY);
+    ts->sprites[10] = loadTexture(ray, OBJ_ENEMY_BANANAROK_10_WSG, EMPTY);
+    ts->sprites[11] = loadTexture(ray, OBJ_ENEMY_BANANAROK_11_WSG, EMPTY);
+    ts->sprites[12] = loadTexture(ray, OBJ_ENEMY_BANANAROK_12_WSG, EMPTY);
+    ts->sprites[13] = loadTexture(ray, OBJ_ENEMY_BANANAROK_13_WSG, EMPTY);
+    ts->sprites[14] = loadTexture(ray, OBJ_ENEMY_BANANAROK_14_WSG, EMPTY);
+    ts->sprites[15] = loadTexture(ray, OBJ_ENEMY_BANANAROK_15_WSG, EMPTY);
+    ts->sprites[16] = loadTexture(ray, OBJ_ENEMY_BANANAROK_16_WSG, EMPTY);
+    ts->sprites[17] = loadTexture(ray, OBJ_ENEMY_BANANAROK_17_WSG, EMPTY);
+    ts->sprites[18] = loadTexture(ray, OBJ_ENEMY_BANANAROK_18_WSG, EMPTY);
+    ts->sprites[19] = loadTexture(ray, OBJ_ENEMY_BANANAROK_19_WSG, EMPTY);
+    ts->sprites[20] = loadTexture(ray, OBJ_ENEMY_BANANAROK_20_WSG, EMPTY);
+    ts->sprites[21] = loadTexture(ray, OBJ_ENEMY_BANANAROK_21_WSG, EMPTY);
+    ts->sprites[22] = loadTexture(ray, OBJ_ENEMY_BANANAROK_22_WSG, EMPTY);
+    ts->sprites[23] = loadTexture(ray, OBJ_ENEMY_BANANAROK_23_WSG, EMPTY);
+    e->c.sprite     = ts->sprites[0];
+    e->portrait     = e->c.sprite;
 
     // Also load bullet textures
     loadTexture(ray, OBJ_BULLET_SHIELD_0_WSG, OBJ_BULLET_SHIELD_0);
@@ -85,16 +105,6 @@ bool rayEnemyTurretMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     // Casted pointer for convenience
     turretState_t* state = enemy->state;
 
-    // Quarter second animation timer
-    RUN_TIMER_EVERY(state->animTimer, 250000, elapsedUs, {
-        state->spriteIdx++;
-        if (state->spriteIdx == ARRAY_SIZE(state->sprites))
-        {
-            state->spriteIdx = 0;
-        }
-        enemy->c.sprite = state->sprites[state->spriteIdx];
-    });
-
     // Aim towards the player
     vec_t toPlayer = {
         .x = ray->p.posX - enemy->c.posX,
@@ -102,7 +112,13 @@ bool rayEnemyTurretMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     };
 
     // Adjust the sprite to match the direction
-    enemy->c.spriteRotation = cordicAtan2(-toPlayer.x, toPlayer.y);
+    int32_t rotDeg = cordicAtan2(-toPlayer.x, toPlayer.y) + 8;
+    int32_t rotIdx = rotDeg / 15;
+    if (rotIdx >= ARRAY_SIZE(state->sprites))
+    {
+        rotIdx = 0;
+    }
+    enemy->c.sprite = state->sprites[rotIdx];
 
     // Shoot a random bullet towards the player every two seconds
     RUN_TIMER_EVERY(state->dirTimer, 2000000, elapsedUs, {
