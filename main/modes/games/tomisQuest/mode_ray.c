@@ -219,8 +219,8 @@ const trophyData_t tqTrophies[] = {
         .maxVal      = 1,
     },
     {
-        .title       = "Philodendron & Pothos",
-        .description = "Hey, they did it first!",
+        .title       = "17 USC 107",
+        .description = "Philodendron & Pothos too!",
         .image       = BRONZE_TROPHY_WSG,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_EASY,
