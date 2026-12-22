@@ -1,6 +1,6 @@
 #pragma once
 
-#define GOSSIP_COUNT             246
+#define GOSSIP_COUNT             249
 #define AMA_COUNT                21
 #define PROPHECY_COUNT           1 // 15
 #define PROPHECY_END_SCENE_COUNT 1 // 5
