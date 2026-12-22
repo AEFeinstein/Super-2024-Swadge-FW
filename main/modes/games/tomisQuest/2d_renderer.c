@@ -366,6 +366,13 @@ void drawForeground2d(ray_t* ray)
     {
         drawWsgSimple((i < ray->p.health) ? heart : emptyHeart, xOff, yHeartOff);
         xOff += heart->w + X_SPACING;
+
+        // Move to the next row  at 5/8 screen width
+        if (xOff >= (5 * TFT_WIDTH) / 8)
+        {
+            xOff = X_MARGIN;
+            yHeartOff += heart->h + 1;
+        }
     }
 
     // Start drawing here, right to left
