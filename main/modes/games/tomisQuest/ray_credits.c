@@ -94,8 +94,27 @@ void rayCreditsRender(ray_t* ray, uint32_t elapsedUs)
         {
             globalMidiPlayerStop(true);
             deinitCredits(&ray->credits);
-            // Return to the menu
-            raySwitchToScreen(RAY_MENU);
+
+            // Check if the game was beaten
+            int32_t gameBeaten = 0;
+            bool valRead       = readNvs32(TOMIS_QUEST_FINISHED, &gameBeaten);
+
+            // Write the value if it doesn't exist
+            if (!valRead)
+            {
+                writeNvs32(TOMIS_QUEST_FINISHED, 0);
+            }
+
+            // If the game was beaten, show a final pic
+            if (valRead && gameBeaten)
+            {
+                raySwitchToScreen(RAY_FINAL_PIC);
+            }
+            else
+            {
+                // Otherwise Return to the menu
+                raySwitchToScreen(RAY_MENU);
+            }
             return;
         }
     }

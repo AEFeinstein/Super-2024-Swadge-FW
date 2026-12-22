@@ -36,7 +36,6 @@ void initCredits(credits_t* credits, font_t* font, const creditsEntry_t* entries
     credits->numEntries = numEntries;
 
     // Init MIDI player is initialized
-    initGlobalMidiPlayer();
     midiPlayer_t* player = globalMidiPlayerGet(MIDI_BGM);
     midiGmOn(player);
 
@@ -61,7 +60,7 @@ void initCredits(credits_t* credits, font_t* font, const creditsEntry_t* entries
 void deinitCredits(credits_t* credits)
 {
     unloadMidiFile(&credits->song);
-    deinitGlobalMidiPlayer();
+    globalMidiPlayerStop(true);
 }
 
 /**

@@ -20,6 +20,7 @@
 #include "ray_shop_dialog.h"
 #include "ray_turntable.h"
 #include "ray_cutscene.h"
+#include "ray_final_pic.h"
 
 //==============================================================================
 // Function Prototypes
@@ -285,6 +286,10 @@ static void rayEnterMode(void)
 
     // Initialize texture manager and environment textures
     loadEnvTextures(ray);
+
+    // Use general MIDI
+    midiGmOn(globalMidiPlayerGet(MIDI_BGM));
+    midiGmOn(globalMidiPlayerGet(MIDI_SFX));
 
     // Set BGM to loop
     globalMidiPlayerGet(MIDI_BGM)->loop = true;
@@ -695,6 +700,11 @@ static void rayMainLoop(int64_t elapsedUs)
             rayCreditsRender(ray, elapsedUs);
             break;
         }
+        case RAY_FINAL_PIC:
+        {
+            rayFinalPicRender(ray, elapsedUs);
+            break;
+        }
     }
 }
 
@@ -718,6 +728,7 @@ static void rayBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h
         case RAY_DEATH_SCREEN:
         case RAY_PAUSE:
         case RAY_CREDITS:
+        case RAY_FINAL_PIC:
         {
             // Do nothing
             break;
@@ -902,6 +913,12 @@ void raySwitchToScreen(rayScreen_t newScreen)
         case RAY_WARP_SCREEN:
         {
             loadWsg(CLOCK_BG_WSG, &ray->warpBg, true);
+            break;
+        }
+        case RAY_FINAL_PIC:
+        {
+            loadWsg(TQ_FINAL_PIC_WSG, &ray->finalPic, true);
+            ray->finalPicTimer = 4000000;
             break;
         }
         case RAY_GAME:

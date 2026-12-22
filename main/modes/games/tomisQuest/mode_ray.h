@@ -419,6 +419,7 @@ typedef enum
     RAY_DEATH_SCREEN, ///< The player has died
     RAY_CREDITS,      ///< Showing the credits for the game
     RAY_CUTSCENE,     ///< A cutscene (similar to RAY_DIALOG)
+    RAY_FINAL_PIC,    ///< A picture shown after credits
 } rayScreen_t;
 
 /**
@@ -987,6 +988,9 @@ typedef struct rayGame
     bool cutsceneDone;         ///< Flag to finish the cutscene in the main loop
 
     font_t rodin;
+
+    int32_t finalPicTimer;
+    wsg_t finalPic;
 } ray_t;
 
 //==============================================================================
