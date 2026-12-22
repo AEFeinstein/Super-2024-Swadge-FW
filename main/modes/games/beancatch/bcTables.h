@@ -11,7 +11,7 @@
 // Constants
 //==============================================================================
 #define BC_SEGMENTS_SIZE             44
-#define BC_DIFFICULTY_MAX_BEANS_SIZE 18
+#define BC_DIFFICULTY_MAX_BEANS_SIZE 17
 
 //==============================================================================
 // Macros
