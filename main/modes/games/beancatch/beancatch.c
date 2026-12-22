@@ -1240,34 +1240,6 @@ void bcScorePoint(void)
             = BC_DIFFICULTY_MAX_BEANS[CLAMP(scoreHundredsDigit + scoreTensDigit, 0, BC_DIFFICULTY_MAX_BEANS_SIZE - 1)];
     }
 
-    switch (beancatch->gameLevel)
-    {
-        case BC_GAME_LEVEL_A:
-            if (beancatch->score > beancatch->highScoreGameA)
-            {
-                beancatch->highScoreGameA = (int32_t)beancatch->score;
-                trophyUpdateMilestone(&bcTrophies[2], beancatch->highScoreGameA, 100);
-                trophyUpdateMilestone(&bcTrophies[3], beancatch->highScoreGameA, 100);
-                trophyUpdateMilestone(&bcTrophies[4], beancatch->highScoreGameA, 100);
-                trophyUpdateMilestone(&bcTrophies[5], beancatch->highScoreGameA, 100);
-                trophyUpdateMilestone(&bcTrophies[6], beancatch->highScoreGameA, 100);
-            }
-            break;
-        case BC_GAME_LEVEL_B:
-            if (beancatch->score > beancatch->highScoreGameB)
-            {
-                beancatch->highScoreGameB = (int32_t)beancatch->score;
-                trophyUpdateMilestone(&bcTrophies[8], beancatch->highScoreGameB, 100);
-                trophyUpdateMilestone(&bcTrophies[9], beancatch->highScoreGameB, 100);
-                trophyUpdateMilestone(&bcTrophies[10], beancatch->highScoreGameB, 100);
-                trophyUpdateMilestone(&bcTrophies[11], beancatch->highScoreGameB, 100);
-                trophyUpdateMilestone(&bcTrophies[12], beancatch->highScoreGameB, 100);
-            }
-            break;
-        default:
-            break;
-    }
-
     beancatch->refreshScreen = true;
 }
 
@@ -1367,14 +1339,31 @@ void bcChangeStateGameOver(void)
     beancatch->state        = BC_ST_GAME_OVER;
     beancatch->frameCounter = 0;
 
-    // Write personal best high score
     switch (beancatch->gameLevel)
     {
         case BC_GAME_LEVEL_A:
-            writeNvs32(KEY_SCORE_PB_GAME_A, beancatch->highScoreGameA);
+            if (beancatch->score > beancatch->highScoreGameA)
+            {
+                beancatch->highScoreGameA = (int32_t)beancatch->score;
+                trophyUpdateMilestone(&bcTrophies[2], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[3], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[4], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[5], beancatch->highScoreGameA, 100);
+                trophyUpdateMilestone(&bcTrophies[6], beancatch->highScoreGameA, 100);
+                writeNvs32(KEY_SCORE_PB_GAME_A, beancatch->highScoreGameA);
+            }
             break;
         case BC_GAME_LEVEL_B:
-            writeNvs32(KEY_SCORE_PB_GAME_B, beancatch->highScoreGameB);
+            if (beancatch->score > beancatch->highScoreGameB)
+            {
+                beancatch->highScoreGameB = (int32_t)beancatch->score;
+                trophyUpdateMilestone(&bcTrophies[8], beancatch->highScoreGameB, 100);
+                trophyUpdateMilestone(&bcTrophies[9], beancatch->highScoreGameB, 100);
+                trophyUpdateMilestone(&bcTrophies[10], beancatch->highScoreGameB, 100);
+                trophyUpdateMilestone(&bcTrophies[11], beancatch->highScoreGameB, 100);
+                trophyUpdateMilestone(&bcTrophies[12], beancatch->highScoreGameB, 100);
+                writeNvs32(KEY_SCORE_PB_GAME_B, beancatch->highScoreGameB);
+            }
             break;
         default:
             break;
