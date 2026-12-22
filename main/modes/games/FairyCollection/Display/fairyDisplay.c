@@ -10,9 +10,8 @@
 // Defines
 //==============================================================================
 
-#define NUM_COLS 5
-// #define NUM_ROWS     4
-#define NUM_PAGES     3
+#define NUM_COLS      5
+#define NUM_PAGES     (FC_MAX_NUM_FAIRIES / 20)
 #define X_PADDING     40
 #define Y_PADDING     40
 #define CURSOR_SPEED  32
@@ -20,6 +19,8 @@
 #define BUTTON_WIDTH  100
 #define BUTTON_OFFSET 20
 #define SHELF_OFFSET  15
+#define BG_NUM_COLS   4
+#define BG_NUM_ROWS   4
 
 //==============================================================================
 // Consts
@@ -85,7 +86,7 @@ void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, boo
         case FC_BG_BOOKSHELF:
         default:
         {
-            for (int idx = 0; idx < 16; idx++)
+            for (int idx = 0; idx < ARRAY_SIZE(shelfMiddle); idx++)
             {
                 if (night)
                 {
@@ -101,7 +102,7 @@ void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, boo
         }
     }
     loadWsg(FC_HAND_OPEN_WSG, &fcspf->cursor, true);
-    for (int idx = 0; idx < 4; idx++)
+    for (int idx = 0; idx < ARRAY_SIZE(uiArrows); idx++)
     {
         loadWsg(uiArrows[idx], &fcspf->arrow[idx], true);
     }
@@ -133,12 +134,12 @@ void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, boo
 
 void fcDeInitSPField(fcspField_t* fcspf)
 {
-    for (int idx = 0; idx < 4; idx++)
+    for (int idx = 0; idx < ARRAY_SIZE(uiArrows); idx++)
     {
         freeWsg(&fcspf->arrow[idx]);
     }
     freeWsg(&fcspf->cursor);
-    for (int idx = 0; idx < 16; idx++)
+    for (int idx = 0; idx < ARRAY_SIZE(shelfMiddle); idx++)
     {
         freeWsg(&fcspf->bgImgs[idx]);
         freeWsg(&fcspf->mgImgs[idx]);
@@ -250,14 +251,6 @@ bool fcRunSPField(fcspField_t* fcspf)
                 vec_t temp;
                 fcspf->cursorRect.pos.x = fcspf->cursorX + fcspf->xPos;
                 fcspf->cursorRect.pos.y = fcspf->cursorY + fcspf->yPos;
-                for (int idx = 0; idx < NUM_PER_PAGE; idx++)
-                {
-                    if (rectRectIntersection(fcspf->cursorRect, fcspf->jarRects[idx], &temp))
-                    {
-                        fcspf->fairyIndex = NUM_PER_PAGE * fcspf->pageNum + idx;
-                        fcspf->drawCard   = true;
-                    }
-                }
                 if (rectRectIntersection(fcspf->cursorRect, fcspf->buttons[0], &temp))
                 {
                     for (int idx = 0; idx < NUM_PER_PAGE; idx++)
@@ -276,7 +269,7 @@ bool fcRunSPField(fcspField_t* fcspf)
                         fcGenerateFairy(&fcspf->f[idx + fcspf->pageNum * NUM_PER_PAGE]);
                     }
                 }
-                if (rectRectIntersection(fcspf->cursorRect, fcspf->buttons[1], &temp))
+                else if (rectRectIntersection(fcspf->cursorRect, fcspf->buttons[1], &temp))
                 {
                     for (int idx = 0; idx < NUM_PER_PAGE; idx++)
                     {
@@ -292,6 +285,17 @@ bool fcRunSPField(fcspField_t* fcspf)
                     {
                         // Fairy WSGs
                         fcGenerateFairy(&fcspf->f[idx + fcspf->pageNum * NUM_PER_PAGE]);
+                    }
+                }
+                else
+                {
+                    for (int idx = 0; idx < NUM_PER_PAGE; idx++)
+                    {
+                        if (rectRectIntersection(fcspf->cursorRect, fcspf->jarRects[idx], &temp))
+                        {
+                            fcspf->fairyIndex = NUM_PER_PAGE * fcspf->pageNum + idx;
+                            fcspf->drawCard   = true;
+                        }
                     }
                 }
             }
@@ -322,9 +326,9 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* s
     }
     // Draw field
     // TODO: Add animations to the backgrounds
-    for (int y = 0; y < 4; y++)
+    for (int y = 0; y < BG_NUM_ROWS; y++)
     {
-        for (int x = 0; x < 4; x++)
+        for (int x = 0; x < BG_NUM_COLS; x++)
         {
             int xPos = ((x * 140) / fcspf->scale) - fcspf->xPos;
             int yPos = ((y * 120) / fcspf->scale) - fcspf->yPos;
