@@ -145,7 +145,7 @@ void fcDeInitSPField(fcspField_t* fcspf)
     }
     heap_caps_free(fcspf->bgImgs);
     heap_caps_free(fcspf->mgImgs);
-    for (int idx = 0; idx < NUM_PER_PAGE; idx++)
+    for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
     {
         fcFreeFairyImgs(&fcspf->f[idx]);
     }
