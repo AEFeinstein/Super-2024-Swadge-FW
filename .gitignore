@@ -104,3 +104,4 @@ args_*.txt
 
 *.tiled-session
 fb_nvs.bin
+/.cache

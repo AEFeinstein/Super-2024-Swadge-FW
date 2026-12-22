@@ -70,6 +70,7 @@ class songType(Enum):
     SAINTS = 1
 
 
+
 class thingType(Enum):
     MAYOR_HOUSE_TRIGGER = 0
 
