@@ -119,15 +119,6 @@ static void rayEnemyHyutPickDirection(rayPlayer_t* player, rayEnemy_t* enemy)
     }
 
     fastNormVec(&state->dir.x, &state->dir.y);
-
-    // Adjust the sprite to match the direction
-    int32_t angle    = cordicAtan2(state->dir.x, -state->dir.y);
-    state->spriteIdx = ((angle + 23) / 45);
-    if (state->spriteIdx >= ARRAY_SIZE(state->sprites))
-    {
-        state->spriteIdx -= ARRAY_SIZE(state->sprites);
-    }
-    enemy->c.sprite = state->sprites[state->spriteIdx][walkCycleIdxs[state->spriteCycleIdx]];
 }
 
 /**
@@ -172,6 +163,13 @@ bool rayEnemyHyutMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             {
                 state->spriteCycleIdx = 0;
             }
+
+            state->spriteIdx++;
+            if (state->spriteIdx >= ARRAY_SIZE(state->sprites))
+            {
+                state->spriteIdx = 0;
+            }
+
             enemy->c.sprite = state->sprites[state->spriteIdx][walkCycleIdxs[state->spriteCycleIdx]];
         });
 
@@ -206,14 +204,6 @@ bool rayEnemyHyutMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             {
                 state->dir.y *= -1;
             }
-
-            int32_t angle    = cordicAtan2(state->dir.x, -state->dir.y);
-            state->spriteIdx = ((angle + 23) / 45);
-            if (state->spriteIdx >= ARRAY_SIZE(state->sprites))
-            {
-                state->spriteIdx -= ARRAY_SIZE(state->sprites);
-            }
-            enemy->c.sprite = state->sprites[state->spriteIdx][walkCycleIdxs[state->spriteCycleIdx]];
         }
 
         // Not dead yet!

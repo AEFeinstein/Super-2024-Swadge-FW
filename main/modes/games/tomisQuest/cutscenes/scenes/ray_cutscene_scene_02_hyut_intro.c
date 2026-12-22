@@ -51,7 +51,7 @@ bool initCutsceneHyutIntro(ray_t* ray, cutscene_t* cutscene, const char* title)
         addCutsceneLine(cutscene, CS_STYLE_HYUT_QQQ, "HAAAAAHH!", false, HYUT_YELLING, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Woah! Hey kid, why aren't you with the others?", false, TOMI_SHOCKED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT_QQQ, "HYAAAA!! HYUP! HAAA!", false, HYUT_YELLING, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Wo-woah! Chill out! Jeez! Watch where you're swinging that thing!", false, TOMI_SHOCKED, endScene);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Wo-woah! Chill out! Jeez! Watch where you're running!", false, TOMI_SHOCKED, endScene);
 
         // clang-format on
 
