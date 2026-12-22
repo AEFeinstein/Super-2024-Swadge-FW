@@ -93,6 +93,9 @@ static void sbEnterMode(void)
     sbd = heap_caps_calloc(1, sizeof(sbData_t), MALLOC_CAP_8BIT);
 
     sbd->selection = 1;
+
+    // TODO: Provide button to truncate to max Swadgepasses
+    // TODO: Print current listed max swadgepasses
 }
 
 static void sbExitMode(void)
