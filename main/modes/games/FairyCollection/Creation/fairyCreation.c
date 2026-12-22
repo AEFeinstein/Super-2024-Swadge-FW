@@ -19,12 +19,12 @@
 
 #define TAB_VERT_OFF      12
 #define FAIRY_OFFSET      8
-#define MAX_OPTIONS       8
+#define FAIRY_JAR_OPTS    8
 #define TAB_EXTEND        10
 #define TIMER_PERIOD      500000
 #define RIGHT_TOUCH_WIDTH (1023 / 6)
 #define CARD_OFF_X        15
-#define CARD_OFF_Y        48
+#define CARD_OFF_Y        40
 #define CARD_SPACING      10
 
 //==============================================================================
@@ -79,7 +79,7 @@ static void drawYearsAttended(fcCreationData_t* fcdd, font_t* font);
 void fcInitCreation(fcCreationData_t* fcdd, savedProfile_t* sp)
 {
     fcdd->df.fsp     = sp;
-    fcdd->optionImgs = heap_caps_calloc(MAX_OPTIONS, sizeof(wsg_t), MALLOC_CAP_8BIT);
+    fcdd->optionImgs = heap_caps_calloc(FAIRY_JAR_OPTS, sizeof(wsg_t), MALLOC_CAP_8BIT);
     fcdd->tabImgs    = heap_caps_calloc(ARRAY_SIZE(tabImages), sizeof(wsg_t), MALLOC_CAP_8BIT);
     for (int idx = 0; idx < ARRAY_SIZE(tabImages); idx++)
     {
@@ -116,7 +116,7 @@ void fcDeInitCreation(fcCreationData_t* fcdd)
     freeWsg(&fcdd->arrows[0]);
     freeWsg(&fcdd->arrows[1]);
     freeWsg(&fcdd->pointer);
-    for (int idx = 0; idx < 16; idx++)
+    for (int idx = 0; idx < FC_CARD_COUNT; idx++)
     {
         freeWsg(&fcdd->cardImgs[idx]);
     }
@@ -128,7 +128,7 @@ void fcDeInitCreation(fcCreationData_t* fcdd)
     heap_caps_free(fcdd->tabImgs);
     if (fcdd->optionImgs != NULL)
     {
-        for (int idx = 0; idx < MAX_OPTIONS; idx++)
+        for (int idx = 0; idx < FAIRY_JAR_OPTS; idx++)
         {
             freeWsg(&fcdd->optionImgs[idx]);
         }
@@ -148,7 +148,7 @@ bool fcRunCreation(fcCreationData_t* fcdd)
             {
                 if (evt.down)
                 {
-                    fcdd->otherSel = menu2DNavigate(&evt, fcdd->otherSel, 4, 15);
+                    fcdd->otherSel = menu2DNavigate(&evt, fcdd->otherSel, 4, FC_CARD_COUNT);
                     if (evt.button & PB_A)
                     {
                         if (fcdd->displayCard)
@@ -192,7 +192,7 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                     else if (evt.button & PB_DOWN)
                     {
                         fcdd->otherSel++;
-                        if (fcdd->otherSel >= 16)
+                        if (fcdd->otherSel >= FC_AT_COUNT)
                         {
                             fcdd->otherSel = 0;
                         }
@@ -202,7 +202,7 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                         fcdd->otherSel--;
                         if (fcdd->otherSel < 0)
                         {
-                            fcdd->otherSel = 15;
+                            fcdd->otherSel = FC_AT_COUNT - 1;
                         }
                     }
                     else if (evt.button & PB_B)
@@ -228,7 +228,7 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                     else if (evt.button & PB_DOWN)
                     {
                         fcdd->otherSel++;
-                        if (fcdd->otherSel >= FC_CARD_COUNT)
+                        if (fcdd->otherSel >= FC_NUM_YEAR_OPTIONS)
                         {
                             fcdd->otherSel = 0;
                         }
@@ -238,7 +238,7 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                         fcdd->otherSel--;
                         if (fcdd->otherSel < 0)
                         {
-                            fcdd->otherSel = FC_CARD_COUNT - 1;
+                            fcdd->otherSel = FC_NUM_YEAR_OPTIONS - 1;
                         }
                     }
                     else if (evt.button & PB_B)
@@ -270,10 +270,10 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                 // Buttons
                 if (evt.down)
                 {
-                    if (fcdd->optionSel < MAX_OPTIONS)
+                    if (fcdd->optionSel < FAIRY_JAR_OPTS)
                     {
                         fcdd->options[fcdd->optionSel]
-                            = menu2DNavigate(&evt, fcdd->options[fcdd->optionSel], 2, MAX_OPTIONS);
+                            = menu2DNavigate(&evt, fcdd->options[fcdd->optionSel], 2, FAIRY_JAR_OPTS);
                     }
                     arrayToStruct(fcdd);
                     if (evt.button & PB_A)
@@ -353,9 +353,9 @@ bool fcRunCreation(fcCreationData_t* fcdd)
                 else if (!touches[0].touched && !touches[1].touched && fcdd->touched)
                 {
                     fcdd->touched = false;
-                    if (fcdd->optionSel < MAX_OPTIONS)
+                    if (fcdd->optionSel < FAIRY_JAR_OPTS)
                     {
-                        for (int idx = 0; idx < MAX_OPTIONS; idx++)
+                        for (int idx = 0; idx < FAIRY_JAR_OPTS; idx++)
                         {
                             loadWsg(imgArrs[fcdd->optionSel][idx], &fcdd->optionImgs[idx], true);
                         }
@@ -509,17 +509,16 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
 {
     fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c223);
     // Draw Left tabs
-    for (int idx = 0; idx < 8; idx++)
+    for (int idx = 0; idx < FAIRY_JAR_OPTS; idx++)
     {
+        drawWsgSimple(&fcdd->tabImgs[0], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
         if (fcdd->optionSel == idx)
         {
-            drawWsgSimple(&fcdd->tabImgs[0], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
             drawWsgSimple(&fcdd->tabImgs[0], TAB_EXTEND, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
             drawWsgSimple(&fcdd->tabImgs[idx + 1], TAB_EXTEND, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
         }
         else
         {
-            drawWsgSimple(&fcdd->tabImgs[0], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
             drawWsgSimple(&fcdd->tabImgs[idx + 1], 0, TAB_VERT_OFF + idx * fcdd->tabImgs[0].h);
         }
     }
@@ -535,13 +534,12 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
         fcdd->df.x = 0;
         fcdd->df.y = 0;
     }
-
     fcDrawFairy(&fcdd->df, TFT_WIDTH / 2 + FAIRY_OFFSET, 4 + TFT_HEIGHT / 2 - JAR_HEIGHT, 1, true);
     // Draw options
     int optCenter = (TFT_WIDTH / 4 + (fcdd->tabImgs[0].w + TAB_EXTEND) / 2);
-    for (int idx = 0; idx < MAX_OPTIONS; idx++)
+    for (int idx = 0; idx < FAIRY_JAR_OPTS; idx++)
     {
-        if (fcdd->optionSel >= MAX_OPTIONS)
+        if (fcdd->optionSel >= FAIRY_JAR_OPTS)
         {
             break;
         }
@@ -591,12 +589,12 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
     // Draw top tabs
     for (int idx = 0; idx < 4; idx++)
     {
-        if (fcdd->optionSel == idx + MAX_OPTIONS)
+        if (fcdd->optionSel == idx + FAIRY_JAR_OPTS)
         {
             drawWsg(&fcdd->tabImgs[0], (TFT_WIDTH / 2) + 10 + idx * fcdd->tabImgs[0].h, -4, false, false, 90);
             drawWsg(&fcdd->tabImgs[0], (TFT_WIDTH / 2) + 10 + idx * fcdd->tabImgs[0].h, -4 + TAB_EXTEND, false, false,
                     90);
-            drawWsgSimple(&fcdd->tabImgs[idx + MAX_OPTIONS + 1], (TFT_WIDTH / 2) + 6 + idx * fcdd->tabImgs[0].h,
+            drawWsgSimple(&fcdd->tabImgs[idx + FAIRY_JAR_OPTS + 1], (TFT_WIDTH / 2) + 6 + idx * fcdd->tabImgs[0].h,
                           TAB_EXTEND);
             if (!fcdd->touched || !fcdd->firstTouch)
             {
@@ -610,7 +608,7 @@ static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elaps
         else
         {
             drawWsg(&fcdd->tabImgs[0], (TFT_WIDTH / 2) + 10 + idx * fcdd->tabImgs[0].h, -4, false, false, 90);
-            drawWsgSimple(&fcdd->tabImgs[idx + MAX_OPTIONS + 1], (TFT_WIDTH / 2) + 6 + idx * fcdd->tabImgs[0].h, 0);
+            drawWsgSimple(&fcdd->tabImgs[idx + FAIRY_JAR_OPTS + 1], (TFT_WIDTH / 2) + 6 + idx * fcdd->tabImgs[0].h, 0);
         }
     }
     // Draw save tab
@@ -676,7 +674,7 @@ static void drawCardSelection(fcCreationData_t* fcdd, font_t* font)
     for (int idx = 0; idx < FC_CARD_COUNT; idx++)
     {
         int x = CARD_OFF_X + (idx % 4) * (fcdd->cardImgs[idx].w / 4 + CARD_SPACING);
-        int y = CARD_OFF_Y + (idx / 4) * (fcdd->cardImgs[idx].w / 4 + CARD_SPACING);
+        int y = CARD_OFF_Y + (idx / 4) * (fcdd->cardImgs[idx].h / 4 + 3);
         drawWsgSimpleScaledDown(&fcdd->cardImgs[idx], x, y, 2, 2);
         if (fcdd->otherSel == idx)
         {
