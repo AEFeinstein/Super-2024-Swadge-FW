@@ -39,6 +39,10 @@ typedef struct gs_gameData_t
     uint16_t btnDownState;
     // The state of two linear touchpads.
     linearTouch_t touchState[2];
+    // IMU Variables
+    vec3d_t lastOrientation;
+    list_t shakeHistory;
+    bool isShook;
     int32_t elapsedUs; // Time elapsed since the last frame in microseconds
     uint32_t clock;    // Increments forever by elapsedUs>>10, and overflows.
     gs_entityManager_t entityManager;

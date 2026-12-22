@@ -103,8 +103,13 @@ void gs_updateGossip(gs_entity_t* self)
             data->gossipStone->paused                = true;
         }
     }
-    // make this check for shake later
+    // IMU shake check
+#if defined(__XTENSA__) // only on hardware
+    else if (checkForShake(&self->gameData->lastOrientation, &self->gameData->shakeHistory, &self->gameData->isShook)
+             && !self->gameData->isShook)
+#else // only on simulator
     else if (self->gameData->btnDownState & PB_A)
+#endif
     {
         switch (self->gameData->submode)
         {
