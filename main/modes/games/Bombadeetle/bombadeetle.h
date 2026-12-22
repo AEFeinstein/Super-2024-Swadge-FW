@@ -69,13 +69,13 @@ typedef struct
     wsg_t* bombadeetleSprites;
     wsg_t* shloogSprites;
     wsg_t* teleporterSprites;
-    wsg_t* instructionsPages;
     wsg_t* goal;
     wsg_t* goalSmallText;
     wsg_t backgroundTile;
     wsg_t popupBackground;
     wsg_t successTitle;
     wsg_t completeTitle;
+    wsg_t finalTitle;
     wsg_t unsuccessful;
     wsg_t genericBackground;
     wsg_t mainTitle;
