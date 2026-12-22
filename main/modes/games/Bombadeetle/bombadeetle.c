@@ -73,7 +73,7 @@
 
 #define COLOR_BOMBLUE                   c225
 #define COLOR_SHADOW                    c013
-#define COLOR_TEXT                      c444
+#define COLOR_TEXT                      c445
 
 #define TIMING_SUCCESS                  500
 #define TIMING_DELAY                    1500
@@ -224,11 +224,6 @@ static const cnfsFileIdx_t bombadeetleShloogSprite[] = {
     BOMB_SHLOOG_203_WSG, BOMB_SHLOOG_301_WSG, BOMB_SHLOOG_302_WSG, BOMB_SHLOOG_303_WSG,
 };
 
-static const cnfsFileIdx_t bombadeetleInstructions[] = {
-    BOMB_INSTRUCTIONS_1_WSG,
-    BOMB_INSTRUCTIONS_2_WSG,
-    BOMB_INSTRUCTIONS_3_WSG,
-};
 
 static const cnfsFileIdx_t bombadeetleGoal[] = {
     BOMB_GOAL_001_WSG, BOMB_GOAL_002_WSG, BOMB_GOAL_003_WSG, BOMB_GOAL_004_WSG, BOMB_GOAL_005_WSG, BOMB_GOAL_006_WSG, BOMB_GOAL_007_WSG,
@@ -301,7 +296,7 @@ static bool bombadeetleReadInstructions[] = {
     true, false, false, false,
 };
 
-static const int bombadeetleTitleXLocations[] = {110, 75, 115};
+static const int bombadeetleTitleXLocations[] = {110, 75, 110};
 
 static const int colorSetA[] = {c454, c243}; 
 static const int colorSetB[] = {c530, c310}; 
@@ -467,6 +462,7 @@ void bombadeetleGameEnter(void)
     bombadeetle->levelIndex = 0;
     loadWsg(BOMB_POPUP_BACKGROUND_WSG, &bombadeetle->popupBackground, true);
     loadWsg(BOMB_TITLE_SUCCESS_WSG, &bombadeetle->successTitle, true);
+    loadWsg(BOMB_TITLE_FINAL_WIN_WSG, &bombadeetle->finalTitle, true);
     loadWsg(BOMB_TITLE_COMPLETE_WSG, &bombadeetle->completeTitle, true);
     loadWsg(BOMB_TITLE_STAGE_SELECT_WSG, &bombadeetle->stageSelect, true);
     loadWsg(BOMB_TRYAGAIN_WSG, &bombadeetle->unsuccessful, true);
@@ -502,13 +498,6 @@ void bombadeetleGameEnter(void)
     for (int idx = 0; idx < ARRAY_SIZE(bombadeetleTeleporter); idx++)
     {
         loadWsg(bombadeetleTeleporter[idx], &bombadeetle->teleporterSprites[idx], true);
-    }
-
-    bombadeetle->instructionsPages
-        = heap_caps_calloc(ARRAY_SIZE(bombadeetleInstructions), sizeof(wsg_t), MALLOC_CAP_8BIT);
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleInstructions); idx++)
-    {
-        loadWsg(bombadeetleInstructions[idx], &bombadeetle->instructionsPages[idx], true);
     }
 
     bombadeetle->cursor = heap_caps_calloc(ARRAY_SIZE(bombadeetleCursor), sizeof(wsg_t), MALLOC_CAP_8BIT);
@@ -1482,6 +1471,16 @@ static void bombadeetleInstructionsLoop(int64_t elapsedUs)
             drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Bombadeetles move straight", 35, 0 + TEXT_FINAL_OFFSETY);
             drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Bombadeetles turn on walls", 37, 50 + TEXT_FINAL_OFFSETY);
             drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Bombadeetles turn on arrows", 35, 100 + TEXT_FINAL_OFFSETY);
+            
+            drawWsgSimple(&bombadeetle->bombadeetleSprites[0], 120, 25 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->bombadeetleSprites[1], 145, 25 + TEXT_FINAL_OFFSETY);
+
+            drawWsgSimple(&bombadeetle->walls[0], 125, 75 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->walls[1], 145, 85 + TEXT_FINAL_OFFSETY);
+
+            drawWsgSimple(&bombadeetle->bombadeetleSprites[1], 120, 125 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->arrows[1], 155, 125 + TEXT_FINAL_OFFSETY);
+
             break;
         case 1:         
             drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Press 'A' and Dpad for arrows", 30, 0 + TEXT_FINAL_OFFSETY);
@@ -1500,15 +1499,27 @@ static void bombadeetleInstructionsLoop(int64_t elapsedUs)
             drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Bombadeetles fall in holes", 40, 0 + TEXT_FINAL_OFFSETY);
             drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Shloogs eat bombadeetles", 40, 50 + TEXT_FINAL_OFFSETY);
             drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Teleporters teleport things", 40, 100 + TEXT_FINAL_OFFSETY);
+            
+            drawWsgSimple(&bombadeetle->bombadeetleSprites[0], 120, 25 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->holeSprite, 145, 25 + TEXT_FINAL_OFFSETY);
+            
+            drawWsgSimple(&bombadeetle->bombadeetleSprites[0], 145, 75 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->shloogSprites[0], 125, 70 + TEXT_FINAL_OFFSETY);
+            
+            drawWsgSimple(&bombadeetle->teleporterSprites[0], 135, 125 + TEXT_FINAL_OFFSETY);
+            
+
             break;
         default:
-            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Send Bombadeetles home", 40, 0 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Send Bombadeetles home", 45, 0 + TEXT_FINAL_OFFSETY);
             drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Avoid the shloogs and holes", 40, 50 + TEXT_FINAL_OFFSETY);
             drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Get all Bombadeetles home", 40, 100 + TEXT_FINAL_OFFSETY);
 
-            drawWsgSimple(&bombadeetle->bombadeetleSprites[0], 125, 20 + TEXT_FINAL_OFFSETY);
-            drawWsgSimple(&bombadeetle->goal[0], 145, 20 + TEXT_FINAL_OFFSETY);
-            drawWsgSimple(&bombadeetle->goal[GOAL_WINFR], 135, 120 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->bombadeetleSprites[1], 120, 25 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->goal[0], 145, 25 + TEXT_FINAL_OFFSETY);            
+            drawWsgSimple(&bombadeetle->holeSprite, 145, 75 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->shloogSprites[7], 125, 70 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->goal[GOAL_WINFR], 135, 125 + TEXT_FINAL_OFFSETY);
             break;
 
     }
@@ -2278,7 +2289,7 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
     if (bombadeetle->trackLoop == false && bombadeetle->timeRunning > 27000)
     {
         bombadeetle->trackLoop = true;
-        ESP_LOGI(TAG, "%d", bombadeetle->timeRunning);
+        //ESP_LOGI(TAG, "%d", bombadeetle->timeRunning);
         trophyUpdate(&bombadeetleTrophies[BT_TRACKLOOP],  true, true);
 
     }
@@ -2357,17 +2368,22 @@ static void bombadeetleDrawSelect()
 static void bombadeetleDrawFinalWin()
 {
     bombadeetleDrawBackground();
-    drawWsgSimple(&bombadeetle->genericBackground, BG_POPUP_X, BG_POPUP_Y);
     
-    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "You did it!", 105, 50 + TEXT_FINAL_OFFSETY);
-    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "You saved all of the", 65, 65 + TEXT_FINAL_OFFSETY);
-    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "bombadeetles. Thank you! >", 50, 80 + TEXT_FINAL_OFFSETY);
+    drawWsgSimple(&bombadeetle->genericBackground, BG_POPUP_X, BG_POPUP_Y);
+    drawWsgSimple(&bombadeetle->finalTitle, 65, 35);   
+    
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "You saved all of the", 65, 50 + TEXT_FINAL_OFFSETY);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "bombadeetles. Thank you!", 50, 80 + TEXT_FINAL_OFFSETY);
     
 }
 
 static void drawShadowText(paletteColor_t tColor,paletteColor_t bColor, const char* text, int16_t xOff, int16_t yOff)
 {
     drawText(&bombadeetle->mainFont, bColor, text, xOff, yOff - 1);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff + 1, yOff - 1);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff - 1, yOff - 1);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff + 1, yOff + 1);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff - 1, yOff + 1);
     drawText(&bombadeetle->mainFont, bColor, text, xOff, yOff + 1);
     drawText(&bombadeetle->mainFont, bColor, text, xOff, yOff + 2);
     drawText(&bombadeetle->mainFont, bColor, text, xOff, yOff + 3);
@@ -2423,9 +2439,14 @@ static void bombadeetleDrawMenu()
 
     drawWsgSimple(&bombadeetle->genericBackground, BG_POPUP_X, BG_POPUP_Y);
     drawWsgSimple(&bombadeetle->mainTitle, 40, 37);
-    drawWsgSimple(&bombadeetle->mainOptions, 95, 110);
-    drawWsgSimple(&bombadeetle->mainSelect, bombadeetleTitleXLocations[bombadeetle->mainSelectIndex],
-                  110 + (bombadeetle->mainSelectIndex * 24));
+    //drawWsgSimple(&bombadeetle->mainOptions, 95, 110);
+    // drawWsgSimple(&bombadeetle->mainSelect, bombadeetleTitleXLocations[bombadeetle->mainSelectIndex],
+    //               110 + (bombadeetle->mainSelectIndex * 24));
+
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "PLAY", bombadeetleTitleXLocations[0] + 20, 110);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "INSTRUCTIONS", bombadeetleTitleXLocations[1] + 20, 134);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "EXIT", bombadeetleTitleXLocations[2] + 20, 158);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, ">", bombadeetleTitleXLocations[bombadeetle->mainSelectIndex], 110 + (bombadeetle->mainSelectIndex * 24));
 }
 
 static void bombadeetleDrawGame()
@@ -2760,11 +2781,6 @@ static void bombadeetleExitMode()
             freeWsg(&bombadeetle->background.tiles[idx]);
         }
         
-        for (int idx = 0; idx < ARRAY_SIZE(bombadeetleInstructions); idx++)
-        {
-            freeWsg(&bombadeetle->instructionsPages[idx]);
-        }
-        
         freeWsg(bombadeetle->shloogSprites);
         freeWsg(bombadeetle->goal);
         freeWsg(bombadeetle->bombadeetleSprites);
@@ -2774,7 +2790,6 @@ static void bombadeetleExitMode()
         freeWsg(bombadeetle->teleporterSprites);
         freeWsg(bombadeetle->arrows);
         freeWsg(bombadeetle->background.tiles);
-        freeWsg(bombadeetle->instructionsPages);
         freeWsg(&bombadeetle->pausedBackground);
         
         freeWsg(&bombadeetle->noMoreIcon);
@@ -2790,6 +2805,7 @@ static void bombadeetleExitMode()
         freeWsg(&bombadeetle->genericBackground);
         freeWsg(&bombadeetle->unsuccessful);
         freeWsg(&bombadeetle->successTitle);
+        freeWsg(&bombadeetle->finalTitle);
         freeWsg(&bombadeetle->completeTitle);
         freeWsg(&bombadeetle->popupBackground);
         freeWsg(&bombadeetle->levelNameBackground);
