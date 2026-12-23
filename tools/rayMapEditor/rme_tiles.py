@@ -244,8 +244,8 @@ class tileType(Enum):
     OBJ_SCENERY_GREAT_FAIRIES = OBJ | SCENERY | 17
     OBJ_SCENERY_SM_FOUNTAIN_L = OBJ | SCENERY | 18
     OBJ_SCENERY_SM_FOUNTAIN_R = OBJ | SCENERY | 19
-    OBJ_SCENERY_20 = OBJ | SCENERY | 20
-    OBJ_SCENERY_21 = OBJ | SCENERY | 21
+    OBJ_SCENERY_CAVE_2 = OBJ | SCENERY | 20
+    OBJ_SCENERY_CAVE_3 = OBJ | SCENERY | 21
     OBJ_SCENERY_22 = OBJ | SCENERY | 22
     OBJ_SCENERY_23 = OBJ | SCENERY | 23
     OBJ_SCENERY_24 = OBJ | SCENERY | 24
@@ -456,8 +456,8 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_SCENERY_GREAT_FAIRIES,
         tileType.OBJ_SCENERY_SM_FOUNTAIN_L,
         tileType.OBJ_SCENERY_SM_FOUNTAIN_R,
-        tileType.OBJ_SCENERY_20,
-        tileType.OBJ_SCENERY_21,
+        tileType.OBJ_SCENERY_CAVE_2,
+        tileType.OBJ_SCENERY_CAVE_3,
         tileType.OBJ_SCENERY_22,
         tileType.OBJ_SCENERY_23,
         tileType.OBJ_SCENERY_24,
