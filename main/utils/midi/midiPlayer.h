@@ -85,7 +85,7 @@
 #define MAX_VOLUME 13
 // The maximum length of the reverb buffer
 #define MIDI_REVERB_BUFFER_SIZE 32000
-#define MIDI_REVERB_TAP_COUNT 4
+#define MIDI_REVERB_TAP_COUNT   4
 
 #define MIDI_TRUE         0x7F
 #define MIDI_FALSE        0x00
@@ -1126,7 +1126,8 @@ void midiPitchWheel(midiPlayer_t* player, uint8_t channel, uint16_t value);
  * @param tapOffsets A list of delay offsets, as a number of samples, to read from the reverb buffer
  * @param tapCoefficients A list of coefficients, which controls the volume of its respective offset's sample
  */
-void midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t* tapOffsets, const uint8_t* tapCoefficients);
+void midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t* tapOffsets,
+                          const uint8_t* tapCoefficients);
 
 /**
  * @brief Change the MIDI playback tempo

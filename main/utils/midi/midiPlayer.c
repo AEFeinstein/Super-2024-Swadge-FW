@@ -580,7 +580,9 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
         // but for 32768Hz, we need to skip every other sample to play it at the "normal" rate
     }
 #endif
-    uint32_t on = (1 << voiceIdx) & (states->attack | states->held | states->decay | states->sustain | states->sustenuto | states->release);
+    uint32_t on
+        = (1 << voiceIdx)
+          & (states->attack | states->held | states->decay | states->sustain | states->sustenuto | states->release);
     int32_t sample = 0;
     switch (voice->sample.format)
     {
@@ -801,8 +803,8 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
         {
             voice->type = VOICE_WAVE_FUNC;
             swSynthInitOscillator(&voice->wave.oscillator, timbre->shape, 0, 0);
-            voice->envelope = timbre->envelope;
-            voice->reverbSend             = timbre->effects.reverb;
+            voice->envelope   = timbre->envelope;
+            voice->reverbSend = timbre->effects.reverb;
             break;
         }
 
@@ -1570,7 +1572,7 @@ int32_t midiPlayerStep(midiPlayer_t* player)
         }
     }
 
-    int32_t sample   = 0;
+    int32_t sample = 0;
     //< The sample output to mix, created by a voice
     int32_t voiceOut = 0;
     //< The sample output to send to the reverb buffer, multiplied by its channel's reverb-send coefficient
@@ -1580,7 +1582,7 @@ int32_t midiPlayerStep(midiPlayer_t* player)
                             | player->poolVoiceStates.sustenuto | player->poolVoiceStates.release
                             | player->poolVoiceStates.attack | player->poolVoiceStates.decay
                             | player->poolVoiceStates.sustain;
-    uint32_t anyVoices = activeVoices;
+    uint32_t anyVoices    = activeVoices;
     while (0 != activeVoices)
     {
         uint8_t voiceIdx   = __builtin_ctz(activeVoices);
@@ -1597,9 +1599,9 @@ int32_t midiPlayerStep(midiPlayer_t* player)
     anyVoices |= activeVoices;
     while (0 != activeVoices)
     {
-        uint8_t voiceIdx = __builtin_ctz(activeVoices);
-        sample += voiceOut = midiStepVoice(player->channels, &player->percVoiceStates, voiceIdx, &player->percVoices[voiceIdx],
-                                &player->percSpecialStates);
+        uint8_t voiceIdx   = __builtin_ctz(activeVoices);
+        sample += voiceOut = midiStepVoice(player->channels, &player->percVoiceStates, voiceIdx,
+                                           &player->percVoices[voiceIdx], &player->percSpecialStates);
         reverbOut += voiceOut * player->percVoices[voiceIdx].reverbSend / 127;
         activeVoices &= ~(1 << voiceIdx);
     }
@@ -1612,17 +1614,20 @@ int32_t midiPlayerStep(midiPlayer_t* player)
         player->forceCheckEvents = true;
     }
 
-    if (MIDI_REVERB_BUFFER_SIZE) {
+    if (MIDI_REVERB_BUFFER_SIZE)
+    {
         //< The incoming output from the reverb buffer taps
         int32_t reverbIn = 0;
         for (int n = 0; n < MIDI_REVERB_TAP_COUNT; n++)
         {
-            reverbIn += player->reverbBuffer[(MIDI_REVERB_BUFFER_SIZE + player->reverbPos - player->reverbTaps[n]) % MIDI_REVERB_BUFFER_SIZE] * player->reverbTapCoefficients[n] / 127;
+            reverbIn += player->reverbBuffer[(MIDI_REVERB_BUFFER_SIZE + player->reverbPos - player->reverbTaps[n])
+                                             % MIDI_REVERB_BUFFER_SIZE]
+                        * player->reverbTapCoefficients[n] / 127;
         }
         sample += reverbIn;
 
         player->reverbBuffer[player->reverbPos] = CLAMP(reverbOut + reverbIn, -32768, 32767);
-        player->reverbPos = (player->reverbPos + 1) % MIDI_REVERB_BUFFER_SIZE;
+        player->reverbPos                       = (player->reverbPos + 1) % MIDI_REVERB_BUFFER_SIZE;
     }
 
     // Apply the global volume value
@@ -1855,7 +1860,7 @@ void midiAllNotesOff(midiPlayer_t* player, uint8_t channel)
 {
     midiChannel_t* chan   = &player->channels[channel];
     voiceStates_t* states = chan->percussion ? &player->percVoiceStates : &player->poolVoiceStates;
-    midiVoice_t* voices = chan->percussion ? player->percVoices : player->poolVoices;
+    midiVoice_t* voices   = chan->percussion ? player->percVoices : player->poolVoices;
 
     uint32_t playingVoices = states->on | states->held;
     while (playingVoices != 0)
@@ -2855,17 +2860,18 @@ void midiPitchWheel(midiPlayer_t* player, uint8_t channel, uint16_t value)
     }
 }
 
-void midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t* tapOffsets, const uint8_t* tapCoefficients)
+void midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t* tapOffsets,
+                          const uint8_t* tapCoefficients)
 {
     int n;
     for (n = 0; n < tapCount && n < MIDI_REVERB_TAP_COUNT; n++)
     {
-        player->reverbTaps[n] = tapOffsets[n];
+        player->reverbTaps[n]            = tapOffsets[n];
         player->reverbTapCoefficients[n] = MIN(tapCoefficients[n], 127);
     }
     for (; n < MIDI_REVERB_TAP_COUNT; n++)
     {
-        player->reverbTaps[n] = 0;
+        player->reverbTaps[n]            = 0;
         player->reverbTapCoefficients[n] = 0;
     }
 }
