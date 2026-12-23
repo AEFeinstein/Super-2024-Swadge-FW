@@ -274,8 +274,8 @@ const size_t magfestTimbreCount = ARRAY_SIZE(magfestTimbres);
 
 #define BAKED_DRUMKIT(prefix, note, name) \
     { \
-    .noteStart = 1##note - 1000, \
-    .noteEnd = 1##note - 1000, \
+    .noteStart = 1##note - 1000 + 35, \
+    .noteEnd = 1##note - 1000 + 35, \
     .sample = { \
         .baseNote = 0, \
         .tune = 0, \

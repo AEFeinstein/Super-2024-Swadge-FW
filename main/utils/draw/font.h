@@ -25,6 +25,7 @@
  * textWidth() is used to measure the width of text before drawing. This is useful for centering or aligning text.
  *
  * textWordWrapHeight() is used to measure the height of a word-wrapped text block.
+ * textWordWrapWidth() is used to measure the width of the widest line in a word-wrapped text block.
  * There is no function to get the height of text because it is accessible in ::font_t.height.
  *
  * \section font_example Example
@@ -93,6 +94,7 @@ const char* drawTextWordWrapCentered(const font_t* font, paletteColor_t color, c
                                      int16_t* yOff, int16_t xMax, int16_t yMax);
 uint16_t textWidth(const font_t* font, const char* text);
 uint16_t textWordWrapHeight(const font_t* font, const char* text, int16_t width, int16_t maxHeight);
+uint16_t textWordWrapWidth(const font_t* font, const char* text, int16_t width, int16_t maxHeight);
 
 void makeOutlineFont(font_t* srcFont, font_t* dstFont, bool spiRam);
 int16_t drawTextMarquee(const font_t* font, paletteColor_t color, const char* text, int16_t xOff, int16_t yOff,

@@ -25,10 +25,10 @@ void danceSmoothRainbow(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useA
 {
     danceSmoothRainbowState_t* danceState = state;
     // Map comet index to LED index
-    const int8_t ledMap[CONFIG_NUM_LEDS] = {// Down the right side
-                                            10, 3, 9, 2, 1, 8, 7,
-                                            // Up the left side
-                                            6, 13, 0, 5, 12, 4, 11};
+    static const int8_t ledMap[] = {// Down the right side
+                                    10, 3, 9, 2, 1, 8, 7,
+                                    // Up the left side
+                                    6, 13, 0, 5, 12, 4, 11};
 
     if (reset)
     {
@@ -49,15 +49,18 @@ void danceSmoothRainbow(uint32_t tElapsedUs, uint32_t arg, bool reset, bool useA
 
         danceState->ledCount--;
 
-        uint8_t i;
-        for (i = 0; i < CONFIG_NUM_LEDS; i++)
+        for (uint8_t i = 0; i < ARRAY_SIZE(ledMap); i++)
         {
-            int16_t angle  = ((((i * 256) / CONFIG_NUM_LEDS)) + danceState->ledCount) % 256;
+            int16_t angle  = ((((i * 256) / ARRAY_SIZE(ledMap))) + danceState->ledCount) % 256;
             uint32_t color = EHSVtoHEXhelper(angle, 0xFF, 0xFF, false);
+            int8_t ledNum  = ledMap[i];
 
-            leds[ledMap[i]].r = ARG_R(color);
-            leds[ledMap[i]].g = ARG_G(color);
-            leds[ledMap[i]].b = ARG_B(color);
+            if (ledNum >= 0 && ledNum < CONFIG_NUM_LEDS)
+            {
+                leds[ledNum].r = ARG_R(color);
+                leds[ledNum].g = ARG_G(color);
+                leds[ledNum].b = ARG_B(color);
+            }
         }
     }
     // Output the LED data, actually turning them on
