@@ -281,7 +281,6 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd, int64_t elaps
                        TEAM_BOX_TOP + font->height + 2 + CARD_CORNER, colorText);
         drawRectFilled(NAME_BOX_CORNER, TEAM_BOX_TOP + CARD_CORNER + font->height + 2, NAME_BOX_CORNER + JAR_WIDTH,
                        TEAM_BOX_TOP + TEAM_BOX_HEIGHT + CARD_CORNER, colorBG);
-        
         snprintf(buffer, sizeof(buffer) - 1, "Team");
         drawText(font, colorBG, buffer, NAME_BOX_CORNER + 1, TEAM_BOX_TOP + 1 + CARD_CORNER);
         switch (f->fsp->pCard.team)
