@@ -1403,6 +1403,11 @@ static void handleSysexEvent(midiPlayer_t* player, const midiSysexEvent_t* sysex
 
             break;
         }
+
+        case MMFR_MAGFEST:
+        {
+            break;
+        }
     }
 }
 

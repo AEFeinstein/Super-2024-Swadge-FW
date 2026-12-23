@@ -424,6 +424,7 @@ typedef enum
     MMFR_EDUCATIONAL_USE         = 0x807D,
     MMFR_UNIVERSAL_NON_REAL_TIME = 0x807E,
     MMFR_UNIVERSAL_REAL_TIME     = 0x807F,
+    MMFR_MAGFEST                 = 0x027E
 } midiManufacturerId_t;
 
 //==============================================================================
