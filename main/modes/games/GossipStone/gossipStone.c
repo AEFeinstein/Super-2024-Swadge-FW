@@ -86,7 +86,7 @@ swadgeMode_t gossipStoneMode = {.modeName = gs_ModeName, // Assign the name we c
                                                      // so disable it if you're not going to use it.
                                 .overrideUsb = false, // Overrides the default USB behavior. This is helpful for the
                                                       // game controller mode but unlikely to be useful for your game.
-                                .usesAccelerometer = false, // If we're using motion controls
+                                .usesAccelerometer = true, // If we're using motion controls
                                 .usesThermometer   = false, // If we're using the internal thermometer
                                 .overrideSelectBtn = false, // The select/Menu button has a default behavior. If you
                                                             // want to override it, you can set this to true but you'll
