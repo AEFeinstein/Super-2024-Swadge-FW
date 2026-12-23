@@ -1489,6 +1489,8 @@ void midiPlayerReset(midiPlayer_t* player)
 {
     midiAllSoundOff(player);
     midiGmOff(player);
+    // Set default reverb profile
+    midiControlChange(player, 0, MCC_EFFECT_1_LSB, 0);
 
     // We need the tempo to not be zero, so set it to the default of 120BPM until we get a tempo event
     // 120 BPM == 500,000 microseconds per quarter note
@@ -2491,12 +2493,7 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
         // Reverb delay MSB (12)
         case MCC_EFFECT_1_MSB:
         {
-            // Sets the "Reverb Send" value
-            player->channels[channel].timbre.effects.reverb = ((val & 0x7F) << 7) | (player->channels[channel].timbre.effects.reverb & 0x7F);
-            if (player->channels[channel].timbre.effects.reverb > 127)
-            {
-                player->channels[channel].timbre.effects.reverb = 127;
-            }
+            // MSB for the reverb profile, which we don't use (LSB only)
             break;
         }
 
@@ -2520,11 +2517,16 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
         // Reverb delay LSB (44)
         case MCC_EFFECT_1_LSB:
         {
-            // Sets the "Reverb Send" value
-            player->channels[channel].timbre.effects.reverb = (player->channels[channel].timbre.effects.reverb & 0x3F80) | (val & 0x7F);
-            if (player->channels[channel].timbre.effects.reverb > 127)
+            // Sets the reverb profile
+            if (val > 0 && val - 1 < midiReverbProfileCount)
             {
-                player->channels[channel].timbre.effects.reverb = 127;
+                const midiReverbProfile_t* profile = &midiReverbProfiles[val - 1];
+                ESP_LOGI("MIDI", "Selecting reverb profile %s", profile->name);
+                midiSetReverbProfile(player, profile->tapCount, profile->offsets, profile->coefficients);
+            }
+            else
+            {
+                midiSetReverbProfile(player, 0, NULL, NULL);
             }
             break;
         }
@@ -2577,7 +2579,7 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
         // Reverb (91)
         case MCC_EFFECTS_LEVEL:
         {
-            player->channels[channel].timbre.effects.reverb = val;
+            player->channels[channel].timbre.effects.reverb = MIN(val, 127);
             break;
         }
 
@@ -2857,10 +2859,16 @@ void midiPitchWheel(midiPlayer_t* player, uint8_t channel, uint16_t value)
 
 void midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t* tapOffsets, const uint8_t* tapCoefficients)
 {
-    for (int n = 0; n < tapCount && n < MIDI_REVERB_TAP_COUNT; n++)
+    int n;
+    for (n = 0; n < tapCount && n < MIDI_REVERB_TAP_COUNT; n++)
     {
         player->reverbTaps[n] = tapOffsets[n];
         player->reverbTapCoefficients[n] = MIN(tapCoefficients[n], 127);
+    }
+    for (; n < MIDI_REVERB_TAP_COUNT; n++)
+    {
+        player->reverbTaps[n] = 0;
+        player->reverbTapCoefficients[n] = 0;
     }
 }
 

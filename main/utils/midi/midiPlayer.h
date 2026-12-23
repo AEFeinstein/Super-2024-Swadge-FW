@@ -595,6 +595,21 @@ typedef struct
     const char* name;
 } midiTimbre_t;
 
+typedef struct
+{
+    /// @brief A human-readable name for the reverb profile
+    const char* name;
+
+    /// @brief The number of taps in the offsets and coefficients arrays
+    uint8_t tapCount;
+
+    /// @brief An array of sample-offsets for each reverb tap
+    const uint16_t* offsets;
+
+    /// @brief An array of multipliers for each reverb tap
+    const uint8_t* coefficients;
+} midiReverbProfile_t;
+
 /**
  * @brief Tracks the state of a single voice, playing a single note.
  *
