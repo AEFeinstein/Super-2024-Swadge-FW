@@ -945,6 +945,19 @@ int ch32v003SelectBitmap(int slot)
     return ch32v003WriteMemory((uint8_t*)&ledPointer, 4, 0x40020064);
 }
 
+uint32_t getCh32v003Vmon(void)
+{
+    // Simulate a 50% battery: 600 = empty, 700 = full
+    // will need to update with actual battery @emily please test
+    return 650;
+}
+
+uint32_t getCh32v003Chargemon(void)
+{
+    // Both charge-status pins low: not charging/unplugged
+    return 0x03;
+}
+
 void ch32v003Tick(void)
 {
     // Unimplemented.
