@@ -23,7 +23,7 @@
 #define Y_START          8
 #define LINE_SPACING     24
 #define INDIV_SCORE_LINE 4
-#define BKND_COLOR c011
+#define BKND_COLOR       c011
 
 //==============================================================================
 // Consts
