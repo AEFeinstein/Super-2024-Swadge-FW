@@ -50,28 +50,28 @@ void initNpcCutsceneBean(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "HYAYAAAA!! HYUT! HA!!", false, HYUT_YELLING, NULL);
         addCutsceneLine(cutscene, CS_STYLE_BEAN, "Uhh... can't you talk, kid?", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "HAA!! HUP HYAA!", false, HYUT_YELLING, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Uhhh, that's just... they're just a little excited to be on an adventure, that's all.", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Uhhh, that's just... they're just a little excited to be on an adventure, that's all.", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_BEAN, "Uh, okay...", false, 0, NULL);
     }
     // After visiting Loot, before getting shield
     else if (!ray->p.i.haveShield)
     {
-        addCutsceneLine(cutscene, CS_STYLE_BEAN, "Hi Tomi! What was your kids' name again? Emily?", false, 0, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_BEAN, "Hi Tomi! What was your kids' name again? Lucy?", false, 0, NULL);
     }
     // After getting shield, before getting turntables
     else if (!ray->p.i.haveTurntables)
     {
-        addCutsceneLine(cutscene, CS_STYLE_BEAN, "Hi Tomi! What was your kids' name again? Adam?", false, 0, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_BEAN, "Hi Tomi! What was your kids' name again? Aurelia?", false, 0, NULL);
     }
     // After getting turntables, before getting lullaby
     else if (!ray->p.i.haveDoriasLullaby)
     {
-        addCutsceneLine(cutscene, CS_STYLE_BEAN, "Hi Tomi! What was your kids' name again? Faith? Deb?", false, 0, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_BEAN, "Hi Tomi! What was your kids' name again? Sadie?", false, 0, NULL);
     }
     // After getting lullaby
     else
     {
-        addCutsceneLine(cutscene, CS_STYLE_BEAN, "Hi Tomi! What was your kids' name again? Joe?", false, 0, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_BEAN, "Hi Tomi! What was your kids' name again? Isaac?", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "It's Hyut.", false, TOMI_BORED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyut!", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_BEAN, "Hyut? I think I'd remember a name like that.", false, 0, NULL);

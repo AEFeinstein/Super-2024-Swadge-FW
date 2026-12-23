@@ -36,11 +36,11 @@ void modeListSetMenu(menu_t* menu)
 {
     // Games sub menu
     menu = startSubMenu(menu, "Games");
+    addSingleItemToMenu(menu, rayMode.modeName);
+    addSingleItemToMenu(menu, bombadeetleMode.modeName);
+    addSingleItemToMenu(menu, gossipStoneMode.modeName);
     addSingleItemToMenu(menu, beancatchMode.modeName);
     addSingleItemToMenu(menu, gottaGoMode.modeName);
-    addSingleItemToMenu(menu, gossipStoneMode.modeName); // Talky Rocky name is after Gotta Go alphabetically
-    addSingleItemToMenu(menu, bombadeetleMode.modeName);
-    addSingleItemToMenu(menu, rayMode.modeName);
     menu = endSubMenu(menu);
 
     // Music sub menu
@@ -53,13 +53,13 @@ void modeListSetMenu(menu_t* menu)
     // Utilities sub menu
     menu = startSubMenu(menu, "Utilities");
 
-    addSingleItemToMenu(menu, clockMode.modeName);
+    addSingleItemToMenu(menu, heyListenMode.modeName);
     addSingleItemToMenu(menu, tCaseMode.modeName);
     addSingleItemToMenu(menu, danceMode.modeName);
-    addSingleItemToMenu(menu, heyListenMode.modeName);
-    addSingleItemToMenu(menu, gamepadMode.modeName);
-    addSingleItemToMenu(menu, modeCredits.modeName);
+    addSingleItemToMenu(menu, clockMode.modeName);
+    // addSingleItemToMenu(menu, gamepadMode.modeName);
     addSingleItemToMenu(menu, introMode.modeName);
+    addSingleItemToMenu(menu, modeCredits.modeName);
 
     menu = endSubMenu(menu);
 

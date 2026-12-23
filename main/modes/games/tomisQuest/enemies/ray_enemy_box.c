@@ -10,7 +10,8 @@ typedef struct
 } boxState_t;
 
 bool rayEnemyBoxMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
-void rayEnemyBoxCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY);
+void rayEnemyBoxCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                     q24_8* deltaX, q24_8* deltaY);
 
 void rayInitEnemyBox(ray_t* ray, rayEnemy_t* e)
 {
@@ -59,7 +60,8 @@ bool rayEnemyBoxMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     return enemy->health == 0;
 }
 
-void rayEnemyBoxCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemyBoxCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                     q24_8* deltaX, q24_8* deltaY)
 {
     boxState_t* state = enemy->state;
 
@@ -69,16 +71,16 @@ void rayEnemyBoxCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t 
         return;
     }
 
-    rectangle_t enemyBB = rayGetObjBB(&enemy->c);
-    if (rectRectIntersection(player, enemyBB, NULL))
+    rectangle_t bb = rayGetObjBB(&enemy->c);
+    if (rectRectIntersection(player, bb, NULL))
     {
         // Only move the box when the player's movement is axis aligned
         if (((*deltaX) && !(*deltaY)) || (!(*deltaX) && (*deltaY)))
         {
             // Try moving the bounding box and check if it fits
-            enemyBB.pos.x += *deltaX;
-            enemyBB.pos.y += *deltaY;
-            if (rayBoundingBoxFitsInMap(ray, enemyBB, NULL))
+            bb.pos.x += *deltaX;
+            bb.pos.y += *deltaY;
+            if (rayBoundingBoxFitsInMap(ray, bb, true, NULL))
             {
                 // Check for intersections with other boxes
                 node_t* eNode = ray->enemies.first;
@@ -89,7 +91,7 @@ void rayEnemyBoxCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t 
                     if ((otherEnemy != enemy) && (otherEnemy->c.type == OBJ_ENEMY_BOX))
                     {
                         rectangle_t otherBB = rayGetObjBB(&otherEnemy->c);
-                        if (rectRectIntersection(enemyBB, otherBB, NULL))
+                        if (rectRectIntersection(bb, otherBB, NULL))
                         {
                             // If it doesn't fit, stop the player's movement
                             *deltaX = 0;

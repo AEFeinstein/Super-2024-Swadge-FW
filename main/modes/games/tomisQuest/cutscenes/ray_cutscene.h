@@ -43,6 +43,7 @@
 #include "ray_cutscene_scene_20_bow_get.h"
 #include "ray_cutscene_scene_21_turntables_get.h"
 #include "ray_cutscene_scene_22_dungeon_4_tomb.h"
+#include "ray_cutscene_scene_23_great_fairy_2.h"
 
 #define CS_STYLE_TOMI 0
 #define CS_STYLE_HYUT 1
@@ -50,7 +51,7 @@
 typedef enum
 {
     TOMI_COCKY,
-    TOMI_EMBARASSED,
+    TOMI_EMBARRASSED,
     TOMI_FIREDUP,
     TOMI_PLEADING,
     TOMI_ANGRY,
@@ -60,6 +61,9 @@ typedef enum
     TOMI_SAD,
     TOMI_SHOCKED,
     TOMI_PLEADING_TEARS,
+    TOMI_DEFIANCE,
+    TOMI_POUT,
+    TOMI_RAGE,
     NUM_TOMI_EMOTIONS,
 } tomiEmotion_t;
 
@@ -102,6 +106,7 @@ typedef enum
     TQS_BOW_GET            = (1 << 28),
     TQS_TURNTABLES_GET     = (1 << 29),
     TQS_DUNGEON_4_TOMB     = (1 << 30),
+    TQS_GREAT_FAIRY_2      = (1 << 30),
 } tomisQuestSceneId_t;
 
 typedef bool (*rayCutsceneSceneInitFn_t)(ray_t* ray, cutscene_t* cutscene, const char* title);
@@ -115,5 +120,8 @@ void addCutsceneStyleHankW(cutscene_t* cutscene);
 void addCutsceneStyleGreatFairy(cutscene_t* cutscene);
 void addCutsceneStyleGreatFairies(cutscene_t* cutscene);
 void deleteDoria(void);
+void deleteGreatFairies(void);
+void swapGreatFairy(void);
+void resumeMapMusic(void);
 
 #endif

@@ -48,7 +48,7 @@ void initNpcCutsceneBarryTheFairy(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_BARRY, "Hey, who's the small fry, small fry?", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "This is Hyut.", false, TOMI_COCKY, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyut!", false, HYUT_NEUTRAL, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "...Yes. Well. We're off to have a grand adventure!", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "...Yes. Well. We're off to have a grand adventure!", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "HYAA! Hup!", false, HYUT_YELLING, NULL);
         addCutsceneLine(cutscene, CS_STYLE_BARRY, "They, uh, ok in the head?", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Yeah, they're fine. It's like a classic \"brains plus brawn\" dynamic. We're good.", false, TOMI_BORED, NULL);

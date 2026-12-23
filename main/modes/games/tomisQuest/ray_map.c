@@ -18,6 +18,12 @@
 #include "ray_cutscene.h"
 
 //==============================================================================
+// Function Prototypes
+//==============================================================================
+
+static void switchToBgm2(void);
+
+//==============================================================================
 // Functions
 //==============================================================================
 
@@ -139,6 +145,14 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
                     map->tiles[x][y].doorType = map->tiles[x][y].type;
                 }
             }
+            else if (!CELL_IS_TYPE(cType, BG | DOOR))
+            {
+                // Change all opened non-door cells to floor
+                if (SCRIPT_DOOR_OPEN == map->visitedTiles[(y * ray->map.w) + x])
+                {
+                    map->tiles[x][y].type = rayGetDefaultFloor();
+                }
+            }
 
             // If the oType isn't empty
             if (EMPTY != oType)
@@ -146,7 +160,7 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
                 // Read the oType's ID
                 uint8_t id = fileData[fileIdx++];
                 // If it's the starting point
-                if (oType == OBJ_ENEMY_START_POINT)
+                if (oType == OBJ_ITEM_START_POINT)
                 {
                     // Save the starting coordinates
                     *pStartX = ADD_FX(TO_FX(x), TO_FX_FRAC(1, 2));
@@ -331,8 +345,75 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
     ray->ps.firstShopVisit = (ray->p.cutsceneViewed & TQS_FREDWARD) ? false : true;
     ray->ps.itemPurchased  = false;
 
-    // Play this map's music
-    globalMidiPlayerPlaySong(getAtIndex(&ray->bgmSongs, mapId), MIDI_BGM);
+    raySwapMapBgm(ray, getRayMapMetadata(ray->p.mapId)->bgmFile);
+}
+
+/**
+ * @brief Swap to the given MIDI BGM file
+ *
+ * @param ray The entire game state
+ * @param file The MIDI file to play
+ */
+void raySwapMapBgm(ray_t* ray, cnfsFileIdx_t file)
+{
+    // Unload previous music
+    unloadMidiFile(&ray->map_bgm);
+
+    // Load new music
+    loadMidiFile(file, &ray->map_bgm, false);
+
+    // Play new BGM
+    ray->playingBgm1                    = true;
+    globalMidiPlayerGet(MIDI_BGM)->loop = true;
+    rayPlayMapBgm(ray);
+}
+
+/**
+ * @brief Play the currently loaded BGM
+ *
+ * @param ray The entire game state
+ */
+void rayPlayMapBgm(ray_t* ray)
+{
+    if (ray->playingBgm1)
+    {
+        // If there is a BGM2
+        if (getRayMapMetadata(ray->p.mapId)->bgmFile2 < CNFS_NUM_FILES)
+        {
+            // Play with a callback to swap
+            globalMidiPlayerGet(MIDI_BGM)->loop = false;
+            globalMidiPlayerPlaySongCb(&ray->map_bgm, MIDI_BGM, switchToBgm2);
+        }
+        else
+        {
+            // Otherwise play BGM1
+            globalMidiPlayerGet(MIDI_BGM)->loop = true;
+            globalMidiPlayerPlaySongCb(&ray->map_bgm, MIDI_BGM, NULL);
+        }
+    }
+    else
+    {
+        // Already on BGM2, play without callback
+        globalMidiPlayerGet(MIDI_BGM)->loop = true;
+        globalMidiPlayerPlaySongCb(&ray->map_bgm, MIDI_BGM, NULL);
+    }
+}
+
+/**
+ * @brief Switch BGM1 to BGM2
+ */
+static void switchToBgm2(void)
+{
+    ray_t* ray = getRayState();
+
+    // Swap song
+    unloadMidiFile(&ray->map_bgm);
+    loadMidiFile(getRayMapMetadata(ray->p.mapId)->bgmFile2, &ray->map_bgm, false);
+    ray->playingBgm1 = false;
+
+    // Play the new song on loop
+    globalMidiPlayerGet(MIDI_BGM)->loop = true;
+    globalMidiPlayerPlaySong(&ray->map_bgm, MIDI_BGM);
 }
 
 /**
@@ -404,7 +485,7 @@ void freeRayMap(rayMap_t* map)
  * @param cell The cell type to check
  * @return true if the cell can be passed through, false if it cannot
  */
-bool isPassableCell(rayMapCell_t* cell)
+bool isPassableCell(rayMapCell_t* cell, bool isEnemy)
 {
     // Never pass through walls or closed doors
     if (CELL_IS_TYPE(cell->type, BG | WALL) ||
@@ -413,6 +494,11 @@ bool isPassableCell(rayMapCell_t* cell)
         // or opening doors
         cell->openingDirection > 0)
     {
+        return false;
+    }
+    else if (isEnemy && BG_FLOOR_HOLE == cell->type)
+    {
+        // Enemies won't walk over holes
         return false;
     }
     else

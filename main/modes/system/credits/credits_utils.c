@@ -36,12 +36,11 @@ void initCredits(credits_t* credits, font_t* font, const creditsEntry_t* entries
     credits->numEntries = numEntries;
 
     // Init MIDI player is initialized
-    initGlobalMidiPlayer();
     midiPlayer_t* player = globalMidiPlayerGet(MIDI_BGM);
     midiGmOn(player);
 
     // Load the MIDI file
-    loadMidiFile(ADVENTURE_AWAITS_MID, &credits->song, true);
+    loadMidiFile(TQM_ADVENTURE_AWAITS_MID, &credits->song, true);
     midiSetFile(player, &credits->song);
 
     // Play the song
@@ -61,7 +60,7 @@ void initCredits(credits_t* credits, font_t* font, const creditsEntry_t* entries
 void deinitCredits(credits_t* credits)
 {
     unloadMidiFile(&credits->song);
-    deinitGlobalMidiPlayer();
+    globalMidiPlayerStop(true);
 }
 
 /**
@@ -75,7 +74,7 @@ void drawCredits(credits_t* credits, uint32_t elapsedUs)
     credits->tElapsedUs += elapsedUs;
 
     // If enough time has passed, translate and redraw text
-    uint32_t updateTime = 100000 / ABS(credits->scrollMod);
+    uint32_t updateTime = 50000 / ABS(credits->scrollMod);
     if (credits->tElapsedUs > updateTime)
     {
         credits->tElapsedUs -= updateTime;

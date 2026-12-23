@@ -12,31 +12,46 @@
 
 // clang-format off
 /// @brief Credits text
-// TODO update credits
 static const creditsEntry_t rayCreditEntries[] = {
-    {.name = "----------------\n", .color = c445},
-    {.name = "Tomi's Quest\n",     .color = c445},
-    {.name = "----------------\n", .color = c445},
-    {.name = "",                   .color = c000},
-    {.name = "~ Story ~\n",        .color = c503},
-    {.name = "Joe Newman\n",       .color = c503},
-    {.name = "",                   .color = c000},
-    {.name = "~ Programming ~\n",  .color = c521},
-    {.name = "Adam Feinstein\n",   .color = c521},
-    {.name = "",                   .color = c000},
-    {.name = "~ Music ~\n",        .color = c241},
-    {.name = "Joe Newman\n",       .color = c241},
-    {.name = "",                   .color = c000},
-    {.name = "~ Art ~\n",          .color = c424},
-    {.name = "Adam Feinstein\n",   .color = c424},
-    {.name = "",                   .color = c000},
-    {.name = "~ Testing ~\n",      .color = c205},
-    {.name = "",                   .color = c000},
-    {.name = "I AM ERROR\n",       .color = c555},
-    {.name = "",                   .color = c000},
-    {.name = "",                   .color = c000},
-    {.name = "----------------\n", .color = c555},
-    {.name = "",                   .color = c000},
+    {.name = "---------------\n",     .color = c445},
+    {.name = "Tomi's Quest\n",        .color = c445},
+    {.name = "---------------\n",     .color = c445},
+    {.name = "",                      .color = c000},
+    {.name = "~ Story ~\n",           .color = c503},
+    {.name = "Joe \"Newmajoe\"",      .color = c252},
+    {.name = "Newman\n",              .color = c252},
+    {.name = "",                      .color = c000},
+    {.name = "~ Programming ~\n",     .color = c503},
+    {.name = "Adam Feinstein\n",      .color = c230},
+    {.name = "Jon Vega (JVeg199X)\n", .color = c250},
+    {.name = "Jarett Millard\n",      .color = c341},
+    {.name = "MrTroy\n",              .color = c034},
+    {.name = "",                      .color = c000},
+    {.name = "~ Art ~\n",             .color = c503},
+    {.name = "Kaitie Muncie\n",       .color = c540},
+    {.name = "Andy Goth\n",           .color = c420},
+    {.name = "Art Ho\n",              .color = c450},
+    {.name = "Joe \"Newmajoe\"",      .color = c252},
+    {.name = "Newman\n",              .color = c252},
+    {.name = "Adam Feinstein\n",      .color = c230},
+    {.name = "",                      .color = c000},
+    {.name = "~ Music ~\n",           .color = c503},
+    {.name = "Joe \"Newmajoe\"",      .color = c252},
+    {.name = "Newman\n",              .color = c252},
+    {.name = "",                      .color = c000},
+    {.name = "~ Testing ~\n",         .color = c503},
+    {.name = "",                      .color = c000},
+    {.name = "Bryce Browner\n",       .color = c315},
+    {.name = "",                      .color = c000},
+    {.name = "",                      .color = c000},
+    {.name = "This game was entirely",.color = c335},
+    {.name = "human-made",            .color = c335},
+    {.name = "",                      .color = c000},
+    {.name = "",                      .color = c000},
+    {.name = "Now go on your",        .color = c335},
+    {.name = "own adventure!",        .color = c335},
+    {.name = "",                      .color = c000},
+    {.name = "",                      .color = c000},
 };
 // clang-format on
 
@@ -61,7 +76,7 @@ void rayShowCredits(ray_t* ray)
     globalMidiPlayerStop(true);
 
     // Init credits, which starts music
-    initCredits(&ray->credits, ray->renderer->titleFont, rayCreditEntries, ARRAY_SIZE(rayCreditEntries));
+    initCredits(&ray->credits, &ray->rodin, rayCreditEntries, ARRAY_SIZE(rayCreditEntries));
 }
 
 /**
@@ -79,8 +94,27 @@ void rayCreditsRender(ray_t* ray, uint32_t elapsedUs)
         {
             globalMidiPlayerStop(true);
             deinitCredits(&ray->credits);
-            // Return to the menu
-            raySwitchToScreen(RAY_MENU);
+
+            // Check if the game was beaten
+            int32_t gameBeaten = 0;
+            bool valRead       = readNvs32(TOMIS_QUEST_FINISHED, &gameBeaten);
+
+            // Write the value if it doesn't exist
+            if (!valRead)
+            {
+                writeNvs32(TOMIS_QUEST_FINISHED, 0);
+            }
+
+            // If the game was beaten, show a final pic
+            if (valRead && gameBeaten)
+            {
+                raySwitchToScreen(RAY_FINAL_PIC);
+            }
+            else
+            {
+                // Otherwise Return to the menu
+                raySwitchToScreen(RAY_MENU);
+            }
             return;
         }
     }

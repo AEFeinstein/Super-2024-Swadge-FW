@@ -49,7 +49,7 @@ void initNpcCutsceneEmberDemon(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_EMBER, "Oh hey, you didn't die in the Dungeon. Sick.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Yeah, it was no biggie.", false, TOMI_COCKY, NULL);
         addCutsceneLine(cutscene, CS_STYLE_EMBER, "So you're back to gather more supplies? Something like that?", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Something like that.", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Something like that.", false, TOMI_EMBARRASSED, NULL);
     }
     // After getting turntables, before getting lullaby
     else if (!ray->p.i.haveDoriasLullaby)
@@ -64,7 +64,7 @@ void initNpcCutsceneEmberDemon(ray_t* ray, cutscene_t* cutscene)
     else
     {
         addCutsceneLine(cutscene, CS_STYLE_EMBER, "Hey Tomi, just wrapping things up here before finishing your quest?", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I suppose so...", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I suppose so...", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine( cutscene, CS_STYLE_EMBER, "Yeah, I'm heading out too. Just wish I had an opportunity to hear some TUNES before leaving town...", false, 0, NULL);
     }
     // clang-format on

@@ -36,9 +36,9 @@ typedef struct
 //==============================================================================
 
 static bool rayEnemyBatMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
-static void rayEnemyBatCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX,
-                                            q24_8* deltaY);
-static void rayEnemyBatGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static void rayEnemyBatCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
+                                            rectangle_t player, q24_8* deltaX, q24_8* deltaY);
+static bool rayEnemyBatGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData);
 
 //==============================================================================
 // Functions
@@ -204,7 +204,7 @@ bool rayEnemyBatMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     bb.pos.y += delta.y;
 
     // Update the enemy position if it's in bounds
-    if (rayBoundingBoxFitsInMap(ray, bb, NULL))
+    if (rayBoundingBoxFitsInMap(ray, bb, true, NULL))
     {
         enemy->c.posX += delta.x;
         enemy->c.posY += delta.y;
@@ -226,13 +226,15 @@ bool rayEnemyBatMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
  *
  * @param ray The whole game state
  * @param enemy The bat to check for collisions
- * @param player The player to check for collisions
+ * @param playerInitial The initial position of the player to check
+ * @param player The player position after moving to check for collisions
  * @param deltaX The X distance the player is trying to move
  * @param deltaY The Y distance the player is trying to move
  */
-void rayEnemyBatCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemyBatCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                     q24_8* deltaX, q24_8* deltaY)
 {
-    checkPlayerEnemyStandardCollision(ray, enemy, player, deltaX, deltaY);
+    checkPlayerEnemyStandardCollision(ray, enemy, playerInitial, player, deltaX, deltaY);
 }
 
 /**
@@ -241,8 +243,9 @@ void rayEnemyBatCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t 
  * @param ray The whole game state
  * @param enemy The enemy which was shot
  * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
+ * @return true if the enemy was damaged, false otherwise
  */
-void rayEnemyBatGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyBatGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData)
 {
     // Convenience pointer
     batState_t* state = enemy->state;
@@ -271,11 +274,11 @@ void rayEnemyBatGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
         {
             enemy->health--;
             enemy->iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
-            break;
+            return true;
         }
         default:
         {
-            return;
+            return false;
         }
     }
 }

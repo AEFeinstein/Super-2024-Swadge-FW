@@ -1,5 +1,6 @@
 #include "ray_cutscene.h"
 #include "ray_cutscene_npc_doria.h"
+#include "ray_map.h"
 
 /**
  * @brief Add a cutscene style for Doria
@@ -23,4 +24,15 @@ void initNpcCutsceneDoria(ray_t* ray, cutscene_t* cutscene)
 {
     // Doria isn't an interactble NPC, she's only in cutscenes.
     return;
+}
+
+/**
+ * @brief Play Doria's theme
+ *
+ * @param ray The entire game state
+ */
+void playDoriaMusic(ray_t* ray)
+{
+    // Swap to Doria music
+    raySwapMapBgm(ray, TQM_DORIAS_THEME_MID);
 }

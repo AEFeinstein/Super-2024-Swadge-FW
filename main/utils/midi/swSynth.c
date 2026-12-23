@@ -271,6 +271,7 @@ void swSynthSetWaveFunc(synthOscillator_t* osc, waveFunc_t waveFunc, void* waveF
  */
 void swSynthSetFreq(synthOscillator_t* osc, uint32_t freq)
 {
+    osc->freq     = freq;
     osc->stepSize = ((uint64_t)(ARRAY_SIZE(sinTab) * freq) << 16) / (DAC_SAMPLE_RATE_HZ);
 }
 
@@ -282,8 +283,21 @@ void swSynthSetFreq(synthOscillator_t* osc, uint32_t freq)
  */
 void swSynthSetFreqPrecise(synthOscillator_t* osc, uq16_16 freq)
 {
+    osc->freq = freq;
     // equivalent to ((ARRAY_SIZE(sinTab) * freq) / DAC_SAMPLE_RATE_HZ except without overflow
     osc->stepSize = freq / (DAC_SAMPLE_RATE_HZ >> 8);
+}
+
+/**
+ * @brief Return the current frequency. Interpreting the value depends on if swSynthSetFreq() or swSynthSetFreqPrecise()
+ * set the frequency
+ *
+ * @param osc The oscillator to get the frequency of
+ * @return uint32_t The frequency, either a uint32_t or a uq16_16
+ */
+uint32_t swSynthGetFreq(synthOscillator_t* osc)
+{
+    return osc->freq;
 }
 
 /**
