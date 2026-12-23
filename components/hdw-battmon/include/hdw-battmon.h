@@ -20,21 +20,39 @@
  *
  * You don't need to call initBattmon() or deinitBattmon(). The system does at the appropriate times.
  *
- * readBattmon() should be called to read the instantaneous battery voltage.
+ * readBatteryStatus() should be called to read the battery charge level, charge state, and battery health.
  *
  * \section battmon_example Example
  *
  * \code{.c}
- * printf("%d\n", readBattmon());
+ * batteryStatus_t status = readBatteryStatus();
+ * printf("Charge level: %d%%\n", status->percent);
  * \endcode
  */
 
 #include <soc/gpio_num.h>
+#include <stdbool.h>
+#include <stdint.h>
+
+typedef enum
+{
+    BATT_NOT_CHARGING, ///< Neither charger signal is asserted. This is the normal unplugged state.
+    BATT_CHARGING,     ///< Device is plugged in and charging the battery
+    BATT_FULL,         ///< Device is plugged in and battery is full
+    BATT_UNKNOWN,      ///< Battery is missing or other unknown state
+} batteryChargeState_t;
+
+typedef struct
+{
+    uint8_t percent; ///< Always 0 through 100
+    batteryChargeState_t chargeState;
+    bool valid; ///< Whether the calculated battery percent reading was successful
+} batteryStatus_t;
 
 void initBattmon(gpio_num_t gpio);
 void deinitBattmon(void);
 void powerDownBattmon(void);
 void powerUpBattmon(void);
-int readBattmon(void);
+batteryStatus_t readBatteryStatus(void);
 
 #endif

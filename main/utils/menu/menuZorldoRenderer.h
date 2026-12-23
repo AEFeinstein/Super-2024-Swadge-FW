@@ -47,10 +47,11 @@ typedef struct
  */
 typedef struct
 {
-    wsg_t corner;  ///< The corner cap for the border
-    wsg_t ewi;     ///< Ewi Of Time
-    wsg_t battery; ///< Battery container
-    wsg_t tomi;    ///< Hey! Listen!
+    wsg_t corner;       ///< The corner cap for the border
+    wsg_t ewi;          ///< Ewi Of Time
+    wsg_t battery;      ///< Battery container
+    wsg_t batteryError; ///< Error overlay, centered over the battery container
+    wsg_t tomi;         ///< Hey! Listen!
 
     wsg_t arrowPageUp;  ///< A single up arrow (previous page). Mirror it for down.
     wsg_t arrowRight;   ///< A single right arrow (next option). Mirror it for left.
@@ -65,8 +66,9 @@ typedef struct
     bool menuFontAllocated;          ///< true if this font was allocated by the renderer and should be freed by
                                      ///< deinitMenuZorldoRenderer()
 
+    int32_t titleMarqueeTimer;    ///< The timer for marquee-ing the title text, if too long to fit
+    const char* prevTitle;        ///< The last title we were displaying. Used for resetting the marquee timer.
     int32_t selectedMarqueeTimer; ///< The timer for marquee-ing the selected item text, if too long to fit
-    int32_t shadowMarqueeTimer;   ///< The timer for marquee-ing the selected item text, if too long to fit
     int32_t pageArrowTimer;       ///< The timer for blinking page up/down arrows
     node_t* currentItem;          ///< The currently selected menu item, resets ::selectedMarqueeTimer when changed
 

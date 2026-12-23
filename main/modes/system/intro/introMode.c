@@ -1567,7 +1567,7 @@ static void introDrawSwadgeImu(int64_t elapsedUs)
 static void introDrawSwadgeSpeaker(int64_t elapsedUs)
 {
     // Draw speaker icon
-    drawWsgSimple(&iv->icon.speaker, (TFT_WIDTH - iv->icon.speaker.w) / 2, MANIA_TITLE_HEIGHT);
+    drawWsgSimple(&iv->icon.speaker, (TFT_WIDTH - iv->icon.speaker.w) / 2, 54);
 }
 
 /**
@@ -1583,7 +1583,7 @@ static void introDrawSwadgeMicrophone(int64_t elapsedUs, uint16_t* fuzzed_bins, 
     int16_t binWidth  = (TFT_WIDTH / FIX_BINS);
     int16_t binMargin = (TFT_WIDTH - (binWidth * FIX_BINS)) / 2;
 
-    int16_t barsTop    = MANIA_TITLE_HEIGHT;
+    int16_t barsTop    = 54;
     int16_t barsBottom = 176;
     int16_t barsCenter = (barsTop + barsBottom) / 2;
     int16_t barsHeight = barsBottom - barsTop;

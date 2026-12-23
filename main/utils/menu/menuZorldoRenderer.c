@@ -41,8 +41,6 @@
 #define CLOUD_MIN_SPEED_PX_PER_SEC 4
 #define CLOUD_MAX_SPEED_PX_PER_SEC 25
 
-#define BATTERY_LVL_FULL          872 // The battery read value that indicates "full"
-#define BATTERY_LVL_DEAD          452 // The battery read value that indicates "RIP"
 #define BATTERY_TOP_INSET         3
 #define BATTERY_SIDE_BOTTOM_INSET 2
 
@@ -93,7 +91,8 @@ menuZorldoRenderer_t* initMenuZorldoRenderer(font_t* titleFont, font_t* menuFont
     loadWsg(ZORLDO_MENU_CORNER_WSG, &renderer->corner, true);
     loadWsg(ZORLDO_MENU_EWI_WSG, &renderer->ewi, true);
     loadWsg(ZORLDO_MENU_BATTERY_WSG, &renderer->battery, true);
-    loadWsg(ZORLDO_MENU_TOMI_WSG, &renderer->tomi, true);
+    loadWsg(ZORLDO_MENU_BATTERY_ERROR_WSG, &renderer->batteryError, true);
+    loadWsg(OBJ_ENEMY_NPC_FAIRY_TOMI_WSG, &renderer->tomi, true);
 
     loadWsg(ZORLDO_MENU_ARROW_PAGE_UP_WSG, &renderer->arrowPageUp, true);
     loadWsg(ZORLDO_MENU_ARROW_RIGHT_WSG, &renderer->arrowRight, true);
@@ -172,6 +171,7 @@ void deinitMenuZorldoRenderer(menuZorldoRenderer_t* renderer)
     freeWsg(&renderer->corner);
     freeWsg(&renderer->ewi);
     freeWsg(&renderer->battery);
+    freeWsg(&renderer->batteryError);
     freeWsg(&renderer->tomi);
 
     freeWsg(&renderer->arrowPageUp);
@@ -267,7 +267,7 @@ static void drawMenuText(menuZorldoRenderer_t* renderer, const char* text, int16
         drawRoundedRect(boxX - 2, boxY - 2, TFT_WIDTH - boxX + 2, boxY + boxHeight + 2, 1, cTransparent,
                         renderer->textOutlineColor);
 
-        renderer->tomiYTarget = y + renderer->menuFont->height / 2 - 2;
+        renderer->tomiYTarget = y + renderer->menuFont->height / 2 - 7;
         if (renderer->tomiYPos == 0)
         {
             renderer->tomiYPos = renderer->tomiYTarget;
@@ -279,13 +279,13 @@ static void drawMenuText(menuZorldoRenderer_t* renderer, const char* text, int16
     {
         // Drop shadow
         drawTextMarquee(renderer->menuFont, renderer->textOutlineColor, text, textX + 1, textY + 0,
-                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->shadowMarqueeTimer);
+                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->selectedMarqueeTimer);
         drawTextMarquee(renderer->menuFont, renderer->textOutlineColor, text, textX - 1, textY + 0,
-                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->shadowMarqueeTimer);
+                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->selectedMarqueeTimer);
         drawTextMarquee(renderer->menuFont, renderer->textOutlineColor, text, textX + 0, textY + 1,
-                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->shadowMarqueeTimer);
+                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->selectedMarqueeTimer);
         drawTextMarquee(renderer->menuFont, renderer->textOutlineColor, text, textX + 0, textY - 1,
-                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->shadowMarqueeTimer);
+                        textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->selectedMarqueeTimer);
         // Text
         drawTextMarquee(renderer->menuFont, renderer->textFillColor, text, textX, textY,
                         textX + MAX_ITEM_TEXT_WIDTH - 5, &renderer->selectedMarqueeTimer);
@@ -437,25 +437,72 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
     // Only poll the battery if requested
     if (menu->showBattery)
     {
-        // Read battery every 10s
-        RUN_TIMER_EVERY(menu->batteryReadTimer, 10000000, elapsedUs, { menu->batteryLevel = readBattmon(); });
+        // Read battery every .5s
+        RUN_TIMER_EVERY(menu->batteryReadTimer, 500000, elapsedUs, {
+            menu->batteryStatus = readBatteryStatus();
+            if (menu->batteryStatus.valid)
+            {
+                menu->batteryHistory[menu->batteryHistoryIdx] = menu->batteryStatus.percent;
+            }
+            else
+            {
+                menu->batteryHistory[menu->batteryHistoryIdx] = 0;
+            }
+            menu->batteryHistoryIdx = (menu->batteryHistoryIdx + 1) % ARRAY_SIZE(menu->batteryHistory);
+
+            // Set first value after 5 readings (2.5s), then refresh every 20 readings (10s)
+            if (menu->batteryHistoryIdx == 5)
+            {
+                uint32_t batteryPctSum   = 0;
+                uint16_t batteryReadings = 0;
+                for (int i = 0; i < ARRAY_SIZE(menu->batteryHistory); i++)
+                {
+                    if (menu->batteryHistory[i] > 0)
+                    {
+                        batteryPctSum += menu->batteryHistory[i];
+                        batteryReadings++;
+                    }
+                }
+                if (batteryReadings > 0)
+                {
+                    menu->batteryPercentSmoothed = batteryPctSum / batteryReadings;
+                }
+            }
+
+            // 3-step animation while charging: 33%, 67%, 100%
+            if (menu->batteryStatus.chargeState == BATT_CHARGING)
+            {
+                menu->batteryChargeAnimState = (menu->batteryChargeAnimState + 1) % 3;
+            }
+            else
+            {
+                menu->batteryChargeAnimState = 0;
+            }
+        });
     }
 
     // Run a timer to blink up and down page arrows
     RUN_TIMER_EVERY(renderer->pageArrowTimer, ARROW_PERIOD_US, elapsedUs, {});
 
     // Run a timer to scroll text
+    if (menu->title != renderer->prevTitle)
+    {
+        renderer->titleMarqueeTimer = 0;
+        renderer->prevTitle         = menu->title;
+    }
+    else
+    {
+        renderer->titleMarqueeTimer += elapsedUs;
+    }
     if (menu->currentItem != renderer->currentItem)
     {
         // Reset the timer when the item changes
         renderer->currentItem          = menu->currentItem;
         renderer->selectedMarqueeTimer = 0;
-        renderer->shadowMarqueeTimer   = 0;
     }
     else
     {
         renderer->selectedMarqueeTimer += elapsedUs;
-        renderer->shadowMarqueeTimer += elapsedUs;
     }
 
     // Clear the background
@@ -495,7 +542,23 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
     // Draw the title
     int16_t ewiY = y + (renderer->titleFont->height / 2 - renderer->ewi.h / 2) - 3;
     drawWsgSimple(&renderer->ewi, 11, ewiY);
-    drawTextShadow(renderer->titleFont, c555, c111, menu->title, 15, y);
+
+    int16_t titleRightPadding = 16;
+    if (menu->showBattery)
+    {
+        titleRightPadding = 22;
+    }
+    if (textWidth(renderer->titleFont, menu->title) > TFT_WIDTH - 15 - titleRightPadding)
+    {
+        drawTextMarquee(renderer->titleFont, c111, menu->title, 15 + 1, y + 1, TFT_WIDTH - titleRightPadding,
+                        &renderer->titleMarqueeTimer);
+        drawTextMarquee(renderer->titleFont, c555, menu->title, 15, y, TFT_WIDTH - titleRightPadding,
+                        &renderer->titleMarqueeTimer);
+    }
+    else
+    {
+        drawTextShadow(renderer->titleFont, c555, c111, menu->title, 15, y);
+    }
 
     // Move to drawing the rows
     y = Y_ITEM_START;
@@ -567,42 +630,65 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
         }
         float tomiX = getSin1024(renderer->tomiXDegrees) / 50.0;
         float tomiY = getSin1024(renderer->tomiYDegrees) / 300.0;
-        drawWsgSimple(&renderer->tomi, 175 + tomiX, renderer->tomiYPos + tomiY);
+        drawWsgSimple(&renderer->tomi, 185 + tomiX, renderer->tomiYPos + tomiY);
     }
 
     if (menu->showBattery)
     {
-        //  Draw the battery indicator depending on the last read value
-        uint8_t batteryPct;
-        if (menu->batteryLevel <= 0)
-        {
-            batteryPct = 100;
-        }
-        else
-        {
-            batteryPct = (menu->batteryLevel - BATTERY_LVL_DEAD) * 100 / (BATTERY_LVL_FULL - BATTERY_LVL_DEAD);
-        }
-
-        paletteColor_t meterColor;
-        if (batteryPct < 30)
-        {
-            meterColor = c400;
-        }
-        else
-        {
-            meterColor = c131;
-        }
-
+        // Draw the battery outline
         int16_t batteryX = TFT_WIDTH - renderer->battery.w - 12;
         int16_t batteryY = ewiY + (renderer->ewi.h / 2 - renderer->battery.h / 2);
         drawWsgSimple(&renderer->battery, batteryX, batteryY);
 
-        int16_t batteryInnerHeight = renderer->battery.h - BATTERY_TOP_INSET - BATTERY_SIDE_BOTTOM_INSET;
-        int16_t filledHeight       = MAX(1, batteryInnerHeight * batteryPct / 100);
-        drawRectFilled(batteryX + BATTERY_SIDE_BOTTOM_INSET,
-                       batteryY + BATTERY_TOP_INSET + (batteryInnerHeight - filledHeight),
-                       batteryX + renderer->battery.w - BATTERY_SIDE_BOTTOM_INSET,
-                       batteryY + renderer->battery.h - BATTERY_SIDE_BOTTOM_INSET, meterColor);
+        const batteryStatus_t* battery = &menu->batteryStatus;
+        if (battery->valid)
+        {
+            uint8_t batteryPct = 0;
+            switch (battery->chargeState)
+            {
+                case BATT_NOT_CHARGING:
+                    batteryPct = menu->batteryPercentSmoothed;
+                    break;
+
+                case BATT_CHARGING:
+                    batteryPct = 100 * (menu->batteryChargeAnimState + 1) / 3;
+                    break;
+
+                case BATT_FULL:
+                    batteryPct = 100;
+                    break;
+
+                case BATT_UNKNOWN:
+                    batteryPct = 0;
+                    break;
+            }
+
+            if (batteryPct > 0)
+            {
+                paletteColor_t meterColor;
+                if (batteryPct < 30)
+                {
+                    meterColor = c400;
+                }
+                else
+                {
+                    meterColor = c131;
+                }
+
+                int16_t batteryInnerHeight = renderer->battery.h - BATTERY_TOP_INSET - BATTERY_SIDE_BOTTOM_INSET;
+                int16_t filledHeight       = MAX(1, batteryInnerHeight * batteryPct / 100);
+                drawRectFilled(batteryX + BATTERY_SIDE_BOTTOM_INSET,
+                               batteryY + BATTERY_TOP_INSET + (batteryInnerHeight - filledHeight),
+                               batteryX + renderer->battery.w - BATTERY_SIDE_BOTTOM_INSET,
+                               batteryY + renderer->battery.h - BATTERY_SIDE_BOTTOM_INSET, meterColor);
+            }
+
+            if (battery->chargeState == BATT_UNKNOWN)
+            {
+                drawWsgSimple(&renderer->batteryError, batteryX + BATTERY_SIDE_BOTTOM_INSET,
+                              batteryY + BATTERY_TOP_INSET);
+            }
+        }
     }
 
     setGlobalCharSpacing(1);
