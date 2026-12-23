@@ -283,12 +283,12 @@ bool rayEnemyWizardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 }
 
 /**
- * @brief TODO doc
+ * @brief Orient the wizard to face the player
  *
- * @param ws
- * @param enemy
- * @param p
- * @return vec_q24_8
+ * @param ws The wizard state
+ * @param enemy The enemy object (the wizard)
+ * @param p The player
+ * @return A vector which the wizard is pointing
  */
 static vec_q24_8 wizardFacePlayer(wizardState_t* ws, rayEnemy_t* enemy, rayPlayer_t* p)
 {
