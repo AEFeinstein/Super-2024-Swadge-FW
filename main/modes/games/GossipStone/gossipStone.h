@@ -2,6 +2,7 @@
 #include "swadge.h"
 #include "gs_typedef.h"
 #include "gs_entityManager.h"
+#include "time.h"
 
 //==============================================================================
 // Enums
@@ -62,6 +63,8 @@ typedef struct gs_gameData_t
     // The number of shakes so far. Stops counting when the prophecy is complete. Set the negative bit for completing
     // the prophecy.
     int32_t attendeesMisery;
+    // The last time an AMA fortune was told.
+    time_t amaTimeStamp;
 } gs_gameData_t;
 
 //==============================================================================

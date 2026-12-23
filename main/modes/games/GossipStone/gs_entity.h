@@ -96,6 +96,8 @@ typedef struct
     bool dialogueFinished;
     gs_callbackFunction_t onDialogueFinished;
     bool advanceScene; // When true, changes the scene upon the next shake.
+    bool talkySnooze;  // True when Talky complains about giving fortunes.
+    int amaDiff;       // The diff between an AMA attempt and the last AMAtimeStamp
 } gs_gossip_t;
 
 typedef struct // parent class

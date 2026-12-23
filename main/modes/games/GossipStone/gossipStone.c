@@ -16,6 +16,7 @@
 //==============================================================================
 char gs_key_attendeesMisery[] = "attendeesMisery";
 char gs_key_gossipProgress[]  = "gossipProgress";
+char gs_key_AMA_timeStamp[]   = "AMATimeStamp";
 //==============================================================================
 // Consts
 //==============================================================================
@@ -138,6 +139,8 @@ static void gs_enterMode(void)
         readNvs32(nvsKey, &gameData->gossipProgress[i]);
     }
     readNvs32(gs_key_attendeesMisery, &gameData->attendeesMisery);
+    size_t amaTimeStampSize = sizeof(gameData->amaTimeStamp);
+    readNvsBlob(gs_key_AMA_timeStamp, &gameData->amaTimeStamp, &amaTimeStampSize);
 
     // Initialize a menu renderer
     gameData->menuRenderer = initMenuZorldoRenderer(NULL, NULL);
@@ -202,30 +205,10 @@ static void gs_mainLoop(int64_t elapsedUs)
     while (checkButtonQueueWrapper(&evt))
     {
         gameData->btnState = evt.state;
-        switch (gameData->submode)
+        gameData->btnDownState += evt.button;
+        if (gameData->submode == GS_MENU_SUBMODE)
         {
-            case GS_MENU_SUBMODE:
-            {
-                gameData->menu = menuButton(gameData->menu, evt);
-                break;
-            }
-            case GS_GOSSIP_SUBMODE:
-            case GS_AMA_SUBMODE:
-            case GS_PROPHECY_SUBMODE:
-            case GS_MOON_SUBMODE:
-            case GS_CRYSTAL_SUBMODE:
-            {
-                if (evt.down)
-                {
-                    // store the down presses for this frame
-                    gameData->btnDownState += evt.button;
-                }
-                break;
-            }
-            default:
-            {
-                break;
-            }
+            gameData->menu = menuButton(gameData->menu, evt);
         }
     }
 
@@ -539,6 +522,15 @@ void gs_submodeStateEnter(gs_submode_t submode)
     gData->index            = 0;
     gData->progress         = 0;
     gData->dialogueFinished = false;
+    if (submode == GS_AMA_SUBMODE)
+    {
+        time_t now     = time(NULL);
+        gData->amaDiff = (int)difftime(now, gameData->amaTimeStamp);
+        if (gData->amaDiff < 1800)
+        {
+            gData->talkySnooze = true;
+        }
+    }
 
     gameData->entityManager.camera.pos = (vec_t){0xFFFF, 0xFFFF};
     node_t* curNode                    = gameData->entityManager.entities->first;
