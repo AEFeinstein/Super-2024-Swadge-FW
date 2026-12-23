@@ -1855,15 +1855,13 @@ void midiAllNotesOff(midiPlayer_t* player, uint8_t channel)
 {
     midiChannel_t* chan   = &player->channels[channel];
     voiceStates_t* states = chan->percussion ? &player->percVoiceStates : &player->poolVoiceStates;
+    midiVoice_t* voices = chan->percussion ? player->percVoices : player->poolVoices;
 
     uint32_t playingVoices = states->on | states->held;
     while (playingVoices != 0)
     {
-        // TODO / FIXME: This causes an additional search for the playing channel which is unnecessary
-        // Instead, refactor the core of midiNoteOff() into an internal midiVoiceOff() function
-        // That's probably a good idea anyway with how complicated midiNoteOff() is getting
         uint8_t voiceIdx = __builtin_ctz(playingVoices);
-        midiNoteOff(player, channel, player->poolVoices[voiceIdx].note, 0x7F);
+        soundVoiceRelease(player, &voices[voiceIdx]);
 
         playingVoices &= ~(1 << voiceIdx);
     }
