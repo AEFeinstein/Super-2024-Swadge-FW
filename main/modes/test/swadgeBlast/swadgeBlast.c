@@ -39,6 +39,7 @@ typedef struct
     int selection;
     int lastRun;
     bool submitted;
+    bool trimmed;
 } sbData_t;
 
 //==============================================================================
@@ -50,6 +51,7 @@ static void sbExitMode(void);
 static void sbMainLoop(int64_t elapsedUs);
 
 static void makeFakeSwadgePass(void);
+static void deleteSwadgePassData(void);
 
 // NOTE: Pulled from swadgepass.c
 static void macToStr(const uint8_t* macAddr, char* outStr, size_t outStrLen)
@@ -93,9 +95,6 @@ static void sbEnterMode(void)
     sbd = heap_caps_calloc(1, sizeof(sbData_t), MALLOC_CAP_8BIT);
 
     sbd->selection = 1;
-
-    // TODO: Provide button to truncate to max Swadgepasses
-    // TODO: Print current listed max swadgepasses
 }
 
 static void sbExitMode(void)
@@ -111,6 +110,7 @@ static void sbMainLoop(int64_t elapsedUs)
         if (evt.down)
         {
             sbd->submitted = false;
+            sbd->trimmed   = false;
             if (evt.button & PB_UP)
             {
                 sbd->selection--;
@@ -145,16 +145,38 @@ static void sbMainLoop(int64_t elapsedUs)
                 }
                 sbd->submitted = true;
             }
+            else if (evt.button & PB_B)
+            {
+                pruneSwadgePasses();
+                sbd->trimmed = true;
+            }
+            else if (evt.button & PB_START)
+            {
+                deleteSwadgePassData();
+            }
         }
     }
     fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c001);
     char buffer[48];
     snprintf(buffer, sizeof(buffer), "Create how many swadgepasses? %d", sbd->selection);
-    drawText(getSysFont(), c555, buffer, 12, TFT_HEIGHT / 2 - 6);
+    drawText(getSysFont(), c555, buffer, 12, TFT_HEIGHT / 2);
+    snprintf(buffer, sizeof(buffer), "Max Swadge should load: %d", MAX_NUM_SWADGE_PASSES);
+    drawText(getSysFont(), c055, buffer, 12, TFT_HEIGHT / 2 - 32);
+    int16_t xStart = 12, yStart = 12;
+    drawTextWordWrapCentered(
+        getSysFont(), c055,
+        "Press arrow keys to change number of swadgepasses to create, 'A' to create, and 'B' to trim to the max "
+        "swadge should load. Press 'Start' to clear NVS.",
+        &xStart, &yStart, TFT_WIDTH - 12, TFT_HEIGHT);
     if (sbd->submitted)
     {
         snprintf(buffer, sizeof(buffer), "Made %d swadgepasses", sbd->lastRun);
-        drawText(getSysFont(), c550, buffer, 32, TFT_HEIGHT / 2 + 32);
+        drawText(getSysFont(), c550, buffer, 12, TFT_HEIGHT / 2 + 32);
+    }
+    else if (sbd->trimmed)
+    {
+        snprintf(buffer, sizeof(buffer), "Trimmed to %d swadgepasses", MAX_NUM_SWADGE_PASSES);
+        drawText(getSysFont(), c511, buffer, 12, TFT_HEIGHT / 2 + 32);
     }
 }
 
@@ -213,4 +235,34 @@ static void makeFakeSwadgePass(void)
     // Write out appropriate data
     // Data
     writeNamespaceNvsBlob(NS_SP, spd->key, (void*)&spd->data, sizeof(swadgePassNvs_t));
+}
+
+// Modified prune routine from swadgePass.c
+static void deleteSwadgePassData(void)
+{
+    int32_t spCount = 0;
+
+    // Get the NVS keys
+    list_t keyList = {0};
+    getNvsKeys(NS_SP, &keyList);
+
+    // For each key
+    node_t* keyNode = keyList.first;
+    while (keyNode)
+    {
+        // Get the key and increment the count
+        const char* key = (const char*)keyNode->val;
+        spCount++;
+
+        eraseNamespaceNvsKey(NS_SP, key);
+
+        // Iterate keys
+        keyNode = keyNode->next;
+    }
+
+    // Free keys
+    while (keyList.first)
+    {
+        heap_caps_free(pop(&keyList));
+    }
 }
