@@ -179,6 +179,9 @@ typedef enum
     FC_TR_100,
     FC_TR_1000,
     FC_TR_SAME,
+    FC_TR_RED,
+    FC_TR_BLUE,
+    FC_TR_YELLOW,
 } fcTrEnum_t;
 
 //==============================================================================
@@ -475,7 +478,34 @@ static void loadFromSwadgePass(void)
             }
             trophySetChecklistTask(&fcTrophies[FC_TR_ONE_OF_EACH], sfp->pCard.attendeeType, true, true);
 
-            // TODO: Add team score
+            // Get team vals and then update
+            fcTrEnum_t team;
+            switch (sfp->pCard.team)
+            {
+                case FC_RED:
+                {
+                    team = FC_TR_RED;
+                    break;
+                }
+                case FC_BLUE:
+                {
+                    team = FC_TR_BLUE;
+                    break;
+                }
+                case FC_YELLOW:
+                {
+                    team = FC_TR_YELLOW;
+                    break;
+                }
+                default:
+                {
+                    team = 0;
+                }
+            }
+            if (team != 0)
+            {
+                trophyUpdateMilestone(&fcTrophies[team], trophyGetSavedValue(&fcTrophies[team]) + sfp->totalScore, 25);
+            }
 
             // Clean up
             setPacketUsedByMode(spd, &fairyCollectionMode, true);
