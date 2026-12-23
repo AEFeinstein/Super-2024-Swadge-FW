@@ -105,7 +105,7 @@ typedef enum
     FC_BLUE,
     FC_RED,
     FC_YELLOW,
-    //FC_NONE // Count + unset
+    // FC_NONE // Count + unset
 } fcTeams_t;
 
 typedef enum
@@ -262,7 +262,7 @@ typedef struct __attribute__((packed))
 // Consts
 //==============================================================================
 
-//extern const int fairyMaxList[];
+// extern const int fairyMaxList[];
 extern const char* const nvsStrs[];
 extern const char* const fcAttendeeText[];
 /* extern const char* const fcOptionTypes[];
