@@ -1,6 +1,7 @@
 #pragma once
 #include "settingsManager.h"
 #include "swadge.h"
+#include "hdw-sleep-switch.h"
 
 #define GRIDHEIGHT 9
 #define GRIDWIDTH  12
