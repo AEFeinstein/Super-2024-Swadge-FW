@@ -2799,6 +2799,7 @@ void midiSetParameter(midiPlayer_t* player, uint8_t channel, bool registeredPara
             case 19:
             {
                 player->reverbTapCoefficients[param - 16] = MIN(value, 127);
+                break;
             }
 
             // Reverb Tap Delays
