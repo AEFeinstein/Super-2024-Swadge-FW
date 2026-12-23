@@ -97,6 +97,7 @@
 #define GOAL_WINFR                      6
 
 #define SUCCESS_TIME_OFFSET             200
+#define UNSUCCESS_TIME_OFFSET           190
 #define SUCCESS_POPUP_X                 33
 #define SUCCESS_POPUP_Y                 61
 #define SUCCESS_POPUP_TITLE_Y           76
@@ -114,6 +115,9 @@
 
 #define TEXT_FINAL_OFFSETY              40
 #define INSTRUCTIONS_COUNT              4
+
+#define SFX_HOLE_VOLUME                 0x3F
+#define SFX_SELECT_VOLUME               0x3f
 
 #ifndef M_PIf
     #define M_PIf ((float)M_PI)
@@ -414,6 +418,7 @@ static void bombadeetleEnterMode()
     loadFont(IBM_VGA_8_FONT, &bombadeetle->menuFont, true);
     loadMidiFile(BOMB_MENU_MID, &bombadeetle->music[MUSIC_MENU], true);
 
+ 
     
     bombadeetleSwadgeMenuInit();
 
@@ -457,7 +462,11 @@ void bombadeetleGameEnter(void)
         = (bombadeetleEntity_t*)heap_caps_calloc(SHLOOG_MAX_COUNT, sizeof(bombadeetleEntity_t), MALLOC_CAP_8BIT);
 
     bombadeetleGetLevelData(0);
-
+    
+    // Set up SFX (see sfxPlayer)
+    midiGmOn(globalMidiPlayerGet(MIDI_SFX));
+    globalMidiPlayerSetVolume(MIDI_SFX, 128);
+    midiPause(globalMidiPlayerGet(MIDI_SFX), false);
 
     bombadeetle->levelIndex = 0;
     loadWsg(BOMB_POPUP_BACKGROUND_WSG, &bombadeetle->popupBackground, true);
@@ -797,6 +806,8 @@ static void bombadeetleCheckBombadeetles(bool update)
         if (bombadeetle->map[checkTile] & HOLE)
         {
             ESP_LOGI(TAG, "OMG! HOLE!");
+            midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, VIBRASLAP, 0x7F);
+
             bombadeetleOnCollision();
 
             bombadeetle->collisionX                  = bombadeetle->bombadeetles[idx].locX;
@@ -808,6 +819,8 @@ static void bombadeetleCheckBombadeetles(bool update)
         if (bombadeetle->map[checkTile] & TELEPORT && update)
         {
             ESP_LOGI(TAG, "OMG! TELEPORT!");
+            midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, OPEN_CUICA, 0x1F);
+
             bombadeetle->teleporterUse = true;
             for (int ndx = 1; ndx < 108; ndx++)
             {
@@ -838,6 +851,8 @@ static void bombadeetleCheckBombadeetles(bool update)
             bombadeetle->goalFrame                   = 0;
             bombadeetle->goalTime                    = 0;
 
+            midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, HIGH_TOM, 0x7F);
+            ESP_LOGI(TAG, "GOAL");
         }
 
         if (bombadeetleMove(tile, bombadeetle->bombadeetles[idx].direction))
@@ -931,6 +946,8 @@ static void bombadeetleCheckShloogs(bool update)
         if (bombadeetle->map[checkTile] & TELEPORT && update)
         {
             ESP_LOGI(TAG, "SHLOOG TELEPORT!");
+            midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, OPEN_CUICA, 0x1F);
+
             for (int ndx = 1; ndx < 108; ndx++)
             {
                 if (bombadeetle->map[(checkTile + ndx) % 108] & TELEPORT)
@@ -948,6 +965,7 @@ static void bombadeetleCheckShloogs(bool update)
         if (bombadeetle->map[checkTile] & HOLE)
         {
             ESP_LOGI(TAG, "SHLOOG IN HOLE!");
+            midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, VIBRASLAP, SFX_HOLE_VOLUME);
 
             bombadeetle->collisionX             = bombadeetle->shloogs[idx].locX;
             bombadeetle->collisionY             = bombadeetle->shloogs[idx].locY;
@@ -1300,8 +1318,40 @@ static void bombadeetleMenuLoop(int64_t elapsedUs)
     {
         if (evt.down)
         {
+            //SFX WORKS
+            // HIGH_BONGO
+            // ACOUSTIC_SNARE
+            // VIBRASLAP - Bombadeetle in hole
+            //SIDE_STICK
+            //HAND_CLAP
+            //CLOSED_HI_HAT
+            //PEDAL_HI_HAT
+            //OPEN_HI_HAT - Sounds like a crash
+            //LOW_MID_TOM - Sounds like a beep
+            //HIGH_MID_TOM
+            //CRASH_CYMBAL_1
+            //HIGH_TOM
+            //RIDE_CYMBAL_1 - Works but sounds awful
+            //TAMBOURINE
+            //COWBELL - 
+            //SPLASH_CYMBAL
+            //RIDE_CYMBAL_2 - Works but sounds awful
+            //CRASH_CYMBAL_2
+            //LOW_BONGO
+            //MARACAS
+            //SHORT_WHISTLE
+            //LONG_WHISTLE
+            //SHORT_GUIRO
+            //LONG_GUIRO
+            //CLAVES - Select sound
+            //HIGH_WOODBLOCK
+            //LOW_WOODBLOCK
+            //OPEN_CUICA - Teleport?
+            //MUTE_TRIANGLE
             if (evt.button & PB_DOWN)
             {
+                
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
                 bombadeetle->mainSelectIndex++;
 
                 if (bombadeetle->mainSelectIndex > 2)
@@ -1310,9 +1360,11 @@ static void bombadeetleMenuLoop(int64_t elapsedUs)
                 }
             }
 
+            //HIGH_TOM
             if (evt.button & PB_UP)
             {
                 bombadeetle->mainSelectIndex--;
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
 
                 if (bombadeetle->mainSelectIndex < 0)
                 {
@@ -1407,6 +1459,7 @@ static void bombadeetleInstructionsLoop(int64_t elapsedUs)
 
             if (evt.button & PB_LEFT)
             {
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
                 bombadeetle->instructionsPage--;
                 if (bombadeetle->instructionsPage < 0)
                 {
@@ -1435,6 +1488,7 @@ static void bombadeetleInstructionsLoop(int64_t elapsedUs)
             {
                 bombadeetle->instructionsPage++;
                 bombadeetle->instructionsPage %= INSTRUCTIONS_COUNT;
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
 
                 
                 if (bombadeetle->instructionsPage  < INSTRUCTIONS_COUNT - 1)
@@ -1543,6 +1597,8 @@ static void bombadeetleStageSelectLoop(int64_t elapsedUs)
             if (evt.button & PB_DOWN)
             {
                 bombadeetle->stageSelectIndex += 5;
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
+
                 if (bombadeetle->stageSelectIndex >= 20)
                 {
                     bombadeetle->stageSelectIndex %= 20;
@@ -1552,6 +1608,7 @@ static void bombadeetleStageSelectLoop(int64_t elapsedUs)
             if (evt.button & PB_UP)
             {
                 bombadeetle->stageSelectIndex -= 5;
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
 
                 if (bombadeetle->stageSelectIndex < 0)
                 {
@@ -1561,6 +1618,7 @@ static void bombadeetleStageSelectLoop(int64_t elapsedUs)
 
             if (evt.button & PB_LEFT)
             {
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
                 if (bombadeetle->stageSelectIndex == 0 && bombadeetle->stageSelectPageIndex > 0)
                 {
                     bombadeetle->stageSelectPageIndex--;
@@ -1578,7 +1636,7 @@ static void bombadeetleStageSelectLoop(int64_t elapsedUs)
 
             if (evt.button & PB_RIGHT)
             {
-                // if (bombadeetle->stageSelectIndex )
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
 
                 if (bombadeetle->stageSelectIndex == 19
                     && (bombadeetle->stageSelectPageIndex * 20) < bombadeetle->levelMax)
@@ -1673,6 +1731,8 @@ static void bombadeetlePauseMenu(int64_t elapsedUs)
 
             if (evt.button & PB_UP)
             {
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
+
                 bombadeetle->mainSelectIndex--;
                 if (bombadeetle->mainSelectIndex < 0)
                     bombadeetle->mainSelectIndex = 0;
@@ -1680,6 +1740,8 @@ static void bombadeetlePauseMenu(int64_t elapsedUs)
 
             if (evt.button & PB_DOWN)
             {
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
+
                 bombadeetle->mainSelectIndex++;
                 if (bombadeetle->mainSelectIndex > 1)
                     bombadeetle->mainSelectIndex = 1;
@@ -1789,8 +1851,6 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                         if (bombadeetle->levelIndex >= ARRAY_SIZE(bombadeetleLevels))
                         {
                             bombadeetle->levelIndex = ARRAY_SIZE(bombadeetleLevels) - 1;
-
-                            ESP_LOGI(TAG, "Clean up and go to new page");
                             
                             bombadeetle->state     = STATE_FINAL;
                             bombadeetle->paused    = false;
@@ -1893,11 +1953,13 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                                 bombadeetle->mapFile.down--;
                                 bombadeetle->grid[gridIndex] = DIRECTION_S;
 
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, SFX_SELECT_VOLUME);
                                 bombadeetle->building = false;
                             }
                             else
                             {
                                 bombadeetle->dontHaveArrowTimer[2] = NOMORE_DURATION;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, COWBELL, 0x7F);
                                 // Play sfx ZIRO!
                             }
                         }
@@ -1908,11 +1970,14 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                                 bombadeetle->mapFile.up--;
                                 bombadeetle->grid[gridIndex] = DIRECTION_N;
 
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, SFX_SELECT_VOLUME);
                                 bombadeetle->building = false;
                             }
                             else
                             {
                                 bombadeetle->dontHaveArrowTimer[3] = NOMORE_DURATION;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, COWBELL, 0x7F);
+
                                 // Play sfx ZIRO!
                             }
                         }
@@ -1923,11 +1988,13 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                                 bombadeetle->grid[gridIndex] = DIRECTION_W;
                                 bombadeetle->mapFile.left--;
 
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, SFX_SELECT_VOLUME);
                                 bombadeetle->building = false;
                             }
                             else
                             {
                                 bombadeetle->dontHaveArrowTimer[1] = NOMORE_DURATION;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, COWBELL, 0x7F);
                                 // Play sfx ZIRO!
                             }
                         }
@@ -1938,11 +2005,13 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                                 bombadeetle->grid[gridIndex] = DIRECTION_E;
                                 bombadeetle->mapFile.right--;
 
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, SFX_SELECT_VOLUME);
                                 bombadeetle->building = false;
                             }
                             else
                             {
                                 bombadeetle->dontHaveArrowTimer[0] = NOMORE_DURATION;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, COWBELL, 0x7F);
                                 // Play sfx ZIRO!
                             }
                         }
@@ -2017,23 +2086,28 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                                 bombadeetle->mapFile.up++;
                                 bombadeetle->building        = false;
                                 bombadeetle->grid[gridIndex] = 0;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, 0x7F);
+
                                 break;
                             case DIRECTION_S:
                                 bombadeetle->mapFile.down++;
                                 bombadeetle->building        = false;
                                 bombadeetle->grid[gridIndex] = 0;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, 0x7F);
                                 break;
 
                             case DIRECTION_E:
                                 bombadeetle->mapFile.right++;
                                 bombadeetle->building        = false;
                                 bombadeetle->grid[gridIndex] = 0;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, 0x7F);
                                 break;
 
                             case DIRECTION_W:
                                 bombadeetle->mapFile.left++;
                                 bombadeetle->building        = false;
                                 bombadeetle->grid[gridIndex] = 0;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, 0x7F);
                                 break;
                             default:
                                 bombadeetle->building = true;
@@ -2140,7 +2214,6 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
 
         while (bombadeetle->gameMoveTime >= GAME_MOVE_TIME)
         {
-            // TODO: REmove this Troy it may break things
             bombadeetle->gameMoveTime -= GAME_MOVE_TIME;
 
             bombadeetle->gameMoveTick++;
@@ -2227,7 +2300,8 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
             {
                 trophyUpdate(&bombadeetleTrophies[BT_MORE_OR_LESS],  true, true);
             }
-            
+
+            //globalMidiPlayerStop(MIDI_BGM);
             globalMidiPlayerPlaySong(&bombadeetle->music[STINGER_WIN], MIDI_BGM);
             globalMidiPlayerGet(MIDI_BGM)->loop = false;
 
@@ -2423,14 +2497,11 @@ static void bombadeetleDrawPause()
     bombadeetleDrawBackground();
 
     drawWsgSimple(&bombadeetle->pausedBackground, 15, 60);
-    if (bombadeetle->mainSelectIndex == 0)
-    {
-        drawWsgSimple(&bombadeetle->mainSelect, 55, 120);
-    }
-    else
-    {
-        drawWsgSimple(&bombadeetle->mainSelect, 55, 145);
-    }
+    
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, ">", 65, (bombadeetle->mainSelectIndex == 0) ? 120 : 145);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "INSTRUCTIONS", 90, 120);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "STAGE SELECT", 90, 144);
+
 }
 
 static void bombadeetleDrawMenu()
@@ -2439,9 +2510,6 @@ static void bombadeetleDrawMenu()
 
     drawWsgSimple(&bombadeetle->genericBackground, BG_POPUP_X, BG_POPUP_Y);
     drawWsgSimple(&bombadeetle->mainTitle, 40, 37);
-    //drawWsgSimple(&bombadeetle->mainOptions, 95, 110);
-    // drawWsgSimple(&bombadeetle->mainSelect, bombadeetleTitleXLocations[bombadeetle->mainSelectIndex],
-    //               110 + (bombadeetle->mainSelectIndex * 24));
 
     drawShadowText(COLOR_TEXT, COLOR_SHADOW, "PLAY", bombadeetleTitleXLocations[0] + 20, 110);
     drawShadowText(COLOR_TEXT, COLOR_SHADOW, "INSTRUCTIONS", bombadeetleTitleXLocations[1] + 20, 134);
@@ -2673,7 +2741,10 @@ static void bombadeetleDrawGame()
                       OFFSETMAP_Y + bombadeetle->collisionY);
 
         float successTime = 1 - ((float)bombadeetle->successTime / TIMING_SUCCESS);
-        drawWsgSimple(&bombadeetle->unsuccessful, 33, 56 + (200 * successTime));
+        drawWsgSimple(&bombadeetle->unsuccessful, 33, 56 + (UNSUCCESS_TIME_OFFSET * successTime));
+        drawShadowText(COLOR_TEXT, COLOR_SHADOW, "A - STAGE SELECT", 80, 115 + (UNSUCCESS_TIME_OFFSET * successTime));
+        drawShadowText(COLOR_TEXT, COLOR_SHADOW, "B - EDIT", 105, 135 + (UNSUCCESS_TIME_OFFSET * successTime));
+        drawShadowText(COLOR_TEXT, COLOR_SHADOW, "START - REPLAY", 85, 155 + (UNSUCCESS_TIME_OFFSET * successTime));
     }
 
     if (bombadeetle->state == STATE_WIN)
@@ -2682,13 +2753,15 @@ static void bombadeetleDrawGame()
         {
             float successTime = 1 - ((float)(bombadeetle->successTime- TIMING_DELAY) / TIMING_SUCCESS);
             drawWsgSimple(&bombadeetle->popupBackground, SUCCESS_POPUP_X, SUCCESS_POPUP_Y + (SUCCESS_TIME_OFFSET * successTime));
-            drawText(&bombadeetle->mainFont, c223, "A - NEXT", 100, 115 + (SUCCESS_TIME_OFFSET * successTime));
+            // drawText(&bombadeetle->mainFont, c223, "A - NEXT", 100, 115 + (SUCCESS_TIME_OFFSET * successTime));
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "A - NEXT", 100, 115 + (SUCCESS_TIME_OFFSET * successTime));
             
             if (bombadeetle->levelIndex < ARRAY_SIZE(bombadeetleLevels) - 1)
             {
                 
                 drawWsgSimple(&bombadeetle->successTitle, SUCCESS_POPUP_TITLE1_X, SUCCESS_POPUP_TITLE_Y + (SUCCESS_TIME_OFFSET * successTime));
-                drawText(&bombadeetle->mainFont, c223, "B - STAGE SELECT", 70, 128 + (SUCCESS_TIME_OFFSET * successTime));
+                drawShadowText(COLOR_TEXT, COLOR_SHADOW, "B - STAGE SELECT", 70, 132 + (SUCCESS_TIME_OFFSET * successTime));
+
             }
             else
             {
