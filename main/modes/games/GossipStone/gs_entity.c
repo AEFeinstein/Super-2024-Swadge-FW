@@ -94,10 +94,15 @@ void gs_updateGossip(gs_entity_t* self)
         data->dialogueFinished = true;
         data->onDialogueFinished(self);
     }
-    if (data->progress < strlen(data->messageList[data->index]) * FRAMES_PER_CHAR)
+    int target = strlen(data->messageList[data->index]) * FRAMES_PER_CHAR;
+    if (data->talkySnooze)
+    {
+        target = 69 * FRAMES_PER_CHAR;
+    }
+    if (data->progress < target)
     {
         data->progress++;
-        if (data->progress == strlen(data->messageList[data->index]) * FRAMES_PER_CHAR)
+        if (data->progress == target)
         {
             data->gossipStone->currentAnimationFrame = 0;
             data->gossipStone->paused                = true;
@@ -114,13 +119,41 @@ void gs_updateGossip(gs_entity_t* self)
         switch (self->gameData->submode)
         {
             case GS_GOSSIP_SUBMODE:
-            case GS_AMA_SUBMODE:
             {
                 if (data->advanceScene)
                 {
                     self->gameData->newSubmode = GS_PROPHECY_SUBMODE;
                 }
                 data->index               = gs_randomInt(1, data->arr_size - 1);
+                data->gossipStone->paused = false;
+                break;
+            }
+            case GS_AMA_SUBMODE:
+            {
+                // If it's been at least half an hour
+                time_t now    = time(NULL);
+                data->amaDiff = (int)difftime(now, self->gameData->amaTimeStamp);
+                if (data->amaDiff >= 1800)
+                {
+                    if (data->talkySnooze)
+                    {
+                        data->talkySnooze = false;
+                        data->index       = 0;
+                    }
+                    else
+                    {
+                        data->talkySnooze            = false;
+                        size_t amaTimeStampSize      = sizeof(self->gameData->amaTimeStamp);
+                        self->gameData->amaTimeStamp = now;
+                        writeNvsBlob("AMATimeStamp", &self->gameData->amaTimeStamp, amaTimeStampSize);
+                        data->index = gs_randomInt(1, data->arr_size - 1);
+                    }
+                }
+                else
+                {
+                    data->talkySnooze = true;
+                }
+
                 data->gossipStone->paused = false;
                 break;
             }
@@ -219,7 +252,18 @@ void gs_drawGossip(gs_entity_t* self)
 
     uint16_t typeAmount = data->progress / FRAMES_PER_CHAR;
     char display[typeAmount + 5];
-    strncpy(display, data->messageList[data->index], typeAmount);
+
+    if (data->talkySnooze)
+    {
+        char temp[75];
+        snprintf(temp, sizeof(display), "They don't pay me enough. Why don't you just come back in %02d minutes?",
+                 (1800 - data->amaDiff) / 60 + 1);
+        strncpy(display, temp, typeAmount);
+    }
+    else
+    {
+        strncpy(display, data->messageList[data->index], typeAmount);
+    }
     display[typeAmount] = '\0';
 
     if (typeAmount > 0)
@@ -706,7 +750,7 @@ void gs_generateMoonTilemap(gs_entity_t* self)
     //             }
     //         }
     //     }
-    // }asdf
+    // }
 
     // TO DO make sure astros werene't in these areas....
     for (int x = 119; x < 149; x++)
