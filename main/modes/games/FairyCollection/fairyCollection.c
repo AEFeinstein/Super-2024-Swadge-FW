@@ -204,7 +204,7 @@ typedef struct
     // Menu
     menu_t* menu;
     menuZorldoRenderer_t* zr;
-    int background;
+    int32_t background;
 
     // State
     fcState_t state;
@@ -440,7 +440,6 @@ static void loadFromSwadgePass(void)
         savedProfile_t* sfp    = &fcd->sps[currIdx];
         swadgePassPacket_t spp = spd->data.packet;
         // Convert MAC
-        ESP_LOGE("SP", "CurrIdx: %d", currIdx);
         convertMACToInt(spd->key, i);
         for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
         {
