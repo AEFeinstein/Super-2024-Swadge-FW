@@ -5,6 +5,7 @@
 #include "fairyDisplay.h"
 #include "fairyDraw.h"
 #include "swadge.h"
+#include "wsgCanvas.h"
 
 //==============================================================================
 // Defines
@@ -53,6 +54,11 @@ static const cnfsFileIdx_t shelfMiddle[] = {
     FC_BG_SHELF_MIDDLE_8_WSG,  FC_BG_SHELF_MIDDLE_9_WSG,  FC_BG_SHELF_MIDDLE_10_WSG, FC_BG_SHELF_MIDDLE_11_WSG,
     FC_BG_SHELF_MIDDLE_12_WSG, FC_BG_SHELF_MIDDLE_13_WSG, FC_BG_SHELF_MIDDLE_14_WSG, FC_BG_SHELF_MIDDLE_15_WSG,
 };
+static const cnfsFileIdx_t shelfForeground[] = {
+    FC_BG_FORE_0_WSG,  FC_BG_FORE_1_WSG, FC_BG_FORE_2_WSG, FC_BG_FORE_3_WSG,  FC_BG_FORE_4_WSG, FC_BLANK_WSG,
+    FC_BLANK_WSG,      FC_BG_FORE_7_WSG, FC_BLANK_WSG,     FC_BLANK_WSG,      FC_BLANK_WSG,     FC_BLANK_WSG,
+    FC_BG_FORE_12_WSG, FC_BLANK_WSG,     FC_BLANK_WSG,     FC_BG_FORE_15_WSG,
+};
 
 // TODO: Add rest of backgrounds (Day, night, middle)
 
@@ -88,15 +94,18 @@ void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, boo
         {
             for (int idx = 0; idx < ARRAY_SIZE(shelfMiddle); idx++)
             {
+                canvasBlankInit(&fcspf->bgImgs[idx], 140, 120, cTransparent, true);
                 if (night)
                 {
-                    loadWsg(shelfNight[idx], &fcspf->bgImgs[idx], true);
+                    canvasDrawSimple(&fcspf->bgImgs[idx], shelfNight[idx], 0, 0);
+                    canvasDrawSimple(&fcspf->bgImgs[idx], shelfMiddle[idx], 0, 0);
                 }
                 else
                 {
-                    loadWsg(shelfDay[idx], &fcspf->bgImgs[idx], true);
+                    canvasDrawSimple(&fcspf->bgImgs[idx], shelfDay[idx], 0, 0);
+                    canvasDrawSimple(&fcspf->bgImgs[idx], shelfMiddle[idx], 0, 0);
                 }
-                loadWsg(shelfMiddle[idx], &fcspf->mgImgs[idx], true);
+                loadWsg(shelfForeground[idx], &fcspf->mgImgs[idx], true);
             }
             break;
         }
@@ -333,7 +342,6 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* s
             int xPos = ((x * 140) / fcspf->scale) - fcspf->xPos;
             int yPos = ((y * 120) / fcspf->scale) - fcspf->yPos;
             drawWsgSimpleScaled(&fcspf->bgImgs[(y * 4) + x], xPos, yPos, -(fcspf->scale - 1), -(fcspf->scale - 1));
-            drawWsgSimpleScaled(&fcspf->mgImgs[(y * 4) + x], xPos, yPos, -(fcspf->scale - 1), -(fcspf->scale - 1));
         }
     }
     // Draw fairies
@@ -344,6 +352,16 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* s
         fcFairyAnimate(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], elapsedUs);
         fcDrawFairy(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], (x / fcspf->scale) - fcspf->xPos,
                     (y / fcspf->scale) - fcspf->yPos, -(fcspf->scale - 1), false);
+    }
+    // Foreground
+    for (int y = 0; y < BG_NUM_ROWS; y++)
+    {
+        for (int x = 0; x < BG_NUM_COLS; x++)
+        {
+            int xPos = ((x * 140) / fcspf->scale) - fcspf->xPos;
+            int yPos = ((y * 120) / fcspf->scale) - fcspf->yPos;
+            drawWsgSimpleScaled(&fcspf->mgImgs[(y * 4) + x], xPos, yPos, -(fcspf->scale - 1), -(fcspf->scale - 1));
+        }
     }
     // Draw text
     char buffer[32];
