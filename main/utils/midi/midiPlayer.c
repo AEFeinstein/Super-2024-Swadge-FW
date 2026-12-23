@@ -2787,6 +2787,24 @@ void midiSetParameter(midiPlayer_t* player, uint8_t channel, bool registeredPara
                 break;
             }
 
+            // Reverb Tap Coefficients
+            case 16:
+            case 17:
+            case 18:
+            case 19:
+            {
+                player->reverbTapCoefficients[param - 16] = MIN(value, 127);
+            }
+
+            // Reverb Tap Delays
+            case 32:
+            case 33:
+            case 34:
+            case 35:
+            {
+                player->reverbTaps[param - 32] = value;
+            }
+
             default:
             {
                 // Ignore all others
@@ -2813,6 +2831,22 @@ uint16_t midiGetParameterValue(midiPlayer_t* player, uint8_t channel, bool regis
             case 10:
             {
                 return player->channels[channel].percussion ? 1 : 0;
+            }
+
+            case 16:
+            case 17:
+            case 18:
+            case 19:
+            {
+                return player->reverbTapCoefficients[param - 16];
+            }
+
+            case 32:
+            case 33:
+            case 34:
+            case 35:
+            {
+                return player->reverbTaps[param - 32];
             }
 
             default:
