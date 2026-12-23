@@ -40,6 +40,7 @@ typedef struct
     int lastRun;
     bool submitted;
     bool trimmed;
+    bool erased;
 } sbData_t;
 
 //==============================================================================
@@ -111,6 +112,7 @@ static void sbMainLoop(int64_t elapsedUs)
         {
             sbd->submitted = false;
             sbd->trimmed   = false;
+            sbd->erased    = false;
             if (evt.button & PB_UP)
             {
                 sbd->selection--;
@@ -153,6 +155,7 @@ static void sbMainLoop(int64_t elapsedUs)
             else if (evt.button & PB_START)
             {
                 deleteSwadgePassData();
+                sbd->erased = true;
             }
         }
     }
@@ -171,12 +174,16 @@ static void sbMainLoop(int64_t elapsedUs)
     if (sbd->submitted)
     {
         snprintf(buffer, sizeof(buffer), "Made %d swadgepasses", sbd->lastRun);
-        drawText(getSysFont(), c550, buffer, 12, TFT_HEIGHT / 2 + 32);
+        drawText(getSysFont(), c353, buffer, 12, TFT_HEIGHT / 2 + 32);
     }
     else if (sbd->trimmed)
     {
         snprintf(buffer, sizeof(buffer), "Trimmed to %d swadgepasses", MAX_NUM_SWADGE_PASSES);
-        drawText(getSysFont(), c511, buffer, 12, TFT_HEIGHT / 2 + 32);
+        drawText(getSysFont(), c531, buffer, 12, TFT_HEIGHT / 2 + 32);
+    }
+    else if (sbd->erased)
+    {
+        drawText(getSysFont(), c500, "Deleted all swadgepasses", 12, TFT_HEIGHT / 2 + 32);
     }
 }
 
