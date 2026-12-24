@@ -91,6 +91,33 @@ const trophyData_t mainMenuTrophies[] = {
         .identifier  = NULL,
     },
     {
+        .title       = "Dangerous to sing alone",
+        .description = "Played Tomi's Quest for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &rayMode,
+    },
+    {
+        .title       = "What's a Shloog?",
+        .description = "Played Bombadeetle for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &bombadeetleMode,
+    },
+    {
+        .title       = "An amazing stone",
+        .description = "Played Talky Rocky for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &gossipStoneMode,
+    },
+    {
         .title       = "Runnin' and runnin'",
         .description = "Played Robo Runner for the first time",
         .image       = NO_IMAGE_SET,
@@ -98,6 +125,15 @@ const trophyData_t mainMenuTrophies[] = {
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 1,
         .identifier  = &roboRunnerMode,
+    },
+    {
+        .title       = "Synthetic synesthesia",
+        .description = "Opened Colorchord for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &colorchordMode,
     },
     {
         .title       = "EeEeEeEeEeEe",
@@ -127,13 +163,40 @@ const trophyData_t mainMenuTrophies[] = {
         .identifier  = &tunernomeMode,
     },
     {
+        .title       = "Dawn of the first minute",
+        .description = "Opened Clock for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &clockMode,
+    },
+    {
+        .title       = "Achievement hunter",
+        .description = "Opened Trophy Case for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &tCaseMode,
+    },
+    {
         .title       = "Blinded by the lights",
-        .description = "Opened Light dances on purpose for the first time",
+        .description = "Opened Light Dances on purpose for the first time",
         .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 1,
         .identifier  = &danceMode,
+    },
+    {
+        .title       = "Look!",
+        .description = "Opened Hey, Listen! for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &heyListenMode,
     },
     {
         .title       = "...Was once not enough?",
@@ -154,6 +217,7 @@ const trophyData_t mainMenuTrophies[] = {
         .identifier  = &gamepadMode,
     },
     {
+<<<<<<< HEAD
         .title       = "Play the hell out of it",
         .description = "Drain the battery to low power mode",
         .image       = NO_IMAGE_SET,
@@ -161,6 +225,24 @@ const trophyData_t mainMenuTrophies[] = {
         .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 1,
         .identifier  = NULL,
+=======
+        .title       = "Some might call it a plaza",
+        .description = "Opened Fairy Collection for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &fairyCollectionMode,
+    },
+    {
+        .title       = "We care that you care <3",
+        .description = "Opened Credits for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &modeCredits,
+>>>>>>> 8ae6553f7 (Add trophies for launching every mode)
     },
 };
 
@@ -748,6 +830,7 @@ static bool _winTrophy(swadgeMode_t* sm)
     }
     return false;
 }
+<<<<<<< HEAD
 
 void menuPowerConservation(bool status)
 {
@@ -774,3 +857,5 @@ void menuPowerConservation(bool status)
         setTFTBacklightBrightness((uint8_t)value);
     }
 }
+=======
+>>>>>>> 8ae6553f7 (Add trophies for launching every mode)
