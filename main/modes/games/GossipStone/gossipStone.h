@@ -14,6 +14,8 @@ typedef enum __attribute__((packed))
     GS_GOSSIP_SUBMODE,
     GS_AMA_SUBMODE,
     GS_PROPHECY_SUBMODE,
+    GS_TIPS_SUBMODE,
+    GS_DLC_SUBMODE,
     GS_MOON_SUBMODE,
     GS_CRYSTAL_SUBMODE,
 } gs_submode_t;
@@ -32,8 +34,8 @@ typedef struct gs_gameData_t
     menu_t* menu;
     menuZorldoRenderer_t* menuRenderer;
     font_t font_gossip; // IBM VGA 8 font
-    font_t font_outline;
-    font_t font_big; // Oxanium
+    font_t font_big;    // Oxanium
+    font_t font_big_outline;
     // All buttons states
     uint16_t btnState;
     // Momentary downpresses on each button
@@ -65,6 +67,11 @@ typedef struct gs_gameData_t
     int32_t attendeesMisery;
     // The last time an AMA fortune was told.
     time_t amaTimeStamp;
+    // The last time a gossip buff was granted.
+    time_t buffTimeStamp;
+
+    // If true, the next shake gives new gossip and this becomes false.
+    bool gossipBuff;
 } gs_gameData_t;
 
 //==============================================================================

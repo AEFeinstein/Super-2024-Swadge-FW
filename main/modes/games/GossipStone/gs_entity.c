@@ -95,9 +95,9 @@ void gs_updateGossip(gs_entity_t* self)
         data->onDialogueFinished(self);
     }
     int target = strlen(data->messageList[data->index]) * FRAMES_PER_CHAR;
-    if (data->talkySnooze)
+    if (self->gameData->submode == GS_PROPHECY_SUBMODE && data->talkySnooze)
     {
-        target = 69 * FRAMES_PER_CHAR;
+        target = 70 * FRAMES_PER_CHAR;
     }
     if (data->progress < target)
     {
@@ -124,8 +124,32 @@ void gs_updateGossip(gs_entity_t* self)
                 {
                     self->gameData->newSubmode = GS_PROPHECY_SUBMODE;
                 }
-                data->index               = gs_randomInt(1, data->arr_size - 1);
+                if (self->gameData->gossipBuff)
+                {
+                    self->gameData->gossipBuff = false;
+                    // find the first undiscovered gossip
+                    for (int i = 1; i < GOSSIP_COUNT; i++)
+                    {
+                        data->index      = i;
+                        uint8_t NVSgroup = data->index / 32;
+                        uint8_t NVSbit   = data->index % 32;
+                        if (!gs_checkBit(self->gameData->gossipProgress[NVSgroup], NVSbit))
+                        {
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    data->index = gs_randomInt(1, data->arr_size - 1);
+                }
                 data->gossipStone->paused = false;
+
+                gs_recordProgress(self);
+                if (self->gameData->entityManager.entities->length < 520)
+                {
+                    gs_spawnOneGrass(self);
+                }
                 break;
             }
             case GS_AMA_SUBMODE:
@@ -158,6 +182,8 @@ void gs_updateGossip(gs_entity_t* self)
                 break;
             }
             case GS_PROPHECY_SUBMODE:
+            case GS_TIPS_SUBMODE:
+            case GS_DLC_SUBMODE:
             {
                 if (data->index < data->arr_size - 1)
                 {
@@ -179,7 +205,10 @@ void gs_updateGossip(gs_entity_t* self)
                 else
                 {
                     data->dialogueFinished = true;
-                    data->onDialogueFinished(self);
+                    if (data->onDialogueFinished)
+                    {
+                        data->onDialogueFinished(self);
+                    }
                 }
                 break;
             }
@@ -189,14 +218,6 @@ void gs_updateGossip(gs_entity_t* self)
             }
         }
         data->progress = 0;
-        if (self->gameData->submode == GS_GOSSIP_SUBMODE)
-        {
-            gs_recordProgress(self);
-            if (self->gameData->entityManager.entities->length < 520)
-            {
-                gs_spawnOneGrass(self);
-            }
-        }
     }
 }
 
@@ -211,7 +232,7 @@ void gs_recordProgress(gs_entity_t* self)
         // make a flashy LED effect
         self->gameData->ledValue = 2170;
         // set that bit to 1
-        self->gameData->gossipProgress[NVSgroup] |= (1 << NVSbit);
+        self->gameData->gossipProgress[NVSgroup] |= ((int32_t)1 << NVSbit);
         // save it to nvs
         char nvsKey[20];
         sprintf(nvsKey, "%s%d", gs_key_gossipProgress, NVSgroup);
@@ -253,10 +274,10 @@ void gs_drawGossip(gs_entity_t* self)
     uint16_t typeAmount = data->progress / FRAMES_PER_CHAR;
     char display[typeAmount + 5];
 
-    if (data->talkySnooze)
+    if (self->gameData->submode == GS_AMA_SUBMODE && data->talkySnooze)
     {
         char temp[75];
-        snprintf(temp, sizeof(display), "They don't pay me enough. Why don't you just come back in %02d minutes?",
+        snprintf(temp, sizeof(display), "That took a lot of effort. Why don't you just come back in %02d minutes?",
                  (1800 - data->amaDiff) / 60 + 1);
         strncpy(display, temp, typeAmount);
     }
@@ -275,20 +296,20 @@ void gs_drawGossip(gs_entity_t* self)
         textX = 19;
         textY = 50;
         drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX + 2,
-                         TFT_HEIGHT - textY);
+                         TFT_HEIGHT + 1);
         textX = 18;
         textY = 49;
         drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX,
-                         TFT_HEIGHT - textY - 2);
+                         TFT_HEIGHT + 1);
         textX = 18;
         textY = 51;
         drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX,
-                         TFT_HEIGHT - textY + 2);
+                         TFT_HEIGHT + 2);
 
         textX = 18;
         textY = 50;
         drawTextWordWrap(&self->gameData->font_gossip, c445, display, &textX, &textY, TFT_WIDTH - textX,
-                         TFT_HEIGHT - textY);
+                         TFT_HEIGHT + 1);
     }
 }
 
@@ -1526,7 +1547,23 @@ void gs_updateCrystalBall(gs_entity_t* self)
 void gs_drawCrystalBall(gs_entity_t* self)
 {
     gs_crystalBall_t* cbData = (gs_crystalBall_t*)self->data;
-    SETUP_FOR_TURBO();
+
+    // checks time approximately once per second for limiting useage time of double data
+    if (!self->gameData->gossipBuff && gs_randomInt(-58, 1))
+    {
+        // If it has been at least 20 minutes and the clock is on 25-30 or 55-60 minutes, grant one 100% shake
+        // prevents cheaters from constantly changing the system time to get buffs.
+        time_t now          = time(NULL);
+        struct tm* timeInfo = localtime(&now);
+        if ((int)difftime(now, self->gameData->buffTimeStamp) > 1200
+            && ((timeInfo->tm_min >= 25 && timeInfo->tm_min < 30) || (timeInfo->tm_min >= 55 && timeInfo->tm_min < 60)))
+        {
+            self->gameData->gossipBuff    = true;
+            size_t buffTimeStampSize      = sizeof(self->gameData->buffTimeStamp);
+            self->gameData->buffTimeStamp = now;
+            writeNvsBlob("buffTimeStamp", &self->gameData->buffTimeStamp, buffTimeStampSize);
+        }
+    }
 
     int w               = 128;
     int h               = 128;
@@ -1581,20 +1618,48 @@ void gs_drawCrystalBall(gs_entity_t* self)
     drawWsg(&self->gameData->assets[self->assetIndex].frames[0], 140, 122, true, false, 0);
     drawWsg(&self->gameData->assets[self->assetIndex].frames[1], 76, 3, false, false, 0);
 
-    int16_t xOff = 10;
-    int16_t yOff = 50;
     if (self->gameData->attendeesMisery >= 0)
     {
-        drawTextWordWrapCentered(&self->gameData->font_big, c543, cbData->dynamicText, &xOff, &yOff, 270, yOff + 80);
+        if (self->gameData->gossipBuff)
+        {
+            if (cbData->colorScaling < cTransparent)
+            {
+                int denominator = GOSSIP_COUNT - 1;
+                float numerator
+                    = (float)(denominator - trophyGetSavedValue(&(*self->gameData->trophyData)[THE_PROPHECY_TROPH]));
+                cbData->colorScaling = (int)(cTransparent * numerator / denominator);
+                cbData->colorScaling += cbData->buff;
+                cbData->buff         = CLAMP(cbData->buff, 0, cTransparent);
+                cbData->colorScaling = CLAMP(cbData->colorScaling, 0, cTransparent);
+                if (gs_randomInt(-58, 1))
+                {
+                    cbData->buff++;
+                }
+                sprintf(cbData->dynamicText, "%.1f%%\n", cbData->colorScaling * (float)100 / cTransparent);
+            }
+        }
+        else
+        {
+            cbData->buff = 0;
+        }
+        int16_t xOff = 10;
+        int16_t yOff = 50;
+        drawTextWordWrapCentered(&self->gameData->font_big, c555, cbData->dynamicText, &xOff, &yOff, 270, yOff + 80);
+        xOff = 10;
+        yOff = 50;
+        drawTextWordWrapCentered(&self->gameData->font_big_outline, c543, cbData->dynamicText, &xOff, &yOff, 270,
+                                 yOff + 80);
         xOff = 10;
         yOff = 204;
-        drawTextWordWrapCentered(&self->gameData->font_gossip, c543, "chance to hear new gossip", &xOff, &yOff, 270,
-                                 TFT_HEIGHT + 1);
+        drawTextWordWrapCentered(&self->gameData->font_gossip, c543,
+                                 self->gameData->gossipBuff ? "Your next shake is guaranteed to roll new gossip."
+                                                            : "chance to hear new gossip",
+                                 &xOff, &yOff, 270, TFT_HEIGHT + 1);
     }
     else
     {
-        xOff = 10;
-        yOff = 204;
+        int16_t xOff = 10;
+        int16_t yOff = 204;
         drawTextWordWrapCentered(&self->gameData->font_gossip, c543, cbData->dynamicText, &xOff, &yOff, 270,
                                  TFT_HEIGHT + 1);
     }
@@ -1626,6 +1691,7 @@ void gs_updateWind(gs_entity_t* self)
             int32_t sqDist = sqMagVec2d(subVec2d(grass->pos, self->pos));
             if (sqDist < 6553600)
             {
+                //-nan is outside the range of representable values of type 'int'
                 grass->gameFramesPerAnimationFrame = CLAMP((((int)sqrt((double)sqDist)) >> 6), 5, 255);
                 grass->paused                      = false;
             }
