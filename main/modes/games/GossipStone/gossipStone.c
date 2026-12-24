@@ -646,6 +646,8 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gs_loadAsset(GRASS_A0_WSG, 4, &gameData->assets[GS_GRASS_A_ASSET]);
             gs_loadAsset(GRASS_B0_WSG, 4, &gameData->assets[GS_GRASS_B_ASSET]);
             gs_loadAsset(GRASS_C0_WSG, 4, &gameData->assets[GS_GRASS_C_ASSET]);
+            gs_loadAsset(SNOW_0_WSG, 10, &gameData->assets[GS_SNOW_ASSET]);
+            gs_loadAsset(RAIN_0_WSG, 10, &gameData->assets[GS_RAIN_ASSET]);
 
             node_t* gossipStoneNode = gs_findLastNodeOfType(gameData->entityManager.gossipStone, GS_GOSSIP_STONE_DATA);
             gs_entity_t* skyGradient

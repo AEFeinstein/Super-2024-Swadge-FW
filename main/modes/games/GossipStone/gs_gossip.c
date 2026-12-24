@@ -57,30 +57,33 @@ const char* moonList[MOON_COUNT] = {
 
 const char* tipsList[TIPS_COUNT] = {
     "So you found one of my secrets.",
-    "Looks like you're starting to have a hard time completing the Prophecy.",
+    "Looks like you're starting to have a hard time completing The Prophecy.",
     "What can I say? Rocks talk in mysterious ways.",
     "Well here's something about crystalomancy: take a look at the crystal ball during the minutes of :25-29 or :55-59 on every hour as you are able.",
-    "Keep an open mind and check for changes in the menu if you ever feel stuck again.",
+    "Keep an open mind and check for changes in the whole game if you ever feel stuck again.",
 };
 
 const char* dlcList[DLC_COUNT] = {
     "Downloading DLC text...",
     "One moment",
+    "Another secret!"
     "This is the dev of Talky Rocky speaking, James Albracht.",
     "Every year I feel each game I work on does not reach its full potential due to the incessant march of time. Maybe some year I can take a few years to make a really good game, untethered from the stressful holiday crunch of an upcoming January.",
-    "I was moved by watching The Odyssey with my Dad this year, and inspired to make something with progressively deeper layers of significance. And I don't think I quite delivered what I had in my mind, but I hope I came close.",
-    "Odysseus lost some of his men at each step of his journey, and as he had to acknowledge each of their sacrifices individually, the importance of his quest was amplified. And in the same way, I know I lost players to each annoying feature of Talky Rocky.",
-    "I'm sure only a few of you passed through the hidden layers. And that's okay because it coorelates with an impactful experience. I also struggled to develop features in secrecy from my friends in order to preserve a few elements of its magic.",
+    "I was moved by watching The Odyssey with my Father this year, and inspired to make something with progressively deeper layers of significance. And I don't think I quite delivered what I had in my mind, but I hope I came close.",
+    "Odysseus lost some of his men at each step of his journey, and as he had to acknowledge each of their sacrifices individually, the importance of his quest was amplified. And in the same way, I know many attendees may not see the swadge message you would have liked them to see.",
+    "We are all connected, and it may just happen that just the right person was told THREE TIMES in a row to bring a diet coke to that one random booth, and they actually did it.",
+    "I'm sure only a few of you passed through the hidden layers deep in this game. And that's okay because it is even more special to you. I also struggled to develop features in secrecy from my friends in order to preserve a few elements of its magic.",
     "When I tried to describe what Talky Rocky would become in our swadge meeting, I was asked to implement a bypass for anybody to get to the end of the game after the festival.",
     "But that would conflict with the design pillars of Talky Rocky which are 1. hidden secrets, 2. leaning into wuwu aesthetics (divinations, horoscopes, esotericism, etc...), and 3. providing content that may keep you entertained well after the festival ended.",
     "The most important thing about volunteer swadge work for me is that I can ignore the creative instructions of anybody else. The most annoying thing is that I never have the time to really make any of the hardware gimmicks shine.",
-    "So these feelings capture the dichotomy betweeen isolation and teamwork. There is a balance between the two where a developer successfully pivots designs to synergize better with whatever the rest of the team is doing for any year. And that is the key to unlocking a good swadge project.",
+    "So these feelings capture a dichotomy betweeen isolation and teamwork. There is a balance between the two where a developer successfully pivots designs to synergize better with whatever the rest of the team is doing for any year. And that is the key to unlocking a good swadge project.",
     "You should know too, especially in the age of AI that the thoughts in your brain are worth protecting. But think through them a little bit before you defend yourself amongst your peers.",
     "Anyways, this team is really incredible because they will help with technical or creative shortcomings. And in the end, they will allow a game to release to the magfest audience - if it builds.",
     "Everybody in this world has something to teach you.",
-    "And even though Talky Rocky was just a silly swadge mode and not even a real game, I am certain you all kept each other entertained with your comments that made it into the swadge.",
+    "And even though Talky Rocky was not even a real game, I am certain you all kept each other entertained with your comments that made it into the swadge.",
     "To me, it was fun to keep people on the magfest discord uninformed on the request for swadge-universe comments, and to pull as much of your unedited text in as possible. Your satisfyingly out of context quotes truly kept me motivated as the deadline loomed near.",
     "So most importantly, this \"game\" is special because of each of you who participated in various ways. Thank you.",
+    "In addition to everyone who provided messages, I thank Livingston Rampey, Newmajoe, and Steven (Fawful) for music. Andy Goth for weather animations. And Adam Feinstein for tirelessly reviewing pull requests."
 };
 
 const char* gossipList[GOSSIP_COUNT] = {
@@ -101,7 +104,8 @@ const char* gossipList[GOSSIP_COUNT] = {
     "Check everything in my Talky Rocky menu whenever you are feeling stuck. Submodes may be added based on your misery.",
     "Everybody petition MAGFast for a Talky Rocky speedrun by Swadgeman in 2028.",
     "Put me in the freezer for 2 minutes. Trust me, human.",
-    "Come hear Doria's Lullaby with the weirdest instruments we could manage at Small Ensemble Showcase."
+    "Come hear Doria's Lullaby with the weirdest instruments we could manage at Small Ensemble Showcase.",
+    "Just so you know, you can press B to leave me. But don't do that, baby. I neeeed you.",
     //end of James lines
     "Human only things you say.... Hmmmm....",
     "I heard there was a Pickle Party Friday night in the Atrium...",
