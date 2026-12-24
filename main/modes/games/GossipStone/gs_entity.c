@@ -1866,7 +1866,73 @@ void gs_drawHill(gs_entity_t* self)
                 - self->gameData->assets[self->assetIndex].originX;
     int32_t y = ((self->pos.y - self->gameData->entityManager.camera.pos.y) >> DECIMAL_BITS) + (TFT_HEIGHT >> 1)
                 - self->gameData->assets[self->assetIndex].originY;
-    drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y);
+    if (self->gameData->snowing)
+    {
+        drawWsgPaletteSimple(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y,
+                             &self->gameData->snowPal);
+    }
+    else
+    {
+        drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y);
+    }
+}
+
+void gs_drawGrass(gs_entity_t* self)
+{
+    int32_t x = ((self->pos.x - self->gameData->entityManager.camera.pos.x) >> DECIMAL_BITS) + (TFT_WIDTH >> 1)
+                - self->gameData->assets[self->assetIndex].originX;
+    int32_t y = ((self->pos.y - self->gameData->entityManager.camera.pos.y) >> DECIMAL_BITS) + (TFT_HEIGHT >> 1)
+                - self->gameData->assets[self->assetIndex].originY;
+    if (self->gameData->snowing)
+    {
+        drawWsgPaletteSimple(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y,
+                             &self->gameData->snowPal);
+    }
+    else
+    {
+        drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y);
+    }
+}
+
+void gs_updateSnow(gs_entity_t* self)
+{
+#if defined(__XTENSA__) // only on hardware
+    if (readTemperatureSensor() < 21)
+    {
+        self->gameData->snowing = true;
+    }
+#endif
+    return;
+}
+
+void gs_drawSnow(gs_entity_t* self)
+{
+    if (!self->gameData->snowing)
+    {
+        return;
+    }
+
+    int8_t offsetY = -((self->gameData->entityManager.camera.pos.y >> DECIMAL_BITS)
+                       % self->gameData->assets[self->assetIndex].frames[0].h);
+    int8_t offset  = -((self->gameData->entityManager.camera.pos.x >> DECIMAL_BITS)
+                       % self->gameData->assets[self->assetIndex].frames[0].w);
+    if (self->gameData->entityManager.camera.pos.y < 0)
+    {
+        offset -= self->gameData->assets[self->assetIndex].frames[0].h;
+    }
+    if (self->gameData->entityManager.camera.pos.x < 0)
+    {
+        offset -= self->gameData->assets[self->assetIndex].frames[0].w;
+    }
+    for (int i = 0; i < TFT_WIDTH / self->gameData->assets[self->assetIndex].frames[0].w + 1; i++)
+    {
+        for (int j = 0; j < TFT_WIDTH / self->gameData->assets[self->assetIndex].frames[0].h + 1; j++)
+        {
+            int32_t x = i * self->gameData->assets[self->assetIndex].frames[0].w + offset;
+            int32_t y = j * self->gameData->assets[self->assetIndex].frames[0].h + offsetY;
+            drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y);
+        }
+    }
 }
 
 void gs_updateParticle(gs_entity_t* self)
@@ -2099,6 +2165,7 @@ void gs_spawnOneGrass(gs_entity_t* self)
             addVec2d(self->gameData->entityManager.camera.pos, (vec_t){screenPos.x * 16, screenPos.y * 16}),
             self->gameData);
     }
+    grass->drawFunction          = gs_drawGrass;
     grass->currentAnimationFrame = gs_randomInt(0, 3);
     grass->animationTimer        = gs_randomInt(0, 255);
 }

@@ -72,6 +72,9 @@ typedef struct gs_gameData_t
 
     // If true, the next shake gives new gossip and this becomes false.
     bool gossipBuff;
+    // True if the thermometer has gone below 21
+    bool snowing;
+    wsgPalette_t snowPal;
 } gs_gameData_t;
 
 //==============================================================================
