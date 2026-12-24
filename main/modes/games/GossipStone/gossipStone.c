@@ -10,6 +10,7 @@
 #include "gs_gossip.h"
 #include "gs_utility.h"
 #include "hdw-tft.h"
+#include "settingsManager.h"
 
 //==============================================================================
 // Defines
@@ -192,7 +193,10 @@ void gs_populateMenu(void)
         addSingleItemToMenu(gameData->menu, gs_tipsStr);
     }
     // DLC
-    addSingleItemToMenu(gameData->menu, gs_dlcStr);
+    if (getTalkyDlcSetting())
+    {
+        addSingleItemToMenu(gameData->menu, gs_dlcStr);
+    }
     // Exit
     addSingleItemToMenu(gameData->menu, gs_ExitStr);
 }
