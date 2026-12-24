@@ -309,6 +309,7 @@ static void gs_loadAssets(void)
     gs_loadAsset(MOON_TILE_0_WSG, 15, &gameData->assets[GS_MOON_TILE_ASSET]);
     gs_loadAsset(STAR_0_WSG, 14, &gameData->assets[GS_STAR_ASSET]); // anim sequences 0-5, 6, 7-12, 13, 10
     gs_loadAsset(SNOW_0_WSG, 10, &gameData->assets[GS_SNOW_ASSET]);
+    gs_loadAsset(RAIN_0_WSG, 10, &gameData->assets[GS_RAIN_ASSET]);
 }
 
 static void gs_initializeGame(void)
@@ -630,10 +631,14 @@ void gs_submodeStateEnter(gs_submode_t submode)
             hill->drawFunction = gs_drawHill;
             hill->dataType     = GS_HILL_DATA;
 
-            gs_entity_t* snow = gs_createEntity(&gameData->entityManager, 0, GS_LOOPING_ANIMATION, false, GS_SNOW_ASSET,
+            gs_entity_t* snow = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION, false, GS_SNOW_ASSET,
                                                 8, (vec_t){0xFFFF, 0xFFFF}, gameData);
             snow->updateFunction = gs_updateSnow;
             snow->drawFunction   = gs_drawSnow;
+
+            gs_entity_t* rain = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION, false, GS_RAIN_ASSET,
+                                    2, (vec_t){0xFFFF, 0xFFFF}, gameData);
+            rain->updateFunction = gs_updateRain;
 
             gs_gossipStone_t* gsData = (gs_gossipStone_t*)gameData->entityManager.gossipStone->data;
             gsData->vel              = (vec_t){0, 0};

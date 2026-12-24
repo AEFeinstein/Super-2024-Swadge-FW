@@ -237,5 +237,7 @@ void gs_switchMoonSubmode(gs_entity_t* self);
 void gs_updateWind(gs_entity_t* self);
 void gs_drawWindDebug(gs_entity_t* self);
 void gs_spawnOneGrass(gs_entity_t* self);
+void gs_updateRain(gs_entity_t* self);
+void gs_drawRain(gs_entity_t* self);
 void gs_updateSnow(gs_entity_t* self);
 void gs_drawSnow(gs_entity_t* self);

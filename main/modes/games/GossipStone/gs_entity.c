@@ -1532,24 +1532,20 @@ void gs_drawGrass(gs_entity_t* self)
     }
 }
 
-void gs_updateSnow(gs_entity_t* self)
+void gs_updateRain(gs_entity_t* self)
 {
-#if defined(__XTENSA__) // only on hardware
-    if (readTemperatureSensor() < 21)
+    if(self->gameData->snowing)
     {
-        self->gameData->snowing = true;
+        self->drawFunction = NULL;
     }
-#endif
-    return;
+    else
+    {
+        self->drawFunction = gs_drawRain;
+    }
 }
 
-void gs_drawSnow(gs_entity_t* self)
+void gs_drawRain(gs_entity_t* self)
 {
-    if (!self->gameData->snowing)
-    {
-        return;
-    }
-
     int8_t offsetY = -((self->gameData->entityManager.camera.pos.y >> DECIMAL_BITS)
                        % self->gameData->assets[self->assetIndex].frames[0].h);
     int8_t offset  = -((self->gameData->entityManager.camera.pos.x >> DECIMAL_BITS)
@@ -1572,6 +1568,27 @@ void gs_drawSnow(gs_entity_t* self)
         }
     }
 }
+
+void gs_updateSnow(gs_entity_t* self)
+{
+#if defined(__XTENSA__) // only on hardware
+    if (readTemperatureSensor() < 21)
+    {
+        self->gameData->snowing = true;
+    }
+#endif
+    return;
+}
+
+void gs_drawSnow(gs_entity_t* self)
+{
+    if (!self->gameData->snowing)
+    {
+        return;
+    }
+    gs_drawRain(self);
+}
+
 
 void gs_updateParticle(gs_entity_t* self)
 {
