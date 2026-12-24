@@ -91,7 +91,7 @@ swadgeMode_t gossipStoneMode = {.modeName = gs_ModeName, // Assign the name we c
                                 .overrideUsb = false, // Overrides the default USB behavior. This is helpful for the
                                                       // game controller mode but unlikely to be useful for your game.
                                 .usesAccelerometer = true,  // If we're using motion controls
-                                .usesThermometer   = false, // If we're using the internal thermometer
+                                .usesThermometer   = true,  // Snow records readings from the internal thermometer
                                 .overrideSelectBtn = false, // The select/Menu button has a default behavior. If you
                                                             // want to override it, you can set this to true but you'll
                                                             // need to re-implement the 'return to main menu' behavior.
@@ -118,7 +118,11 @@ static void gs_enterMode(void)
 {
     setFrameRateUs(16666);
 
-    gameData             = (gs_gameData_t*)heap_caps_calloc(1, sizeof(gs_gameData_t), MALLOC_CAP_8BIT);
+    gameData = (gs_gameData_t*)heap_caps_calloc(1, sizeof(gs_gameData_t), MALLOC_CAP_8BIT);
+    wsgPaletteReset(&gameData->snowPal);
+    wsgPaletteSet(&gameData->snowPal, c231, c555);
+    wsgPaletteSet(&gameData->snowPal, c010, c345);
+    wsgPaletteSet(&gameData->snowPal, c351, c321);
     gameData->trophyData = &gs_trophies;
 
     gs_initializeEntityManager(&gameData->entityManager, gameData);
@@ -303,6 +307,7 @@ static void gs_loadAssets(void)
     gs_loadAsset(FLAME_DOUBLE_0_WSG, 6, &gameData->assets[GS_FLAME_DOUBLE_ASSET]);
     gs_loadAsset(MOON_TILE_0_WSG, 15, &gameData->assets[GS_MOON_TILE_ASSET]);
     gs_loadAsset(STAR_0_WSG, 14, &gameData->assets[GS_STAR_ASSET]); // anim sequences 0-5, 6, 7-12, 13, 10
+    gs_loadAsset(SNOW_0_WSG, 10, &gameData->assets[GS_SNOW_ASSET]);
 }
 
 static void gs_initializeGame(void)
@@ -499,6 +504,7 @@ void gs_submodeStateExit(void)
             case GS_GRASS_A_ASSET:
             case GS_GRASS_B_ASSET:
             case GS_GRASS_C_ASSET:
+            case GS_SNOW_ASSET:
                 gs_freeData(curNode->val);
                 gs_freeAsset(&gameData->assets[((gs_entity_t*)curNode->val)->assetIndex]);
                 removeEntry(gameData->entityManager.entities, curNode);
@@ -545,6 +551,7 @@ void gs_submodeStateExit(void)
 // Sets up entities for a new submode
 void gs_submodeStateEnter(gs_submode_t submode)
 {
+    gameData->snowing    = false;
     gameData->submode    = submode;
     gameData->newSubmode = submode;
     gs_gossip_t* gData   = (gs_gossip_t*)gameData->entityManager.gossip->data;
@@ -621,6 +628,11 @@ void gs_submodeStateEnter(gs_submode_t submode)
                                         GS_HILL_ASSET, 1, (vec_t){0xFFFF, 0xFFFF + (102 << DECIMAL_BITS)}, gameData);
             hill->drawFunction = gs_drawHill;
             hill->dataType     = GS_HILL_DATA;
+
+            gs_entity_t* snow = gs_createEntity(&gameData->entityManager, 0, GS_LOOPING_ANIMATION, false, GS_SNOW_ASSET,
+                                                8, (vec_t){0xFFFF, 0xFFFF}, gameData);
+            snow->updateFunction = gs_updateSnow;
+            snow->drawFunction   = gs_drawSnow;
 
             gs_gossipStone_t* gsData = (gs_gossipStone_t*)gameData->entityManager.gossipStone->data;
             gsData->vel              = (vec_t){0, 0};
