@@ -1227,11 +1227,9 @@ int32_t rayPlayerIsShielding(ray_t* ray)
  */
 rectangle_t rayGetPlayerBB(ray_t* ray)
 {
-    // Hyut is 20x20, so ignore rotation
-
-    // Hardcode numbers to avoid math. TO_FX(1) is 20px
-    // Subtracting 13 is a hair more than 1px (12.8) and is necessary so Hyut can slide through 20px doors
-    static const int32_t sz = TO_FX(1) - 13;
+    // Hyut is 20x20 (one cell), so ignore rotation
+    // Make bounding box 7/8 rather than 1 to fit into one-cell-wide spaces
+    static const int32_t sz = TO_FX_FRAC(7, 8);
 
     rectangle_t bb;
     bb.width  = sz;
