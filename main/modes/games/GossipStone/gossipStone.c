@@ -236,7 +236,8 @@ static void gs_mainLoop(int64_t elapsedUs)
         }
     }
 
-    getTouchLinear(gameData->touchState, ARRAY_SIZE(gameData->touchState));
+    getTouchLinear(gameData->touchState,
+                   sizeof(gameData->touchState) / sizeof(gameData->touchState[0]));
 
     if (gameData->submode == GS_MOON_SUBMODE)
     {
