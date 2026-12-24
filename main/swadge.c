@@ -230,6 +230,8 @@
 #include <soc/rtc_cntl_reg.h>
 #include <soc/gpio_num.h>
 #include <driver/rtc_io.h>
+#include <FreeRTOS.h>
+#include <freertos/task.h>
 
 #include "advanced_usb_control.h"
 #include "shapes.h"
@@ -289,6 +291,7 @@ static uint32_t samp_iir = 0;
 // Function declarations
 //==============================================================================
 
+static void swadgeMain(void* arg);
 static void swadgeModeEspNowRecvCb(const esp_now_recv_info_t* esp_now_info, const uint8_t* data, uint8_t len,
                                    int8_t rssi);
 static void swadgeModeEspNowSendCb(const uint8_t* mac_addr, esp_now_send_status_t status);
@@ -304,6 +307,33 @@ static void dacCallback(int16_t* samples, int16_t len);
  * The main entry point for firmware. This initializes the system and runs the main loop
  */
 void app_main(void)
+{
+    if (CONFIG_SOC_CPU_CORES_NUM >= 2)
+    {
+        // Create task on second core
+        TaskHandle_t task;
+        xTaskCreatePinnedToCore(swadgeMain,               // Task function
+                                "swadge_main",            // task name
+                                4096,                     // stack depth
+                                NULL,                     // parameters
+                                configMAX_PRIORITIES - 1, // priority
+                                &task,                    // handle
+                                1                         // cpu core
+        );
+    }
+    else
+    {
+        // Run on this core
+        swadgeMain(NULL);
+    }
+}
+
+/**
+ * @brief Main function for the Swadge
+ *
+ * @param arg unused
+ */
+static void swadgeMain(void* arg __attribute__((unused)))
 {
 #if defined(CONFIG_DEBUG_OUTPUT_UART_SAO)
     // Redirect UART if configured and able
