@@ -119,31 +119,53 @@
 #define SFX_HOLE_VOLUME                 0x3F
 #define SFX_SELECT_VOLUME               0x3f
 
+#define LED_DURATION_GOAL               250
+#define LED_DURATION_BAD                500
+#define LED_DURATION_WIN                2000
+#define FADE_SPEED                      2
+
+#define LED_OFF                         0
+#define LED_GREEN                       1
+#define LED_RED                         2
+#define LED_BLUE                        3
+
 #ifndef M_PIf
     #define M_PIf ((float)M_PI)
 #endif
 
-static const char bombadeetleModeName[]            = "Bombadeetle";
-static const char bombadeetleNVSNamespaceKey[]     = "bombadeetle";
-static const char bombadeetleNVSLevelMaxKey[]      = "levelMax";
-static const char bombadeetleNVSTileKey[]          = "bTileSet";
-static const char bombadeetleNVSBackgroundKey[]    = "bMovingBackground";
-static const char bombadeetleNVSWallKey[]          = "bUsingWalls";
+static const char bombadeetleModeName[]             = "Bombadeetle";
+static const char bombadeetleNVSNamespaceKey[]      = "bombadeetle";
+static const char bombadeetleNVSLevelMaxKey[]       = "levelMax";
+static const char bombadeetleNVSTileKey[]           = "bTileSet";
+static const char bombadeetleNVSBackgroundKey[]     = "bMovingBackground";
+static const char bombadeetleNVSWallKey[]           = "bUsingWalls";
 
 
-static const char bombadeetleMenuStr[]             = "Bombadeetle Bitesize Bowling";
-static const char bombadeetlePlayStr[]             = "Play";
-static const char bombadeetleResetStr[]            = "Reset";
-static const char bombadeetleSettingStr[]          = "Settings";
-static const char bombadeetleConfirmStr[]          = "Really Reset Data";
-static const char bombadeetleTileStr[]             = "Tile Set";
-static const char bombadeetleMovingBGStr[]         = "Background:";
-static const char bombadeetleBordersStr[]         = "Borders:";
-static const char bombadeetleExitStr[]             = "Exit";
+static const char bombadeetleMenuStr[]              = "Bombadeetle Bitesize Bowling";
+static const char bombadeetlePlayStr[]              = "Play";
+static const char bombadeetleResetStr[]             = "Reset";
+static const char bombadeetleSettingStr[]           = "Settings";
+static const char bombadeetleConfirmStr[]           = "Really Reset Data";
+static const char bombadeetleTileStr[]              = "Tile Set";
+static const char bombadeetleMovingBGStr[]          = "Background:";
+static const char bombadeetleBordersStr[]           = "Borders:";
+static const char bombadeetleExitStr[]              = "Exit";
 static const char* const bombadeetleBackgroundOptions[]       = {"Still","Moving" };
-static const char* const bombadeetleWallOptions[]  = {"Walls", "Gates", "Borders"};
-static const int32_t bombadeetleBGSettings[]       = {0, 1};
-static const int32_t bombadeetleWallSettings[]       = {0, 1, 2};
+static const char* const bombadeetleWallOptions[]   = {"Walls", "Gates", "Borders"};
+static const int32_t bombadeetleBGSettings[]        = {0, 1};
+static const int32_t bombadeetleWallSettings[]      = {0, 1, 2};
+
+// static const int8_t bombadeetleGoalGreen[]            = {102, 153, 0};
+static const int8_t bombadeetleGoalBlue[]             = {153, 204, 255};
+static const int8_t bombadeetleGoalRed[]              = {255, 0, 0};
+
+
+static const led_t bombadeetleGoalGreenLed            = 
+{
+    .r = 102,
+    .g = 153,
+    .b = 0
+};
 
 const trophyData_t bombadeetleTrophies[] ={
     {
@@ -349,6 +371,7 @@ bool bombadeetleSaveLevelMax(void);
 static void bombadeetleAdditionalSettings(void);
 
 static uint16_t bombadeetleGetTitleWidth(const font_t* font, const char* text, int max);
+static void bombadeetleLEDGoal(int8_t color);
 static void bombadeetleGetLevelData(uint8_t index);
 
 const trophySettings_t bombadeetleTrophySettings = {
@@ -443,6 +466,7 @@ void bombadeetleGameEnter(void)
     bombadeetle->mainSelectIndex      = 0;
     bombadeetle->stageSelectPageIndex = 0;
     bombadeetle->instructionsPage     = 0;
+    bombadeetle->ledTimer             = 0;
 
     bombadeetle->gameSpeed      = DEFAULT_MOVE_AMOUNT;
     bombadeetle->cursorMoveTime = 0;
@@ -852,6 +876,8 @@ static void bombadeetleCheckBombadeetles(bool update)
             bombadeetle->goalTime                    = 0;
 
             midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, HIGH_TOM, 0x7F);
+            bombadeetleLEDGoal(LED_BLUE);
+
             ESP_LOGI(TAG, "GOAL");
         }
 
@@ -975,8 +1001,11 @@ static void bombadeetleCheckShloogs(bool update)
 
         if (tile & GOAL)
         {
+
+
             ESP_LOGI(TAG, "BAD GOAL :(!");
             bombadeetleOnCollision();
+            bombadeetleLEDGoal(LED_RED);
 
             bombadeetle->collisionX = (bombadeetle->shloogs[idx].locX - 8);
             bombadeetle->collisionY = (bombadeetle->shloogs[idx].locY - SHLOOG_HEIGHT_OFFSET - 8);
@@ -1036,6 +1065,61 @@ static void bombadeetleCheckShloogs(bool update)
             }
         }
     }
+}
+
+static void bombadeetleLEDGoal(int8_t color)
+{
+    //TODO: Ask how to fix this
+    // I can't get this to work
+    // if (false == bombadeetle->renderer->ledsOn) 
+    // {
+    //     ESP_LOGI(TAG, "NO LEDS!");
+    //     return;
+    // }
+
+    led_t newColor;
+    switch (color)
+    {
+        case LED_BLUE:
+            bombadeetle->ledTimer = LED_DURATION_GOAL;
+            newColor.r = bombadeetleGoalBlue[0];
+            newColor.g = bombadeetleGoalBlue[1];
+            newColor.b = bombadeetleGoalBlue[2];
+            break;
+        case LED_RED:        
+            bombadeetle->ledTimer = LED_DURATION_BAD;
+            newColor.r = bombadeetleGoalRed[0];
+            newColor.g = bombadeetleGoalRed[1];
+            newColor.b = bombadeetleGoalRed[2];
+            break;
+        case LED_GREEN:
+            bombadeetle->ledTimer = LED_DURATION_WIN;
+            newColor = bombadeetleGoalGreenLed;
+            // newColor.r = bombadeetleGoalGreen[0];
+            // newColor.g = bombadeetleGoalGreen[1];
+            // newColor.b = bombadeetleGoalGreen[2];
+            ESP_LOGI(TAG, "Here?");
+            break;
+            
+        default:
+        case LED_OFF:
+            newColor.r = 0;
+            newColor.g = 0;
+            newColor.b = 0;
+            break;
+    }
+    bombadeetle->ledColor    = newColor;
+    bombadeetle->ledDuration = bombadeetle->ledTimer;
+
+    for(int i = 0; i < CONFIG_NUM_LEDS; i++)
+    {
+        bombadeetle->renderer->leds[i].r = newColor.r;
+        bombadeetle->renderer->leds[i].g = newColor.g;
+        bombadeetle->renderer->leds[i].b = newColor.b;
+    }
+    // // Set LEDs
+    // setLedsFromBg(bombadeetle->renderer, elapsedUs);
+    setLeds(bombadeetle->renderer->leds, CONFIG_NUM_LEDS);
 }
 
 static void bombadeetleOnCollision()
@@ -1298,6 +1382,7 @@ static void bombadeetleSwadgeMenuLoop(int16_t elapsedUs)
         }
     }
 
+
     // When exiting the menu, this still gets called one last time.
     if (!bombadeetle->gameStarted)
     {
@@ -1314,40 +1399,24 @@ static void bombadeetleMenuLoop(int64_t elapsedUs)
 {
     buttonEvt_t evt;
 
+    if (bombadeetle->renderer->ledsOn)
+    {
+
+        for(int i = 0; i < CONFIG_NUM_LEDS; i++)
+        {
+            bombadeetle->renderer->leds[i].r = 0;
+            bombadeetle->renderer->leds[i].g = 0;
+            bombadeetle->renderer->leds[i].b = 0;
+        }
+
+        // // Set LEDs
+        setLeds(bombadeetle->renderer->leds, CONFIG_NUM_LEDS);
+    }
+
     while (checkButtonQueueWrapper(&evt))
     {
         if (evt.down)
         {
-            //SFX WORKS
-            // HIGH_BONGO
-            // ACOUSTIC_SNARE
-            // VIBRASLAP - Bombadeetle in hole
-            //SIDE_STICK
-            //HAND_CLAP
-            //CLOSED_HI_HAT
-            //PEDAL_HI_HAT
-            //OPEN_HI_HAT - Sounds like a crash
-            //LOW_MID_TOM - Sounds like a beep
-            //HIGH_MID_TOM
-            //CRASH_CYMBAL_1
-            //HIGH_TOM
-            //RIDE_CYMBAL_1 - Works but sounds awful
-            //TAMBOURINE
-            //COWBELL - 
-            //SPLASH_CYMBAL
-            //RIDE_CYMBAL_2 - Works but sounds awful
-            //CRASH_CYMBAL_2
-            //LOW_BONGO
-            //MARACAS
-            //SHORT_WHISTLE
-            //LONG_WHISTLE
-            //SHORT_GUIRO
-            //LONG_GUIRO
-            //CLAVES - Select sound
-            //HIGH_WOODBLOCK
-            //LOW_WOODBLOCK
-            //OPEN_CUICA - Teleport?
-            //MUTE_TRIANGLE
             if (evt.button & PB_DOWN)
             {
                 
@@ -1795,13 +1864,60 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
         return;
     }
 
+    if (bombadeetle->renderer->ledsOn && bombadeetle->ledTimer > 0)
+    {
+        // ESP_LOGI(TAG, "%d", bombadeetle->ledTimer);
+        bombadeetle->ledTimer      -= tick;
+
+        for(int i = 0; i < CONFIG_NUM_LEDS; i++)
+        {
+            if (bombadeetle->renderer->leds[i].r >= FADE_SPEED && (bombadeetle->ledTimer > 0) )
+            {
+                bombadeetle->renderer->leds[i].r -= FADE_SPEED;
+            }
+            else
+            {
+                bombadeetle->renderer->leds[i].r = 0;
+            }
+
+            if (bombadeetle->renderer->leds[i].g >= FADE_SPEED && (bombadeetle->ledTimer > 0) )
+            {
+                bombadeetle->renderer->leds[i].g -= FADE_SPEED;
+            }
+            else
+            {
+                bombadeetle->renderer->leds[i].g = 0;
+            }
+
+            if (bombadeetle->renderer->leds[i].b >= FADE_SPEED && (bombadeetle->ledTimer > 0) )
+            {
+                bombadeetle->renderer->leds[i].b -= FADE_SPEED;
+            }
+            else
+            {
+                bombadeetle->renderer->leds[i].b = 0;
+            }
+        }
+
+
+        if (bombadeetle->ledTimer < 0) 
+        {
+            ESP_LOGI(TAG, "Done!");
+            bombadeetle->ledTimer = 0;    
+        }
+    }
+
     bombadeetle->animationTime += tick;
     if (bombadeetle->animationTime > ANIMATIONSPEED)
     {
         bombadeetle->animationTime -= ANIMATIONSPEED;
 
-        bombadeetle->backgroundOffset += bombadeetle->backgroundSpeed;
-        bombadeetle->backgroundOffset %= 16;
+        if (bombadeetle->backgroundMoving)
+        {
+            bombadeetle->backgroundOffset += bombadeetle->backgroundSpeed;
+            bombadeetle->backgroundOffset %= 16;
+        }
+        
 
         bombadeetle->teleporterFrame++;
         bombadeetle->teleporterFrame %= ARRAY_SIZE(bombadeetleTeleporter);
@@ -2280,6 +2396,7 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
             ESP_LOGI(TAG, "WIN!");
             bombadeetle->state       = STATE_WIN;
             bombadeetle->successTime = 0;
+            bombadeetleLEDGoal(LED_GREEN);
 
             bool hasTeleporter = false;
             for (int i = 0; i < GRIDHEIGHT * GRIDWIDTH; i ++)
@@ -2293,6 +2410,7 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
             if (hasTeleporter && bombadeetle->teleporterUse == false)
             {
                 ESP_LOGI(TAG, "FINE! Don't use my teleporters.");
+                trophyUpdate(&bombadeetleTrophies[BT_NOTELEPORTS], true, true);
             }
 
             //Check if all arrows were used
@@ -2380,6 +2498,11 @@ static void bombadeetleDrawBackground()
             drawWsgSimple(&bombadeetle->backgroundTile, (x * 16) + bombadeetle->backgroundOffset,
             (y * 16) + bombadeetle->backgroundOffset);
         }
+    }
+
+    if (bombadeetle->renderer->ledsOn)
+    {
+        setLeds(bombadeetle->renderer->leds, CONFIG_NUM_LEDS);
     }
 }
 
