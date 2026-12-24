@@ -95,7 +95,7 @@ void gs_updateGossip(gs_entity_t* self)
         data->onDialogueFinished(self);
     }
     int target = strlen(data->messageList[data->index]) * FRAMES_PER_CHAR;
-    if (self->gameData->submode == GS_PROPHECY_SUBMODE && data->talkySnooze)
+    if (self->gameData->submode == GS_AMA_SUBMODE && data->talkySnooze)
     {
         target = 70 * FRAMES_PER_CHAR;
     }
@@ -2075,7 +2075,7 @@ void gs_drawCrystalBall(gs_entity_t* self)
         drawTextWordWrapCentered(&self->gameData->font_big, c555, cbData->dynamicText, &xOff, &yOff, 270, yOff + 80);
         xOff = 10;
         yOff = 50;
-        drawTextWordWrapCentered(&self->gameData->font_big_outline, c543, cbData->dynamicText, &xOff, &yOff, 270,
+        drawTextWordWrapCentered(&self->gameData->font_big_outline, c532, cbData->dynamicText, &xOff, &yOff, 270,
                                  yOff + 80);
         xOff = 10;
         yOff = 204;
