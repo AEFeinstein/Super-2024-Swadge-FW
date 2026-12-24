@@ -75,6 +75,9 @@ typedef struct gs_gameData_t
     // True if the thermometer has gone below 21
     bool snowing;
     wsgPalette_t snowPal;
+
+    midiFile_t midis[7];
+    int curTrack;
 } gs_gameData_t;
 
 //==============================================================================

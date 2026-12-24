@@ -1532,18 +1532,6 @@ void gs_drawGrass(gs_entity_t* self)
     }
 }
 
-void gs_updateRain(gs_entity_t* self)
-{
-    if(self->gameData->snowing)
-    {
-        self->drawFunction = NULL;
-    }
-    else
-    {
-        self->drawFunction = gs_drawRain;
-    }
-}
-
 void gs_drawRain(gs_entity_t* self)
 {
     int8_t offsetY = -((self->gameData->entityManager.camera.pos.y >> DECIMAL_BITS)
@@ -1575,6 +1563,17 @@ void gs_updateSnow(gs_entity_t* self)
     if (readTemperatureSensor() < 21)
     {
         self->gameData->snowing = true;
+        //Set rain off.
+        node_t* cur = gameData->entityManager.entities->first;
+        while(cur)
+        {
+            if(((gs_entity_t*)cur->val)->assetIndex == GS_RAIN_ASSET)
+            {
+                ((gs_entity_t*)cur->val)->drawFunction = NULL;
+                break;
+            }
+            cur = cur->next;
+        }
     }
 #endif
     return;

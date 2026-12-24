@@ -47,6 +47,7 @@ static void gs_initializeGame(void);
 static void gs_freeAssets(void);
 static void gs_BackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
 static void gs_updateLEDs(void);
+static void midiDoneCb(void);
 bool gs_menuCb(const char* label, bool selected, uint32_t value, menu_t* menu);
 void gs_switchState(gs_submode_t submode);
 void gs_submodeStateExit(void);
@@ -119,6 +120,19 @@ static void gs_enterMode(void)
     setFrameRateUs(16666);
 
     gameData = (gs_gameData_t*)heap_caps_calloc(1, sizeof(gs_gameData_t), MALLOC_CAP_8BIT);
+
+    loadMidiFile(TR_MYSTICAL_GOSSIP_MID, &gameData->midis[0], true);
+    loadMidiFile(TR_ROCK_TALK_MID, &gameData->midis[1], true);
+    loadMidiFile(TR_OVERTURE_OBSIDIAN_MID, &gameData->midis[2], true);
+    loadMidiFile(TR_TURKEY_MID, &gameData->midis[3], true);
+    loadMidiFile(TR_ROMANCE_OF_MINE_MID, &gameData->midis[4], true);
+    loadMidiFile(TR_MOON_BOUNCE_MID, &gameData->midis[5], true);
+    loadMidiFile(TR_MOON_ROCK_MID, &gameData->midis[6], true);
+
+    gameData->curTrack = gs_randomInt(0,2);
+
+    globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
+
     wsgPaletteReset(&gameData->snowPal);
     wsgPaletteSet(&gameData->snowPal, c231, c555);
     wsgPaletteSet(&gameData->snowPal, c010, c345);
@@ -169,6 +183,30 @@ static void gs_enterMode(void)
     gs_initializeGame();
 }
 
+static void midiDoneCb(void)
+{
+    if(gameData->curTrack < 3)
+    {
+        gameData->curTrack++;
+        if(gameData->curTrack == 3)
+        {
+            gameData->curTrack = 0;
+        }
+    }
+    //Set rain on or off.
+    node_t* cur = gameData->entityManager.entities->first;
+    while(cur)
+    {
+        if(((gs_entity_t*)cur->val)->assetIndex == GS_RAIN_ASSET)
+        {
+            ((gs_entity_t*)cur->val)->drawFunction = (gameData->curTrack == 2 && !gameData->snowing) ? gs_drawRain : NULL;
+            break;
+        }
+        cur = cur->next;
+    }
+    globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
+}
+
 void gs_populateMenu(void)
 {
     removeAllItemsFromMenu(gameData->menu);
@@ -212,6 +250,10 @@ void gs_setAssetMetaData(void)
 static void gs_exitMode(void)
 {
     gs_freeAssets();
+    for(int i = 0; i < sizeof(gameData->midis) / sizeof(gameData->midis[0]); i++)
+    {
+        unloadMidiFile(&gameData->midis[i]);
+    }
     gs_freeEntityManager(&gameData->entityManager);
     // Free the fonts
     freeFont(&gameData->font_gossip);
@@ -507,6 +549,7 @@ void gs_submodeStateExit(void)
             case GS_GRASS_B_ASSET:
             case GS_GRASS_C_ASSET:
             case GS_SNOW_ASSET:
+            case GS_RAIN_ASSET:
                 gs_freeData(curNode->val);
                 gs_freeAsset(&gameData->assets[((gs_entity_t*)curNode->val)->assetIndex]);
                 removeEntry(gameData->entityManager.entities, curNode);
@@ -631,14 +674,17 @@ void gs_submodeStateEnter(gs_submode_t submode)
             hill->drawFunction = gs_drawHill;
             hill->dataType     = GS_HILL_DATA;
 
-            gs_entity_t* snow = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION, false, GS_SNOW_ASSET,
-                                                8, (vec_t){0xFFFF, 0xFFFF}, gameData);
-            snow->updateFunction = gs_updateSnow;
-            snow->drawFunction   = gs_drawSnow;
+            if(submode != GS_CRYSTAL_SUBMODE)
+            {
+                gs_entity_t* rain = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION, false, GS_RAIN_ASSET,
+                                        2, (vec_t){0xFFFF, 0xFFFF}, gameData);
+                rain->drawFunction = (gameData->curTrack == 2 && !gameData->snowing)  ? gs_drawRain : NULL;
 
-            gs_entity_t* rain = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION, false, GS_RAIN_ASSET,
-                                    2, (vec_t){0xFFFF, 0xFFFF}, gameData);
-            rain->updateFunction = gs_updateRain;
+                gs_entity_t* snow = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION, false, GS_SNOW_ASSET,
+                                                    8, (vec_t){0xFFFF, 0xFFFF}, gameData);
+                snow->updateFunction = gs_updateSnow;
+                snow->drawFunction   = gs_drawSnow;
+            }
 
             gs_gossipStone_t* gsData = (gs_gossipStone_t*)gameData->entityManager.gossipStone->data;
             gsData->vel              = (vec_t){0, 0};
