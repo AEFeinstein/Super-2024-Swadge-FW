@@ -74,6 +74,15 @@ const trophyData_t mainMenuTrophies[] = {
         .identifier  = &roboRunnerMode,
     },
     {
+        .title       = "EeEeEeEeEeEe",
+        .description = "Opened Ftheremin for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &thereminMode,
+    },
+    {
         .title       = "A jukebox hero",
         .description = "Opened Jukebox for the first time",
         .image       = NO_IMAGE_SET,
