@@ -172,6 +172,7 @@ typedef struct
     char dynamicText[60];
     uint8_t colorScaling;
     uint8_t radiusShift;
+    uint16_t buff;
 } gs_crystalBall_t;
 
 typedef struct
