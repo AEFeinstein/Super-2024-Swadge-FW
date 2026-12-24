@@ -26,8 +26,10 @@
     // Fairy Rechargeable battery-monitor thresholds, measured using benchtop power supply @2.94V & 4.2V
     // This was the lowest the Swadge still functioned, i increased the numbers slightly for a buffer. Battery Datasheet
     // gives Minimum discharge cutoff @2.75V.
-    #define FAIRY_BATT_EMPTY_RAW 600
-    #define FAIRY_BATT_FULL_RAW  700
+    #define FAIRY_BATT_EMPTY_RAW     600
+    #define FAIRY_BATT_FULL_RAW      700
+    #define FAIRY_BATT_CHG_NOTIF_RAW 620 // corresponds to 10% SoC or 3.6V for the INR18650L22 battery
+    #define FAIRY_BATT_CHG_NOTIF_PCT 10  // corresponds to 619 on ADC or 3.6V for the INR18650L22 battery
 
     // Bits returned by getCh32v003Chargemon()
     #define CH32_CHARGE_STANDBY (1u << 0)
@@ -56,7 +58,19 @@ static adc_cali_handle_t adc_cali_handle = NULL;
 /// @brief True if the ADC is initialized, false if it is not
 static bool is_initialized = false;
 
-#ifndef CONFIG_HARDWARE_FAIRY
+#ifdef CONFIG_HARDWARE_FAIRY
+/// @brief ADC value read on CH32 vs estimation of SoC % for the INR18650L22 battery
+
+typedef struct
+{
+    uint16_t adc;
+    uint8_t soc;
+} SocLookup_t;
+
+static const SocLookup_t soc_lookup[]
+    = {{600, 0}, {602, 5}, {619, 10}, {636, 15}, {654, 30}, {671, 60}, {688, 85}, {700, 100}};
+
+#else
 /// @brief A history of raw ADC readings
 static int adc_raw[2][10];
 /// @brief A history of calibrated voltage ADC readings
@@ -202,7 +216,11 @@ batteryStatus_t readBatteryStatus(void)
     }
 
     status.valid = batteryPercentFromReading(rawVoltage, FAIRY_BATT_EMPTY_RAW, FAIRY_BATT_FULL_RAW, &status.percent);
-
+    if (status.percent <= FAIRY_BATT_CHG_NOTIF_PCT)
+    {
+        // draw box on top of screen stating battery is low and needs charging
+        // play low health midi
+    }
 #else
 
     int measuredMv = -1;
@@ -238,19 +256,50 @@ static bool batteryPercentFromReading(int reading, int emptyReading, int fullRea
     {
         return false;
     }
+#ifdef CONFIG_HARDWARE_FAIRY
+    // use the SoC map
+    int percent;
 
+    for (int z = 0; z < 8; z++)
+    {
+        ESP_LOGI("BATT", "Testing value %d corresponding to Z %d", soc_lookup[z].adc, z);
+        if (reading <= soc_lookup[z].adc)
+        {
+            if (z == 0)
+            // how are you alive?
+            {
+                return false;
+            }
+            // Protect for an ADC reading > our lookup table 100% or the max raw threshold of the battery
+            if (z == 7 || reading >= FAIRY_BATT_FULL_RAW)
+            {
+                percent = 100;
+                break;
+            }
+
+            // linear interpolate between soc_lookup[z] and soc_lookup[z-1] to estimate SoC
+            percent = soc_lookup[z].soc * (soc_lookup[z].soc - soc_lookup[z - 1].soc)
+                      / (soc_lookup[z].adc - soc_lookup[z - 1].adc);
+            ESP_LOGI("BATT", "Percentage estimate is %d", percent);
+        }
+    }
+
+#else
+    // Linear interpolation of battery percentage
     int percent = (reading - emptyReading) * 100 / (fullReading - emptyReading);
-
-    if (percent < 0)
+#endif
+    if (percent <= 0)
     {
         percent = 0;
     }
-    else if (percent > 100)
+    else if (percent >= 100)
     {
         percent = 100;
     }
 
     *percentOut = percent;
+    ESP_LOGI("BATT", "ADC Reading is %d", reading);
+
     return true;
 }
 
