@@ -157,6 +157,10 @@ typedef struct
     int8_t grid[GRIDHEIGHT * GRIDWIDTH]; // I don't like this.
     int8_t map[GRIDHEIGHT * GRIDWIDTH];
 
+    int32_t ledTimer;
+    int32_t ledDuration;
+    led_t ledColor;
+
     bombadeetleEntity_t* bombadeetles;
     bombadeetleEntity_t* shloogs;
 
@@ -176,6 +180,7 @@ typedef enum
     BT_MORE_OR_LESS,
     BT_COMPLETE,
     BT_TRACKLOOP,
+    BT_NOTELEPORTS,
 } bombadeetleTrophyType;
 
 
