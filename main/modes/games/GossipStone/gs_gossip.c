@@ -101,6 +101,7 @@ const char* gossipList[GOSSIP_COUNT] = {
     "Check everything in my Talky Rocky menu whenever you are feeling stuck. Submodes may be added based on your misery.",
     "Everybody petition MAGFast for a Talky Rocky speedrun by Swadgeman in 2028.",
     "Put me in the freezer for 2 minutes. Trust me, human.",
+    "Come hear Doria's Lullaby with the weirdest instruments we could manage at Small Ensemble Showcase."
     //end of James lines
     "Human only things you say.... Hmmmm....",
     "I heard there was a Pickle Party Friday night in the Atrium...",
