@@ -123,6 +123,9 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
             {
                 // Hyut already in the party or not ready yet, don't spawn
                 heap_caps_free(newObj);
+                // And open all doors. Warning, the map may be partially loaded
+                // so make sure any doors you want open come before Hyut
+                hyutOpenDoors(ray);
                 return;
             }
             break;

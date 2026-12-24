@@ -1035,10 +1035,13 @@ rayMapCellType_t rayGetDefaultDoor(void)
         {
             return BG_DOOR_DUNGEON;
         }
+        case MS_FOREST:
+        {
+            return BG_DOOR_TREES;
+        }
         default:
         {
             return BG_DOOR_DUNGEON;
         }
     }
-    return BG_DOOR_DUNGEON;
 }
