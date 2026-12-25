@@ -47,6 +47,7 @@ typedef struct
     uint32_t batteryRawSampleCount;
     uint32_t batteryRawAverage;
     bool batteryRawAverageReady;
+    batteryStatus_t battStat;
 #endif
 } mainMenu_t;
 
@@ -542,8 +543,10 @@ static bool mainMenuCb(const char* label, bool selected, uint32_t settingVal, me
 #ifdef CONFIG_HARDWARE_FAIRY
 static void sampleBatteryCalibration(int64_t elapsedUs)
 {
+
+    mainMenu->battStat = readBatteryStatus();
     mainMenu->batteryAverageTimerUs += elapsedUs;
-    mainMenu->batteryRawSum += getCh32v003Vmon();
+    mainMenu->batteryRawSum += mainMenu->battStat.adc;
     mainMenu->batteryRawSampleCount++;
 
     if (mainMenu->batteryAverageTimerUs >= 5000000 && mainMenu->batteryRawSampleCount > 0)
@@ -589,8 +592,8 @@ static void updateBatteryCalibrationLabels(void)
 
     if (mainMenu->batteryRawAverageReady)
     {
-        snprintf(mainMenu->batteryRawLabel, sizeof(mainMenu->batteryRawLabel), "Battery avg: %lu",
-                 (unsigned long)mainMenu->batteryRawAverage);
+        snprintf(mainMenu->batteryRawLabel, sizeof(mainMenu->batteryRawLabel), "Battery avg: %lu and pct: %lu",
+                 (unsigned long)mainMenu->batteryRawAverage, (unsigned long)mainMenu->battStat.percent);
     }
     else
     {
