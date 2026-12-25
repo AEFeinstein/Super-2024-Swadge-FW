@@ -279,23 +279,24 @@ static bool batteryPercentFromReading(int reading, int emptyReading, int fullRea
     }
 #ifdef CONFIG_HARDWARE_FAIRY
     // use the SoC map
-    int percent = 0;
-    for (int z = 0; z < 8; z++)
-    {
-        if (reading <= soc_lookup[z].adc)
-        {
-            if (z == 0)
-            // how are you alive?
-            {
-                break;
-                return false;
-            }
-            // linear interpolate between soc_lookup[z] and soc_lookup[z-1] to estimate SoC
-            percent = soc_lookup[z].soc * (soc_lookup[z].soc - soc_lookup[z - 1].soc)
-                      / (soc_lookup[z].adc - soc_lookup[z - 1].adc);
-                      break;
+        int percent = 0;
 
+        if (reading >= FAIRY_BATT_FULL_RAW)
+        {
+            percent = 100;
         }
+        else
+        {
+            for (int z = 1; z < 8; z++)
+            {
+                if (reading <= soc_lookup[z].adc)
+                {
+                    percent = soc_lookup[z - 1].soc
+                            + ((reading - soc_lookup[z - 1].adc) * (soc_lookup[z].soc - soc_lookup[z - 1].soc))
+                                    / (soc_lookup[z].adc - soc_lookup[z - 1].adc);
+                    break;
+                }
+            }
         if(reading > FAIRY_BATT_FULL_RAW){
             percent = 100;
         }
