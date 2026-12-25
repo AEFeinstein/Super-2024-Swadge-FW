@@ -86,6 +86,7 @@ typedef struct gs_gameData_t
 
 void gs_populateMenu(void);
 void gs_setAssetMetaData(void);
+void midiDoneCb(void);
 
 //==============================================================================
 // Externs

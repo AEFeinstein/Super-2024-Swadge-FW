@@ -47,7 +47,6 @@ static void gs_initializeGame(void);
 static void gs_freeAssets(void);
 static void gs_BackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
 static void gs_updateLEDs(void);
-static void midiDoneCb(void);
 bool gs_menuCb(const char* label, bool selected, uint32_t value, menu_t* menu);
 void gs_switchState(gs_submode_t submode);
 void gs_submodeStateExit(void);
@@ -117,7 +116,7 @@ gs_gameData_t* gameData;
 
 static void gs_enterMode(void)
 {
-    setFrameRateUs(16666);
+    setFrameRateUs(16666);//16666 3333
 
     gameData = (gs_gameData_t*)heap_caps_calloc(1, sizeof(gs_gameData_t), MALLOC_CAP_8BIT);
 
@@ -183,7 +182,7 @@ static void gs_enterMode(void)
     gs_initializeGame();
 }
 
-static void midiDoneCb(void)
+void midiDoneCb(void)
 {
     if(gameData->curTrack < 3)
     {
