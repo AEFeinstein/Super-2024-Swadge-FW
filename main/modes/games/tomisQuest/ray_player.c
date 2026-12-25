@@ -231,7 +231,11 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
                         ray->ps.swordActive  = true;
                         // Increment swing ID to hit stuff again
                         ray->ps.swordSwingId++;
-                        raySetLedAnim(ray, TQ_LED_SWORD);
+
+                        if (ray->p.i.haveEwiOfTime)
+                        {
+                            raySetLedAnim(ray, TQ_LED_SWORD);
+                        }
 
                         // Cancel any shields
                         ray->ps.shieldTimerUs = 0;
