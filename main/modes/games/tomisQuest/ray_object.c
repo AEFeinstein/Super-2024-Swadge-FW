@@ -10,6 +10,7 @@
 #include "ray_dialog.h"
 #include "ray_script.h"
 #include "ray_enemy.h"
+#include "ray_leds.h"
 
 //==============================================================================
 // Function Prototypes
@@ -94,11 +95,13 @@ void rayCreateBullet(ray_t* ray, rayMapCellType_t bulletType, q24_8 posX, q24_8 
                 case OBJ_BULLET_BOOMERANG:
                 {
                     globalMidiPlayerPlaySong(&ray->sfx_p_boomerang, MIDI_SFX);
+                    raySetLedAnim(ray, TQ_LED_BOOMERANG);
                     break;
                 }
                 case OBJ_BULLET_ARROW:
                 {
                     globalMidiPlayerPlaySong(&ray->sfx_p_arrow, MIDI_SFX);
+                    raySetLedAnim(ray, TQ_LED_ARROW);
                     break;
                 }
                 default:
@@ -684,6 +687,8 @@ void checkRayCollisions(ray_t* ray)
         }
         else if (OBJ_BULLET_BOMB == bullet->c.type && bullet->c.bound.radius > 0) // Player's exploded bomb
         {
+            raySetLedAnim(ray, TQ_LED_BOMB);
+
             // Make a circle for the explosion
             circle_t bomb = rayGetObjCirc(&bullet->c);
 

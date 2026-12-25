@@ -21,6 +21,7 @@
 #include "ray_turntable.h"
 #include "ray_cutscene.h"
 #include "ray_final_pic.h"
+#include "ray_leds.h"
 
 //==============================================================================
 // Function Prototypes
@@ -469,60 +470,10 @@ static void rayMainLoop(int64_t elapsedUs)
         ray->blinkTimer += BLINK_US;
     }
 
-    // 0 is red
-    // 85 is green
-    // 170 is blue
-    // If the LED is not at the target hue
-    if (ray->ledHue != ray->targetLedHue)
+    if (RAY_MENU != ray->screen)
     {
-        ray->ledTimer -= elapsedUs;
-        while (0 >= ray->ledTimer)
-        {
-            ray->ledTimer += 7812;
-
-            // Find the decision point to either increment or decrement to the target
-            int32_t decisionPoint = (ray->targetLedHue + 128) % 256;
-            bool shouldIncrement  = false;
-            if (decisionPoint < ray->targetLedHue)
-            {
-                if ((decisionPoint < ray->ledHue) && (ray->ledHue < ray->targetLedHue))
-                {
-                    shouldIncrement = true;
-                }
-                else
-                {
-                    shouldIncrement = false;
-                }
-            }
-            else
-            {
-                if ((ray->targetLedHue < ray->ledHue) && (ray->ledHue < decisionPoint))
-                {
-                    shouldIncrement = false;
-                }
-                else
-                {
-                    shouldIncrement = true;
-                }
-            }
-
-            // Adjust the hue with wraparound
-            if (shouldIncrement)
-            {
-                ray->ledHue = (ray->ledHue + 1) % 255;
-            }
-            else
-            {
-                if (0 == ray->ledHue)
-                {
-                    ray->ledHue = 255;
-                }
-                else
-                {
-                    ray->ledHue--;
-                }
-            }
-        }
+        // Animate LEDs regardless of screen
+        rayAnimateLeds(ray, elapsedUs);
     }
 
     switch (ray->screen)
@@ -829,9 +780,6 @@ void rayStartGame(void)
         ray->p.cameraTarget   = loadedCameraTarget;
         ray->p.cameraScripted = loadedCameraScripted;
     }
-
-    // Set the default hue (blue)
-    ray->targetLedHue = 170;
 
     // Set the initial screen
     raySwitchToScreen(RAY_GAME);
