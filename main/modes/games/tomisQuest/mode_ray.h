@@ -455,6 +455,16 @@ typedef enum
     MS_BUILDING,
 } mapStyle_t;
 
+typedef enum
+{
+    TQ_LED_NONE,
+    TQ_LED_SWORD,
+    TQ_LED_JUMP,
+    TQ_LED_BOMB,
+    TQ_LED_ARROW,
+    TQ_LED_BOOMERANG,
+} rayLedAnim_t;
+
 //==============================================================================
 // Structs
 //==============================================================================
@@ -958,9 +968,12 @@ typedef struct rayGame
     midiFile_t song_shave_and_a_haircut;   ///<
     midiFile_t song_zeldas_lullaby;        ///<
 
-    int32_t ledTimer;     ///< A timer to change LED hue
-    int32_t ledHue;       ///< The current LED hue
-    int32_t targetLedHue; ///< The target LED hue
+    int32_t ledTimer;          ///< A timer to change LED hue
+    bool ledLowHealth;         ///< True to show low health pulse, false otherwise
+    int32_t ledLowHealthTimer; ///< A timer for low health pulse
+    uint16_t ledLowHealthVal;  ///< The value for the low health pulse
+    rayLedAnim_t ledAnim;      ///< The current LED animation
+    uint32_t ledVar;           ///< Random variable used by LED animations
 
     credits_t credits; ///< Credits shown when the game is won
 

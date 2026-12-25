@@ -14,6 +14,7 @@
 #include "ray_enemy.h"
 #include "ray_dialog.h"
 #include "ray_tex_manager.h"
+#include "ray_leds.h"
 
 //==============================================================================
 // Defines
@@ -130,6 +131,7 @@ bool initializePlayer(ray_t* ray)
 
     // Always reload with full health
     ray->p.health = ray->p.maxHealth;
+    enableLowHealthLeds(ray, false);
 
     // Initial touch state is negative
     ray->ps.ts.initialTouchPos = -1;
@@ -213,6 +215,7 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
                 if (ray->p.i.haveJumpBoots && !rayPlayerIsJumping(ray))
                 {
                     ray->ps.jumpVel = -TO_FX_FRAC(5, 8);
+                    raySetLedAnim(ray, TQ_LED_JUMP);
                 }
             }
             // The A button swings the sword, if there is one
@@ -228,6 +231,7 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
                         ray->ps.swordActive  = true;
                         // Increment swing ID to hit stuff again
                         ray->ps.swordSwingId++;
+                        raySetLedAnim(ray, TQ_LED_SWORD);
 
                         // Cancel any shields
                         ray->ps.shieldTimerUs = 0;
@@ -870,6 +874,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             if (ray->p.health < ray->p.maxHealth)
             {
                 ray->p.health++;
+                enableLowHealthLeds(ray, false);
             }
             // Don't save for each heart
             saveAfterObtain = false;
@@ -1003,11 +1008,13 @@ bool rayPlayerDecrementHealth(ray_t* ray, int32_t health)
         // Decrement health
         ray->p.health -= health;
 
+        if (1 == ray->p.health)
+        {
+            enableLowHealthLeds(ray, true);
+        }
+
         // Play SFX
         globalMidiPlayerPlaySong(&ray->sfx_p_damage, MIDI_SFX);
-
-        // Make LEDs red
-        ray->ledHue = 0;
     }
 
     // Check for death happens not in the middle of processing because
