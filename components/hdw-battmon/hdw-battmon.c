@@ -27,9 +27,10 @@
     // This was the lowest the Swadge still functioned, i increased the numbers slightly for a buffer. Battery Datasheet
     // gives Minimum discharge cutoff @2.75V.
     #define FAIRY_BATT_EMPTY_RAW     600
-    #define FAIRY_BATT_FULL_RAW      700
-    #define FAIRY_BATT_CHG_NOTIF_RAW 620 // corresponds to 10% SoC or 3.6V for the INR18650L22 battery
-    #define FAIRY_BATT_CHG_NOTIF_PCT 10  // corresponds to 619 on ADC or 3.6V for the INR18650L22 battery
+    #define FAIRY_BATT_FULL_RAW      900
+    #define FAIRY_BATT_CHG_NOTIF_RAW 770 // corresponds to 10% SoC or 3.6V for the INR18650L22 battery
+    #define FAIRY_BATT_CHG_NOTIF_PCT 10  // corresponds to 770 on ADC or 3.6V for the INR18650L22 battery
+    #define FAIRY_BATT_NUMSAMPLES_ADC 8 //define the number of adc samples required to determine battery level
 
     // Bits returned by getCh32v003Chargemon()
     #define CH32_CHARGE_STANDBY (1u << 0)
@@ -68,7 +69,10 @@ typedef struct
 } SocLookup_t;
 
 static const SocLookup_t soc_lookup[]
-    = {{600, 0}, {602, 5}, {619, 10}, {636, 15}, {654, 30}, {671, 60}, {688, 85}, {700, 100}};
+    = {{630, 0}, {740, 5}, {770, 10}, {795, 15}, {815, 30}, {840, 60}, {860, 85}, {900, 100}};
+
+    uint32_t avgVoltage    = 0;
+    uint32_t rawVoltage    = 0;
 
 #else
 /// @brief A history of raw ADC readings
@@ -179,6 +183,7 @@ void powerUpBattmon(void)
 batteryStatus_t readBatteryStatus(void)
 {
     batteryStatus_t status = {
+        .adc         = 0,
         .percent     = 0,
         .chargeState = BATT_UNKNOWN,
         .valid       = false,
@@ -186,7 +191,18 @@ batteryStatus_t readBatteryStatus(void)
 
 #ifdef CONFIG_HARDWARE_FAIRY
 
-    uint32_t rawVoltage    = getCh32v003Vmon();
+    rawVoltage    = getCh32v003Vmon();
+
+        //exponential rolling average over 8 samples to smooth things out
+        if (avgVoltage == 0) {
+            avgVoltage = rawVoltage;
+        }
+        else {
+            avgVoltage = (avgVoltage * 7 + rawVoltage) / 8;
+        }
+
+    rawVoltage = avgVoltage; //putting it back into rawVoltage for use later/backwards compatibility
+    status.adc = rawVoltage;
     uint32_t chargeSignals = getCh32v003Chargemon();
     // ESP_LOGI(TAG, "Fairy VMON raw=%lu, charge=0x%lx", (unsigned long)rawVoltage, (unsigned long)chargeSignals);
     // //Batt Logging
@@ -216,10 +232,15 @@ batteryStatus_t readBatteryStatus(void)
     }
 
     status.valid = batteryPercentFromReading(rawVoltage, FAIRY_BATT_EMPTY_RAW, FAIRY_BATT_FULL_RAW, &status.percent);
+           
     if (status.percent <= FAIRY_BATT_CHG_NOTIF_PCT)
     {
         // draw box on top of screen stating battery is low and needs charging
         // play low health midi
+    }
+    else
+    {
+
     }
 #else
 
@@ -258,36 +279,35 @@ static bool batteryPercentFromReading(int reading, int emptyReading, int fullRea
     }
 #ifdef CONFIG_HARDWARE_FAIRY
     // use the SoC map
-    int percent;
-
+    int percent = 0;
     for (int z = 0; z < 8; z++)
     {
-        ESP_LOGI("BATT", "Testing value %d corresponding to Z %d", soc_lookup[z].adc, z);
         if (reading <= soc_lookup[z].adc)
         {
             if (z == 0)
             // how are you alive?
             {
+                break;
                 return false;
             }
-            // Protect for an ADC reading > our lookup table 100% or the max raw threshold of the battery
-            if (z == 7 || reading >= FAIRY_BATT_FULL_RAW)
-            {
-                percent = 100;
-                break;
-            }
-
             // linear interpolate between soc_lookup[z] and soc_lookup[z-1] to estimate SoC
             percent = soc_lookup[z].soc * (soc_lookup[z].soc - soc_lookup[z - 1].soc)
                       / (soc_lookup[z].adc - soc_lookup[z - 1].adc);
-            ESP_LOGI("BATT", "Percentage estimate is %d", percent);
+                      break;
+
         }
+        if(reading > FAIRY_BATT_FULL_RAW){
+            percent = 100;
+        }
+        
     }
+                ESP_LOGI("BATT", "Percentage estimate is %d", percent);
 
 #else
     // Linear interpolation of battery percentage
     int percent = (reading - emptyReading) * 100 / (fullReading - emptyReading);
 #endif
+
     if (percent <= 0)
     {
         percent = 0;
@@ -298,9 +318,8 @@ static bool batteryPercentFromReading(int reading, int emptyReading, int fullRea
     }
 
     *percentOut = percent;
-    ESP_LOGI("BATT", "ADC Reading is %d", reading);
-
     return true;
+
 }
 
 /**
