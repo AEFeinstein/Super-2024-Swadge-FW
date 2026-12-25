@@ -7,6 +7,35 @@
 #include "hdw-dac.h"
 #include "midiNoteFreqs.h"
 
+const midiReverbProfile_t midiReverbProfiles[] = {
+    {
+        .name         = "Atrium",
+        .tapCount     = 4,
+        .offsets      = (uint16_t[]){16013, 9019, 2517, 757},
+        .coefficients = (uint8_t[]){24, 28, 36, 44},
+    },
+    {
+        .name         = "Canyon",
+        .tapCount     = 2,
+        .offsets      = (uint16_t[]){8013, 15996},
+        .coefficients = (uint8_t[]){40, 30},
+    },
+    {
+        .name         = "Concert Hall",
+        .tapCount     = 3,
+        .offsets      = (uint16_t[]){6000, 273, 757},
+        .coefficients = (uint8_t[]){18, 32, 24},
+    },
+    {
+        .name         = "Club",
+        .tapCount     = 3,
+        .offsets      = (uint16_t[]){1537, 273, 757},
+        .coefficients = (uint8_t[]){24, 36, 18},
+    },
+};
+
+const size_t midiReverbProfileCount = ARRAY_SIZE(midiReverbProfiles);
+
 const midiTimbre_t acousticGrandPianoTimbre = {
     .type = WAVETABLE,
     .flags = TF_NONE,
@@ -36,6 +65,7 @@ const midiTimbre_t acousticGrandPianoTimbre = {
     },
     .effects = {
         .chorus = 0,
+        .reverb = 127,
     },
     .name = "Acoustic Grand Piano",
 };

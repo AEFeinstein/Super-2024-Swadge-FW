@@ -580,6 +580,9 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
         // but for 32768Hz, we need to skip every other sample to play it at the "normal" rate
     }
 #endif
+    uint32_t on
+        = (1 << voiceIdx)
+          & (states->attack | states->held | states->decay | states->sustain | states->sustenuto | states->release);
     int32_t sample = 0;
     switch (voice->sample.format)
     {
@@ -614,15 +617,12 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
             // loop if we reach the end of the sample or if the loop endpoint is set and we reach that
             // Check if we are _eligible_ for looping -- that is, not in release state.
             // We might not even have loop points or counts set! But let see anyway.
-            if (voice->sample.loopsRemaining > 0 /*&& !(states->release & (1 << voiceIdx))*/
-                && ((states->attack | states->held | states->decay | states->sustain | states->sustenuto
-                     | states->release)
-                    & (1 << voiceIdx)))
+            if (voice->sample.loopsRemaining > 0 && on)
             {
                 // we are eligible to loop!
                 // now see if we are actually at the end of the lop point...
                 // voice->sample.loopEnd will be set to length automatically if no loops are set
-                if (voice->sampleTick == voice->sample.loopEnd)
+                if (voice->sampleTick >= voice->sample.loopEnd)
                 {
                     if (!--voice->sample.loopsRemaining)
                     {
@@ -630,7 +630,7 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
                         // (e.g. in a 1-loop instrument, we play the sample to the end, decrement loopsRemaining, and
                         // get here immediately) thus, we don't actually use the loop point and continue on to the end
                         // of the samplee
-                        if (voice->sampleTick == voice->sample.length)
+                        if (voice->sampleTick >= voice->sample.length)
                         {
                             // in this case, the loop point is also the end of the sample
                             // so skip 'release' and go straight to done
@@ -652,8 +652,16 @@ static int32_t stepSampleVoice(midiVoice_t* voice, voiceStates_t* states, uint8_
                     }
                     else
                     {
-                        // Go back to the start
-                        voice->sampleTick = voice->sample.loopStart;
+                        if (on & states->release)
+                        {
+                            // Continue playing the sample, but don't loop anymore
+                            voice->sample.loopsRemaining = 0;
+                        }
+                        else
+                        {
+                            // Go back to the start
+                            voice->sampleTick = voice->sample.loopStart;
+                        }
                     }
                 }
             }
@@ -778,6 +786,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
                                       0, 0);
             voice->wave.oscillator.chorus = (timbre->effects.chorus) >> 3;
             voice->envelope               = timbre->envelope;
+            voice->reverbSend             = timbre->effects.reverb;
             break;
         }
 
@@ -786,6 +795,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
             voice->type = VOICE_WAVE_FUNC;
             swSynthInitOscillator(&voice->wave.oscillator, SHAPE_NOISE, 0, 0);
             voice->envelope = timbre->envelope;
+            voice->reverbSend             = timbre->effects.reverb;
             break;
         }
 
@@ -793,7 +803,8 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
         {
             voice->type = VOICE_WAVE_FUNC;
             swSynthInitOscillator(&voice->wave.oscillator, timbre->shape, 0, 0);
-            voice->envelope = timbre->envelope;
+            voice->envelope   = timbre->envelope;
+            voice->reverbSend = timbre->effects.reverb;
             break;
         }
 
@@ -853,6 +864,7 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
             // anyone!!
             voice->sample.loopsRemaining = sampleDef->loop ? sampleDef->loop : UINT32_MAX;
             voice->sample.error          = 0;
+            voice->reverbSend            = timbre->effects.reverb;
             memcpy(&voice->envelope, sampleEnvelope, sizeof(envelope_t));
             break;
         }
@@ -862,7 +874,8 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
             voice->type          = VOICE_PLAY_FUNC;
             voice->playFunc.func = timbre->playFunc.func;
             memset(voice->playFunc.scratch, 0, sizeof(voice->playFunc.scratch));
-            voice->envelope = timbre->envelope;
+            voice->envelope   = timbre->envelope;
+            voice->reverbSend = timbre->effects.reverb;
             break;
         }
     }
@@ -1390,6 +1403,11 @@ static void handleSysexEvent(midiPlayer_t* player, const midiSysexEvent_t* sysex
 
             break;
         }
+
+        case MMFR_MAGFEST:
+        {
+            break;
+        }
     }
 }
 
@@ -1430,6 +1448,8 @@ static void midiSongEnd(midiPlayer_t* player)
         midiAllNotesOff(player, 0);
     }
     player->songEnding = false;
+
+    memset(player->reverbBuffer, 0, sizeof(player->reverbBuffer));
 
     if (player->loop && player->mode == MIDI_FILE && player->reader.file)
     {
@@ -1476,6 +1496,8 @@ void midiPlayerReset(midiPlayer_t* player)
 {
     midiAllSoundOff(player);
     midiGmOff(player);
+    // Set default reverb profile
+    midiControlChange(player, 0, MCC_EFFECT_1_LSB, 0);
 
     // We need the tempo to not be zero, so set it to the default of 120BPM until we get a tempo event
     // 120 BPM == 500,000 microseconds per quarter note
@@ -1556,6 +1578,10 @@ int32_t midiPlayerStep(midiPlayer_t* player)
     }
 
     int32_t sample = 0;
+    //< The sample output to mix, created by a voice
+    int32_t voiceOut = 0;
+    //< The sample output to send to the reverb buffer, multiplied by its channel's reverb-send coefficient
+    int32_t reverbOut = 0;
     // Handle ADSR transitions, etc. for all voices and get a sample
     uint32_t activeVoices = player->poolVoiceStates.on | player->poolVoiceStates.held
                             | player->poolVoiceStates.sustenuto | player->poolVoiceStates.release
@@ -1564,9 +1590,10 @@ int32_t midiPlayerStep(midiPlayer_t* player)
     uint32_t anyVoices    = activeVoices;
     while (0 != activeVoices)
     {
-        uint8_t voiceIdx = __builtin_ctz(activeVoices);
-        sample += midiStepVoice(player->channels, &player->poolVoiceStates, voiceIdx, &player->poolVoices[voiceIdx],
-                                &player->percSpecialStates);
+        uint8_t voiceIdx   = __builtin_ctz(activeVoices);
+        sample += voiceOut = midiStepVoice(player->channels, &player->poolVoiceStates, voiceIdx,
+                                           &player->poolVoices[voiceIdx], &player->percSpecialStates);
+        reverbOut += voiceOut * player->poolVoices[voiceIdx].reverbSend / 127;
         activeVoices &= ~(1 << voiceIdx);
     }
 
@@ -1577,9 +1604,10 @@ int32_t midiPlayerStep(midiPlayer_t* player)
     anyVoices |= activeVoices;
     while (0 != activeVoices)
     {
-        uint8_t voiceIdx = __builtin_ctz(activeVoices);
-        sample += midiStepVoice(player->channels, &player->percVoiceStates, voiceIdx, &player->percVoices[voiceIdx],
-                                &player->percSpecialStates);
+        uint8_t voiceIdx   = __builtin_ctz(activeVoices);
+        sample += voiceOut = midiStepVoice(player->channels, &player->percVoiceStates, voiceIdx,
+                                           &player->percVoices[voiceIdx], &player->percSpecialStates);
+        reverbOut += voiceOut * player->percVoices[voiceIdx].reverbSend / 127;
         activeVoices &= ~(1 << voiceIdx);
     }
 
@@ -1589,6 +1617,22 @@ int32_t midiPlayerStep(midiPlayer_t* player)
     {
         player->tick             = newTick;
         player->forceCheckEvents = true;
+    }
+
+    if (MIDI_REVERB_BUFFER_SIZE)
+    {
+        //< The incoming output from the reverb buffer taps
+        int32_t reverbIn = 0;
+        for (int n = 0; n < MIDI_REVERB_TAP_COUNT; n++)
+        {
+            reverbIn += player->reverbBuffer[(MIDI_REVERB_BUFFER_SIZE + player->reverbPos - player->reverbTaps[n])
+                                             % MIDI_REVERB_BUFFER_SIZE]
+                        * player->reverbTapCoefficients[n] / 127;
+        }
+        sample += reverbIn;
+
+        player->reverbBuffer[player->reverbPos] = CLAMP(reverbOut + reverbIn, -32768, 32767);
+        player->reverbPos                       = (player->reverbPos + 1) % MIDI_REVERB_BUFFER_SIZE;
     }
 
     // Apply the global volume value
@@ -1729,6 +1773,9 @@ void midiAllSoundOff(midiPlayer_t* player)
         chan->held          = false;
         chan->sustenuto     = false;
     }
+
+    player->reverbPos = 0;
+    memset(player->reverbBuffer, 0, sizeof(player->reverbBuffer));
 }
 
 void midiResetChannelControllers(midiPlayer_t* player, uint8_t channel)
@@ -1818,15 +1865,13 @@ void midiAllNotesOff(midiPlayer_t* player, uint8_t channel)
 {
     midiChannel_t* chan   = &player->channels[channel];
     voiceStates_t* states = chan->percussion ? &player->percVoiceStates : &player->poolVoiceStates;
+    midiVoice_t* voices   = chan->percussion ? player->percVoices : player->poolVoices;
 
     uint32_t playingVoices = states->on | states->held;
     while (playingVoices != 0)
     {
-        // TODO / FIXME: This causes an additional search for the playing channel which is unnecessary
-        // Instead, refactor the core of midiNoteOff() into an internal midiVoiceOff() function
-        // That's probably a good idea anyway with how complicated midiNoteOff() is getting
         uint8_t voiceIdx = __builtin_ctz(playingVoices);
-        midiNoteOff(player, channel, player->poolVoices[voiceIdx].note, 0x7F);
+        soundVoiceRelease(player, &voices[voiceIdx]);
 
         playingVoices &= ~(1 << voiceIdx);
     }
@@ -2453,6 +2498,13 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
             break;
         }
 
+        // Reverb delay MSB (12)
+        case MCC_EFFECT_1_MSB:
+        {
+            // MSB for the reverb profile, which we don't use (LSB only)
+            break;
+        }
+
         // Data Entry LSB (38)
         case MCC_DATA_ENTRY_LSB:
         {
@@ -2467,6 +2519,23 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
         case MCC_VOLUME_MSB:
         {
             player->channels[channel].volume = ((val & 0x7F) << 7) | (player->channels[channel].volume & 0x7F);
+            break;
+        }
+
+        // Reverb delay LSB (44)
+        case MCC_EFFECT_1_LSB:
+        {
+            // Sets the reverb profile
+            if (val > 0 && val - 1 < midiReverbProfileCount)
+            {
+                const midiReverbProfile_t* profile = &midiReverbProfiles[val - 1];
+                ESP_LOGI("MIDI", "Selecting reverb profile %s", profile->name);
+                midiSetReverbProfile(player, profile->tapCount, profile->offsets, profile->coefficients);
+            }
+            else
+            {
+                midiSetReverbProfile(player, 0, NULL, NULL);
+            }
             break;
         }
 
@@ -2512,6 +2581,13 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
         case MCC_SOUND_CONTROL_7:
         {
             player->channels[channel].timbre.envelope.sustainVol = val;
+            break;
+        }
+
+        // Reverb (91)
+        case MCC_EFFECTS_LEVEL:
+        {
+            player->channels[channel].timbre.effects.reverb = MIN(val, 127);
             break;
         }
 
@@ -2716,6 +2792,25 @@ void midiSetParameter(midiPlayer_t* player, uint8_t channel, bool registeredPara
                 break;
             }
 
+            // Reverb Tap Coefficients
+            case 16:
+            case 17:
+            case 18:
+            case 19:
+            {
+                player->reverbTapCoefficients[param - 16] = MIN(value, 127);
+                break;
+            }
+
+            // Reverb Tap Delays
+            case 32:
+            case 33:
+            case 34:
+            case 35:
+            {
+                player->reverbTaps[param - 32] = value;
+            }
+
             default:
             {
                 // Ignore all others
@@ -2742,6 +2837,22 @@ uint16_t midiGetParameterValue(midiPlayer_t* player, uint8_t channel, bool regis
             case 10:
             {
                 return player->channels[channel].percussion ? 1 : 0;
+            }
+
+            case 16:
+            case 17:
+            case 18:
+            case 19:
+            {
+                return player->reverbTapCoefficients[param - 16];
+            }
+
+            case 32:
+            case 33:
+            case 34:
+            case 35:
+            {
+                return player->reverbTaps[param - 32];
             }
 
             default:
@@ -2786,6 +2897,22 @@ void midiPitchWheel(midiPlayer_t* player, uint8_t channel, uint16_t value)
 
         // Next!
         playingVoices &= ~voiceBit;
+    }
+}
+
+void midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t* tapOffsets,
+                          const uint8_t* tapCoefficients)
+{
+    int n;
+    for (n = 0; n < tapCount && n < MIDI_REVERB_TAP_COUNT; n++)
+    {
+        player->reverbTaps[n]            = tapOffsets[n];
+        player->reverbTapCoefficients[n] = MIN(tapCoefficients[n], 127);
+    }
+    for (; n < MIDI_REVERB_TAP_COUNT; n++)
+    {
+        player->reverbTaps[n]            = 0;
+        player->reverbTapCoefficients[n] = 0;
     }
 }
 

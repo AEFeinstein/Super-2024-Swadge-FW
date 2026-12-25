@@ -83,6 +83,9 @@
 #define MIDI_BGM 1
 // The maximum volume setting for globalMidiPlayerSetVolume()
 #define MAX_VOLUME 13
+// The maximum length of the reverb buffer
+#define MIDI_REVERB_BUFFER_SIZE 32000
+#define MIDI_REVERB_TAP_COUNT   4
 
 #define MIDI_TRUE         0x7F
 #define MIDI_FALSE        0x00
@@ -421,6 +424,7 @@ typedef enum
     MMFR_EDUCATIONAL_USE         = 0x807D,
     MMFR_UNIVERSAL_NON_REAL_TIME = 0x807E,
     MMFR_UNIVERSAL_REAL_TIME     = 0x807F,
+    MMFR_MAGFEST                 = 0x027E
 } midiManufacturerId_t;
 
 //==============================================================================
@@ -468,6 +472,9 @@ typedef struct
 {
     /// @brief The number of chorused voices to mix
     uint8_t chorus;
+
+    /// @brief The strength of reverb, 0-127
+    uint8_t reverb;
 } timbreEffects_t;
 
 /**
@@ -589,6 +596,21 @@ typedef struct
     const char* name;
 } midiTimbre_t;
 
+typedef struct
+{
+    /// @brief A human-readable name for the reverb profile
+    const char* name;
+
+    /// @brief The number of taps in the offsets and coefficients arrays
+    uint8_t tapCount;
+
+    /// @brief An array of sample-offsets for each reverb tap
+    const uint16_t* offsets;
+
+    /// @brief An array of multipliers for each reverb tap
+    const uint8_t* coefficients;
+} midiReverbProfile_t;
+
 /**
  * @brief Tracks the state of a single voice, playing a single note.
  *
@@ -629,6 +651,9 @@ typedef struct
 
     /// @brief The method for obtaining the next audio sample
     voiceType_t type;
+
+    /// @brief The amount of reverb to send to the reverb output
+    uint8_t reverbSend;
 
     union
     {
@@ -838,6 +863,15 @@ typedef struct
 
     /// @brief Force a check for MIDI events on the next sample
     bool forceCheckEvents;
+
+    /// @brief Buffer containing global reverb samples
+    int16_t reverbBuffer[MIDI_REVERB_BUFFER_SIZE];
+
+    /// @brief The position of the reverb read/write head
+    uint16_t reverbPos;
+
+    uint16_t reverbTaps[MIDI_REVERB_TAP_COUNT];
+    uint8_t reverbTapCoefficients[MIDI_REVERB_TAP_COUNT];
 } midiPlayer_t;
 
 /**
@@ -1077,6 +1111,24 @@ uint16_t midiGetParameterValue(midiPlayer_t* player, uint8_t channel, bool regis
  * @param value The pitch wheel value, from 0 to 0x3FFF (14-bits)
  */
 void midiPitchWheel(midiPlayer_t* player, uint8_t channel, uint16_t value);
+
+/**
+ * @brief Configure the player's reverb profile
+ *
+ * The MIDI player may have up to \ref MIDI_REVERB_TAP_COUNT reverb taps configured.
+ * Each tap will read the audio that was output \c offset samples ago, multiply it
+ * by \c{coefficient / 127}, and add it to the current outgoing audio sample.
+ *
+ * For example, a single tap with an offset of \c 16000 and a coefficient of \c 127 would
+ * cause audio to loop every half second, at 100% volume.
+ *
+ * @param player The MIDI player
+ * @param tapCount The number of 'taps' provided
+ * @param tapOffsets A list of delay offsets, as a number of samples, to read from the reverb buffer
+ * @param tapCoefficients A list of coefficients, which controls the volume of its respective offset's sample
+ */
+void midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t* tapOffsets,
+                          const uint8_t* tapCoefficients);
 
 /**
  * @brief Change the MIDI playback tempo
