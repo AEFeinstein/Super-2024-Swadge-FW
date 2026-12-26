@@ -1591,7 +1591,7 @@ void gs_updateSnow(gs_entity_t* self)
     {
         self->gameData->snowing = true;
         // Set rain off.
-        node_t* cur = gameData->entityManager.entities->first;
+        node_t* cur = self->gameData->entityManager.entities->first;
         while (cur)
         {
             if (((gs_entity_t*)cur->val)->assetIndex == GS_RAIN_ASSET)
