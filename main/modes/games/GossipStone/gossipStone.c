@@ -116,7 +116,7 @@ gs_gameData_t* gameData;
 
 static void gs_enterMode(void)
 {
-    setFrameRateUs(41666); // 60fps 16666 30fps 3333 24 fps 41666
+    setFrameRateUs(1000000/10); // 60fps 16666 30fps 3333 24 fps 41666
 
     gameData = (gs_gameData_t*)heap_caps_calloc(1, sizeof(gs_gameData_t), MALLOC_CAP_8BIT);
 
@@ -264,34 +264,61 @@ static void gs_exitMode(void)
 
 static void gs_mainLoop(int64_t elapsedUs)
 {
-    // Handle inputs
-    gameData->btnDownState = 0;
-    buttonEvt_t evt        = {0};
-    while (checkButtonQueueWrapper(&evt))
-    {
-        gameData->btnState = evt.state;
-        gameData->btnDownState += evt.button;
-        if (gameData->submode == GS_MENU_SUBMODE)
+    RUN_TIMER_EVERY(gameData->elapsedUs, 1000000/10, elapsedUs, {
+        // Handle inputs
+        gameData->btnDownState = 0;
+        buttonEvt_t evt        = {0};
+        while (checkButtonQueueWrapper(&evt))
         {
-            gameData->menu = menuButton(gameData->menu, evt);
+            gameData->btnState = evt.state;
+            gameData->btnDownState += evt.button;
+            if (gameData->submode == GS_MENU_SUBMODE)
+            {
+                gameData->menu = menuButton(gameData->menu, evt);
+            }
         }
-    }
 
-    getTouchLinear(gameData->touchState, sizeof(gameData->touchState) / sizeof(gameData->touchState[0]));
-
-    if (gameData->submode == GS_MOON_SUBMODE)
-    {
-        if ((gameData->btnDownState & PB_UP) && gameData->entityManager.zoom < 1)
+        getTouchLinear(gameData->touchState, sizeof(gameData->touchState) / sizeof(gameData->touchState[0]));
+        if (gameData->submode == GS_MOON_SUBMODE)
         {
-            gameData->entityManager.zoom++;
+            if ((gameData->btnDownState & PB_UP) && gameData->entityManager.zoom < 1)
+            {
+                gameData->entityManager.zoom++;
+            }
+            if ((gameData->btnDownState & PB_DOWN) && gameData->entityManager.zoom > -5)
+            {
+                gameData->entityManager.zoom--;
+            }
         }
-        if ((gameData->btnDownState & PB_DOWN) && gameData->entityManager.zoom > -5)
-        {
-            gameData->entityManager.zoom--;
-        }
-    }
 
-    // Update and Draw depending on the submode
+        // Update depending on the submode
+        switch (gameData->submode)
+        {
+            case GS_GOSSIP_SUBMODE:
+            case GS_AMA_SUBMODE:
+            case GS_TIPS_SUBMODE:
+            case GS_DLC_SUBMODE:
+            case GS_PROPHECY_SUBMODE:
+            case GS_MOON_SUBMODE:
+            case GS_CRYSTAL_SUBMODE:
+            {
+                gameData->clock += elapsedUs >> 14;
+                if (gameData->btnDownState & PB_B)
+                {
+                    gameData->newSubmode = GS_MENU_SUBMODE;
+                }
+                // update the whole engine via entity management
+                gs_updateEntities(&gameData->entityManager);
+                break;
+            }
+            default:
+            {
+                break;
+            }
+        }
+    });
+
+    // draw depending on the submode
     switch (gameData->submode)
     {
         case GS_MENU_SUBMODE:
@@ -307,14 +334,6 @@ static void gs_mainLoop(int64_t elapsedUs)
         case GS_MOON_SUBMODE:
         case GS_CRYSTAL_SUBMODE:
         {
-            gameData->elapsedUs = elapsedUs;
-            gameData->clock += elapsedUs >> 14;
-            if (gameData->btnDownState & PB_B)
-            {
-                gameData->newSubmode = GS_MENU_SUBMODE;
-            }
-            // update the whole engine via entity management
-            gs_updateEntities(&gameData->entityManager);
             gs_drawEntities(&gameData->entityManager);
             gs_updateLEDs();
             if (gameData->submode != gameData->newSubmode)
@@ -329,6 +348,7 @@ static void gs_mainLoop(int64_t elapsedUs)
             break;
         }
     }
+    DRAW_FPS_COUNTER(gameData->font_gossip);
 }
 
 static void gs_loadAssets(void)
