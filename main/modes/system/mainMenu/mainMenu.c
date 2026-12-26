@@ -37,7 +37,7 @@ typedef struct
     const swadgeMode_t* pendingMode;
 
 #ifdef CONFIG_HARDWARE_FAIRY
-    char batteryRawLabel[32];
+    char batteryRawLabel[48];
     char chargerStateLabel[32];
     char standbyPinLabel[32];
     char chargePinLabel[32];
@@ -480,7 +480,7 @@ static void fanfareFinishedCb(void)
 
 /**
  * @brief Callback for when menu items are selected
- *
+ *`
  * @param label The menu item that was selected or moved to
  * @param selected true if the item was selected, false if it was moved to
  * @param settingVal The value of the setting, if the menu item is a settings item
