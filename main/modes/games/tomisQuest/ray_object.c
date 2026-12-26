@@ -17,7 +17,8 @@
 
 static bool objectsIntersect(const rayObjCommon_t* obj1, const rayObjCommon_t* obj2);
 static void moveRayBullets(ray_t* ray, uint32_t elapsedUs);
-bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int32_t oId);
+static bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int32_t oId);
+static circle_t rayGetObjCirc(const rayObjCommon_t* obj);
 
 //==============================================================================
 // Functions
@@ -67,10 +68,9 @@ void rayCreateBullet(ray_t* ray, rayMapCellType_t bulletType, q24_8 posX, q24_8 
             }
             else
             {
-                // Width is based on the texture width as a fraction of a cell
-                newBullet->c.bound.box.w = TO_FX_FRAC(newBullet->c.sprite->w, CELL_SIZE);
-                newBullet->c.bound.box.h = TO_FX_FRAC(newBullet->c.sprite->h, CELL_SIZE);
-                // Don't set radius
+                // Other radii are estimated from averaging the width and height of the sprite
+                newBullet->c.bound.radius
+                    = TO_FX_FRAC((newBullet->c.sprite->w + newBullet->c.sprite->h) / 4, CELL_SIZE);
             }
 
             // Spawn it at the given position
@@ -87,6 +87,25 @@ void rayCreateBullet(ray_t* ray, rayMapCellType_t bulletType, q24_8 posX, q24_8 
 
             // Set the fuse
             newBullet->fuseUs = fuseUs;
+
+            // Play SFX
+            switch (bulletType)
+            {
+                case OBJ_BULLET_BOOMERANG:
+                {
+                    globalMidiPlayerPlaySong(&ray->sfx_p_boomerang, MIDI_SFX);
+                    break;
+                }
+                case OBJ_BULLET_ARROW:
+                {
+                    globalMidiPlayerPlaySong(&ray->sfx_p_arrow, MIDI_SFX);
+                    break;
+                }
+                default:
+                {
+                    break;
+                }
+            }
 
             // All done
             return;
@@ -145,6 +164,14 @@ void moveRayObjects(ray_t* ray, uint32_t elapsedUs)
 
                     if (!rectRectIntersection(rayGetPlayerBB(ray), doorBB, NULL))
                     {
+                        // Snap script locked doors shut when safe
+                        if ((BG_DOOR_SCRIPT_LOCKED == cell->type) || (BG_DOOR_SCRIPT_LOCKED == cell->doorType))
+                        {
+                            cell->type     = BG_DOOR_SCRIPT_LOCKED;
+                            cell->doorType = BG_DOOR_SCRIPT_LOCKED;
+                            cell->doorOpen = 0;
+                        }
+
                         // Close it a little more
                         if (cell->doorOpen > 0)
                         {
@@ -269,6 +296,9 @@ static void moveRayBullets(ray_t* ray, uint32_t elapsedUs)
                             // Explode by setting a positive radius
                             obj->fuseUs         = 100000;
                             obj->c.bound.radius = TO_FX(1);
+
+                            // Play SFX
+                            globalMidiPlayerPlaySong(&ray->sfx_p_bomb, MIDI_SFX);
                         }
                         else
                         {
@@ -340,7 +370,7 @@ static void moveRayBullets(ray_t* ray, uint32_t elapsedUs)
  * @param oId The object's ID
  * @return true if there was a collision, false if there wasn't
  */
-bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int32_t oId)
+static bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int32_t oId)
 {
     // Bombs don't collide with background
     if (OBJ_BULLET_BOMB == oType)
@@ -362,8 +392,24 @@ bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oType, int3
 
     rayMapCell_t* cell = &ray->map.tiles[vCell.x][vCell.y];
 
+    // If this is a sword
+    if (OBJ_ITEM_EWI == oType || OBJ_BULLET_GHOST_SWORD == oType)
+    {
+        // Check if this cell was hit by this swing ID before
+        if (cell->swordSwingId != ray->ps.swordSwingId)
+        {
+            // Save ID to not double hit
+            cell->swordSwingId = ray->ps.swordSwingId;
+        }
+        else
+        {
+            // Already hit, return
+            return false;
+        }
+    }
+
     // If the bullet hit something (but not water)
-    if ((BG_WALL_WATER != cell->type) && !isPassableCell(cell))
+    if ((BG_WALL_WATER != cell->type) && !isPassableCell(cell, false))
     {
         // If this is a player's bullet
         if (1 == oId)
@@ -528,6 +574,22 @@ rectangle_t rayGetObjBB(const rayObjCommon_t* obj)
 }
 
 /**
+ * @brief Get the bounding circle for a bullet
+ *
+ * @param obj The bullet
+ * @return A bounding circle
+ */
+static circle_t rayGetObjCirc(const rayObjCommon_t* obj)
+{
+    circle_t circ = {
+        .pos.x  = obj->posX,
+        .pos.y  = obj->posY,
+        .radius = obj->bound.radius,
+    };
+    return circ;
+}
+
+/**
  * @brief Check if two ::rayObjCommon_t intersect
  *
  * @param obj1 The first rayObjCommon_t to check for intersection
@@ -562,7 +624,7 @@ void checkRayCollisions(ray_t* ray)
         if (0 == bullet->c.id)
         {
             // An enemy's bullet
-            if (objectsIntersect(&player, &bullet->c))
+            if (circleRectIntersection(rayGetObjCirc(&bullet->c), pbb, NULL))
             {
                 // Determine the damage per-bullet and if the bullet gets deleted or reflected
                 int32_t dmg       = 0;
@@ -623,13 +685,7 @@ void checkRayCollisions(ray_t* ray)
         else if (OBJ_BULLET_BOMB == bullet->c.type && bullet->c.bound.radius > 0) // Player's exploded bomb
         {
             // Make a circle for the explosion
-            circle_t bomb = {
-                .pos = {
-                    .x = bullet->c.posX,
-                    .y = bullet->c.posY,
-                },
-                .radius = bullet->c.bound.radius,
-            };
+            circle_t bomb = rayGetObjCirc(&bullet->c);
 
             // Iterate through cracked walls
             node_t* cNode = ray->map.crackedWalls.first;
@@ -703,16 +759,17 @@ void checkRayCollisions(ray_t* ray)
     }
 
     // Get a sword line segment
-    line_t sword = rayGetSwordLineSegment(ray);
+    line_t sword        = rayGetSwordLineSegment(ray);
+    vec_t swordMidpoint = divVec2d(addVec2d(sword.p1, sword.p2), 2);
 
     // Only check the sword if it's active
-    if (ray->ps.swordActive)
+    if (ray->ps.swordActive > 0)
     {
         rayMapCellType_t type = ray->p.i.haveEwiOfTime ? OBJ_BULLET_SWORD : OBJ_BULLET_GHOST_SWORD;
         // Check for sword / background collisions
         checkBgCollision(ray, sword.p1.x, sword.p1.y, type, 1);
+        checkBgCollision(ray, swordMidpoint.x, swordMidpoint.y, type, 1);
         checkBgCollision(ray, sword.p2.x, sword.p2.y, type, 1);
-        // Don't set swordActive to false so that multiple bushes can be slashed
     }
 
     // Check if a bullet touches an enemy
@@ -721,6 +778,7 @@ void checkRayCollisions(ray_t* ray)
     {
         // Get a pointer from the linked list
         rayEnemy_t* enemy = ((rayEnemy_t*)currentNode->val);
+        rectangle_t eRect = rayGetObjBB(currentNode->val);
 
         // Iterate through all bullets
         for (uint16_t bIdx = 0; bIdx < MAX_RAY_BULLETS; bIdx++)
@@ -729,10 +787,10 @@ void checkRayCollisions(ray_t* ray)
             if (1 == bullet->c.id && bullet->c.bound.radius > 0)
             {
                 // A player's bullet
-                if (objectsIntersect(&enemy->c, &bullet->c))
+                if (circleRectIntersection(rayGetObjCirc(&bullet->c), eRect, NULL))
                 {
                     // Decrease HP based on the shot and enemy type
-                    rayEnemyGetShot(ray, enemy, bullet->c.type);
+                    rayEnemyGetShot(ray, enemy, bullet->c.type, bullet);
 
                     // de-spawn (and sword)
                     if (bullet->fuseUs < 0)
@@ -748,13 +806,18 @@ void checkRayCollisions(ray_t* ray)
         // If a sword is being swung
         if (ray->ps.swordActive > 0)
         {
-            // Get the enemy bounding box
-            // Check for a collision between bounding box and sword
-            if (rectLineIntersection(rayGetObjBB(&enemy->c), sword, NULL))
+            // If this enemy hasn't been hit with this slash yet
+            if (enemy->c.swordSwingId != ray->ps.swordSwingId)
             {
-                rayEnemyGetShot(ray, enemy, ray->p.i.haveEwiOfTime ? OBJ_BULLET_SWORD : OBJ_BULLET_GHOST_SWORD);
-                // Stop the sword swing
-                ray->ps.swordActive = false;
+                // Get the enemy bounding box
+                // Check for a collision between bounding box and sword
+                if (rectLineIntersection(rayGetObjBB(&enemy->c), sword, NULL))
+                {
+                    rayEnemyGetShot(ray, enemy, ray->p.i.haveEwiOfTime ? OBJ_BULLET_SWORD : OBJ_BULLET_GHOST_SWORD,
+                                    NULL);
+                    // Save the ID to not double-hit
+                    enemy->c.swordSwingId = ray->ps.swordSwingId;
+                }
             }
         }
 
@@ -766,8 +829,12 @@ void checkRayCollisions(ray_t* ray)
     currentNode = ray->scenery.first;
     while (currentNode != NULL)
     {
+        // Save this now to allow list iteration if the node is removed by a script
+        node_t* nextNode = currentNode->next;
+
         // Get a pointer from the linked list
         rayObjCommon_t* scenery = ((rayObjCommon_t*)currentNode->val);
+        rectangle_t sceneryBB   = rayGetObjBB(scenery);
 
         // Check if the player touches scenery
         if (objectsIntersect(&player, scenery))
@@ -782,7 +849,7 @@ void checkRayCollisions(ray_t* ray)
             if (1 == bullet->c.id)
             {
                 // A player's bullet
-                if (objectsIntersect(scenery, &bullet->c))
+                if (circleRectIntersection(rayGetObjCirc(&bullet->c), sceneryBB, NULL))
                 {
                     // De-allocate the bullet
                     memset(bullet, 0, sizeof(rayBullet_t));
@@ -790,27 +857,51 @@ void checkRayCollisions(ray_t* ray)
 
                     // Scenery was shot
                     checkScriptShootObjs(ray, scenery->id, scenery->sprite);
+
+                    // Check if the current node was removed
+                    if (!nodeInList(&ray->scenery, currentNode))
+                    {
+                        // Node was removed by script
+                        currentNode = NULL;
+                        scenery     = NULL;
+                    }
                 }
             }
         }
 
-        // If a sword is being swung
-        if (ray->ps.swordActive > 0)
+        if (NULL != scenery)
         {
-            // Check if the sword touches scenery
-            if (rectLineIntersection(rayGetObjBB(scenery), sword, NULL))
+            // If a sword is being swung
+            if (ray->ps.swordActive > 0)
             {
-                // Check
-                if (checkScriptShootObjs(ray, scenery->id, scenery->sprite))
+                // If this scenery hasn't been hit with this slash yet
+                if (scenery->swordSwingId != ray->ps.swordSwingId)
                 {
-                    // Stop the sword swing
-                    ray->ps.swordActive = false;
+                    // Check if the sword touches scenery
+                    if (rectLineIntersection(rayGetObjBB(scenery), sword, NULL))
+                    {
+                        // Check scripts
+                        checkScriptShootObjs(ray, scenery->id, scenery->sprite);
+
+                        // Check if the current node was removed
+                        if (!nodeInList(&ray->scenery, currentNode))
+                        {
+                            // Node was removed by script
+                            currentNode = NULL;
+                            scenery     = NULL;
+                        }
+                        else
+                        {
+                            // Save the ID to not double-hit
+                            scenery->swordSwingId = ray->ps.swordSwingId;
+                        }
+                    }
                 }
             }
         }
 
-        // Iterate to the next node
-        currentNode = currentNode->next;
+        // Iterate to the next node safely
+        currentNode = nextNode;
     }
 }
 
@@ -821,7 +912,7 @@ void checkRayCollisions(ray_t* ray)
  * @param bb The bounding box
  * @return true if the bounding box exists entirely in passable cells, false otherwise
  */
-bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
+bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, bool isEnemy, vec_t* collisionVec)
 {
     // Find the cells for the four corners of the bounding box
     int32_t x1 = FROM_FX(bb.pos.x);
@@ -839,7 +930,7 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
         }
         return false;
     }
-    if (y1 < 0)
+    else if (y1 < 0)
     {
         if (collisionVec)
         {
@@ -848,7 +939,7 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
         }
         return false;
     }
-    if (x2 >= ray->map.w)
+    else if (x2 >= ray->map.w)
     {
         if (collisionVec)
         {
@@ -857,7 +948,7 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
         }
         return false;
     }
-    if (y2 >= ray->map.h)
+    else if (y2 >= ray->map.h)
     {
         if (collisionVec)
         {
@@ -867,59 +958,88 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
         return false;
     }
 
-    // If we need to return a collision vector
-    if (collisionVec)
+    bool blockedCells[] = {
+        !isPassableCell(&ray->map.tiles[x1][y1], isEnemy), // Up left
+        !isPassableCell(&ray->map.tiles[x1][y2], isEnemy), // Down left
+        !isPassableCell(&ray->map.tiles[x2][y1], isEnemy), // Up Right
+        !isPassableCell(&ray->map.tiles[x2][y2], isEnemy), // Down Right
+    };
+
+    if (!blockedCells[0] && !blockedCells[1] && !blockedCells[2] && !blockedCells[3])
     {
+        // No blocked cells, so this fits
+        return true;
+    }
+    else if (!collisionVec)
+    {
+        // No collisionVec to return, and this is blocked, so it doesn't fit
+        return false;
+    }
+    // Check pairs of corners for the collision vector
+    else if (blockedCells[0] && blockedCells[2])
+    {
+        // Up is blocked
+        collisionVec->x = 0;
+        collisionVec->y = 1;
+    }
+    else if (blockedCells[1] && blockedCells[3])
+    {
+        // Down is blocked
+        collisionVec->x = 0;
+        collisionVec->y = -1;
+    }
+    else if (blockedCells[0] && blockedCells[1])
+    {
+        // Left is blocked
+        collisionVec->x = 1;
+        collisionVec->y = 0;
+    }
+    else if (blockedCells[2] && blockedCells[3])
+    {
+        // Right is blocked
+        collisionVec->x = -1;
+        collisionVec->y = 0;
+    }
+    else
+    {
+        // Only one corner is blocked
         // Find the corner which is invalid
         vec_t invalidCell;
-        if (!isPassableCell(&ray->map.tiles[x1][y1]))
+        if (blockedCells[0])
         {
             invalidCell.x = x1;
             invalidCell.y = y1;
         }
-        else if (!isPassableCell(&ray->map.tiles[x1][y2]))
+        else if (blockedCells[1])
         {
             invalidCell.x = x1;
             invalidCell.y = y2;
         }
-        else if (!isPassableCell(&ray->map.tiles[x2][y1]))
+        else if (blockedCells[2])
         {
             invalidCell.x = x2;
             invalidCell.y = y1;
         }
-        else if (!isPassableCell(&ray->map.tiles[x2][y2]))
+        else if (blockedCells[3])
         {
             invalidCell.x = x2;
             invalidCell.y = y2;
-        }
-        else
-        {
-            // All corners are valid, the bounding box fits
-            return true;
         }
 
         // Some corner was not valid, build a bounding box for that tile
         rectangle_t mapTile = {
-                .height = TO_FX(1),
-                .width = TO_FX(1),
-                .pos = {
-                    .x = TO_FX(invalidCell.x),
-                    .y = TO_FX(invalidCell.y),
-                },
-            };
+            .height = TO_FX(1),
+            .width = TO_FX(1),
+            .pos = {
+                .x = TO_FX(invalidCell.x),
+                .y = TO_FX(invalidCell.y),
+            },
+        };
 
         // Do the intersection to fill collisionVec
         rectRectIntersection(bb, mapTile, collisionVec);
-        return false;
     }
-    else
-    {
-        // Simply return if all four corners are passable
-        return isPassableCell(&ray->map.tiles[x1][y1]) && //
-               isPassableCell(&ray->map.tiles[x1][y2]) && //
-               isPassableCell(&ray->map.tiles[x2][y1]) && //
-               isPassableCell(&ray->map.tiles[x2][y2]);
-    }
+    return false;
 }
 
 /**
@@ -934,16 +1054,32 @@ bool rayBoundingBoxFitsInMap(ray_t* ray, rectangle_t bb, vec_t* collisionVec)
  */
 void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool setScriptOpen, bool playSfx)
 {
+    // Convenience
+    rayMapCell_t* dCell = &ray->map.tiles[x][y];
+
     // Do additional things if the door is opening
     if (isOpening)
     {
+        // If opening something that isn't a door
+        if (!CELL_IS_TYPE(dCell->type, BG | DOOR))
+        {
+            // Simply change the type and be done with it
+            dCell->type = rayGetDefaultFloor();
+
+            if (setScriptOpen)
+            {
+                ray->map.visitedTiles[(y * ray->map.w) + x] = SCRIPT_DOOR_OPEN;
+            }
+            return;
+        }
+
         // Turn DOOR into FLOOR for drawing the background. The animated door will be in the foreground
-        ray->map.tiles[x][y].type = rayGetDefaultFloor();
+        dCell->type = rayGetDefaultFloor();
 
         // Start opening if not already open
-        if (ray->map.tiles[x][y].doorOpen < TO_FX(1))
+        if (dCell->doorOpen < TO_FX(1))
         {
-            ray->map.tiles[x][y].openingDirection = 1;
+            dCell->openingDirection = 1;
 
             if (setScriptOpen)
             {
@@ -963,10 +1099,18 @@ void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool se
     }
     else
     {
-        // Start closing if not already closed
-        if (ray->map.tiles[x][y].doorOpen > TO_FX(0))
+        // If the door is partially open
+        if ((0 < dCell->openingDirection) && (dCell->doorOpen > TO_FX(0)))
         {
-            ray->map.tiles[x][y].openingDirection = -1;
+            // Switch door type to unlocked (which usually happens when fully open)
+            // so that a locked door isn't accidentally closed forever
+            dCell->doorType = rayGetDefaultDoor();
+        }
+
+        // Start closing if not already closed
+        if (dCell->doorOpen > TO_FX(0))
+        {
+            dCell->openingDirection = -1;
         }
     }
 
@@ -1006,6 +1150,14 @@ void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool se
                 }
                 else
                 {
+                    // If the door is partially open
+                    if ((0 < cell->openingDirection) && (cell->doorOpen > TO_FX(0)))
+                    {
+                        // Switch door type to unlocked (which usually happens when fully open)
+                        // so that a locked door isn't accidentally closed forever
+                        cell->doorType = rayGetDefaultDoor();
+                    }
+
                     // Start closing if not already closed
                     if (cell->doorOpen > TO_FX(0))
                     {
@@ -1013,6 +1165,41 @@ void raySetDoorState(ray_t* ray, uint32_t x, uint32_t y, bool isOpening, bool se
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * @brief Spawn things somewhere on the screen
+ *
+ * @param ray The entire game state
+ * @param type The type of thing to spawn
+ * @param num The number of things to spawn
+ */
+void raySpawnOnScreen(ray_t* ray, rayMapCellType_t type, uint16_t num)
+{
+    while (num--)
+    {
+        // Find a random passable tile on screen
+        vec_t spawnTile;
+        do
+        {
+            spawnTile.x = (ray->camera.x / CELL_SIZE) + (esp_random() % (TFT_WIDTH / CELL_SIZE));
+            spawnTile.y = (ray->camera.y / CELL_SIZE) + (esp_random() % (TFT_HEIGHT / CELL_SIZE));
+        } while (!isPassableCell(&ray->map.tiles[spawnTile.x][spawnTile.y], true));
+
+        // Translate to world coordinates
+        spawnTile.x = TO_FX(spawnTile.x) + TO_FX_FRAC(1, 2);
+        spawnTile.y = TO_FX(spawnTile.y) + TO_FX_FRAC(1, 2);
+
+        // Spawn the thing
+        if (CELL_IS_TYPE(type, OBJ | ENEMY))
+        {
+            rayCreateEnemy(ray, type, 0, spawnTile.x, spawnTile.y);
+        }
+        else
+        {
+            rayCreateCommonObj(ray, type, 0, spawnTile.x, spawnTile.y);
         }
     }
 }

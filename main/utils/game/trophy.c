@@ -478,7 +478,7 @@ bool trophyUpdateMilestone(const trophyData_t* t, int newVal, int threshold)
 
     // Check if past a milestone for the first time
     // Verify Percentage isn't out of bounds
-    if (threshold < 1 || threshold >= 100)
+    if (threshold < 1 || threshold > 100)
     {
         threshold = DEFAULT_MILESTONE;
     }

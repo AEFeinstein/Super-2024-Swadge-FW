@@ -18,6 +18,7 @@ static void getBoomerang(void)
 static void endScene(void)
 {
     getRayState()->p.cutsceneViewed |= TQS_DUNGEON_2_COMPLETE;
+    resumeMapMusic();
 }
 
 /**
@@ -37,6 +38,8 @@ bool initCutsceneDungeon2Complete(ray_t* ray, cutscene_t* cutscene, const char* 
         {
             return true;
         }
+
+        playDoriaMusic(ray);
 
         // Initialize Styles
 

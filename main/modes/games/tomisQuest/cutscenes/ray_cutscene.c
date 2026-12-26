@@ -8,6 +8,8 @@
 #include "ray_script.h"
 #include "ray_pause.h"
 #include "cutscene.h"
+#include "ray_map.h"
+#include "ray_tex_manager.h"
 
 static void rayCutsceneCb(void);
 
@@ -24,10 +26,6 @@ static void rayCutsceneCb(void);
  */
 void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
 {
-    // Pause music and switch to the cutscene
-    globalMidiPlayerPauseAll();
-    raySwitchToScreen(RAY_CUTSCENE);
-
     // Initialize the cutscene
     ray->cutscene         = initCutscene(rayCutsceneCb, CNFS_NUM_FILES, 0);
     ray->cutsceneBtnState = 0;
@@ -75,13 +73,7 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
                 initNpcCutsceneBarryTheFairy(ray, ray->cutscene);
                 break;
             }
-            case OBJ_ENEMY_NPC_FAIRY_TOMI:
-            case OBJ_ENEMY_NPC_HYUT:
-            {
-                // No dialog for these two, only scenes
-                break;
-            }
-            case OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE:
+            case OBJ_ENEMY_NPC_GREAT_DEJAY_TREE:
             {
                 initNpcCutsceneGreatDejayTree(ray, ray->cutscene);
                 break;
@@ -131,8 +123,12 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
                 initNpcCutsceneFredward(ray, ray->cutscene);
                 break;
             }
+            case OBJ_ENEMY_NPC_FAIRY_TOMI:
+            case OBJ_ENEMY_NPC_HYUT:
             default:
             {
+                // No dialog for these
+                ray->cutsceneDone = true;
                 break;
             }
         }
@@ -164,6 +160,7 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
             initCutsceneBowGet,
             initCutsceneTurntablesGet,
             initCutsceneDungeon4Tomb,
+            initCutsceneGreatFairy2,
         };
 
         bool sceneStarted = false;
@@ -192,6 +189,21 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
             // Add the single line
             addCutsceneLine(ray->cutscene, 2, text, false, 0, NULL);
         }
+    }
+
+    // If the cutscene is already done
+    if (ray->cutsceneDone)
+    {
+        // Deinitialize it and don't swap modes
+        deinitCutscene(ray->cutscene);
+        ray->cutscene         = NULL;
+        ray->cutsceneDone     = false;
+        ray->cutsceneBtnState = 0;
+    }
+    else
+    {
+        // Switch to showing the cutscene
+        raySwitchToScreen(RAY_CUTSCENE);
     }
 }
 
@@ -239,7 +251,6 @@ void rayCutsceneRender(ray_t* ray, uint32_t elapsedUs)
         // Switch back to the game. This will free memory
         ray->cutsceneDone = false;
         raySwitchToScreen(RAY_GAME);
-        globalMidiPlayerResumeAll();
     }
     else
     {
@@ -325,4 +336,62 @@ void deleteDoria(void)
 
         eNode = next;
     }
+}
+
+/**
+ * @brief Delete Great Fairies from the scene
+ */
+void deleteGreatFairies(void)
+{
+    ray_t* ray = getRayState();
+
+    // Iterate through all scenery
+    node_t* sNode = ray->scenery.first;
+    while (sNode)
+    {
+        rayObjCommon_t* scenery = sNode->val;
+        node_t* next            = sNode->next;
+
+        // If this is Doria, delete her
+        if (OBJ_SCENERY_GREAT_FAIRIES == scenery->type)
+        {
+            heap_caps_free(removeEntry(&ray->scenery, sNode));
+        }
+
+        sNode = next;
+    }
+}
+
+/**
+ * @brief Swap Great Fairy to Great Fairies
+ */
+void swapGreatFairy(void)
+{
+    ray_t* ray = getRayState();
+
+    // Iterate through all scenery
+    node_t* sNode = ray->scenery.first;
+    while (sNode)
+    {
+        rayObjCommon_t* s = sNode->val;
+        node_t* next      = sNode->next;
+
+        // Swap type from old to new
+        if (OBJ_SCENERY_GREAT_FAIRY == s->type)
+        {
+            s->type   = OBJ_SCENERY_GREAT_FAIRIES;
+            s->sprite = loadTexture(ray, OBJ_SCENERY_GREAT_FAIRIES_WSG, OBJ_SCENERY_GREAT_FAIRIES);
+        }
+
+        sNode = next;
+    }
+}
+
+/**
+ * @brief Swap back to map music
+ */
+void resumeMapMusic(void)
+{
+    ray_t* ray = getRayState();
+    raySwapMapBgm(ray, getRayMapMetadata(ray->p.mapId)->bgmFile);
 }

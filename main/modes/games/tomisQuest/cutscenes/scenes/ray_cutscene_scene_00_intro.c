@@ -75,7 +75,7 @@ bool initCutsceneIntro(ray_t* ray, cutscene_t* cutscene, const char* title)
 
         // [Scene starts: Tomi's Home.]
 
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Aww jeez. Aww jeez! The Connection Ceremony is today?! I gotta hurry, or I'm going to miss the whole thing!", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Aww jeez. Aww jeez! The Connection Ceremony is today?! I gotta hurry, or I'm going to miss the whole thing!", false, TOMI_EMBARRASSED, NULL);
 
         // clang-format on
 

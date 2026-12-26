@@ -121,10 +121,10 @@ class tileType(Enum):
     BG_DOOR_30 = BG | DOOR | 30
     BG_DOOR_31 = BG | DOOR | 31
     # Self and Enemies
-    OBJ_ENEMY_START_POINT = OBJ | ENEMY | 0
+    OBJ_ENEMY_CAMEL = OBJ | ENEMY | 0
     OBJ_ENEMY_BOX = OBJ | ENEMY | 1
-    OBJ_ENEMY_GRUNT = OBJ | ENEMY | 2
-    OBJ_ENEMY_TURRET = OBJ | ENEMY | 3
+    OBJ_ENEMY_ELEPHANT = OBJ | ENEMY | 2
+    OBJ_ENEMY_BANANAROK = OBJ | ENEMY | 3
     # Forest NPCs
     OBJ_ENEMY_NPC_FAIRY_KAITIE      = OBJ | ENEMY | 4
     OBJ_ENEMY_NPC_FAIRY_SABLE       = OBJ | ENEMY | 5
@@ -134,7 +134,7 @@ class tileType(Enum):
     OBJ_ENEMY_NPC_FAIRY_BOUBA       = OBJ | ENEMY | 9
     OBJ_ENEMY_NPC_FAIRY_BARRY       = OBJ | ENEMY | 10
     OBJ_ENEMY_NPC_HYUT = OBJ | ENEMY | 11
-    OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE = OBJ | ENEMY | 12
+    OBJ_ENEMY_NPC_GREAT_DEJAY_TREE = OBJ | ENEMY | 12
     # Field NPCs
     OBJ_ENEMY_NPC_LOOT = OBJ | ENEMY | 13
     OBJ_ENEMY_NPC_DORIA = OBJ | ENEMY | 14
@@ -147,15 +147,15 @@ class tileType(Enum):
     OBJ_ENEMY_NPC_THE_MAYOR = OBJ | ENEMY | 20
     OBJ_ENEMY_NPC_FREDWARD = OBJ | ENEMY | 21
     # Unallocated enemies
-    OBJ_ENEMY_GUARD = OBJ | ENEMY | 22
+    OBJ_ENEMY_GOOSE = OBJ | ENEMY | 22
     OBJ_ENEMY_NINJA = OBJ | ENEMY | 23
     OBJ_ENEMY_BAT = OBJ | ENEMY | 24
-    OBJ_ENEMY_WIZARD = OBJ | ENEMY | 25
-    OBJ_ENEMY_26 = OBJ | ENEMY | 26
-    OBJ_ENEMY_27 = OBJ | ENEMY | 27
-    OBJ_ENEMY_28 = OBJ | ENEMY | 28
-    OBJ_ENEMY_29 = OBJ | ENEMY | 29
-    OBJ_ENEMY_30 = OBJ | ENEMY | 30
+    OBJ_ENEMY_OWL = OBJ | ENEMY | 25
+    OBJ_ENEMY_SLIME = OBJ | ENEMY | 26
+    OBJ_ENEMY_TURTLE = OBJ | ENEMY | 27
+    OBJ_ENEMY_ROCKLION = OBJ | ENEMY | 28
+    OBJ_ENEMY_TARGET = OBJ | ENEMY | 29
+    OBJ_ENEMY_HANK = OBJ | ENEMY | 30
     OBJ_ENEMY_NPC_FAIRY_TOMI = OBJ | ENEMY | 31
     # Item pickups
     OBJ_ITEM_EWI = OBJ | ITEM | 0
@@ -176,7 +176,7 @@ class tileType(Enum):
     OBJ_ITEM_B_KEY = OBJ | ITEM | 15
     OBJ_ITEM_K_KEY = OBJ | ITEM | 16
     OBJ_ITEM_HEART_CONTAINER = OBJ | ITEM | 17
-    OBJ_ITEM_18 = OBJ | ITEM | 18
+    OBJ_ITEM_HEART_EMPTY = OBJ | ITEM | 18
     OBJ_ITEM_19 = OBJ | ITEM | 19
     OBJ_ITEM_20 = OBJ | ITEM | 20
     OBJ_ITEM_21 = OBJ | ITEM | 21
@@ -189,7 +189,7 @@ class tileType(Enum):
     OBJ_ITEM_28 = OBJ | ITEM | 28
     OBJ_ITEM_29 = OBJ | ITEM | 29
     OBJ_ITEM_30 = OBJ | ITEM | 30
-    OBJ_ITEM_31 = OBJ | ITEM | 31
+    OBJ_ITEM_START_POINT = OBJ | ITEM | 31
     # Bullets
     OBJ_BULLET_0 = OBJ | BULLET | 0
     OBJ_BULLET_1 = OBJ | BULLET | 1
@@ -240,12 +240,12 @@ class tileType(Enum):
     OBJ_SCENERY_TOMBSTONE = OBJ | SCENERY | 13
     OBJ_SCENERY_FLOWER = OBJ | SCENERY | 14
     OBJ_SCENERY_HOUSE = OBJ | SCENERY | 15
-    OBJ_SCENERY_16 = OBJ | SCENERY | 16
-    OBJ_SCENERY_17 = OBJ | SCENERY | 17
-    OBJ_SCENERY_18 = OBJ | SCENERY | 18
-    OBJ_SCENERY_19 = OBJ | SCENERY | 19
-    OBJ_SCENERY_20 = OBJ | SCENERY | 20
-    OBJ_SCENERY_21 = OBJ | SCENERY | 21
+    OBJ_SCENERY_GREAT_FAIRY = OBJ | SCENERY | 16
+    OBJ_SCENERY_GREAT_FAIRIES = OBJ | SCENERY | 17
+    OBJ_SCENERY_SM_FOUNTAIN_L = OBJ | SCENERY | 18
+    OBJ_SCENERY_SM_FOUNTAIN_R = OBJ | SCENERY | 19
+    OBJ_SCENERY_CAVE_2 = OBJ | SCENERY | 20
+    OBJ_SCENERY_CAVE_3 = OBJ | SCENERY | 21
     OBJ_SCENERY_22 = OBJ | SCENERY | 22
     OBJ_SCENERY_23 = OBJ | SCENERY | 23
     OBJ_SCENERY_24 = OBJ | SCENERY | 24
@@ -366,6 +366,7 @@ bgTiles: list[list[tileType]] = [
 objTiles: list[list[tileType]] = [
     [
         tileType.DELETE,
+        tileType.OBJ_ITEM_START_POINT,
         tileType.OBJ_ITEM_EWI,
         tileType.OBJ_ITEM_BOMB,
         tileType.OBJ_ITEM_BOOTS,
@@ -384,7 +385,7 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ITEM_B_KEY,
         tileType.OBJ_ITEM_K_KEY,
         tileType.OBJ_ITEM_HEART_CONTAINER,
-        tileType.OBJ_ITEM_18,
+        tileType.OBJ_ITEM_HEART_EMPTY,
         tileType.OBJ_ITEM_19,
         tileType.OBJ_ITEM_20,
         tileType.OBJ_ITEM_21,
@@ -397,23 +398,22 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ITEM_28,
         tileType.OBJ_ITEM_29,
         tileType.OBJ_ITEM_30,
-        tileType.OBJ_ITEM_31,
     ],
     [
         tileType.DELETE,
-        tileType.OBJ_ENEMY_START_POINT,
         tileType.OBJ_ENEMY_BOX,
-        tileType.OBJ_ENEMY_GRUNT,
-        tileType.OBJ_ENEMY_TURRET,
-        tileType.OBJ_ENEMY_GUARD,
+        tileType.OBJ_ENEMY_ELEPHANT,
+        tileType.OBJ_ENEMY_BANANAROK,
+        tileType.OBJ_ENEMY_GOOSE,
         tileType.OBJ_ENEMY_NINJA,
         tileType.OBJ_ENEMY_BAT,
-        tileType.OBJ_ENEMY_WIZARD,
-        tileType.OBJ_ENEMY_26,
-        tileType.OBJ_ENEMY_27,
-        tileType.OBJ_ENEMY_28,
-        tileType.OBJ_ENEMY_29,
-        tileType.OBJ_ENEMY_30,
+        tileType.OBJ_ENEMY_OWL,
+        tileType.OBJ_ENEMY_SLIME,
+        tileType.OBJ_ENEMY_TURTLE,
+        tileType.OBJ_ENEMY_ROCKLION,
+        tileType.OBJ_ENEMY_TARGET,
+        tileType.OBJ_ENEMY_CAMEL,
+        tileType.OBJ_ENEMY_HANK,
         tileType.OBJ_ENEMY_NPC_FAIRY_TOMI,
         tileType.OBJ_ENEMY_NPC_FAIRY_KAITIE,
         tileType.OBJ_ENEMY_NPC_FAIRY_SABLE,
@@ -423,7 +423,7 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ENEMY_NPC_FAIRY_BOUBA,
         tileType.OBJ_ENEMY_NPC_FAIRY_BARRY,
         tileType.OBJ_ENEMY_NPC_HYUT,
-        tileType.OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE,
+        tileType.OBJ_ENEMY_NPC_GREAT_DEJAY_TREE,
         tileType.OBJ_ENEMY_NPC_LOOT,
         tileType.OBJ_ENEMY_NPC_DORIA,
         tileType.OBJ_ENEMY_NPC_KING_DONUT,
@@ -452,12 +452,12 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_SCENERY_TOMBSTONE,
         tileType.OBJ_SCENERY_FLOWER,
         tileType.OBJ_SCENERY_HOUSE,
-        tileType.OBJ_SCENERY_16,
-        tileType.OBJ_SCENERY_17,
-        tileType.OBJ_SCENERY_18,
-        tileType.OBJ_SCENERY_19,
-        tileType.OBJ_SCENERY_20,
-        tileType.OBJ_SCENERY_21,
+        tileType.OBJ_SCENERY_GREAT_FAIRY,
+        tileType.OBJ_SCENERY_GREAT_FAIRIES,
+        tileType.OBJ_SCENERY_SM_FOUNTAIN_L,
+        tileType.OBJ_SCENERY_SM_FOUNTAIN_R,
+        tileType.OBJ_SCENERY_CAVE_2,
+        tileType.OBJ_SCENERY_CAVE_3,
         tileType.OBJ_SCENERY_22,
         tileType.OBJ_SCENERY_23,
         tileType.OBJ_SCENERY_24,

@@ -141,7 +141,7 @@ void loadEnvTextures(ray_t* ray)
     LOAD_TEXTURE(ray, OBJ_ITEM_B_KEY);
     LOAD_TEXTURE(ray, OBJ_ITEM_K_KEY);
     LOAD_TEXTURE(ray, OBJ_ITEM_HEART_CONTAINER);
-    LOAD_TEXTURE(ray, OBJ_ITEM_18);
+    LOAD_TEXTURE(ray, OBJ_ITEM_HEART_EMPTY);
     LOAD_TEXTURE(ray, OBJ_ITEM_19);
     LOAD_TEXTURE(ray, OBJ_ITEM_20);
     LOAD_TEXTURE(ray, OBJ_ITEM_21);
@@ -154,7 +154,7 @@ void loadEnvTextures(ray_t* ray)
     LOAD_TEXTURE(ray, OBJ_ITEM_28);
     LOAD_TEXTURE(ray, OBJ_ITEM_29);
     LOAD_TEXTURE(ray, OBJ_ITEM_30);
-    LOAD_TEXTURE(ray, OBJ_ITEM_31);
+    // LOAD_TEXTURE(ray, OBJ_ITEM_START_POINT);
     LOAD_TEXTURE(ray, OBJ_SCENERY_SHOP_BOMB);
     LOAD_TEXTURE(ray, OBJ_SCENERY_CAVE);
     LOAD_TEXTURE(ray, OBJ_SCENERY_STAIRS);
@@ -171,12 +171,12 @@ void loadEnvTextures(ray_t* ray)
     LOAD_TEXTURE(ray, OBJ_SCENERY_TOMBSTONE);
     LOAD_TEXTURE(ray, OBJ_SCENERY_FLOWER);
     LOAD_TEXTURE(ray, OBJ_SCENERY_HOUSE);
-    LOAD_TEXTURE(ray, OBJ_SCENERY_16);
-    LOAD_TEXTURE(ray, OBJ_SCENERY_17);
-    LOAD_TEXTURE(ray, OBJ_SCENERY_18);
-    LOAD_TEXTURE(ray, OBJ_SCENERY_19);
-    LOAD_TEXTURE(ray, OBJ_SCENERY_20);
-    LOAD_TEXTURE(ray, OBJ_SCENERY_21);
+    LOAD_TEXTURE(ray, OBJ_SCENERY_GREAT_FAIRY);
+    LOAD_TEXTURE(ray, OBJ_SCENERY_GREAT_FAIRIES);
+    LOAD_TEXTURE(ray, OBJ_SCENERY_SM_FOUNTAIN_L);
+    LOAD_TEXTURE(ray, OBJ_SCENERY_SM_FOUNTAIN_R);
+    LOAD_TEXTURE(ray, OBJ_SCENERY_CAVE_2);
+    LOAD_TEXTURE(ray, OBJ_SCENERY_CAVE_3);
     LOAD_TEXTURE(ray, OBJ_SCENERY_22);
     LOAD_TEXTURE(ray, OBJ_SCENERY_23);
     LOAD_TEXTURE(ray, OBJ_SCENERY_24);
@@ -261,4 +261,8 @@ void freeAllTex(ray_t* ray)
         freeWsg(&lTex->texture);
         heap_caps_free(lTex);
     }
+
+    // This one is loaded and unloaded for the warp screen, so it's not actually managed by loadTexture()
+    freeWsg(&ray->warpBg);
+    freeWsg(&ray->finalPic);
 }

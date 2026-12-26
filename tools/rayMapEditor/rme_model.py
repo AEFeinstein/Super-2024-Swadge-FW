@@ -191,6 +191,9 @@ class model:
                     # Note this ID is used
                     self.usedIds.append(self.tileMap[x][y].objectId)
 
+        # Print scripts to close all the doors
+        # printDoorCloseScripts()
+
         # Read number of scripts
         numScripts: int = data[idx]
         idx = idx + 1
@@ -213,6 +216,53 @@ class model:
 
         # Everything loaded
         return True
+
+    def printDoorCloseScripts(self):
+        def isDoor(type: tileType):
+            return (type.value & (BG | DOOR)) == (BG | DOOR)
+
+        def printScript(cells: list[list[int]], doors: list[list[int]]):
+
+            cellTexts = []
+            for cell in cells:
+                cellTexts.append(f"{{{cell[0]}.{cell[1]}}}")
+            cellTexts = ", ".join(cellTexts)
+
+            doorTexts = []
+            for door in doors:
+                doorTexts.append(f"{{{door[0]}.{door[1]}}}")
+            doorTexts = ", ".join(doorTexts)
+
+            print(
+                f"IF ENTER(AND; [{cellTexts}]; IN_ORDER; ALWAYS) THEN CLOSE([{doorTexts}])"
+            )
+
+        for y in range(self.getMapHeight()):
+            for x in range(self.getMapWidth()):
+                bg: tileType = self.tileMap[x][y].background
+                if isDoor(bg):
+
+                    # Look for cardinal doors
+                    if isDoor(self.tileMap[x - 1][y].background):
+                        # Second door is to the left of door, so moving towards the right
+                        printScript(
+                            [[x - 1, y], [x, y], [x + 1, y]], [[x - 1, y], [x, y]]
+                        )
+                    if isDoor(self.tileMap[x + 1][y].background):
+                        # Second door is to the right of the door, so moving towards the left
+                        printScript(
+                            [[x + 1, y], [x, y], [x - 1, y]], [[x, y], [x + 1, y]]
+                        )
+                    if isDoor(self.tileMap[x][y - 1].background):
+                        # Second door is above the door, so moving down
+                        printScript(
+                            [[x, y - 1], [x, y], [x, y + 1]], [[x, y - 1], [x, y]]
+                        )
+                    if isDoor(self.tileMap[x][y + 1].background):
+                        # Second door is below the door, so moving up
+                        printScript(
+                            [[x, y + 1], [x, y], [x, y - 1]], [[x, y], [x, y + 1]]
+                        )
 
     def startEnemyScriptCreation(self):
         self.enemyScript: rme_script = rme_script()

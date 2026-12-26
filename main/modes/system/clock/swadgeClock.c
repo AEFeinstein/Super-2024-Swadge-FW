@@ -52,6 +52,8 @@ typedef struct
     bool drawArrows;
     int32_t blinkTimer;
     wsg_t clockBG;
+    uint8_t litLed;
+    uint8_t lastSec;
 } swadgeClock_t;
 
 //==============================================================================
@@ -165,6 +167,12 @@ static void clockEnterMode(void)
     int32_t totalHeight = (2 * sc->clockFont.height) + sc->noteFont.height;
     int32_t blankHeight = TFT_HEIGHT - totalHeight;
     sc->ySpacing        = blankHeight / 4;
+
+    led_t leds[CONFIG_NUM_LEDS] = {0};
+    leds[sc->litLed].r          = 0xFF;
+    leds[sc->litLed].g          = 0xFF;
+    leds[sc->litLed].b          = 0x00;
+    setLeds(leds, CONFIG_NUM_LEDS);
 }
 
 /**
@@ -320,16 +328,33 @@ static void clockMainLoop(int64_t elapsedUs)
     epochSec = tv.tv_sec;
     tmTime   = localtime(&epochSec);
 
+    if (sc->lastSec != tmTime->tm_sec)
+    {
+        sc->lastSec                 = tmTime->tm_sec;
+        sc->litLed                  = (sc->litLed + 1) % CONFIG_NUM_LEDS;
+        led_t leds[CONFIG_NUM_LEDS] = {0};
+        leds[sc->litLed].r          = 0xFF;
+        leds[sc->litLed].g          = 0xFF;
+        leds[sc->litLed].b          = 0x00;
+        setLeds(leds, CONFIG_NUM_LEDS);
+    }
+
     // Set up where to start drawing
     int32_t xOff = sc->timeXoff;
     int32_t yOff = sc->ySpacing;
 
     // Pick AM/PM and adjust the hour
     const char* ampm = clockAM;
-    if (tmTime->tm_hour > 12)
+    if (tmTime->tm_hour >= 12)
     {
         ampm = clockPM;
         tmTime->tm_hour -= 12;
+    }
+
+    // Hour 0 should be displayed as 12 (midnight)
+    if (0 == tmTime->tm_hour)
+    {
+        tmTime->tm_hour = 12;
     }
 
     // Convert the time integers into a char array

@@ -65,11 +65,11 @@ void initNpcCutsceneTheMayor(ray_t* ray, cutscene_t* cutscene)
     else if (!ray->p.i.haveDoriasLullaby)
     {
         addCutsceneLine(cutscene, CS_STYLE_MAYOR, "Hello again, adventurers!", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Oh hey Mayor, we didn't do anything to your statue while you were gone.", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Oh hey Mayor, we didn't do anything to your statue while you were gone.", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_MAYOR, "Oh phew, that's a relief! 'Cause if you had touched it, I had set up this whole expensive home security system with lasers and spike pits and sharks...", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "But we didn't see any -", false, TOMI_SUSPICIOUS, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "HYAA! HUP!!", false, HYUT_NEUTRAL, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "-Right, yeah, phew! Good thing!", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "-Right, yeah, phew! Good thing!", false, TOMI_EMBARRASSED, NULL);
     }
     // After getting lullaby
     else
@@ -77,13 +77,13 @@ void initNpcCutsceneTheMayor(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_MAYOR, "Hello, brave adventurer!", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Good day, Mayor.", false, TOMI_CALM, NULL);
         addCutsceneLine(cutscene, CS_STYLE_MAYOR, "Have you figured out the secret of the DUNGEONS yet?", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I have... but it's going to require me to do something I really don't want to do...", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I have... but it's going to require me to do something I really don't want to do...", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_MAYOR, "What's that?", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I'm going to have to SING in the Town Square...", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I'm going to have to SING in the Town Square...", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_MAYOR, "Oh! Sounds lovely! Should I prepare an audience for you? Or a stage?", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "No!! Please don't...", false, TOMI_SHOCKED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_MAYOR, "If you say so... looking forward to your performance!", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Ehhehh, yeah...", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Ehhehh, yeah...", false, TOMI_EMBARRASSED, NULL);
     }
     // clang-format on
 }

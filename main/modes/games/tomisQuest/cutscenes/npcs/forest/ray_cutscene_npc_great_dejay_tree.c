@@ -8,7 +8,7 @@
  */
 void addCutsceneStyleGreatDejayTree(cutscene_t* cutscene)
 {
-    addCutsceneStyle(cutscene, c000, TQ_GREAT_DEEJAY_TREE_PORTRAIT_WSG, CUTSCENE_TEXTBOX_WSG, "Great DeJay Tree", 1,
+    addCutsceneStyle(cutscene, c000, TQ_GREAT_DEJAY_TREE_PORTRAIT_WSG, CUTSCENE_TEXTBOX_WSG, "Great DeJay Tree", 1,
                      true, true, true);
 }
 
@@ -98,7 +98,7 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Ah... I see.", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "I just... I don't know if I'm cut out for being an adventurer. What if I never leave these woods?", false, TOMI_SAD, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Hey... you know, I'VE never left these woods.", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Sorry...", false, TOMI_EMBARASSED, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Sorry...", false, TOMI_EMBARRASSED, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "It's ok, dude. I get it.", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "I just, I want to be... great, you know? Like you. I know all about the Great Fairy Trials...", false, TOMI_PLEADING, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Oh... they are still talking about that ol' prophecy, huh?", false, 0, NULL);
@@ -112,15 +112,15 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "I didn't-", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "UGH, of COURSE. Nobody here in these stupid woods thinks I can do anything.", false, TOMI_ANGRY, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "I -", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "You're just like everyone else. Ugh. I can't believe I came to you for advice.", false, TOMI_ANGRY, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "You're just like everyone else. Ugh. I can't believe I came to you for advice.", false, TOMI_DEFIANCE, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Tomi...", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "I'll show you - I'll show everyone in these stinkin' woods!", false, TOMI_PLEADING_TEARS, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "I'll show you - I'll show everyone in these stinkin' woods!", false, TOMI_DEFIANCE, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "T-", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "I'm outta here.", false, TOMI_ANGRY, endDialog1);
         }
         else
         {
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "I MEAN IT! I'M OUTTA HERE!", false, TOMI_ANGRY, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "I MEAN IT! I'M OUTTA HERE!", false, TOMI_RAGE, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "I heard you the first time.", false, 0, getTrophy);
         }
     }
@@ -133,7 +133,7 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
             addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyaaa! Hut! Hyup!", false, HYUT_NEUTRAL, NULL);
             addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "Hyut somersaults directly into the Great DeJay Tree's trunk.", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Hmm.. Well, they certainly seem... spritely.", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Yep, they sure are!", false, TOMI_EMBARASSED, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Yep, they sure are!", false, TOMI_EMBARRASSED, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "So, I guess we'll be heading off on our adventure now!", false, TOMI_COCKY, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "I couldn't stop you if I wanted to.", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "I mean, you couldn't stop like, anything. You're a tree.", false, TOMI_SUSPICIOUS, NULL);
@@ -146,9 +146,9 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
         else
         {
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Oh, you want to talk right now?", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Oh no, sorry, I was interacting with everything in case I missed something important.", false, TOMI_EMBARASSED, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Oh no, sorry, I was interacting with everything in case I missed something important.", false, TOMI_EMBARRASSED, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "That's so thorough of you! Great instinct for an adventurer to have. I'm sure you'll find all sorts of fun things.", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Mmmhmm, yep! Definitely wouldn't want to miss any fun conversations!", false, TOMI_EMBARASSED, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Mmmhmm, yep! Definitely wouldn't want to miss any fun conversations!", false, TOMI_EMBARRASSED, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Indeed!", false, 0, NULL);
         }
     }
@@ -157,12 +157,12 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
     {
         addCutsceneLine(cutscene, CS_STYLE_GDJT, "Hello Tomi! I didn't expect to see you back home so soon.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Don't get the wrong idea, you.  I'm just back for my, uh...", false, TOMI_ANGRY, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "...heart container.", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "...heart holder.", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyaaaa!", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_GDJT, "There is nothing wrong with regrouping at home if you need more time, Tomi.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Nope! No no, I'm doing great!", false, TOMI_SHOCKED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Just gonna get back out there in that ol' field and make my way through those Great Fairy Trials!", false, TOMI_COCKY, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "No need to worry about me! Nope!", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "No need to worry about me! Nope!", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Huup haa!", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_GDJT, "...", false, 0, NULL);
     }
@@ -182,16 +182,16 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Certainly not to gloat.", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "Certainly not to gloat.", false, TOMI_COCKY, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "...", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "...", false, TOMI_EMBARASSED, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "...", false, TOMI_EMBARRASSED, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "... Well, if you've got the means now, perhaps you could help out with whatever is causing such a fuss in the Clearing?", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "I mean, sure, I'm clearly at the stage in my hero's journey where tackling a big intimidating boss is the right next step.", false, TOMI_COCKY, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "You know... whenever you're ready.", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Yep.", false, TOMI_EMBARASSED, endDialog3);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Yep.", false, TOMI_EMBARRASSED, endDialog3);
         }
         else
         {
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Any news about that monster in the Clearing?", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "On it, don't worry. Not stalling.", false, TOMI_EMBARASSED, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "On it, don't worry. Not stalling.", false, TOMI_EMBARRASSED, NULL);
         }
     }
     // After getting turntables, before getting lullaby
@@ -217,7 +217,7 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "And eventually I was the oldest one here, and people eventually just started calling me \"Great.\" And that's how I became the Great DeJay Tree!", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "So that's your big secret to achieving greatness? Being super old?", false, TOMI_BORED, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Ha ha ha!", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Sorry...", false, TOMI_EMBARASSED, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Sorry...", false, TOMI_EMBARRASSED, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "You're all good, little sprout. Haven't had a good laugh like that in ages. But hey kiddo, think you could do me a favor?", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "Sure, what do you need?", false, TOMI_SUSPICIOUS, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "I think I misplaced my DJ TURNTABLES around here somewhere. I can't really look around to check. Mind finding them for me?", false, 0, NULL);
@@ -259,7 +259,7 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Oh, \"GDJT\" eh? Rolls right off the tongue, huh.", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "I'm a little scared.", false, TOMI_SAD, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "How come, kiddo?", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Doria told me I have to sing her lullaby in Gaylorida town square in order to complete the Great Fairy Trials... but I don't know if I can.", false, TOMI_EMBARASSED, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "Doria told me I have to sing her lullaby in Gaylorida town square in order to complete the Great Fairy Trials... but I don't know if I can.", false, TOMI_EMBARRASSED, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Getting stage fright, little one?", false, 0, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "It's not that... well, it's not JUST that. I'm just scared.", false, TOMI_SAD, NULL);
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "What if I can't complete the Trial?", false, TOMI_PLEADING, NULL);
@@ -275,7 +275,7 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
         {
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "Do you have any secrets, GDJT?", false, TOMI_SUSPICIOUS, NULL);
             addCutsceneLine(cutscene, CS_STYLE_GDJT, "Nah. But I'll be spinning a set later this weekend if you wanna come by!", false, 0, NULL);
-            addCutsceneLine(cutscene, CS_STYLE_TOMI, "I'll... uh... consider it!", false, TOMI_EMBARASSED, NULL);
+            addCutsceneLine(cutscene, CS_STYLE_TOMI, "I'll... uh... consider it!", false, TOMI_EMBARRASSED, NULL);
         }
     }
 

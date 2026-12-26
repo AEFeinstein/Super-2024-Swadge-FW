@@ -84,7 +84,7 @@ bool initCutscenePairing(ray_t* ray, cutscene_t* cutscene, const char* title)
 
         // [as the player presses A, instead of singing...]
 
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "(On second thought, no... Nobody wants to hear that. I'll just wait for an opening.)", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "(On second thought, no... Nobody wants to hear that. I'll just wait for an opening.)", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "Suddenly, the bushes parted, and the children saw the group of fairies for the first time. The voice of the Great DeJay tree echoed through the woods.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TREE, "Children of Gaylordia, choose wisely... your fairies stand before you.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_SABLE, "Pick me!", false, 0, NULL);
@@ -94,7 +94,7 @@ bool initCutscenePairing(ray_t* ray, cutscene_t* cutscene, const char* title)
 
         // [as the player presses A, instead of singing...]
 
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "(... Ehh, no. I'd better not annoy them. I'm sure everything will be fine.)", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "(... Ehh, no. I'd better not annoy them. I'm sure everything will be fine.)", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "One by one, each fairy paired with a child. And Tomi was left alone.", false, 0, removeFairies);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "...? There's no one left? Oh... okay. I guess there'll always be next time... right?", false, TOMI_SAD, endScene);
 

@@ -62,8 +62,8 @@ class LabelThread(threading.Thread):
                 "--flash-size", "16MB",
                 "0x0000",  "bootloader.bin",
                 "0x8000",  "partition-table.bin",
-                "0xf000", "phy_init_data.bin",
-                "0x10000", "swadge.bin"])
+                "0x10F000", "phy_init_data.bin",
+                "0x110000", "swadge.bin"])
 
             # It worked! Display a nice green message
             self.labelText = "Flash succeeded on " + str(self.serialPort.device)

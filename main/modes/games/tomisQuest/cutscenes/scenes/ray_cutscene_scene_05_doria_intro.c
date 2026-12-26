@@ -18,6 +18,7 @@ static void getBoots(void)
 static void endScene(void)
 {
     getRayState()->p.cutsceneViewed |= TQS_DORIA_INTRO;
+    resumeMapMusic();
 }
 
 /**
@@ -37,6 +38,8 @@ bool initCutsceneDoriaIntro(ray_t* ray, cutscene_t* cutscene, const char* title)
         {
             return true;
         }
+
+        playDoriaMusic(ray);
 
         // Initialize Styles
 
@@ -59,7 +62,7 @@ bool initCutsceneDoriaIntro(ray_t* ray, cutscene_t* cutscene, const char* title)
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyaaa!! Hyup!! Hut!", false, HYUT_YELLING, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "(It's ok Hyut, I got this.)", false, TOMI_COCKY, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Hi - whoever you are. We're here to... uhh", false, TOMI_CALM, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "...explore?", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "...explore?", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_UNKN, "Does this fairy speak for you, child?", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Yeah, I do.", false, TOMI_SUSPICIOUS, NULL);
         addCutsceneLine(cutscene, CS_STYLE_UNKN, "... Very well.", false, 0, NULL);
@@ -78,7 +81,7 @@ bool initCutsceneDoriaIntro(ray_t* ray, cutscene_t* cutscene, const char* title)
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "See? A jump. We're quick studies.", false, TOMI_COCKY, NULL);
         addCutsceneLine(cutscene, CS_STYLE_DORIA, "Sigh. I suppose we shall see. If you survive, I will see you again.", false, 0, deleteDoria);
         addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "Doria vanishes in a puff of smoke.", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Welp, here goes nothing...", false, TOMI_EMBARASSED, endScene);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Welp, here goes nothing...", false, TOMI_EMBARRASSED, endScene);
 
         // clang-format on
 

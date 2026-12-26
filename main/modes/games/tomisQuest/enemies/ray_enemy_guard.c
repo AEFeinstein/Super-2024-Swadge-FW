@@ -4,6 +4,7 @@
 
 #include "ray_enemy.h"
 #include "ray_enemy_guard.h"
+#include "2d_renderer.h"
 
 //==============================================================================
 // Enums
@@ -26,16 +27,26 @@ typedef struct
     int32_t stateTimer;
     vec_q24_8 dir; ///< The direction the guard is facing
     vec_q24_8 vel; ///< The direction the guard got bumped
+    wsg_t* sprites[4][3];
+    int32_t animTimer;
+    int8_t spriteDirIdx;
+    int8_t spriteCycleIdx;
 } guardState_t;
+
+//==============================================================================
+// Const data
+//==============================================================================
+
+static const int walkCycle[] = {0, 1, 2, 1};
 
 //==============================================================================
 // Function Declarations
 //==============================================================================
 
 static bool rayEnemyGuardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
-static void rayEnemyGuardCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX,
-                                              q24_8* deltaY);
-static void rayEnemyGuardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static void rayEnemyGuardCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
+                                              rectangle_t player, q24_8* deltaX, q24_8* deltaY);
+static bool rayEnemyGuardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData);
 static void rayEnemyGuardPickDirection(rayEnemy_t* enemy);
 
 //==============================================================================
@@ -50,15 +61,35 @@ static void rayEnemyGuardPickDirection(rayEnemy_t* enemy);
  */
 void rayInitEnemyGuard(ray_t* ray, rayEnemy_t* e)
 {
-    // Guard has one texture, for now
-    e->c.sprite = loadTexture(ray, OBJ_ENEMY_GRUNT_WSG, OBJ_ENEMY_GUARD);
-    e->portrait = e->c.sprite;
-
     // Guard has 3hp to not die
     e->health = 3;
 
     // Allocate state for this enemy
     e->state = heap_caps_calloc(1, sizeof(guardState_t), MALLOC_CAP_8BIT);
+
+    guardState_t* gs = e->state;
+
+    // Load sprites
+    gs->sprites[0][0] = loadTexture(ray, OBJ_ENEMY_GOOSE_WSG, OBJ_ENEMY_GOOSE);
+    gs->sprites[0][1] = loadTexture(ray, OBJ_ENEMY_GOOSE_WD2_WSG, EMPTY);
+    gs->sprites[0][2] = loadTexture(ray, OBJ_ENEMY_GOOSE_WD3_WSG, EMPTY);
+
+    gs->sprites[1][0] = loadTexture(ray, OBJ_ENEMY_GOOSE_WL1_WSG, EMPTY);
+    gs->sprites[1][1] = loadTexture(ray, OBJ_ENEMY_GOOSE_WL2_WSG, EMPTY);
+    gs->sprites[1][2] = loadTexture(ray, OBJ_ENEMY_GOOSE_WL3_WSG, EMPTY);
+
+    gs->sprites[2][0] = loadTexture(ray, OBJ_ENEMY_GOOSE_WU1_WSG, EMPTY);
+    gs->sprites[2][1] = loadTexture(ray, OBJ_ENEMY_GOOSE_WU2_WSG, EMPTY);
+    gs->sprites[2][2] = loadTexture(ray, OBJ_ENEMY_GOOSE_WU3_WSG, EMPTY);
+
+    gs->sprites[3][0] = loadTexture(ray, OBJ_ENEMY_GOOSE_WR1_WSG, EMPTY);
+    gs->sprites[3][1] = loadTexture(ray, OBJ_ENEMY_GOOSE_WR2_WSG, EMPTY);
+    gs->sprites[3][2] = loadTexture(ray, OBJ_ENEMY_GOOSE_WR3_WSG, EMPTY);
+
+    gs->spriteDirIdx   = 0;
+    gs->spriteCycleIdx = 1;
+    e->c.sprite        = gs->sprites[gs->spriteDirIdx][walkCycle[gs->spriteCycleIdx]];
+    e->portrait        = e->c.sprite;
 
     ((guardState_t*)e->state)->state      = TQ_EN_GUARD_ST_WATCHING;
     ((guardState_t*)e->state)->stateTimer = -1;
@@ -90,29 +121,31 @@ static void rayEnemyGuardPickDirection(rayEnemy_t* enemy)
     {
         case 0x00:
         {
-            state->dir.x            = TO_FX_FRAC(1, 2);
-            enemy->c.spriteRotation = 90;
+            state->dir.x        = TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 3;
             break;
         }
         case 0x01:
         {
-            state->dir.x            = -TO_FX_FRAC(1, 2);
-            enemy->c.spriteRotation = 270;
+            state->dir.x        = -TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 1;
             break;
         }
         case 0x02:
         {
-            state->dir.y            = TO_FX_FRAC(1, 2);
-            enemy->c.spriteRotation = 180;
+            state->dir.y        = TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 0;
             break;
         }
         case 0x03:
         {
-            state->dir.y            = -TO_FX_FRAC(1, 2);
-            enemy->c.spriteRotation = 0;
+            state->dir.y        = -TO_FX_FRAC(1, 2);
+            state->spriteDirIdx = 2;
             break;
         }
     }
+
+    enemy->c.sprite = state->sprites[state->spriteDirIdx][walkCycle[state->spriteCycleIdx]];
 }
 
 /**
@@ -134,6 +167,20 @@ bool rayEnemyGuardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     // Casted pointer for convenience
     guardState_t* state = enemy->state;
 
+    // Quarter second animation timer when not in the watching state
+    if (TQ_EN_GUARD_ST_WATCHING != state->state)
+    {
+        // Quarter second animation timer
+        RUN_TIMER_EVERY(state->animTimer, 250000, elapsedUs, {
+            state->spriteCycleIdx++;
+            if (state->spriteCycleIdx == ARRAY_SIZE(walkCycle))
+            {
+                state->spriteCycleIdx = 0;
+            }
+            enemy->c.sprite = state->sprites[state->spriteDirIdx][walkCycle[state->spriteCycleIdx]];
+        });
+    }
+
     switch (state->state)
     {
         case TQ_EN_GUARD_ST_WATCHING:
@@ -145,12 +192,56 @@ bool rayEnemyGuardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
             state->vel.x = 0;
             state->vel.y = 0;
 
-            vec_t enemyPos  = {.x = enemy->c.posX, .y = enemy->c.posY};
-            vec_t direction = {.x = state->dir.x, .y = state->dir.y};
+            rectangle_t sightRect;
+            q24_8 sightDist  = TO_FX(8);
+            q24_8 sightWidth = TO_FX(2);
+            if (state->dir.x)
+            {
+                if (state->dir.x < 0)
+                {
+                    // box to the left
+                    sightRect.pos.x  = enemy->c.posX - sightDist;
+                    sightRect.pos.y  = enemy->c.posY - sightWidth / 2;
+                    sightRect.height = sightWidth;
+                    sightRect.width  = sightDist;
+                }
+                else
+                {
+                    // box to the right
+                    sightRect.pos.x  = enemy->c.posX;
+                    sightRect.pos.y  = enemy->c.posY - sightWidth / 2;
+                    sightRect.height = sightWidth;
+                    sightRect.width  = sightDist;
+                }
+            }
+            else
+            {
+                if (state->dir.y < 0)
+                {
+                    // box up
+                    sightRect.pos.x  = enemy->c.posX - sightWidth / 2;
+                    sightRect.pos.y  = enemy->c.posY - sightDist;
+                    sightRect.height = sightDist;
+                    sightRect.width  = sightWidth;
+                }
+                else
+                {
+                    // box down
+                    sightRect.pos.x  = enemy->c.posX - sightWidth / 2;
+                    sightRect.pos.y  = enemy->c.posY;
+                    sightRect.height = sightDist;
+                    sightRect.width  = sightWidth;
+                }
+            }
 
-            line_t sightLine = {.p1 = enemyPos, .p2 = addVec2d(enemyPos, mulVec2d(direction, 16))};
+            // Uncomment to see where the guard is looking
+            // drawRect(TO_PX(sightRect.pos.x) - ray->camera.x,                    //
+            //          TO_PX(sightRect.pos.y) - ray->camera.y,                    //
+            //          TO_PX(sightRect.pos.x + sightRect.width) - ray->camera.x,  //
+            //          TO_PX(sightRect.pos.y + sightRect.height) - ray->camera.y, //
+            //          c000);
 
-            if (rectLineIntersection(rayGetPlayerBB(ray), sightLine, NULL))
+            if (rectRectIntersection(rayGetPlayerBB(ray), sightRect, NULL))
             {
                 state->state      = TQ_EN_GUARD_ST_CHASING;
                 state->stateTimer = 5000000; // 5 seconds
@@ -160,15 +251,45 @@ bool rayEnemyGuardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
         }
         case TQ_EN_GUARD_ST_CHASING:
         {
-            state->vel.x = (ray->p.posX - enemy->c.posX) < 0 ? -TO_FX(1) : TO_FX(1);
-            state->vel.y = (ray->p.posY - enemy->c.posY) < 0 ? -TO_FX(1) : TO_FX(1);
+            state->vel.x = (ray->p.posX - enemy->c.posX);
+            state->vel.y = (ray->p.posY - enemy->c.posY);
             fastNormVec(&state->vel.x, &state->vel.y);
+
+            if (ABS(state->vel.x) > ABS(state->vel.y))
+            {
+                if (state->vel.x > 0)
+                {
+                    // Going right
+                    state->spriteDirIdx = 3;
+                }
+                else
+                {
+                    // going left
+                    state->spriteDirIdx = 1;
+                }
+            }
+            else
+            {
+                if (state->vel.y > 0)
+                {
+                    // going up
+                    state->spriteDirIdx = 0;
+                }
+                else
+                {
+                    // going down
+                    state->spriteDirIdx = 2;
+                }
+            }
+            enemy->c.sprite = state->sprites[state->spriteDirIdx][walkCycle[state->spriteCycleIdx]];
+
             state->vel = fpvMulSc(state->vel, TO_FX_FRAC(3, 5));
 
             state->stateTimer -= elapsedUs;
             if (state->stateTimer < 0)
             {
-                state->state = TQ_EN_GUARD_ST_WATCHING;
+                state->state          = TQ_EN_GUARD_ST_WATCHING;
+                state->spriteCycleIdx = 1;
             }
 
             break;
@@ -200,16 +321,14 @@ bool rayEnemyGuardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     bb.pos.y += delta.y;
 
     // Update the enemy position if it's in bounds
-    if (rayBoundingBoxFitsInMap(ray, bb, NULL))
+    if (rayBoundingBoxFitsInMap(ray, bb, true, NULL))
     {
         enemy->c.posX += delta.x;
         enemy->c.posY += delta.y;
     }
     else
     {
-        // Can't move this way, pick a new direction
-        rayEnemyGuardPickDirection(enemy);
-        state->stateTimer = 0;
+        // Guards aren't smart enough to move around obstacles, so they just get stuck a little
     }
 
     // Not dead yet!
@@ -222,13 +341,15 @@ bool rayEnemyGuardMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
  *
  * @param ray The whole game state
  * @param enemy The guard to check for collisions
- * @param player The player to check for collisions
+ * @param playerInitial The initial position of the player to check
+ * @param player The player position after moving to check for collisions
  * @param deltaX The X distance the player is trying to move
  * @param deltaY The Y distance the player is trying to move
  */
-void rayEnemyGuardCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemyGuardCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                       q24_8* deltaX, q24_8* deltaY)
 {
-    checkPlayerEnemyStandardCollision(ray, enemy, player, deltaX, deltaY);
+    checkPlayerEnemyStandardCollision(ray, enemy, playerInitial, player, deltaX, deltaY);
 }
 
 /**
@@ -237,8 +358,9 @@ void rayEnemyGuardCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_
  * @param ray The whole game state
  * @param enemy The enemy which was shot
  * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
+ * @return true if the enemy was damaged, false otherwise
  */
-void rayEnemyGuardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyGuardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData)
 {
     // Convenience pointer
     guardState_t* state = enemy->state;
@@ -267,11 +389,11 @@ void rayEnemyGuardGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet
         {
             enemy->health--;
             enemy->iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
-            break;
+            return true;
         }
         default:
         {
-            return;
+            return false;
         }
     }
 }

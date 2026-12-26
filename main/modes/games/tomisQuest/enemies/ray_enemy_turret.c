@@ -12,6 +12,8 @@
 typedef struct
 {
     int32_t dirTimer; ///< A timer to randomly pick new directions to face
+    wsg_t* sprites[24];
+    uint32_t animTimer;
 } turretState_t;
 
 //==============================================================================
@@ -19,9 +21,9 @@ typedef struct
 //==============================================================================
 
 static bool rayEnemyTurretMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs);
-static void rayEnemyTurretCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX,
-                                               q24_8* deltaY);
-static void rayEnemyTurretGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet);
+static void rayEnemyTurretCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial,
+                                               rectangle_t player, q24_8* deltaX, q24_8* deltaY);
+static bool rayEnemyTurretGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData);
 
 //==============================================================================
 // Functions
@@ -35,21 +37,47 @@ static void rayEnemyTurretGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_
  */
 void rayInitEnemyTurret(ray_t* ray, rayEnemy_t* e)
 {
-    // Turret has one texture, for now
-    e->c.sprite = loadTexture(ray, OBJ_ENEMY_TURRET_WSG, OBJ_ENEMY_TURRET);
-    e->portrait = e->c.sprite;
+    // Turret has 4hp
+    e->health = 4;
+
+    // Allocate state for this enemy
+    e->state = heap_caps_calloc(1, sizeof(turretState_t), MALLOC_CAP_8BIT);
+
+    turretState_t* ts = e->state;
+
+    // Load sprites
+    ts->sprites[0]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_WSG, OBJ_ENEMY_BANANAROK);
+    ts->sprites[1]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_01_WSG, EMPTY);
+    ts->sprites[2]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_02_WSG, EMPTY);
+    ts->sprites[3]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_03_WSG, EMPTY);
+    ts->sprites[4]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_04_WSG, EMPTY);
+    ts->sprites[5]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_05_WSG, EMPTY);
+    ts->sprites[6]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_06_WSG, EMPTY);
+    ts->sprites[7]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_07_WSG, EMPTY);
+    ts->sprites[8]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_08_WSG, EMPTY);
+    ts->sprites[9]  = loadTexture(ray, OBJ_ENEMY_BANANAROK_09_WSG, EMPTY);
+    ts->sprites[10] = loadTexture(ray, OBJ_ENEMY_BANANAROK_10_WSG, EMPTY);
+    ts->sprites[11] = loadTexture(ray, OBJ_ENEMY_BANANAROK_11_WSG, EMPTY);
+    ts->sprites[12] = loadTexture(ray, OBJ_ENEMY_BANANAROK_12_WSG, EMPTY);
+    ts->sprites[13] = loadTexture(ray, OBJ_ENEMY_BANANAROK_13_WSG, EMPTY);
+    ts->sprites[14] = loadTexture(ray, OBJ_ENEMY_BANANAROK_14_WSG, EMPTY);
+    ts->sprites[15] = loadTexture(ray, OBJ_ENEMY_BANANAROK_15_WSG, EMPTY);
+    ts->sprites[16] = loadTexture(ray, OBJ_ENEMY_BANANAROK_16_WSG, EMPTY);
+    ts->sprites[17] = loadTexture(ray, OBJ_ENEMY_BANANAROK_17_WSG, EMPTY);
+    ts->sprites[18] = loadTexture(ray, OBJ_ENEMY_BANANAROK_18_WSG, EMPTY);
+    ts->sprites[19] = loadTexture(ray, OBJ_ENEMY_BANANAROK_19_WSG, EMPTY);
+    ts->sprites[20] = loadTexture(ray, OBJ_ENEMY_BANANAROK_20_WSG, EMPTY);
+    ts->sprites[21] = loadTexture(ray, OBJ_ENEMY_BANANAROK_21_WSG, EMPTY);
+    ts->sprites[22] = loadTexture(ray, OBJ_ENEMY_BANANAROK_22_WSG, EMPTY);
+    ts->sprites[23] = loadTexture(ray, OBJ_ENEMY_BANANAROK_23_WSG, EMPTY);
+    e->c.sprite     = ts->sprites[0];
+    e->portrait     = e->c.sprite;
 
     // Also load bullet textures
     loadTexture(ray, OBJ_BULLET_SHIELD_0_WSG, OBJ_BULLET_SHIELD_0);
     loadTexture(ray, OBJ_BULLET_SHIELD_1_WSG, OBJ_BULLET_SHIELD_1);
     loadTexture(ray, OBJ_BULLET_SHIELD_2_WSG, OBJ_BULLET_SHIELD_2);
     loadTexture(ray, OBJ_BULLET_SHIELD_3_WSG, OBJ_BULLET_SHIELD_3);
-
-    // Turret has 5hp
-    e->health = 5;
-
-    // Allocate state for this enemy
-    e->state = heap_caps_calloc(1, sizeof(turretState_t), MALLOC_CAP_8BIT);
 
     // Set function pointers
     e->mainFn           = rayEnemyTurretMain;
@@ -76,6 +104,21 @@ bool rayEnemyTurretMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
     // Casted pointer for convenience
     turretState_t* state = enemy->state;
+
+    // Aim towards the player
+    vec_t toPlayer = {
+        .x = ray->p.posX - enemy->c.posX,
+        .y = ray->p.posY - enemy->c.posY,
+    };
+
+    // Adjust the sprite to match the direction
+    int32_t rotDeg = cordicAtan2(-toPlayer.x, toPlayer.y) + 8;
+    int32_t rotIdx = rotDeg / 15;
+    if (rotIdx >= ARRAY_SIZE(state->sprites))
+    {
+        rotIdx = 0;
+    }
+    enemy->c.sprite = state->sprites[rotIdx];
 
     // Shoot a random bullet towards the player every two seconds
     RUN_TIMER_EVERY(state->dirTimer, 2000000, elapsedUs, {
@@ -108,11 +151,13 @@ bool rayEnemyTurretMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
  *
  * @param ray The whole game state
  * @param enemy The turret to check for collisions
- * @param player The player to check for collisions
+ * @param playerInitial The initial position of the player to check
+ * @param player The player position after moving to check for collisions
  * @param deltaX The X distance the player is trying to move
  * @param deltaY The Y distance the player is trying to move
  */
-void rayEnemyTurretCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemyTurretCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player,
+                                        q24_8* deltaX, q24_8* deltaY)
 {
     // Check if there's a bounding box intersection
     rectangle_t enemyBB = rayGetObjBB(&enemy->c);
@@ -129,8 +174,9 @@ void rayEnemyTurretCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle
  * @param ray The whole game state
  * @param enemy The enemy which was shot
  * @param bullet OBJ_BULLET_ARROW, OBJ_BULLET_BOMB, OBJ_BULLET_BOOMERANG, or OBJ_BULLET_SWORD
+ * @return true if the enemy was damaged, false otherwise
  */
-void rayEnemyTurretGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyTurretGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData)
 {
     switch (bullet)
     {
@@ -142,7 +188,7 @@ void rayEnemyTurretGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bulle
             // Reflected bullets damage the turret
             enemy->health--;
             enemy->iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
-            break;
+            return true;
         }
         case OBJ_BULLET_SWORD:
         case OBJ_BULLET_ARROW:
@@ -151,7 +197,7 @@ void rayEnemyTurretGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bulle
         default:
         {
             // No damage from other weapons
-            break;
+            return false;
         }
     }
 }

@@ -61,24 +61,24 @@ bool initCutsceneHyutPairing(ray_t* ray, cutscene_t* cutscene, const char* title
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyaa, Hyup! Eyyaa!", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Right. Well, probably the same reason I'm here. Nobody wants ya, huh.", false, TOMI_BORED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hut.", false, HYUT_NEUTRAL, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Well, what do they know, anyway?", false, TOMI_ANGRY, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Well, what do they know, anyway?", false, TOMI_POUT, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "... Hup.", false, HYUT_NEUTRAL, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Buncha jerks.", false, TOMI_ANGRY, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Buncha jerks.", false, TOMI_POUT, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "...", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "it's just... I just always thought.. Nah, it's stupid.", false, TOMI_SAD, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hya?", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "I just - when I was little, I heard all these stories about the Great Fairy Trials. There's this old legend...", false, TOMI_SAD, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyup?", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Yeah, it talks about one day, there'd be a fairy and a child that would join up and complete these trials set by the Great Fairies...", false, TOMI_SAD, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I always dreamed that I'd be the one to do it - that I'd complete the trial and take my place among the Great Fairies...", false, TOMI_CALM, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I always dreamed that I'd be the one to do it - that I'd complete the trial and take my place among the Great Fairies...", false, TOMI_SAD, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "..?", false, HYUT_NEUTRAL, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "But that's stupid.", false, TOMI_ANGRY, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "But that's stupid.", false, TOMI_POUT, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "..!", false, HYUT_NEUTRAL, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Everyone thinks they're gonna complete the trial when they're little. But then you get older... life happens...", false, TOMI_ANGRY, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Everyone thinks they're gonna complete the trial when they're little. But then you get older... life happens...", false, TOMI_POUT, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "...?", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "...it doesn't matter, anyway. It's not like I can complete the trial, I don't even have a kid to pair with.", false, TOMI_SAD, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "..!! Hiyaaa!", false, HYUT_NEUTRAL, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Wow, jeez, sorry, I was totally oversharing there! Sorry about that - don't know where that emo stuff came from. Thanks for listening, I guess.", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Wow, jeez, sorry, I was totally oversharing there! Sorry about that - don't know where that emo stuff came from. Thanks for listening, I guess.", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "!! !! !! Hyaa!!", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "What? What's your deal?", false, TOMI_SUSPICIOUS, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyaaaa!! HYAAA!!", false, HYUT_YELLING, NULL);
@@ -87,9 +87,9 @@ bool initCutsceneHyutPairing(ray_t* ray, cutscene_t* cutscene, const char* title
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Well, I guess you've got the enthusiasm for it...", false, TOMI_BORED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "HYUUUUUAAAAAHHH!!!", false, HYUT_YELLING, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Yeah!", false, TOMI_FIREDUP, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, " I mean... I guess we can give it a try?... What could go wrong?", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, " I mean... I guess we can give it a try?... What could go wrong?", false, TOMI_EMBARRASSED, getEwi);
         // Note: input instructions (sword)
-        addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "HYUT has joined your party! Tap 'A' to swing Hyut's EWI of Time!", false, 0, getEwi);
+        addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "HYUT has joined your party! Tap 'A' to swing Hyut's EWI of Time!", false, 0, NULL);
 
         // clang-format on
 

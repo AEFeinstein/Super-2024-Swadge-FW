@@ -620,11 +620,11 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
         // Animate Tomi in a figure-8
         renderer->tomiXDegrees += elapsedUs / 14000.0;
         renderer->tomiYDegrees += elapsedUs / 7000.0;
-        if (renderer->tomiXDegrees >= 360)
+        while (renderer->tomiXDegrees >= 360)
         {
             renderer->tomiXDegrees -= 360;
         }
-        if (renderer->tomiYDegrees >= 360)
+        while (renderer->tomiYDegrees >= 360)
         {
             renderer->tomiYDegrees -= 360;
         }

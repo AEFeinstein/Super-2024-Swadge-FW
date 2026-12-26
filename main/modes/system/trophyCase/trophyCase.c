@@ -23,6 +23,7 @@
 #define Y_START          8
 #define LINE_SPACING     24
 #define INDIV_SCORE_LINE 4
+#define BKND_COLOR       c011
 
 //==============================================================================
 // Consts
@@ -266,7 +267,7 @@ static bool tCaseMenuCb(const char* label, bool selected, uint32_t settingVal, m
 
 static void tCaseDrawStats(font_t* fnt, int yOffset)
 {
-    fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c001);
+    fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, BKND_COLOR);
 
     // Title
     drawText(fnt, c555, menuItems[0], X_START, Y_START - yOffset);

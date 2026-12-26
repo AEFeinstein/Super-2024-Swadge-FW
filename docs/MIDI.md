@@ -1,6 +1,6 @@
 # MIDI Specifications {#MIDI}
 
-This page describes the technical details of the 2025 Swadge's support for
+This page describes the technical details of the Swadge's support for
 the MIDI protocol. Note that while the Swadge only supports the instruments,
 controllers, and other features described in this document, it can still
 play any MIDI file, even ones containing unsupported commands. Unsupported
@@ -19,7 +19,7 @@ supports the Swadge instrument banks natively, so there is no need to know their
 
 ## Basics
 
-The Swadge's 8-bit audio synthesizer supports up to 16 MIDI channels, with channels 10 and 11 reserved for
+The Swadge's 16-bit audio synthesizer supports all 16 MIDI channels, with channels 10 and 11 reserved for
 percussion (the drum kit). By default, channel 1 through 9 are configured to use the [MAGFest instruments](#MAGPrograms)
 in order.
 
@@ -142,6 +142,7 @@ fine and coarse adjustment knobs on a real audio device, but some editing softwa
 | -------- | --------------- | ----------------------- | ----------- | ----- |
 | 0, 32    | Bank Select     | 0-1                     | Selects the instrument bank used. | Only Fine adjustment (32) is used, Coarse (0) is ignored |
 | 7, 39    | Channel Volume  | 0-127                   | Sets volume level for only this channel | Only Coarse adjustment (7) is used, Fine (39) is ignored |
+| 44       | Reverb Profile  | 0-4                     | Selects the reverb profile, or 0 to disable reverb | Applies globally, ignoring channel. 0: Off, 1: Atrium, 2: Canyon, 3: Concert Hall, 4: Club |
 | 64       | Hold Pedal      | 0-63 (off), 64-127 (on) | When the hold pedal is enabled, all notes that are currently playing are sustained until the hold pedal is released, as well as any notes that begin playing while the hold pedal is already down. | |
 | 66       | Sustenuto Pedal | 0-63 (off), 64-127 (on) | When the sustenuto pedal is enabled, only the notes that are currently playing are sustained until the sustenuto pedal is released. Notes that begin playing while the sustenuto pedal is already down are not affected. | |
 | 72       | Release Time    | 0-127                   | Set the length of time (in 10ms increments) it will take for a note to fade out and stop playing after it is released. | |
@@ -149,24 +150,30 @@ fine and coarse adjustment knobs on a real audio device, but some editing softwa
 | 75       | Decay Time      | 0-127                   | Set the length of time (in 10ms increments) it will take for a note to fade from its maximum volume to its sustain volume. | |
 | 76       | Sustain Level   | 0-127                   | Set the volume level the note will reach at the end of the decay time, and will be maintained as long as the note is held on. | |
 | 6, 38    | Data Entry      | 0-16383                 | Set the value of the registered or non-registered parameter that was selected previously using the `Registered Parameter` or `Non-registered Parameter` controllers. | |
+| 91       | Reverb Level    | 0-127                   | Set the level of this channel's output to the reverb buffer | |
 | 96       | Data Button Increment | 0 (not used)      | Increments the value of the registered or non-registered parameter by one | |
 | 97       | Data Button Decrement | 0 (not used)      | Decrements the value of the registered or non-registered parameter by one | |
 | 98, 99   | Non-registered Parameter | 0-16383        | Selects a non-registered parameter to be changed with the `Data Entry`or `Data Button` controllers. | |
 | 101, 100 | Registered Parameter | 0-16383            | Selects a registered parameter value to be changed with the `Data Entry` or `Data Button` controllers. | |
-
+| 120      | All sound off   | 0 (not used)            | Immediately stops all sound output | Applies globally, ignoring channel |
+| 121      | All controllers off | 0 (not used)        | Resets all channel controllers to default values | |
+| 123      | All notes off   | 0 (not used)            | Releases all notes on this channel, as though the key or sustain was released | |
 
 ## MIDI Non-registered Parameters
 
 These parameters can be changed by first using the `Non-registered Parameter` controller to select a specific parameter, then
 using the `Data Entry` or `Data Button` controllers to actually change the parameter's value.
 
-| MIDI NRPN# | Name       | Value Range     | Description                                                                |
-| ---------- | ---------- | --------------- | -------------------------------------------------------------------------- |
-| 10         | Percussion | 0 (off), 1 (on) | Sets whether this channel plays a drum kit instead of a pitched instrument |
+| MIDI NRPN# | Name              | Value Range     | Description                                                                |
+| ---------- | ----------------- | --------------- | -------------------------------------------------------------------------- |
+| 10         | Percussion        | 0 (off), 1 (on) | Sets whether this channel plays a drum kit instead of a pitched instrument |
+| 16 to 19   | Reverb Tap Level  | 0-127           | Sets the reverb output volume at the corresponding reverb tap offset       |
+| 32 to 35   | Reverb Tap Offset | 0-16384         | Sets the offset (in samples-ago) of a reverb tap                           |
+
 
 ## MIDI System-Exclusive (SysEx) Parameters
 
-The Swadge does not currently support any SysEx commands of its own, but it does support the following Universal SysEx commands.
+The Swadge's MIDI SysEx ID is `00 02 7E`. It supports the following defined Universal SysEx commands:
 
 | Name       | Data (Hex)                   | Description |
 | ---------- | ---------------------------- | ----------- |

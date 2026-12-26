@@ -1,5 +1,6 @@
 #include <string.h>
 #include "ray_cutscene_scene_16_dream_3.h"
+#include "ray_map.h"
 
 /**
  * @brief Callback to mark this scene as viewed
@@ -27,6 +28,8 @@ bool initCutsceneDream3(ray_t* ray, cutscene_t* cutscene, const char* title)
             return true;
         }
 
+        raySwapMapBgm(ray, TQM_DREAM_3_MID);
+
         // Initialize Styles
 
 #define CS_STYLE_GFS (CS_STYLE_HYUT + 1)
@@ -44,7 +47,7 @@ bool initCutsceneDream3(ray_t* ray, cutscene_t* cutscene, const char* title)
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "I... I see. So no one knows it was me.", false, TOMI_SAD, NULL);
         addCutsceneLine(cutscene, CS_STYLE_GFS, "...", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Well... OK. As long as they're happy.", false, TOMI_SAD, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_GFS, "[smiles] You've come a long way, brave Tomi.", false, 0, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_GFS, "You've come a long way, brave Tomi.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "I... I...have?", false, TOMI_SHOCKED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_GFS, "Yes. And there's something else.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "?", false, TOMI_SHOCKED, NULL);

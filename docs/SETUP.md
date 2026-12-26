@@ -48,7 +48,7 @@ The continuous integration for this project runs on a Windows instance. This mea
 
     <img src="./images/Correct_path.jpg">
 
-6. Clone the ESP-IDF v5.2.8 and install the tools. Note that it will clone into `$HOME/esp/esp-idf`.
+7. Clone the ESP-IDF v5.2.8 and install the tools. Note that it will clone into `$HOME/esp/esp-idf`.
 Note: Some installs of Python will have py.exe instead of python.exe - If this is the case, you can edit install.ps1 to replace all instances of python.exe to py.exe OR rename your locally installed py.exe file to python.exe
     ```powershell
     & Set-ExecutionPolicy -Scope CurrentUser Unrestricted
@@ -141,19 +141,19 @@ When launching from VS Code, make sure the `(lldb) Launch` configuration is sele
 ## Building and Flashing Firmware
 
 1. Clone this repository.
-    ```powershell
+    ```bash
     cd ~/esp/
     git clone --recurse-submodules https://github.com/AEFeinstein/Super-2024-Swadge-FW.git
     cd Super-2024-Swadge-FW
     ```
-2. Make sure the ESP-IDF symbols are exported. This example is for Windows, so the actual command may be different for your OS. Note that `export.ps1` does not make any permanent changes and it must be run each time you open a new terminal for a build.
-    ```powershell
-    ~/esp/esp-idf/export.ps1
+2. Make sure the ESP-IDF symbols are exported. Note that `export.sh` does not make any permanent changes and it must be run each time you open a new terminal for a build.
+    ```bash
+    . ~/esp/esp-idf/export.sh
     ```
 3. Manual Flashing
     1. Switch the Swadge to USB power so that it is off, hold down the PGM button (up on the D-Pad), and plug it into your computer. Note the serial port that enumerates.
     2. Build and flash with a single command. Note in this example the ESP is connected to `COM8`, and the serial port will likely be different on your system.
-    ```powershell
+    ```bash
     idf.py -p COM8 -b 2000000 build flash
     ```
       - For Linux and MacOS, use /dev/tty\[devicename] and /dev/cu.\[devicename]
@@ -168,11 +168,11 @@ When launching from VS Code, make sure the `(lldb) Launch` configuration is sele
 
 1. Clone this repository. You probably already have it from the prior step but it never hurt to mention.
 2. Build the emulator.
-    ```powershell
+    ```bash
     make clean all
     ```
 3. Run the emulator. 
-   ```powershell
+   ```bash
    ./swadge_emulator
    ```
 

@@ -19,8 +19,8 @@
 #define EYE_LED_W 12
 #define EYE_LED_H 6
 
-#define CH32_CHARGE_STANDBY  (1u << 0) // CH32 PC6 was low
-#define CH32_CHARGE_ACTIVE   (1u << 1) // CH32 PC5 was low
+#define CH32_CHARGE_STANDBY (1u << 0) // CH32 PC6 was low
+#define CH32_CHARGE_ACTIVE  (1u << 1) // CH32 PC5 was low
 
 int initCh32v003(int swdio_pin);
 
@@ -61,7 +61,6 @@ uint32_t getCh32v003Buttons(void);
 uint16_t* getCh32v003Touches(void);
 uint32_t getCh32v003Vmon(void);
 uint32_t getCh32v003Chargemon(void);
-
 
 #else
 int ch32v003WriteBitmapAsset(int slot, int asset_idx);

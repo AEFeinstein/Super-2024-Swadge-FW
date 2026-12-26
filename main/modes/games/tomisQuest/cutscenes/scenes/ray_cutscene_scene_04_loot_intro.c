@@ -1,5 +1,7 @@
 #include <string.h>
 #include "ray_cutscene_scene_04_loot_intro.h"
+#include "ray_map.h"
+#include "ray_cutscene_npc_loot.h"
 
 /**
  * @brief Callback to mark this scene as viewed
@@ -7,6 +9,7 @@
 static void endScene(void)
 {
     getRayState()->p.cutsceneViewed |= TQS_LOOT_INTRO;
+    resumeMapMusic();
 }
 
 /**
@@ -27,6 +30,9 @@ bool initCutsceneLootIntro(ray_t* ray, cutscene_t* cutscene, const char* title)
             return true;
         }
 
+        // Swap to Loot music
+        playLootMusic(ray);
+
         // Initialize Styles
 
 #define CS_STYLE_LOOT (CS_STYLE_HYUT + 1)
@@ -41,7 +47,7 @@ bool initCutsceneLootIntro(ray_t* ray, cutscene_t* cutscene, const char* title)
 
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Well... here we are.. Gaylordia Field! I... uh...", false, TOMI_FIREDUP, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyut?", false, HYUT_NEUTRAL, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I... I've never actually left the woods before. I have no idea what I'm doing.", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "I... I've never actually left the woods before. I have no idea what I'm doing.", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyaaa!", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Do you know the way?", false, TOMI_SUSPICIOUS, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyuh! Hah!! Hyaa!", false, HYUT_YELLING, NULL);
@@ -57,7 +63,7 @@ bool initCutsceneLootIntro(ray_t* ray, cutscene_t* cutscene, const char* title)
         addCutsceneLine(cutscene, CS_STYLE_LOOT, "Not to worry, intrepid adventurers! I shall sing you my ballad, which shall guide you along your way!", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "...", false, TOMI_BORED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_LOOT, "Just gotta do a quick tune-up here...", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Uh - no thanks, we're g-", false, TOMI_EMBARASSED, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_TOMI, "Uh - no thanks, we're g-", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_LOOT, "You don't have a capo on you by any chance? No..? It's ok, it's just a little high in my range, but it's fine, all good...", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "....", false, TOMI_BORED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_LOOT, "[begins doing vocal warmups]", false, 0, NULL);

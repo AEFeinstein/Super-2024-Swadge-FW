@@ -3,17 +3,24 @@
 //==============================================================================
 
 #include "ray_script.h"
-#include "ray_enemy.h"
-#include "ray_enemy_box.h"
-#include "ray_enemy_grunt.h"
-#include "ray_enemy_turret.h"
-#include "ray_enemy_npc.h"
-#include "ray_enemy_hyut.h"
-#include "ray_enemy_guard.h"
-#include "ray_enemy_ninja.h"
-#include "ray_enemy_bat.h"
-#include "ray_enemy_wizard.h"
 #include "ray_cutscene.h"
+#include "ray_enemy.h"
+
+#include "ray_enemy_bat.h"
+#include "ray_enemy_box.h"
+#include "ray_enemy_caromedary.h"
+#include "ray_enemy_grunt.h"
+#include "ray_enemy_guard.h"
+#include "ray_enemy_hank.h"
+#include "ray_enemy_hyut.h"
+#include "ray_enemy_ninja.h"
+#include "ray_enemy_npc.h"
+#include "ray_enemy_rocklion.h"
+#include "ray_enemy_slime.h"
+#include "ray_enemy_target.h"
+#include "ray_enemy_turret.h"
+#include "ray_enemy_turtle.h"
+#include "ray_enemy_wizard.h"
 
 //==============================================================================
 // Function Prototypes
@@ -58,12 +65,12 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
             rayInitEnemyBox(ray, newObj);
             break;
         }
-        case OBJ_ENEMY_GRUNT:
+        case OBJ_ENEMY_ELEPHANT:
         {
             rayInitEnemyGrunt(ray, newObj);
             break;
         }
-        case OBJ_ENEMY_TURRET:
+        case OBJ_ENEMY_BANANAROK:
         {
             rayInitEnemyTurret(ray, newObj);
             break;
@@ -75,7 +82,7 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
         case OBJ_ENEMY_NPC_FAIRY_KIKI:
         case OBJ_ENEMY_NPC_FAIRY_BOUBA:
         case OBJ_ENEMY_NPC_FAIRY_BARRY:
-        case OBJ_ENEMY_NPC_GREAT_DEEJAY_TREE:
+        case OBJ_ENEMY_NPC_GREAT_DEJAY_TREE:
         case OBJ_ENEMY_NPC_LOOT:
         case OBJ_ENEMY_NPC_DORIA:
         case OBJ_ENEMY_NPC_KING_DONUT:
@@ -87,7 +94,7 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
         case OBJ_ENEMY_NPC_FREDWARD:
         case OBJ_ENEMY_NPC_FAIRY_TOMI:
         {
-            if (false == rayInitEnemyNpc(ray, newObj, type))
+            if (false == rayInitEnemyNpc(ray, newObj, type, id))
             {
                 // Don't spawn this NPC
                 heap_caps_free(newObj);
@@ -105,7 +112,7 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
             // Or be in the Shrine of the Great Fairies
             else if (13 == ray->p.mapId)
             {
-                if (false == rayInitEnemyNpc(ray, newObj, type))
+                if (false == rayInitEnemyNpc(ray, newObj, type, id))
                 {
                     // Don't spawn this NPC
                     heap_caps_free(newObj);
@@ -120,7 +127,7 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
             }
             break;
         }
-        case OBJ_ENEMY_GUARD:
+        case OBJ_ENEMY_GOOSE:
         {
             rayInitEnemyGuard(ray, newObj);
             break;
@@ -135,9 +142,39 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
             rayInitEnemyBat(ray, newObj);
             break;
         }
-        case OBJ_ENEMY_WIZARD:
+        case OBJ_ENEMY_OWL:
         {
             rayInitEnemyWizard(ray, newObj);
+            break;
+        }
+        case OBJ_ENEMY_SLIME:
+        {
+            rayInitEnemySlime(ray, newObj);
+            break;
+        }
+        case OBJ_ENEMY_TURTLE:
+        {
+            rayInitEnemyTurtle(ray, newObj);
+            break;
+        }
+        case OBJ_ENEMY_ROCKLION:
+        {
+            rayInitEnemyRocklion(ray, newObj);
+            break;
+        }
+        case OBJ_ENEMY_CAMEL:
+        {
+            rayInitEnemyCaromedary(ray, newObj);
+            break;
+        }
+        case OBJ_ENEMY_HANK:
+        {
+            rayInitEnemyHank(ray, newObj);
+            break;
+        }
+        case OBJ_ENEMY_TARGET:
+        {
+            rayInitEnemyTarget(ray, newObj);
             break;
         }
         default:
@@ -173,17 +210,17 @@ void rayEnemiesMoveAnimate(ray_t* ray, uint32_t elapsedUs)
 
         if (animateEnemy(ray, enemy, elapsedUs))
         {
-            // Enemy was killed
-            checkScriptKill(ray, enemy->c.id, enemy->portrait);
-
             // save the next node
             node_t* nextNode = currentNode->next;
+
+            // Play SFX
+            globalMidiPlayerPlaySong(&ray->sfx_e_dead, MIDI_SFX);
 
             // Maybe create an item after death
             rayMapCellType_t dropType = enemyDropAfterDeath(enemy);
             switch (dropType)
             {
-                case OBJ_ITEM_EWI ... OBJ_ITEM_31:
+                case OBJ_ITEM_EWI ... OBJ_ITEM_START_POINT:
                 {
                     rayCreateCommonObj(ray, dropType, 0x100, enemy->c.posX, enemy->c.posY);
                     break;
@@ -194,13 +231,24 @@ void rayEnemiesMoveAnimate(ray_t* ray, uint32_t elapsedUs)
                 }
             }
 
-            // Unlink and free
-            removeEntry(&ray->enemies, currentNode);
-            if (enemy->state)
+            // If this script will spawn enemies in a dungeon, it will also free this enemy first
+            checkScriptKill(ray, enemy->c.id, enemy->portrait);
+
+            // Unlink and free if not already freed by a script
+            if (nodeInList(&ray->enemies, currentNode))
             {
-                heap_caps_free(enemy->state);
+                removeEntry(&ray->enemies, currentNode);
+                if (enemy->state)
+                {
+                    heap_caps_free(enemy->state);
+                }
+                heap_caps_free(enemy);
             }
-            heap_caps_free(enemy);
+            else
+            {
+                // The script modified ray->enemies, so iterating the list is no longer safe
+                return;
+            }
 
             // Set the next node
             currentNode = nextNode;
@@ -221,12 +269,18 @@ void rayEnemiesMoveAnimate(ray_t* ray, uint32_t elapsedUs)
  * @param enemy The enemy which was shot
  * @param bullet The type of bullet it was shot by
  */
-void rayEnemyGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet)
+bool rayEnemyGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bullet, rayBullet_t* bData)
 {
     if (enemy->iFrameTimer <= 0 && enemy->getShotFn)
     {
-        enemy->getShotFn(ray, enemy, bullet);
+        bool wasShot = enemy->getShotFn(ray, enemy, bullet, bData);
+        if (wasShot)
+        {
+            globalMidiPlayerPlaySong(&ray->sfx_e_damage, MIDI_SFX);
+        }
+        return wasShot;
     }
+    return false;
 }
 
 /**
@@ -280,15 +334,17 @@ rayMapCellType_t enemyDropAfterDeath(rayEnemy_t* enemy)
  *
  * @param ray The entire game state
  * @param enemy The enemy to check for collisions with
- * @param player The player to check for collisions with
+ * @param playerInitial The initial position of the player to check
+ * @param player The player position after moving to check for collisions
  * @param deltaX The X distance the player is trying to move. May be set to 0 if the enemy is immovable.
  * @param deltaY The Y distance the player is trying to move. May be set to 0 if the enemy is immovable.
  */
-void rayEnemyCheckCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t player, q24_8* deltaX, q24_8* deltaY)
+void rayEnemyCheckCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t playerInitial, rectangle_t player, q24_8* deltaX,
+                            q24_8* deltaY)
 {
     if (enemy->collisionFn)
     {
-        enemy->collisionFn(ray, enemy, player, deltaX, deltaY);
+        enemy->collisionFn(ray, enemy, playerInitial, player, deltaX, deltaY);
     }
 }
 

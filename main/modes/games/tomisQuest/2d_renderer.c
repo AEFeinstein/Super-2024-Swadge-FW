@@ -7,15 +7,7 @@
 #include "ray_tex_manager.h"
 #include "ray_player.h"
 #include "ray_enemy.h"
-
-//==============================================================================
-// Defines
-//==============================================================================
-
-/**
- * @brief Convert fixed point units to pixel units
- */
-#define TO_PX(x) ((CELL_SIZE * (x)) / 256)
+#include "ray_enemy_hank.h"
 
 //==============================================================================
 // Function Declarations
@@ -111,7 +103,7 @@ void drawBackground2d(ray_t* ray, int32_t firstRow, int32_t lastRow)
 }
 
 /**
- * @brief Draw a list of common objects
+ * @brief Draw a list of common objects, but not Hank Waddledorf
  *
  * @param list The list of rayObjCommon_t to draw
  * @param camX The X camera position
@@ -124,26 +116,30 @@ static void drawCommonList(list_t* list, int camX, int camY, paletteColor_t bbCo
     while (node)
     {
         rayObjCommon_t* obj = node->val;
-        drawWsgSolid(obj->sprite,                                    //
-                     TO_PX(obj->posX) - camX - (obj->sprite->w / 2), //
-                     TO_PX(obj->posY) - camY - (obj->sprite->h / 2), obj->spriteMirrored, false, obj->spriteRotation,
-                     obj->solidColor);
-
-        if (cTransparent != bbColor)
+        if (OBJ_ENEMY_HANK != obj->type)
         {
-            if (obj->bound.box.h)
+            drawWsgSolid(obj->sprite,                                    //
+                         TO_PX(obj->posX) - camX - (obj->sprite->w / 2), //
+                         TO_PX(obj->posY) - camY - (obj->sprite->h / 2), obj->spriteMirrored, false,
+                         obj->spriteRotation, obj->solidColor);
+
+            if (cTransparent != bbColor)
             {
-                rectangle_t bb = rayGetObjBB(obj);
-                drawRect(TO_PX(bb.pos.x) - camX,            //
-                         TO_PX(bb.pos.y) - camY,            //
-                         TO_PX(bb.pos.x + bb.width) - camX, //
-                         TO_PX(bb.pos.y + bb.height) - camY, bbColor);
-            }
-            else
-            {
-                drawCircle(TO_PX(obj->posX), TO_PX(obj->posY), TO_PX(obj->bound.radius), bbColor);
+                if (obj->bound.box.h)
+                {
+                    rectangle_t bb = rayGetObjBB(obj);
+                    drawRect(TO_PX(bb.pos.x) - camX,            //
+                             TO_PX(bb.pos.y) - camY,            //
+                             TO_PX(bb.pos.x + bb.width) - camX, //
+                             TO_PX(bb.pos.y + bb.height) - camY, bbColor);
+                }
+                else
+                {
+                    drawCircle(TO_PX(obj->posX), TO_PX(obj->posY), TO_PX(obj->bound.radius), bbColor);
+                }
             }
         }
+
         node = node->next;
     }
 }
@@ -218,10 +214,36 @@ void drawForeground2d(ray_t* ray)
         }
     }
 
-    // TODO some special logic to draw Waddledorf above the player (i.e. flying)
-    drawCommonList(&ray->enemies, camX, camY, cTransparent);
-    drawCommonList(&ray->items, camX, camY, cTransparent);
-    drawCommonList(&ray->scenery, camX, camY, cTransparent);
+    // Draw jump shadow on the ground
+    int16_t pSpriteX = TO_PX(ray->p.posX) - camX - (ray->ps.sprite->w / 2);
+    int16_t pSpriteY = TO_PX(ray->p.posY) - camY - (ray->ps.sprite->h / 2);
+    if (ray->ps.jumpPos || ray->ps.jumpVel)
+    {
+        int16_t spriteRadius = (ray->ps.sprite->w / 2);
+        drawEllipseFilled(pSpriteX + spriteRadius, pSpriteY + ray->ps.sprite->h, spriteRadius, spriteRadius / 2, c111);
+    }
+
+    // Find Hank in the Shrine of the Great Fairies
+    rayObjCommon_t* hank = NULL;
+    if (13 == ray->p.mapId)
+    {
+        node_t* eNode = ray->enemies.first;
+        while (eNode)
+        {
+            if (OBJ_ENEMY_HANK == ((rayEnemy_t*)eNode->val)->c.type)
+            {
+                hank = eNode->val;
+                break;
+            }
+            eNode = eNode->next;
+        }
+
+        // Draw Hank's shadow if he's here
+        if (hank)
+        {
+            drawHankShadow((rayEnemy_t*)hank, camX, camY);
+        }
+    }
 
     for (int bIdx = 0; bIdx < MAX_RAY_BULLETS; bIdx++)
     {
@@ -260,13 +282,9 @@ void drawForeground2d(ray_t* ray)
         }
     }
 
-    int16_t pSpriteX = TO_PX(ray->p.posX) - camX - (ray->ps.sprite->w / 2);
-    int16_t pSpriteY = TO_PX(ray->p.posY) - camY - (ray->ps.sprite->h / 2);
-    if (ray->ps.jumpPos || ray->ps.jumpVel)
-    {
-        int16_t spriteRadius = (ray->ps.sprite->w / 2);
-        drawEllipseFilled(pSpriteX + spriteRadius, pSpriteY + ray->ps.sprite->h, spriteRadius, spriteRadius / 2, c111);
-    }
+    drawCommonList(&ray->scenery, camX, camY, cTransparent); // Scenery first to push boxes on top of flowers
+    drawCommonList(&ray->items, camX, camY, cTransparent);
+    drawCommonList(&ray->enemies, camX, camY, cTransparent);
 
     paletteColor_t playerSolidColor = cTransparent;
     if (ray->ps.iFrameTimer > 0)
@@ -279,7 +297,8 @@ void drawForeground2d(ray_t* ray)
     {
         pSpriteY += ray->ps.bob;
     }
-    drawWsgSolid(ray->ps.sprite, pSpriteX, pSpriteY + TO_PX(ray->ps.jumpPos), false, false, ray->ps.fallAngle,
+    bool facingDir = ray->ps.isTomi ? !ray->ps.facingRight : false;
+    drawWsgSolid(ray->ps.sprite, pSpriteX, pSpriteY + TO_PX(ray->ps.jumpPos), facingDir, false, ray->ps.fallAngle,
                  playerSolidColor);
     // rectangle_t bb = rayGetPlayerBB(ray);
     // drawRect(TO_PX(bb.pos.x) - camX,            //
@@ -324,6 +343,15 @@ void drawForeground2d(ray_t* ray)
                           zColors[ray->ps.shieldZone]);                // Color
     }
 
+    if (hank)
+    {
+        // Draw Hank last, because he flies above everything else
+        drawWsgSolid(hank->sprite,                                     //
+                     TO_PX(hank->posX) - camX - (hank->sprite->w / 2), //
+                     TO_PX(hank->posY) - camY - (hank->sprite->h / 2), hank->spriteMirrored, false,
+                     hank->spriteRotation, hank->solidColor);
+    }
+
     // Draw HUD
 #define X_MARGIN  24
 #define X_SPACING 2
@@ -332,11 +360,19 @@ void drawForeground2d(ray_t* ray)
 
     // Draw hearts
     wsg_t* heart      = getTexByType(ray, OBJ_ITEM_HEART);
+    wsg_t* emptyHeart = getTexByType(ray, OBJ_ITEM_HEART_EMPTY);
     int16_t yHeartOff = (CELL_SIZE - heart->h) / 2;
-    for (int i = 0; i < ray->p.health; i++)
+    for (int i = 0; i < ray->p.maxHealth; i++)
     {
-        drawWsgSimple(heart, xOff, yHeartOff);
+        drawWsgSimple((i < ray->p.health) ? heart : emptyHeart, xOff, yHeartOff);
         xOff += heart->w + X_SPACING;
+
+        // Move to the next row  at 5/8 screen width
+        if (xOff >= (5 * TFT_WIDTH) / 8)
+        {
+            xOff = X_MARGIN;
+            yHeartOff += heart->h + 1;
+        }
     }
 
     // Start drawing here, right to left
@@ -350,7 +386,7 @@ void drawForeground2d(ray_t* ray)
     sprintf(mpointCount, "%" PRIu32, ray->p.mpoints);
     font_t* font = ray->renderer->menuFont;
     xOff -= textWidth(font, mpointCount);
-    drawText(font, c555, mpointCount, xOff, (mpoint->h - font->height) / 2);
+    drawTextShadow(font, c555, c000, mpointCount, xOff, (mpoint->h - font->height) / 2);
 
     // Mpoint Icon
     xOff -= (X_SPACING + mpoint->w);

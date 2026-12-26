@@ -18,8 +18,8 @@
 // Defines
 //==============================================================================
 
-#define FIXEDPOINT   16
-#define FIXEDPOINTD2 15
+#define FIXEDPOINT   (1 << 16)
+#define FIXEDPOINTD2 (1 << 15)
 
 #if defined(__XTENSA__)
     /* SETUP_FOR_TURBO() is defined in hdw-tft.h, but it is overridden here because accessing dispPxL is faster than
@@ -244,10 +244,10 @@ void drawLineFast(int16_t x0, int16_t y0, int16_t x1, int16_t y1, paletteColor_t
         }
         if (dxA || xerrdiv <= yerrdiv)
         {
-            yerrnumerator = (((dy * sdy) << FIXEDPOINT) + yerrdiv / 2) / yerrdiv;
+            yerrnumerator = (((dy * sdy) * FIXEDPOINT) + yerrdiv / 2) / yerrdiv;
             if (dxA)
             {
-                cy += (((yerrnumerator * dxA)) * sdy) >> FIXEDPOINT; // This "feels" right
+                cy += (((yerrnumerator * dxA)) * sdy) / FIXEDPOINT; // This "feels" right
                 // Weird situation - if we cal, and now, both ends are out on the same side abort.
                 if (cy < 0 && y1 < 0)
                 {
@@ -276,10 +276,10 @@ void drawLineFast(int16_t x0, int16_t y0, int16_t x1, int16_t y1, paletteColor_t
         }
         if (dyA || xerrdiv > yerrdiv)
         {
-            xerrnumerator = (((dx * sdx) << FIXEDPOINT) + xerrdiv / 2) / xerrdiv;
+            xerrnumerator = (((dx * sdx) * FIXEDPOINT) + xerrdiv / 2) / xerrdiv;
             if (dyA)
             {
-                cx += (((xerrnumerator * dyA)) * sdx) >> FIXEDPOINT; // This "feels" right.
+                cx += (((xerrnumerator * dyA)) * sdx) / FIXEDPOINT; // This "feels" right.
                 // If we've come to discover the line is actually out of bounds, abort.
                 if (cx < 0 && x1 < 0)
                 {
@@ -356,7 +356,7 @@ void drawLineFast(int16_t x0, int16_t y0, int16_t x1, int16_t y1, paletteColor_t
 
     if (xerrdiv > yerrdiv)
     {
-        int xerr = 1 << FIXEDPOINTD2;
+        int xerr = 1 * FIXEDPOINTD2;
         if (x1 < 0)
         {
             x1 = 0;
@@ -380,21 +380,21 @@ void drawLineFast(int16_t x0, int16_t y0, int16_t x1, int16_t y1, paletteColor_t
         {
             TURBO_SET_PIXEL(cx, cy, color);
             xerr += xerrnumerator;
-            while (xerr >= (1 << FIXEDPOINT))
+            while (xerr >= (1 * FIXEDPOINT))
             {
                 cx += sdx;
                 if (cx == x1)
                 {
                     return;
                 }
-                xerr -= 1 << FIXEDPOINT;
+                xerr -= 1 * FIXEDPOINT;
             }
         }
         TURBO_SET_PIXEL(cx, cy, color);
     }
     else
     {
-        int yerr = 1 << FIXEDPOINTD2;
+        int yerr = 1 * FIXEDPOINTD2;
 
         if (y1 < 0)
         {
@@ -419,14 +419,14 @@ void drawLineFast(int16_t x0, int16_t y0, int16_t x1, int16_t y1, paletteColor_t
         {
             TURBO_SET_PIXEL(cx, cy, color);
             yerr += yerrnumerator;
-            while (yerr >= 1 << FIXEDPOINT)
+            while (yerr >= 1 * FIXEDPOINT)
             {
                 cy += sdy;
                 if (cy == y1)
                 {
                     return;
                 }
-                yerr -= 1 << FIXEDPOINT;
+                yerr -= 1 * FIXEDPOINT;
             }
         }
         TURBO_SET_PIXEL(cx, cy, color);
@@ -695,7 +695,7 @@ void drawTriangleOutlined(int16_t v0x, int16_t v0y, int16_t v1x, int16_t v1y, in
         int slope02;
         if (v2y - v0y)
         {
-            slope02 = ((v2x - v0x) << FIXEDPOINT) / (v2y - v0y);
+            slope02 = ((v2x - v0x) * FIXEDPOINT) / (v2y - v0y);
         }
         else
         {
@@ -705,7 +705,7 @@ void drawTriangleOutlined(int16_t v0x, int16_t v0y, int16_t v1x, int16_t v1y, in
         int slope01;
         if (v1y - v0y)
         {
-            slope01 = ((v1x - v0x) << FIXEDPOINT) / (v1y - v0y);
+            slope01 = ((v1x - v0x) * FIXEDPOINT) / (v1y - v0y);
         }
         else
         {
@@ -745,7 +745,7 @@ void drawTriangleOutlined(int16_t v0x, int16_t v0y, int16_t v1x, int16_t v1y, in
 
     if (xerrdivA)
     {
-        xerrnumeratorA = (((dxA * sdxA) << FIXEDPOINT) + xerrdivA / 2) / xerrdivA;
+        xerrnumeratorA = (((dxA * sdxA) * FIXEDPOINT) + xerrdivA / 2) / xerrdivA;
     }
     else
     {
@@ -754,7 +754,7 @@ void drawTriangleOutlined(int16_t v0x, int16_t v0y, int16_t v1x, int16_t v1y, in
 
     if (xerrdivB)
     {
-        xerrnumeratorB = (((dxB * sdxB) << FIXEDPOINT) + xerrdivB / 2) / xerrdivB;
+        xerrnumeratorB = (((dxB * sdxB) * FIXEDPOINT) + xerrdivB / 2) / xerrdivB;
     }
     else
     {
@@ -772,16 +772,16 @@ void drawTriangleOutlined(int16_t v0x, int16_t v0y, int16_t v1x, int16_t v1y, in
             delta = 0 - y0A;
             y0A = 0;
             y0B = 0;
-            x0A += (((xerrnumeratorA*delta)) * sdxA) >> FIXEDPOINT; //Could try rounding.
-            x0B += (((xerrnumeratorB*delta)) * sdxB) >> FIXEDPOINT;
+            x0A += (((xerrnumeratorA*delta)) * sdxA) / FIXEDPOINT; //Could try rounding.
+            x0B += (((xerrnumeratorB*delta)) * sdxB) / FIXEDPOINT;
         }
     */
 
     {
         // Section 1 only.
         int yend = (v1y < v2y) ? v1y : v2y;
-        int errA = 1 << FIXEDPOINTD2;
-        int errB = 1 << FIXEDPOINTD2;
+        int errA = 1 * FIXEDPOINTD2;
+        int errB = 1 * FIXEDPOINTD2;
         int y;
 
         // Going between x0A and x0B
@@ -829,7 +829,7 @@ void drawTriangleOutlined(int16_t v0x, int16_t v0y, int16_t v1x, int16_t v1y, in
             // Now, advance the start/end X's.
             errA += xerrnumeratorA;
             errB += xerrnumeratorB;
-            while (errA >= (1 << FIXEDPOINT) && x0A != v1x)
+            while (errA >= (1 * FIXEDPOINT) && x0A != v1x)
             {
                 x0A += sdxA;
                 // if( x0A < 0 || x0A > (TFT_WIDTH-1) ) break;
@@ -837,9 +837,9 @@ void drawTriangleOutlined(int16_t v0x, int16_t v0y, int16_t v1x, int16_t v1y, in
                 {
                     TURBO_SET_PIXEL(x0A, y, outlineColor);
                 }
-                errA -= 1 << FIXEDPOINT;
+                errA -= 1 * FIXEDPOINT;
             }
-            while (errB >= (1 << FIXEDPOINT) && x0B != v2x)
+            while (errB >= (1 * FIXEDPOINT) && x0B != v2x)
             {
                 x0B += sdxB;
                 // if( x0B < 0 || x0B > (TFT_WIDTH-1) ) break;
@@ -847,7 +847,7 @@ void drawTriangleOutlined(int16_t v0x, int16_t v0y, int16_t v1x, int16_t v1y, in
                 {
                     TURBO_SET_PIXEL(x0B, y, outlineColor);
                 }
-                errB -= 1 << FIXEDPOINT;
+                errB -= 1 * FIXEDPOINT;
             }
         }
 
@@ -866,10 +866,10 @@ void drawTriangleOutlined(int16_t v0x, int16_t v0y, int16_t v1x, int16_t v1y, in
             sdxA     = (dxA > 0) ? 1 : -1;
             xerrdivA = (dyA); // dx, but always positive.
 
-            xerrnumeratorA = (((dxA * sdxA) << FIXEDPOINT) + xerrdivA / 2) / xerrdivA;
+            xerrnumeratorA = (((dxA * sdxA) * FIXEDPOINT) + xerrdivA / 2) / xerrdivA;
 
             x0A  = v1x;
-            errA = 1 << FIXEDPOINTD2;
+            errA = 1 * FIXEDPOINTD2;
         }
         else
         {
@@ -882,14 +882,14 @@ void drawTriangleOutlined(int16_t v0x, int16_t v0y, int16_t v1x, int16_t v1y, in
             xerrdivB = (dyB * sdyB); // dx, but always positive.
             if (xerrdivB)
             {
-                xerrnumeratorB = (((dxB * sdxB) << FIXEDPOINT) + xerrdivB / 2) / xerrdivB;
+                xerrnumeratorB = (((dxB * sdxB) * FIXEDPOINT) + xerrdivB / 2) / xerrdivB;
             }
             else
             {
                 xerrnumeratorB = 0x7fffff;
             }
             x0B  = v2x;
-            errB = 1 << FIXEDPOINTD2;
+            errB = 1 * FIXEDPOINTD2;
         }
 
         if (yend > (int)(TFT_HEIGHT - 1))
@@ -963,7 +963,7 @@ void drawTriangleOutlined(int16_t v0x, int16_t v0y, int16_t v1x, int16_t v1y, in
             // Now, advance the start/end X's.
             errA += xerrnumeratorA;
             errB += xerrnumeratorB;
-            while (errA >= (1 << FIXEDPOINT))
+            while (errA >= (1 * FIXEDPOINT))
             {
                 x0A += sdxA;
                 // if( x0A < 0 || x0A > (TFT_WIDTH-1) ) break;
@@ -971,20 +971,20 @@ void drawTriangleOutlined(int16_t v0x, int16_t v0y, int16_t v1x, int16_t v1y, in
                 {
                     TURBO_SET_PIXEL(x0A, y, outlineColor);
                 }
-                errA -= 1 << FIXEDPOINT;
+                errA -= 1 * FIXEDPOINT;
                 if (x0A == x0B)
                 {
                     return;
                 }
             }
-            while (errB >= (1 << FIXEDPOINT))
+            while (errB >= (1 * FIXEDPOINT))
             {
                 x0B += sdxB;
                 if (cTransparent != outlineColor && x0B >= 0 && x0B < (int)(TFT_WIDTH) && !suppress)
                 {
                     TURBO_SET_PIXEL(x0B, y, outlineColor);
                 }
-                errB -= 1 << FIXEDPOINT;
+                errB -= 1 * FIXEDPOINT;
                 if (x0A == x0B)
                 {
                     return;

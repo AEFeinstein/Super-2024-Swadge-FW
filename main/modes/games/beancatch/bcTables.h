@@ -10,9 +10,8 @@
 //==============================================================================
 // Constants
 //==============================================================================
-#define BC_WSG_SIZE                  44
-#define BC_SEGMENTS_SIZE             43
-#define BC_DIFFICULTY_MAX_BEANS_SIZE 18
+#define BC_SEGMENTS_SIZE             44
+#define BC_DIFFICULTY_MAX_BEANS_SIZE 17
 
 //==============================================================================
 // Macros
@@ -109,13 +108,15 @@ typedef enum
     BC_WSG_GAME_A_LBL,
     BC_WSG_GAME_B_LBL,
     BC_WSG_AM_LABEL,
+    BC_WSG_PM_LABEL,
     BC_WSG_ALARM_ICON,
     BC_WSG_ALARM_ANIM_1,
     BC_WSG_ALARM_ANIN_2,
     BC_WSG_HOURS_SEP,
     BC_WSG_BEAN_CATCH_BG,
     BC_WSG_BOTTOM_LBL,
-    BC_WSG_TOP_LABEL
+    BC_WSG_TOP_LABEL,
+    BC_WSG_SIZE
 } bc_wsgIndex_t;
 
 typedef enum
@@ -159,6 +160,7 @@ typedef enum
     BC_SEG_GAME_A_LBL,
     BC_SEG_GAME_B_LBL,
     BC_SEG_AM_LABEL,
+    BC_SEG_PM_LABEL,
     BC_SEG_ALARM_ICON,
     BC_SEG_ALARM_ANIM_1,
     BC_SEG_ALARM_ANIN_2,
@@ -180,10 +182,18 @@ typedef enum
 
 typedef enum
 {
-    BC_SOUND_BEEP_CONVEYOR_LU_CHORD_0,
-    BC_SOUND_BEEP_CONVEYOR_RU_CHORD_0,
-    BC_SOUND_BEEP_CONVEYOR_LD_CHORD_0,
-    BC_SOUND_BEEP_CONVEYOR_RD_CHORD_0,
+    BC_SOUND_BEEP_CONVEYOR_LU_CHORD_A,
+    BC_SOUND_BEEP_CONVEYOR_RU_CHORD_A,
+    BC_SOUND_BEEP_CONVEYOR_LD_CHORD_A,
+    BC_SOUND_BEEP_CONVEYOR_RD_CHORD_A,
+    BC_SOUND_BEEP_CONVEYOR_LU_CHORD_B,
+    BC_SOUND_BEEP_CONVEYOR_LD_CHORD_B,
+    BC_SOUND_BEEP_CONVEYOR_LU_CHORD_C,
+    BC_SOUND_BEEP_CONVEYOR_LD_CHORD_C,
+    BC_SOUND_BEEP_CONVEYOR_LU_CHORD_D,
+    BC_SOUND_BEEP_CONVEYOR_LD_CHORD_E,
+    BC_SOUND_BEEP_CONVEYOR_RU_CHORD_F,
+    BC_SOUND_BEEP_CONVEYOR_LU_CHORD_I,
     BC_SOUND_SCORE_POINT,
     BC_SOUND_STRIKE,
     BC_SOUND_INDEX_MAX
@@ -197,5 +207,6 @@ extern const cnfsFileIdx_t BC_WSGS[];
 extern const bc_LcdSegment_t BC_LCD_SEGMENTS[BC_SEGMENTS_SIZE];
 extern const uint16_t BC_DIFFICULTY_MAX_BEANS[BC_DIFFICULTY_MAX_BEANS_SIZE];
 extern const cnfsFileIdx_t BC_SOUND_MAP[];
+extern const bc_soundIndex_t BC_SOUND_CHORDS[10][4];
 
 #endif
