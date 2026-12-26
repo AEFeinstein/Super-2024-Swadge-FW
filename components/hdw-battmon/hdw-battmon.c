@@ -28,9 +28,9 @@
     // gives Minimum discharge cutoff @2.75V.
     #define FAIRY_BATT_EMPTY_RAW     600
     #define FAIRY_BATT_FULL_RAW      900
-    #define FAIRY_BATT_CHG_NOTIF_RAW 770 // corresponds to 10% SoC or 3.6V for the INR18650L22 battery
+    #define FAIRY_BATT_CHG_NOTIF_RAW 770 // corresponds to 10% SoC or 3.6V for the INR18650L22 battery; currently unused
     #define FAIRY_BATT_CHG_NOTIF_PCT 10  // corresponds to 770 on ADC or 3.6V for the INR18650L22 battery
-    #define FAIRY_BATT_NUMSAMPLES_ADC 8 //define the number of adc samples required to determine battery level
+    #define FAIRY_BATT_NUMSAMPLES_ADC 32 //define the number of adc samples required to determine battery level
 
     // Bits returned by getCh32v003Chargemon()
     #define CH32_CHARGE_STANDBY (1u << 0)
@@ -234,11 +234,14 @@ batteryStatus_t readBatteryStatus(void)
     }
 
     status.valid = batteryPercentFromReading(rawVoltage, FAIRY_BATT_EMPTY_RAW, FAIRY_BATT_FULL_RAW, &status.percent);
-           
-    if (status.percent <= FAIRY_BATT_CHG_NOTIF_PCT)
+    
+    if (!status.lowState && status.percent <= FAIRY_BATT_CHG_NOTIF_PCT)
     {
         status.lowState = true;
-        ESP_LOGI("BATT", "BATT LOW STATE TRIGGERED");
+    }
+    else if (status.lowState && status.percent > FAIRY_BATT_CHG_NOTIF_PCT+3) //add a little hysteresis as a treat
+    {
+        status.lowState = false;
     }
     else
     {
