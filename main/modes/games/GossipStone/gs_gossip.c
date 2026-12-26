@@ -26,29 +26,28 @@ const char* AMAList[AMA_COUNT] = {
 };
 
 const char* prophecyList[PROPHECY_COUNT] = {
-    // "Interesting!",
-    // "It took 1,312 years to tether a gaylordian.",
-    // "A very short task after my last assignment.",
-    // "Thank you for relentlessly shaking me.",
-    // "T-10",
-    // "9",
-    // "8",
-    // "7",
-    // "6",
-    // "5",
-    // "4",
-    // "3",
-    // "2",
-    // "1",
+    "Interesting!",
+    "It took 1,312 years to tether a gaylordian.",
+    "A very short task after my last assignment.",
+    "Thank you for relentlessly shaking me.",
+    "T-10",
+    "9",
+    "8",
+    "7",
+    "6",
+    "5",
+    "4",
+    "3",
+    "2",
+    "1",
     "What are you waiting for? Use the touch strips.",
 };
 
 
 const char* prophecyEndSceneList[PROPHECY_END_SCENE_COUNT] = {
-    // "Fortunate vector. Homebound.",
-    // "It's time to wake up all the gaylordians.",
-    // "And bring the sun out onto the firmament.",
-    "We must consult the Augur.",
+    "Fortunate vector. Homebound.",
+    "It's time to wake up all the gaylordians.",
+    "And bring the sun out onto the firmament.",
 };
 
 const char* moonList[MOON_COUNT] = {

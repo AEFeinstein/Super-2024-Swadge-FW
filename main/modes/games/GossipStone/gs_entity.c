@@ -67,17 +67,7 @@ void gs_drawSkyGradient(gs_entity_t* self)
 {
     int32_t y     = ((self->pos.y - self->gameData->entityManager.camera.pos.y) >> DECIMAL_BITS) + (TFT_HEIGHT >> 1)
                     - self->gameData->assets[self->assetIndex].originY;
-    int8_t offset = -((self->gameData->entityManager.camera.pos.x >> DECIMAL_BITS)
-                      % self->gameData->assets[self->assetIndex].frames[0].w);
-    if (self->gameData->entityManager.camera.pos.x < 0)
-    {
-        offset -= self->gameData->assets[self->assetIndex].frames[0].w;
-    }
-    for (int i = 0; i < TFT_WIDTH / self->gameData->assets[self->assetIndex].frames[0].w + 1; i++)
-    {
-        int32_t x = i * self->gameData->assets[self->assetIndex].frames[0].w + offset;
-        drawWsgTile(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y);
-    }
+    drawWsgTile(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], 0, y);
 }
 
 void gs_updateGossip(gs_entity_t* self)
