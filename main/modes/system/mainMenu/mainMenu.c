@@ -410,8 +410,30 @@ static void mainMenuMainLoop(int64_t elapsedUs)
     }
 #endif
 
+//check battery status
+if(mainMenu->battStat.lowState == 1 && mainMenu->battStat.chargeState==BATT_NOT_CHARGING)
+{
+
+    font_t* font         = mainMenu->renderer->menuFont;
+    const char warning[] = "Battery is low. Please power down and charge your Swadge.";
+    #define INNER_MARGIN 16
+    int16_t xOff         = 20 + INNER_MARGIN + 1;
+    int16_t yOff         = 54 + INNER_MARGIN + 32 + 1;
+    fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c231);
+    drawTextWordWrapCentered(font, c000, warning, &xOff, &yOff,   //
+                             TFT_WIDTH - (20 + INNER_MARGIN + 1), //
+                             TFT_HEIGHT - 23 - INNER_MARGIN + 1);
+
+    xOff = 20 + INNER_MARGIN;
+    yOff = 54 + INNER_MARGIN + 32;
+    drawTextWordWrapCentered(font, c555, warning, &xOff, &yOff, //
+                             TFT_WIDTH - 24 - INNER_MARGIN,     //
+                             TFT_HEIGHT - 23 - INNER_MARGIN);
+}
+else{
     // Draw the menu
     drawMenuZorldo(mainMenu->menu, mainMenu->renderer, elapsedUs);
+}
 
 #if defined(CONFIG_FACTORY_TEST_NORMAL)
 
@@ -440,6 +462,8 @@ static void mainMenuMainLoop(int64_t elapsedUs)
                              TFT_HEIGHT - 23 - INNER_MARGIN);
 
 #endif
+
+
 }
 
 #if defined(CONFIG_FACTORY_TEST_NORMAL)
