@@ -84,9 +84,11 @@
 #define ACCEL_BAR_SEP    1
 #define MAX_ACCEL_BAR_W  100
 
-#define TOUCHPAD_DIAM  80
-#define TOUCHPAD_Y_OFF 8
-#define TOUCHPAD_X_OFF 10
+#if !defined(CONFIG_HARDWARE_FAIRY)
+    #define TOUCHPAD_DIAM  80
+    #define TOUCHPAD_Y_OFF 8
+    #define TOUCHPAD_X_OFF 10
+#endif
 
 #define GP_NS_CENTERED 128
 
@@ -156,6 +158,7 @@ void gamepadStart(gamepadType_t type);
 static void gp_backgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
 
 static const char* getButtonName(hid_gamepad_button_bm_t button);
+static void drawLinearTouch(bool isNs);
 
 //==============================================================================
 // Variables
@@ -187,6 +190,8 @@ static const char* const accelSettingsOptions[] = {
     "On",
 };
 
+#if !defined(CONFIG_HARDWARE_FAIRY)
+
 static const int32_t touchSettingsValues[]
     = {GAMEPAD_TOUCH_MORE_BUTTONS_SETTING, GAMEPAD_TOUCH_L_STICK_SETTING, GAMEPAD_TOUCH_R_STICK_SETTING};
 
@@ -202,6 +207,8 @@ static const char str_stick_recenter_pc[] = "Touch Stick Recenter: ";
 static const char* const touchStickRecenterSettingsOptions[] = {"Off", "On"};
 
 static const int32_t touchStickRecenterSettingsValues[] = {0, 1};
+
+#endif
 
 gamepad_t* gamepad;
 
@@ -333,6 +340,51 @@ static const tinyusb_config_t ns_tusb_cfg = {
     .configuration_descriptor = hid_configuration_descriptor,
 };
 
+static const uint32_t linearTouchMap[2][4] = {
+    {
+        GAMEPAD_BUTTON_Y,
+        GAMEPAD_BUTTON_TL,
+        GAMEPAD_BUTTON_TL2,
+        GAMEPAD_BUTTON_THUMBL,
+    },
+    {
+        GAMEPAD_BUTTON_X,
+        GAMEPAD_BUTTON_TR,
+        GAMEPAD_BUTTON_TR2,
+        GAMEPAD_BUTTON_THUMBR,
+    },
+};
+
+static const uint32_t linearTouchMapNs[2][4] = {
+    {
+        GAMEPAD_NS_BUTTON_Y,
+        GAMEPAD_NS_BUTTON_TL,
+        GAMEPAD_NS_BUTTON_TL2,
+        GAMEPAD_NS_BUTTON_THUMBL,
+    },
+    {
+        GAMEPAD_NS_BUTTON_X,
+        GAMEPAD_NS_BUTTON_TR,
+        GAMEPAD_NS_BUTTON_TR2,
+        GAMEPAD_NS_BUTTON_THUMBR,
+    },
+};
+
+static const char* linearTouchText[2][4] = {
+    {
+        "Y",
+        "L1",
+        "L2",
+        "L3",
+    },
+    {
+        "X",
+        "R1",
+        "R2",
+        "R3",
+    },
+};
+
 //==============================================================================
 // Functions
 //==============================================================================
@@ -362,6 +414,8 @@ void gamepadEnterMode(void)
                                  getGamepadNsDpadSettingBounds(), getGamepadNsDpadSetting());
     addSettingsItemToMenu(gamepad->menu, str_stick_intensity_ns, getGamepadNsDpadStickIntensitySettingBounds(),
                           getGamepadNsDpadStickIntensitySetting());
+
+#if !defined(CONFIG_HARDWARE_FAIRY)
     addSettingsOptionsItemToMenu(gamepad->menu, str_touch_ns, touchSettingsOptions, touchSettingsValues,
                                  ARRAY_SIZE(touchSettingsOptions), getGamepadNsTouchSettingBounds(),
                                  getGamepadNsTouchSetting());
@@ -369,6 +423,7 @@ void gamepadEnterMode(void)
                                  touchStickRecenterSettingsValues, ARRAY_SIZE(touchStickRecenterSettingsOptions),
                                  getGamepadNsTouchStickRecenterSettingBounds(),
                                  getGamepadNsTouchStickRecenterSetting());
+#endif
     gamepad->menu = endSubMenu(gamepad->menu);
 
     gamepad->menu = startSubMenu(gamepad->menu, str_pc);
@@ -378,6 +433,7 @@ void gamepadEnterMode(void)
                                  getGamepadPcDpadSettingBounds(), getGamepadPcDpadSetting());
     addSettingsItemToMenu(gamepad->menu, str_stick_intensity_pc, getGamepadPcDpadStickIntensitySettingBounds(),
                           getGamepadPcDpadStickIntensitySetting());
+#if !defined(CONFIG_HARDWARE_FAIRY)
     addSettingsOptionsItemToMenu(gamepad->menu, str_touch_pc, touchSettingsOptions, touchSettingsValues,
                                  ARRAY_SIZE(touchSettingsOptions), getGamepadPcTouchSettingBounds(),
                                  getGamepadPcTouchSetting());
@@ -385,6 +441,7 @@ void gamepadEnterMode(void)
                                  touchStickRecenterSettingsValues, ARRAY_SIZE(touchStickRecenterSettingsOptions),
                                  getGamepadPcTouchStickRecenterSettingBounds(),
                                  getGamepadPcTouchStickRecenterSetting());
+#endif
     addSettingsOptionsItemToMenu(gamepad->menu, str_accel_pc, accelSettingsOptions, accelSettingsValues,
                                  ARRAY_SIZE(accelSettingsOptions), getGamepadPcAccelSettingBounds(),
                                  getGamepadPcAccelSetting());
@@ -465,10 +522,12 @@ bool gamepadMainMenuCb(const char* label, bool selected, uint32_t settingVal, me
         {
             setGamepadNsDpadStickIntensitySetting(settingVal);
         }
+#if !defined(CONFIG_HARDWARE_FAIRY)
         else if (label == str_stick_recenter_ns)
         {
             setGamepadNsTouchStickRecenterSetting(settingVal);
         }
+#endif
         else if (label == str_accel_pc)
         {
             setGamepadPcAccelSetting(settingVal);
@@ -485,10 +544,12 @@ bool gamepadMainMenuCb(const char* label, bool selected, uint32_t settingVal, me
         {
             setGamepadPcDpadStickIntensitySetting(settingVal);
         }
+#if !defined(CONFIG_HARDWARE_FAIRY)
         else if (label == str_stick_recenter_pc)
         {
             setGamepadPcTouchStickRecenterSetting(settingVal);
         }
+#endif
     }
     return false;
 }
@@ -768,6 +829,12 @@ void gamepadNsMainLoop(int64_t elapsedUs __attribute__((unused)))
         drawFunc(((3 * TFT_WIDTH) / 4) - AB_BTN_RADIUS - AB_BTN_SEP,
                  (TFT_HEIGHT / 4) + AB_BTN_Y_SEP - AB_BTN_Y_OFF + Y_OFF, AB_BTN_RADIUS, c401);
 
+#if defined(CONFIG_HARDWARE_FAIRY)
+
+        drawLinearTouch(true);
+
+#else
+
         // Draw touch pad
         int16_t tBarX = TFT_WIDTH - TOUCHPAD_DIAM / 2 - TOUCHPAD_X_OFF;
 
@@ -802,10 +869,11 @@ void gamepadNsMainLoop(int64_t elapsedUs __attribute__((unused)))
                 drawText(&gamepad->ibmFont, c444, "L+R", tBarX - 11, TFT_HEIGHT / 2 - TOUCHPAD_Y_OFF + Y_OFF - 36);
                 break;
         }
+#endif
 
-            // Here is where I would put NS accel handling code... if I had any!
+        // Here is where I would put NS accel handling code... if I had any!
 
-            // Display controller state on Eye LED arrays
+        // Display controller state on Eye LED arrays
 #if defined(CONFIG_HARDWARE_PULSE)
         uint8_t bitmap[EYE_LED_H][EYE_LED_W] = {0};
         uint8_t btnBrightness                = 0;
@@ -1065,6 +1133,11 @@ void gamepadGenericMainLoop(int64_t elapsedUs __attribute__((unused)))
         drawFunc(((3 * TFT_WIDTH) / 4) - AB_BTN_RADIUS - AB_BTN_SEP,
                  (TFT_HEIGHT / 4) + AB_BTN_Y_SEP - AB_BTN_Y_OFF + Y_OFF, AB_BTN_RADIUS, c401);
 
+#if defined(CONFIG_HARDWARE_FAIRY)
+
+        drawLinearTouch(false);
+
+#else
         // Draw touch pad
         int16_t tBarX = TFT_WIDTH - TOUCHPAD_DIAM / 2 - TOUCHPAD_X_OFF;
 
@@ -1099,6 +1172,7 @@ void gamepadGenericMainLoop(int64_t elapsedUs __attribute__((unused)))
                 drawText(&gamepad->ibmFont, c444, "L+R", tBarX - 11, TFT_HEIGHT / 2 - TOUCHPAD_Y_OFF + Y_OFF - 36);
                 break;
         }
+#endif
 
         if (getGamepadPcAccelSetting())
         {
@@ -1550,6 +1624,27 @@ void gamepadNsReportStateToHost(void)
     // Only send data if USB is ready
     if (tud_ready())
     {
+#if defined(CONFIG_HARDWARE_FAIRY)
+
+        linearTouch_t strips[2];
+        if (ARRAY_SIZE(strips) == getTouchLinear(strips, ARRAY_SIZE(strips)))
+        {
+            for (int side = 0; side < ARRAY_SIZE(strips); side++)
+            {
+                // First clear all buttons on this side
+                gamepad->gpState.buttons &= ~(linearTouchMapNs[side][0] | linearTouchMapNs[side][1]
+                                              | linearTouchMapNs[side][2] | linearTouchMapNs[side][3]);
+
+                // If there is a touch
+                if (strips[side].touched)
+                {
+                    int pos = CLAMP(strips[side].position / 256, 0, 3);
+                    gamepad->gpState.buttons |= linearTouchMapNs[side][pos];
+                }
+            }
+        }
+
+#else
         bool touched;
         int32_t phi, r, intensity;
         touched                     = getTouchJoystick(&phi, &r, &intensity);
@@ -1651,6 +1746,7 @@ void gamepadNsReportStateToHost(void)
                 break;
             }
         }
+#endif
 
         tud_hid_gamepad_report_ns(HID_ITF_PROTOCOL_NONE, gamepad->gpNsState.x, gamepad->gpNsState.y,
                                   gamepad->gpNsState.z, gamepad->gpNsState.rz, gamepad->gpNsState.rx,
@@ -1666,6 +1762,27 @@ void gamepadGenericReportStateToHost(void)
     // Only send data if USB is ready
     if (tud_ready())
     {
+#if defined(CONFIG_HARDWARE_FAIRY)
+
+        linearTouch_t strips[2];
+        if (ARRAY_SIZE(strips) == getTouchLinear(strips, ARRAY_SIZE(strips)))
+        {
+            for (int side = 0; side < ARRAY_SIZE(strips); side++)
+            {
+                // First clear all buttons on this side
+                gamepad->gpState.buttons &= ~(linearTouchMap[side][0] | linearTouchMap[side][1]
+                                              | linearTouchMap[side][2] | linearTouchMap[side][3]);
+
+                // If there is a touch
+                if (strips[side].touched)
+                {
+                    int pos = CLAMP(strips[side].position / 256, 0, 3);
+                    gamepad->gpState.buttons |= linearTouchMap[side][pos];
+                }
+            }
+        }
+
+#else
         bool touched;
         int32_t phi, r, intensity;
         touched = getTouchJoystick(&phi, &r, &intensity);
@@ -1767,6 +1884,8 @@ void gamepadGenericReportStateToHost(void)
                 break;
             }
         }
+#endif
+
         // Send the state over USB
         tud_hid_gamepad_report(HID_ITF_PROTOCOL_NONE, gamepad->gpState.x, gamepad->gpState.y, gamepad->gpState.z,
                                gamepad->gpState.rz, gamepad->gpState.rx, gamepad->gpState.ry, gamepad->gpState.hat,
@@ -1845,4 +1964,91 @@ static const char* getButtonName(hid_gamepad_button_bm_t button)
 static void gp_backgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum)
 {
     fillDisplayArea(x, y, x + w, y + h, c000);
+}
+
+static void drawLinearTouch(bool isNs)
+{
+#define RECT_X   177
+#define RECT_Y   115
+#define RECT_W   38
+#define RECT_H   100
+#define RECT_GAP 12
+
+    const uint32_t (*ltm)[4] = linearTouchMap;
+    if (isNs)
+    {
+        ltm = linearTouchMapNs;
+    }
+
+    int16_t rX = RECT_X;
+    int16_t rY = RECT_Y;
+
+    // Draw rectangle
+    drawRect(rX, rY, rX + RECT_W, rY + RECT_H, c004);
+
+    // Draw dividers
+    for (int line = 0; line < 3; line++)
+    {
+        int lY = rY + (RECT_H / 4) * (1 + line);
+        drawLineFast(rX, lY, rX + RECT_W - 1, lY, c004);
+    }
+
+    // Fill pressed button
+    for (int i = 0; i < ARRAY_SIZE(linearTouchMap[0]); i++)
+    {
+        if (gamepad->gpState.buttons & ltm[0][i])
+        {
+            rY += i * (RECT_H / 4);
+            drawRectFilled(rX, rY, rX + RECT_W, rY + (RECT_H / 4), c004);
+            break;
+        }
+    }
+
+    // Draw text
+    font_t* f  = &gamepad->ibmFont;
+    int16_t tX = RECT_X;
+    for (int i = 0; i < 4; i++)
+    {
+        int16_t tWidth = textWidth(f, linearTouchText[0][i]);
+
+        drawText(f, c555, linearTouchText[0][i], //
+                 tX + (RECT_W - tWidth) / 2,     //
+                 RECT_Y + ((RECT_H / 4) - f->height) / 2 + ((RECT_H / 4) * i));
+    }
+
+    // Reset for other rectangle
+    rX = RECT_X + RECT_W + RECT_GAP;
+    rY = RECT_Y;
+
+    // Draw rectangle
+    drawRect(rX, rY, rX + RECT_W, rY + RECT_H, c004);
+
+    // Draw dividers
+    for (int line = 0; line < 3; line++)
+    {
+        int lY = rY + (RECT_H / 4) * (1 + line);
+        drawLineFast(rX, lY, rX + RECT_W - 1, lY, c004);
+    }
+
+    // Fill pressed button
+    for (int i = 0; i < ARRAY_SIZE(linearTouchMap[1]); i++)
+    {
+        if (gamepad->gpState.buttons & ltm[1][i])
+        {
+            rY += i * (RECT_H / 4);
+            drawRectFilled(rX, rY, rX + RECT_W, rY + (RECT_H / 4), c004);
+            break;
+        }
+    }
+
+    // Draw text
+    tX = RECT_X + RECT_W + RECT_GAP;
+    for (int i = 0; i < 4; i++)
+    {
+        int16_t tWidth = textWidth(f, linearTouchText[1][i]);
+
+        drawText(f, c555, linearTouchText[1][i], //
+                 tX + (RECT_W - tWidth) / 2,     //
+                 RECT_Y + ((RECT_H / 4) - f->height) / 2 + ((RECT_H / 4) * i));
+    }
 }
