@@ -30,7 +30,7 @@
     #define FAIRY_BATT_FULL_RAW      900
     #define FAIRY_BATT_CHG_NOTIF_RAW 770 // corresponds to 10% SoC or 3.6V for the INR18650L22 battery; currently unused
     #define FAIRY_BATT_CHG_NOTIF_PCT 10  // corresponds to 770 on ADC or 3.6V for the INR18650L22 battery
-    #define FAIRY_BATT_NUMSAMPLES_ADC 32 //define the number of adc samples required to determine battery level
+    #define FAIRY_BATT_NUMSAMPLES_ADC 32 // define the number of adc samples required to determine battery level
 
     // Bits returned by getCh32v003Chargemon()
     #define CH32_CHARGE_STANDBY (1u << 0)
@@ -71,9 +71,9 @@ typedef struct
 static const SocLookup_t soc_lookup[]
     = {{630, 0}, {740, 5}, {770, 10}, {795, 15}, {815, 30}, {840, 60}, {860, 85}, {900, 100}};
 
-    uint32_t avgVoltage    = 0;
-    uint32_t rawVoltage    = 0;
-    uint32_t avgPercent    = 100;
+uint32_t avgVoltage = 0;
+uint32_t rawVoltage = 0;
+uint32_t avgPercent = 100;
 
 #else
 /// @brief A history of raw ADC readings
@@ -193,18 +193,20 @@ batteryStatus_t readBatteryStatus(void)
 
 #ifdef CONFIG_HARDWARE_FAIRY
 
-    rawVoltage    = getCh32v003Vmon();
+    rawVoltage = getCh32v003Vmon();
 
-        //exponential rolling average over 8 samples to smooth things out
-        if (avgVoltage == 0) {
-            avgVoltage = rawVoltage;
-        }
-        else {
-            avgVoltage = (avgVoltage * (FAIRY_BATT_NUMSAMPLES_ADC - 1) + rawVoltage) / FAIRY_BATT_NUMSAMPLES_ADC;
-        }
+    // exponential rolling average over 8 samples to smooth things out
+    if (avgVoltage == 0)
+    {
+        avgVoltage = rawVoltage;
+    }
+    else
+    {
+        avgVoltage = (avgVoltage * (FAIRY_BATT_NUMSAMPLES_ADC - 1) + rawVoltage) / FAIRY_BATT_NUMSAMPLES_ADC;
+    }
 
-    rawVoltage = avgVoltage; //putting it back into rawVoltage for use later/backwards compatibility
-    status.adc = rawVoltage;
+    rawVoltage             = avgVoltage; // putting it back into rawVoltage for use later/backwards compatibility
+    status.adc             = rawVoltage;
     uint32_t chargeSignals = getCh32v003Chargemon();
     // ESP_LOGI(TAG, "Fairy VMON raw=%lu, charge=0x%lx", (unsigned long)rawVoltage, (unsigned long)chargeSignals);
     // //Batt Logging
@@ -234,12 +236,12 @@ batteryStatus_t readBatteryStatus(void)
     }
 
     status.valid = batteryPercentFromReading(rawVoltage, FAIRY_BATT_EMPTY_RAW, FAIRY_BATT_FULL_RAW, &status.percent);
-    
+
     if (!status.lowState && status.percent <= FAIRY_BATT_CHG_NOTIF_PCT)
     {
         status.lowState = true;
     }
-    else if (status.lowState && status.percent > FAIRY_BATT_CHG_NOTIF_PCT+3) //add a little hysteresis as a treat
+    else if (status.lowState && status.percent > FAIRY_BATT_CHG_NOTIF_PCT + 3) // add a little hysteresis as a treat
     {
         status.lowState = false;
     }
@@ -284,27 +286,27 @@ static bool batteryPercentFromReading(int reading, int emptyReading, int fullRea
     }
 #ifdef CONFIG_HARDWARE_FAIRY
     // use the SoC map
-        int percent = 0;
+    int percent = 0;
 
-        if (reading >= FAIRY_BATT_FULL_RAW)
+    if (reading >= FAIRY_BATT_FULL_RAW)
+    {
+        percent = 100;
+    }
+    else
+    {
+        for (int z = 1; z < 8; z++)
         {
-            percent = 100;
-        }
-        else
-        {
-            for (int z = 1; z < 8; z++)
+            if (reading <= soc_lookup[z].adc)
             {
-                if (reading <= soc_lookup[z].adc)
-                {
-                    percent = soc_lookup[z - 1].soc
-                            + ((reading - soc_lookup[z - 1].adc) * (soc_lookup[z].soc - soc_lookup[z - 1].soc))
-                                    / (soc_lookup[z].adc - soc_lookup[z - 1].adc);
-                    break;
-                }
+                percent = soc_lookup[z - 1].soc
+                          + ((reading - soc_lookup[z - 1].adc) * (soc_lookup[z].soc - soc_lookup[z - 1].soc))
+                                / (soc_lookup[z].adc - soc_lookup[z - 1].adc);
+                break;
             }
-            
-        //exponential rolling average over 8 samples to smooth things out
-            avgPercent = (avgPercent * (FAIRY_BATT_NUMSAMPLES_ADC-1) + percent) / FAIRY_BATT_NUMSAMPLES_ADC;  
+        }
+
+        // exponential rolling average over 8 samples to smooth things out
+        avgPercent = (avgPercent * (FAIRY_BATT_NUMSAMPLES_ADC - 1) + percent) / FAIRY_BATT_NUMSAMPLES_ADC;
     }
 
 #else
@@ -323,7 +325,6 @@ static bool batteryPercentFromReading(int reading, int emptyReading, int fullRea
 
     *percentOut = percent;
     return true;
-
 }
 
 /**

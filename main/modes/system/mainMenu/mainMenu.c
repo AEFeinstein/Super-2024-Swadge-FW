@@ -143,7 +143,7 @@ const trophyData_t mainMenuTrophies[] = {
         .maxVal      = 1,
         .identifier  = &gamepadMode,
     },
-        {
+    {
         .title       = "Play the hell out of it",
         .description = "Drain the battery to low power mode",
         .image       = NO_IMAGE_SET,
@@ -398,8 +398,9 @@ static void mainMenuMainLoop(int64_t elapsedUs)
 #ifdef CONFIG_HARDWARE_FAIRY
 
     mainMenu->battStat = readBatteryStatus();
-    if(mainMenu->battStat.lowState == 1){
-        trophyUpdate(&mainMenuTrophies[8],1,1);
+    if (mainMenu->battStat.percent == 15)
+    {
+        trophyUpdate(&mainMenuTrophies[8], 1, 1);
         menuPowerConservation();
     }
 
@@ -410,32 +411,33 @@ static void mainMenuMainLoop(int64_t elapsedUs)
     }
 #endif
 
-//check battery status
-if(mainMenu->battStat.lowState == 1 && mainMenu->battStat.chargeState==BATT_NOT_CHARGING)
-{
-    setLedBrightness(0);
-    setTFTBacklightBrightness(0);
+    // check battery status
+    if (mainMenu->battStat.lowState == 1 && mainMenu->battStat.chargeState == BATT_NOT_CHARGING)
+    {
+        setLedBrightness(0);
+        setTFTBacklightBrightness(0);
 
-    font_t* font         = mainMenu->renderer->menuFont;
-    const char warning[] = "Battery is low. Please power down and charge your Swadge.";
-    #define INNER_MARGIN 16
-    int16_t xOff         = 20 + INNER_MARGIN + 1;
-    int16_t yOff         = 54 + INNER_MARGIN + 32 + 1;
-    fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c231);
-    drawTextWordWrapCentered(font, c000, warning, &xOff, &yOff,   //
-                             TFT_WIDTH - (20 + INNER_MARGIN + 1), //
-                             TFT_HEIGHT - 23 - INNER_MARGIN + 1);
+        font_t* font         = mainMenu->renderer->menuFont;
+        const char warning[] = "Battery is low. Please power down and charge your Swadge.";
+#define INNER_MARGIN 16
+        int16_t xOff = 20 + INNER_MARGIN + 1;
+        int16_t yOff = 54 + INNER_MARGIN + 32 + 1;
+        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c231);
+        drawTextWordWrapCentered(font, c000, warning, &xOff, &yOff,   //
+                                 TFT_WIDTH - (20 + INNER_MARGIN + 1), //
+                                 TFT_HEIGHT - 23 - INNER_MARGIN + 1);
 
-    xOff = 20 + INNER_MARGIN;
-    yOff = 54 + INNER_MARGIN + 32;
-    drawTextWordWrapCentered(font, c555, warning, &xOff, &yOff, //
-                             TFT_WIDTH - 24 - INNER_MARGIN,     //
-                             TFT_HEIGHT - 23 - INNER_MARGIN);
-}
-else{
-    // Draw the menu
-    drawMenuZorldo(mainMenu->menu, mainMenu->renderer, elapsedUs);
-}
+        xOff = 20 + INNER_MARGIN;
+        yOff = 54 + INNER_MARGIN + 32;
+        drawTextWordWrapCentered(font, c555, warning, &xOff, &yOff, //
+                                 TFT_WIDTH - 24 - INNER_MARGIN,     //
+                                 TFT_HEIGHT - 23 - INNER_MARGIN);
+    }
+    else
+    {
+        // Draw the menu
+        drawMenuZorldo(mainMenu->menu, mainMenu->renderer, elapsedUs);
+    }
 
 #if defined(CONFIG_FACTORY_TEST_NORMAL)
 
@@ -464,8 +466,6 @@ else{
                              TFT_HEIGHT - 23 - INNER_MARGIN);
 
 #endif
-
-
 }
 
 #if defined(CONFIG_FACTORY_TEST_NORMAL)
@@ -589,7 +589,6 @@ static bool mainMenuCb(const char* label, bool selected, uint32_t settingVal, me
 #ifdef CONFIG_HARDWARE_FAIRY
 static void sampleBatteryCalibration(int64_t elapsedUs)
 {
-
     mainMenu->batteryAverageTimerUs += elapsedUs;
     mainMenu->batteryRawSum += mainMenu->battStat.adc;
     mainMenu->batteryPctSum += mainMenu->battStat.percent;
@@ -597,8 +596,8 @@ static void sampleBatteryCalibration(int64_t elapsedUs)
 
     if (mainMenu->batteryAverageTimerUs >= 5000000 && mainMenu->batteryRawSampleCount > 0)
     {
-        mainMenu->batteryRawAverage = mainMenu->batteryRawSum / mainMenu->batteryRawSampleCount;
-        mainMenu->batteryPctAverage = mainMenu->batteryPctSum / mainMenu->batteryRawSampleCount;
+        mainMenu->batteryRawAverage      = mainMenu->batteryRawSum / mainMenu->batteryRawSampleCount;
+        mainMenu->batteryPctAverage      = mainMenu->batteryPctSum / mainMenu->batteryRawSampleCount;
         mainMenu->batteryAverageTimerUs  = 0;
         mainMenu->batteryRawSum          = 0;
         mainMenu->batteryPctSum          = 0;
