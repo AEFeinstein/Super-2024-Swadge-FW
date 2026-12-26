@@ -26,8 +26,11 @@
     // Fairy Rechargeable battery-monitor thresholds, measured using benchtop power supply @2.94V & 4.2V
     // This was the lowest the Swadge still functioned, i increased the numbers slightly for a buffer. Battery Datasheet
     // gives Minimum discharge cutoff @2.75V.
-    #define FAIRY_BATT_EMPTY_RAW 600
-    #define FAIRY_BATT_FULL_RAW  700
+    #define FAIRY_BATT_EMPTY_RAW     600
+    #define FAIRY_BATT_FULL_RAW      900
+    #define FAIRY_BATT_CHG_NOTIF_RAW 770 // corresponds to 10% SoC or 3.6V for the INR18650L22 battery; currently unused
+    #define FAIRY_BATT_CHG_NOTIF_PCT 10  // corresponds to 770 on ADC or 3.6V for the INR18650L22 battery
+    #define FAIRY_BATT_NUMSAMPLES_ADC 32 // define the number of adc samples required to determine battery level
 
     // Bits returned by getCh32v003Chargemon()
     #define CH32_CHARGE_STANDBY (1u << 0)
@@ -56,7 +59,23 @@ static adc_cali_handle_t adc_cali_handle = NULL;
 /// @brief True if the ADC is initialized, false if it is not
 static bool is_initialized = false;
 
-#ifndef CONFIG_HARDWARE_FAIRY
+#ifdef CONFIG_HARDWARE_FAIRY
+/// @brief ADC value read on CH32 vs estimation of SoC % for the INR18650L22 battery
+
+typedef struct
+{
+    uint16_t adc;
+    uint8_t soc;
+} SocLookup_t;
+
+static const SocLookup_t soc_lookup[]
+    = {{630, 0}, {740, 5}, {770, 10}, {795, 15}, {815, 30}, {840, 60}, {860, 85}, {900, 100}};
+
+uint32_t avgVoltage = 0;
+uint32_t rawVoltage = 0;
+uint32_t avgPercent = 100;
+
+#else
 /// @brief A history of raw ADC readings
 static int adc_raw[2][10];
 /// @brief A history of calibrated voltage ADC readings
@@ -165,14 +184,29 @@ void powerUpBattmon(void)
 batteryStatus_t readBatteryStatus(void)
 {
     batteryStatus_t status = {
-        .percent     = 0,
+        .adc         = 0,
+        .percent     = 100,
+        .lowState    = 0,
         .chargeState = BATT_UNKNOWN,
         .valid       = false,
     };
 
 #ifdef CONFIG_HARDWARE_FAIRY
 
-    uint32_t rawVoltage    = getCh32v003Vmon();
+    rawVoltage = getCh32v003Vmon();
+
+    // exponential rolling average over 8 samples to smooth things out
+    if (avgVoltage == 0)
+    {
+        avgVoltage = rawVoltage;
+    }
+    else
+    {
+        avgVoltage = (avgVoltage * (FAIRY_BATT_NUMSAMPLES_ADC - 1) + rawVoltage) / FAIRY_BATT_NUMSAMPLES_ADC;
+    }
+
+    rawVoltage             = avgVoltage; // putting it back into rawVoltage for use later/backwards compatibility
+    status.adc             = rawVoltage;
     uint32_t chargeSignals = getCh32v003Chargemon();
     // ESP_LOGI(TAG, "Fairy VMON raw=%lu, charge=0x%lx", (unsigned long)rawVoltage, (unsigned long)chargeSignals);
     // //Batt Logging
@@ -203,6 +237,18 @@ batteryStatus_t readBatteryStatus(void)
 
     status.valid = batteryPercentFromReading(rawVoltage, FAIRY_BATT_EMPTY_RAW, FAIRY_BATT_FULL_RAW, &status.percent);
 
+    if (!status.lowState && status.percent <= FAIRY_BATT_CHG_NOTIF_PCT)
+    {
+        status.lowState = true;
+    }
+    else if (status.lowState && status.percent > FAIRY_BATT_CHG_NOTIF_PCT + 3) // add a little hysteresis as a treat
+    {
+        status.lowState = false;
+    }
+    else
+    {
+        status.lowState = false;
+    }
 #else
 
     int measuredMv = -1;
@@ -238,14 +284,41 @@ static bool batteryPercentFromReading(int reading, int emptyReading, int fullRea
     {
         return false;
     }
+#ifdef CONFIG_HARDWARE_FAIRY
+    // use the SoC map
+    int percent = 0;
 
+    if (reading >= FAIRY_BATT_FULL_RAW)
+    {
+        percent = 100;
+    }
+    else
+    {
+        for (int z = 1; z < 8; z++)
+        {
+            if (reading <= soc_lookup[z].adc)
+            {
+                percent = soc_lookup[z - 1].soc
+                          + ((reading - soc_lookup[z - 1].adc) * (soc_lookup[z].soc - soc_lookup[z - 1].soc))
+                                / (soc_lookup[z].adc - soc_lookup[z - 1].adc);
+                break;
+            }
+        }
+
+        // exponential rolling average over 8 samples to smooth things out
+        avgPercent = (avgPercent * (FAIRY_BATT_NUMSAMPLES_ADC - 1) + percent) / FAIRY_BATT_NUMSAMPLES_ADC;
+    }
+
+#else
+    // Linear interpolation of battery percentage
     int percent = (reading - emptyReading) * 100 / (fullReading - emptyReading);
+#endif
 
-    if (percent < 0)
+    if (percent <= 0)
     {
         percent = 0;
     }
-    else if (percent > 100)
+    else if (percent >= 100)
     {
         percent = 100;
     }
