@@ -304,7 +304,7 @@ void gs_drawGossip(gs_entity_t* self)
     }
 
     uint16_t typeAmount = data->progress / FRAMES_PER_CHAR;
-    char display[typeAmount + 6];
+    char display[typeAmount + 7];
     sprintf(display, "%d:%02d\n", timeInfo.tm_hour, timeInfo.tm_min);
     drawText(&self->gameData->font_gossip, c445, display, 15, 15);
 
@@ -323,25 +323,25 @@ void gs_drawGossip(gs_entity_t* self)
 
     if (typeAmount > 0)
     {
-        int16_t textX = 17;
-        int16_t textY = 50;
-        drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX - 2,
-                         TFT_HEIGHT - textY);
-        textX = 19;
-        textY = 50;
-        drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX + 2,
-                         TFT_HEIGHT + 1);
-        textX = 18;
-        textY = 49;
-        drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX,
-                         TFT_HEIGHT + 1);
-        textX = 18;
-        textY = 51;
-        drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX,
-                         TFT_HEIGHT + 2);
+        // int16_t textX = 17;
+        // int16_t textY = 50;
+        // drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX - 2,
+        //                  TFT_HEIGHT - textY);
+        // textX = 19;
+        // textY = 50;
+        // drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX + 2,
+        //                  TFT_HEIGHT + 1);
+        // textX = 18;
+        // textY = 49;
+        // drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX,
+        //                  TFT_HEIGHT + 1);
+        // textX = 18;
+        // textY = 51;
+        // drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX,
+        //                  TFT_HEIGHT + 2);
 
-        textX = 18;
-        textY = 50;
+        int16_t textX = 18;
+        int16_t textY = 50;
         drawTextWordWrap(&self->gameData->font_gossip, c445, display, &textX, &textY, TFT_WIDTH - textX,
                          TFT_HEIGHT + 1);
     }
