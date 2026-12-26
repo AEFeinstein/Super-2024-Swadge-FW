@@ -6,7 +6,7 @@
 #define PROPHECY_END_SCENE_COUNT 1 // 5
 #define MOON_COUNT               1
 #define TIPS_COUNT               5
-#define DLC_COUNT                23
+#define DLC_COUNT                19
 
 //==============================================================================
 // Externs

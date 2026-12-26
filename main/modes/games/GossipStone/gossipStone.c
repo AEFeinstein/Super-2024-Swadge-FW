@@ -116,7 +116,7 @@ gs_gameData_t* gameData;
 
 static void gs_enterMode(void)
 {
-    setFrameRateUs(16666);//16666 3333
+    setFrameRateUs(16666); // 16666 3333
 
     gameData = (gs_gameData_t*)heap_caps_calloc(1, sizeof(gs_gameData_t), MALLOC_CAP_8BIT);
 
@@ -128,8 +128,7 @@ static void gs_enterMode(void)
     loadMidiFile(TR_MOON_BOUNCE_MID, &gameData->midis[5], true);
     loadMidiFile(TR_MOON_ROCK_MID, &gameData->midis[6], true);
 
-    gameData->curTrack = gs_randomInt(0,2);
-
+    gameData->curTrack = gs_randomInt(0, 2);
     globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
 
     wsgPaletteReset(&gameData->snowPal);
@@ -184,21 +183,22 @@ static void gs_enterMode(void)
 
 void midiDoneCb(void)
 {
-    if(gameData->curTrack < 3)
+    if (gameData->curTrack < 3)
     {
         gameData->curTrack++;
-        if(gameData->curTrack == 3)
+        if (gameData->curTrack == 3)
         {
             gameData->curTrack = 0;
         }
     }
-    //Set rain on or off.
+    // Set rain on or off.
     node_t* cur = gameData->entityManager.entities->first;
-    while(cur)
+    while (cur)
     {
-        if(((gs_entity_t*)cur->val)->assetIndex == GS_RAIN_ASSET)
+        if (((gs_entity_t*)cur->val)->assetIndex == GS_RAIN_ASSET)
         {
-            ((gs_entity_t*)cur->val)->drawFunction = (gameData->curTrack == 2 && !gameData->snowing) ? gs_drawRain : NULL;
+            ((gs_entity_t*)cur->val)->drawFunction
+                = (gameData->curTrack == 2 && !gameData->snowing) ? gs_drawRain : NULL;
             break;
         }
         cur = cur->next;
@@ -249,7 +249,7 @@ void gs_setAssetMetaData(void)
 static void gs_exitMode(void)
 {
     gs_freeAssets();
-    for(int i = 0; i < sizeof(gameData->midis) / sizeof(gameData->midis[0]); i++)
+    for (int i = 0; i < sizeof(gameData->midis) / sizeof(gameData->midis[0]); i++)
     {
         unloadMidiFile(&gameData->midis[i]);
     }
@@ -277,8 +277,7 @@ static void gs_mainLoop(int64_t elapsedUs)
         }
     }
 
-    getTouchLinear(gameData->touchState,
-                   sizeof(gameData->touchState) / sizeof(gameData->touchState[0]));
+    getTouchLinear(gameData->touchState, sizeof(gameData->touchState) / sizeof(gameData->touchState[0]));
 
     if (gameData->submode == GS_MOON_SUBMODE)
     {
@@ -675,14 +674,16 @@ void gs_submodeStateEnter(gs_submode_t submode)
             hill->drawFunction = gs_drawHill;
             hill->dataType     = GS_HILL_DATA;
 
-            if(submode != GS_CRYSTAL_SUBMODE)
+            if (submode != GS_CRYSTAL_SUBMODE)
             {
-                gs_entity_t* rain = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION, false, GS_RAIN_ASSET,
-                                        2, (vec_t){0xFFFF, 0xFFFF}, gameData);
-                rain->drawFunction = (gameData->curTrack == 2 && !gameData->snowing)  ? gs_drawRain : NULL;
+                gs_entity_t* rain
+                    = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION,
+                                            false, GS_RAIN_ASSET, 3, (vec_t){0xFFFF, 0xFFFF}, gameData);
+                rain->drawFunction = (gameData->curTrack == 2 && !gameData->snowing) ? gs_drawRain : NULL;
 
-                gs_entity_t* snow = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION, false, GS_SNOW_ASSET,
-                                                    8, (vec_t){0xFFFF, 0xFFFF}, gameData);
+                gs_entity_t* snow
+                    = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION,
+                                            false, GS_SNOW_ASSET, 8, (vec_t){0xFFFF, 0xFFFF}, gameData);
                 snow->updateFunction = gs_updateSnow;
                 snow->drawFunction   = gs_drawSnow;
             }
@@ -798,6 +799,9 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gData->arr_size           = PROPHECY_COUNT;
             gData->onDialogueFinished = gs_enableFlightControls;
 
+            gameData->curTrack = 4; // romance of mine
+            globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
+
             node_t* before = gs_findLastNodeOfType(gameData->entityManager.gossipStone, GS_OCEAN_DATA);
 
             // waves
@@ -852,6 +856,9 @@ void gs_submodeStateEnter(gs_submode_t submode)
         {
             gData->messageList = moonList;
             gData->arr_size    = MOON_COUNT;
+
+            gameData->curTrack = 5; // moonBounce
+            globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
             // gameData->entityManager.gossipStone->pos = (vec_t){0, 0};
             // spawn above the top center of the tilemap
             gameData->entityManager.gossipStone->pos = (vec_t){0, -((118 * 64) << DECIMAL_BITS)};

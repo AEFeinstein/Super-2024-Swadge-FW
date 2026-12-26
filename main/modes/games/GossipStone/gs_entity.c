@@ -61,7 +61,6 @@ void gs_drawAsset(gs_entity_t* self)
 
 void gs_drawNothing(gs_entity_t* self)
 {
-
 }
 
 void gs_drawSkyGradient(gs_entity_t* self)
@@ -142,32 +141,34 @@ void gs_updateGossip(gs_entity_t* self)
                 }
                 else
                 {
-                    //get a random gossip
+                    // get a random gossip
                     data->index = gs_randomInt(1, data->arr_size - 1);
-                    if(data->index == 1)//turkey message
+                    if (data->index == 1) // turkey message
                     {
                         self->gameData->curTrack = 3;
                         globalMidiPlayerStop(false);
-                        globalMidiPlayerPlaySongCb(&self->gameData->midis[self->gameData->curTrack], MIDI_BGM, midiDoneCb);
+                        globalMidiPlayerPlaySongCb(&self->gameData->midis[self->gameData->curTrack], MIDI_BGM,
+                                                   midiDoneCb);
                     }
                     else if (self->gameData->curTrack == 3)
                     {
-                        self->gameData->curTrack = gs_randomInt(0,2);
-                        //Set rain on or off.
+                        self->gameData->curTrack = gs_randomInt(0, 2);
+                        // Set rain on or off.
                         node_t* cur = self->gameData->entityManager.entities->first;
-                        while(cur)
+                        while (cur)
                         {
-                            if(((gs_entity_t*)cur->val)->assetIndex == GS_RAIN_ASSET)
+                            if (((gs_entity_t*)cur->val)->assetIndex == GS_RAIN_ASSET)
                             {
-                                ((gs_entity_t*)cur->val)->drawFunction = (self->gameData->curTrack == 2 && !self->gameData->snowing) ? gs_drawRain : NULL;
+                                ((gs_entity_t*)cur->val)->drawFunction
+                                    = (self->gameData->curTrack == 2 && !self->gameData->snowing) ? gs_drawRain : NULL;
                                 break;
                             }
                             cur = cur->next;
                         }
                         globalMidiPlayerStop(false);
-                        globalMidiPlayerPlaySongCb(&self->gameData->midis[self->gameData->curTrack], MIDI_BGM, midiDoneCb);
+                        globalMidiPlayerPlaySongCb(&self->gameData->midis[self->gameData->curTrack], MIDI_BGM,
+                                                   midiDoneCb);
                     }
-
                 }
                 data->gossipStone->paused = false;
 
@@ -1589,11 +1590,11 @@ void gs_updateSnow(gs_entity_t* self)
     if (readTemperatureSensor() < 21)
     {
         self->gameData->snowing = true;
-        //Set rain off.
+        // Set rain off.
         node_t* cur = gameData->entityManager.entities->first;
-        while(cur)
+        while (cur)
         {
-            if(((gs_entity_t*)cur->val)->assetIndex == GS_RAIN_ASSET)
+            if (((gs_entity_t*)cur->val)->assetIndex == GS_RAIN_ASSET)
             {
                 ((gs_entity_t*)cur->val)->drawFunction = NULL;
                 break;
@@ -1613,7 +1614,6 @@ void gs_drawSnow(gs_entity_t* self)
     }
     gs_drawRain(self);
 }
-
 
 void gs_updateParticle(gs_entity_t* self)
 {
