@@ -258,6 +258,8 @@ static const jukeboxTrack_t tomisQuest[] = {
 static const jukeboxTrack_t talkyRocky[] = {
     JUKEBOX_TRACK(TR_MYSTICAL_GOSSIP_MID, "Mystical Gossip"),
     JUKEBOX_TRACK(TR_ROCK_TALK_MID, "Rock Talk"),
+    JUKEBOX_TRACK(TR_OVERTURE_OBSIDIAN_MID, "Overture Obsidian"),
+    JUKEBOX_TRACK(TR_TURKEY_MID, "Turkey"),
     JUKEBOX_TRACK(TR_ROMANCE_OF_MINE_MID, "Romance of Mine"),
     JUKEBOX_TRACK(TR_MOON_BOUNCE_MID, "Moon Bounce"),
     JUKEBOX_TRACK(TR_MOON_ROCK_MID, "Moon Rock"),

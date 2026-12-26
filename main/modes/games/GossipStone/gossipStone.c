@@ -10,12 +10,15 @@
 #include "gs_gossip.h"
 #include "gs_utility.h"
 #include "hdw-tft.h"
+#include "settingsManager.h"
 
 //==============================================================================
 // Defines
 //==============================================================================
 char gs_key_attendeesMisery[] = "attendeesMisery";
 char gs_key_gossipProgress[]  = "gossipProgress";
+char gs_key_AMA_timeStamp[]   = "AMATimeStamp";
+char gs_key_buff_timeStamp[]  = "buffTimeStamp";
 //==============================================================================
 // Consts
 //==============================================================================
@@ -25,6 +28,8 @@ const char gs_ModeName[]                = "Talky Rocky";
 const char gs_trophyNVS[]               = "OreatorTroph";
 static const char gs_GossipStr[]        = "Gossip";
 static const char gs_AskMeAnythingStr[] = "Fortune";
+static const char gs_tipsStr[]          = "You've met with a terrible fate, haven't you?";
+static const char gs_dlcStr[]           = "DLC";
 static const char gs_CrystalBallStr[]   = "Crystal Ball";
 static const char gs_ProphecyStr[]      = "The Prophecy";
 static const char gs_MoonStr[]          = "The Moon";
@@ -85,8 +90,8 @@ swadgeMode_t gossipStoneMode = {.modeName = gs_ModeName, // Assign the name we c
                                                      // so disable it if you're not going to use it.
                                 .overrideUsb = false, // Overrides the default USB behavior. This is helpful for the
                                                       // game controller mode but unlikely to be useful for your game.
-                                .usesAccelerometer = false, // If we're using motion controls
-                                .usesThermometer   = false, // If we're using the internal thermometer
+                                .usesAccelerometer = true,  // If we're using motion controls
+                                .usesThermometer   = true,  // Snow records readings from the internal thermometer
                                 .overrideSelectBtn = false, // The select/Menu button has a default behavior. If you
                                                             // want to override it, you can set this to true but you'll
                                                             // need to re-implement the 'return to main menu' behavior.
@@ -111,9 +116,25 @@ gs_gameData_t* gameData;
 
 static void gs_enterMode(void)
 {
-    setFrameRateUs(16666);
+    setFrameRateUs(16666); // 16666 3333
 
-    gameData             = (gs_gameData_t*)heap_caps_calloc(1, sizeof(gs_gameData_t), MALLOC_CAP_8BIT);
+    gameData = (gs_gameData_t*)heap_caps_calloc(1, sizeof(gs_gameData_t), MALLOC_CAP_8BIT);
+
+    loadMidiFile(TR_MYSTICAL_GOSSIP_MID, &gameData->midis[0], true);
+    loadMidiFile(TR_ROCK_TALK_MID, &gameData->midis[1], true);
+    loadMidiFile(TR_OVERTURE_OBSIDIAN_MID, &gameData->midis[2], true);
+    loadMidiFile(TR_TURKEY_MID, &gameData->midis[3], true);
+    loadMidiFile(TR_ROMANCE_OF_MINE_MID, &gameData->midis[4], true);
+    loadMidiFile(TR_MOON_BOUNCE_MID, &gameData->midis[5], true);
+    loadMidiFile(TR_MOON_ROCK_MID, &gameData->midis[6], true);
+
+    gameData->curTrack = gs_randomInt(0, 2);
+    globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
+
+    wsgPaletteReset(&gameData->snowPal);
+    wsgPaletteSet(&gameData->snowPal, c231, c555);
+    wsgPaletteSet(&gameData->snowPal, c010, c345);
+    wsgPaletteSet(&gameData->snowPal, c351, c321);
     gameData->trophyData = &gs_trophies;
 
     gs_initializeEntityManager(&gameData->entityManager, gameData);
@@ -125,9 +146,9 @@ static void gs_enterMode(void)
     // 99328 is 1024 * 97
     gs_decodeSpace
         = heap_caps_malloc_tag(99328, MALLOC_CAP_SPIRAM, "decodeSpace"); // TODO change the size to the largest sprite
-    loadFont(IBM_VGA_8_FONT, &gameData->font_gossip, true);
-    makeOutlineFont(&gameData->font_gossip, &gameData->font_outline, true);
+    loadFont(MINISHCAP_FONT, &gameData->font_gossip, true);
     loadFont(OXANIUM_FONT, &gameData->font_big, true);
+    makeOutlineFont(&gameData->font_big, &gameData->font_big_outline, true);
 
     // read NVS
     gameData->gossipProgress = heap_caps_calloc((GOSSIP_COUNT / 32) + 1, sizeof(int32_t), MALLOC_CAP_SPIRAM);
@@ -138,6 +159,10 @@ static void gs_enterMode(void)
         readNvs32(nvsKey, &gameData->gossipProgress[i]);
     }
     readNvs32(gs_key_attendeesMisery, &gameData->attendeesMisery);
+    size_t amaTimeStampSize = sizeof(gameData->amaTimeStamp);
+    readNvsBlob(gs_key_AMA_timeStamp, &gameData->amaTimeStamp, &amaTimeStampSize);
+    size_t buffTimeStampSize = sizeof(gameData->buffTimeStamp);
+    readNvsBlob(gs_key_buff_timeStamp, &gameData->buffTimeStamp, &buffTimeStampSize);
 
     // Initialize a menu renderer
     gameData->menuRenderer = initMenuZorldoRenderer(NULL, NULL);
@@ -154,6 +179,31 @@ static void gs_enterMode(void)
     gs_loadAssets();
 
     gs_initializeGame();
+}
+
+void midiDoneCb(void)
+{
+    if (gameData->curTrack < 3)
+    {
+        gameData->curTrack++;
+        if (gameData->curTrack == 3)
+        {
+            gameData->curTrack = 0;
+        }
+    }
+    // Set rain on or off.
+    node_t* cur = gameData->entityManager.entities->first;
+    while (cur)
+    {
+        if (((gs_entity_t*)cur->val)->assetIndex == GS_RAIN_ASSET)
+        {
+            ((gs_entity_t*)cur->val)->drawFunction
+                = (gameData->curTrack == 2 && !gameData->snowing) ? gs_drawRain : NULL;
+            break;
+        }
+        cur = cur->next;
+    }
+    globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
 }
 
 void gs_populateMenu(void)
@@ -175,6 +225,19 @@ void gs_populateMenu(void)
     addSingleItemToMenu(gameData->menu, gs_AskMeAnythingStr);
     // Crystal Ball
     addSingleItemToMenu(gameData->menu, gs_CrystalBallStr);
+    // Tips
+    int denominator = GOSSIP_COUNT - 1;
+    float numerator = (float)(denominator - trophyGetSavedValue(&(*gameData->trophyData)[THE_PROPHECY_TROPH]));
+    int chance      = (int)(100 * numerator / denominator);
+    if (chance < 33)
+    {
+        addSingleItemToMenu(gameData->menu, gs_tipsStr);
+    }
+    // DLC
+    if (getTalkyDlcSetting())
+    {
+        addSingleItemToMenu(gameData->menu, gs_dlcStr);
+    }
     // Exit
     addSingleItemToMenu(gameData->menu, gs_ExitStr);
 }
@@ -186,9 +249,14 @@ void gs_setAssetMetaData(void)
 static void gs_exitMode(void)
 {
     gs_freeAssets();
+    for (int i = 0; i < sizeof(gameData->midis) / sizeof(gameData->midis[0]); i++)
+    {
+        unloadMidiFile(&gameData->midis[i]);
+    }
     gs_freeEntityManager(&gameData->entityManager);
     // Free the fonts
     freeFont(&gameData->font_gossip);
+    freeFont(&gameData->font_big_outline);
     freeFont(&gameData->font_big);
     // unloadMidiFile(&gameData->songMidi);
     heap_caps_free(gameData);
@@ -202,34 +270,14 @@ static void gs_mainLoop(int64_t elapsedUs)
     while (checkButtonQueueWrapper(&evt))
     {
         gameData->btnState = evt.state;
-        switch (gameData->submode)
+        gameData->btnDownState += evt.button;
+        if (gameData->submode == GS_MENU_SUBMODE)
         {
-            case GS_MENU_SUBMODE:
-            {
-                gameData->menu = menuButton(gameData->menu, evt);
-                break;
-            }
-            case GS_GOSSIP_SUBMODE:
-            case GS_AMA_SUBMODE:
-            case GS_PROPHECY_SUBMODE:
-            case GS_MOON_SUBMODE:
-            case GS_CRYSTAL_SUBMODE:
-            {
-                if (evt.down)
-                {
-                    // store the down presses for this frame
-                    gameData->btnDownState += evt.button;
-                }
-                break;
-            }
-            default:
-            {
-                break;
-            }
+            gameData->menu = menuButton(gameData->menu, evt);
         }
     }
 
-    getTouchLinear(gameData->touchState, ARRAY_SIZE(gameData->touchState));
+    getTouchLinear(gameData->touchState, sizeof(gameData->touchState) / sizeof(gameData->touchState[0]));
 
     if (gameData->submode == GS_MOON_SUBMODE)
     {
@@ -253,6 +301,8 @@ static void gs_mainLoop(int64_t elapsedUs)
         }
         case GS_GOSSIP_SUBMODE:
         case GS_AMA_SUBMODE:
+        case GS_TIPS_SUBMODE:
+        case GS_DLC_SUBMODE:
         case GS_PROPHECY_SUBMODE:
         case GS_MOON_SUBMODE:
         case GS_CRYSTAL_SUBMODE:
@@ -298,6 +348,8 @@ static void gs_loadAssets(void)
     gs_loadAsset(FLAME_DOUBLE_0_WSG, 6, &gameData->assets[GS_FLAME_DOUBLE_ASSET]);
     gs_loadAsset(MOON_TILE_0_WSG, 15, &gameData->assets[GS_MOON_TILE_ASSET]);
     gs_loadAsset(STAR_0_WSG, 14, &gameData->assets[GS_STAR_ASSET]); // anim sequences 0-5, 6, 7-12, 13, 10
+    gs_loadAsset(SNOW_0_WSG, 10, &gameData->assets[GS_SNOW_ASSET]);
+    gs_loadAsset(RAIN_0_WSG, 10, &gameData->assets[GS_RAIN_ASSET]);
 }
 
 static void gs_initializeGame(void)
@@ -337,7 +389,7 @@ static void gs_initializeGame(void)
     gs_gossipStone_t* gsData            = (gs_gossipStone_t*)gossipStone->data;
     gsData->grounded                    = true;
     gsData->gravity                     = 100;
-    gsData->bounceNumerator             = 3;
+    gsData->bounceNumerator             = 2;
     gsData->bounceDenominator           = 4;
     gossipStone->colliderType           = GS_CIRCLE;
     gossipStone->collider.circle.radius = 20 << DECIMAL_BITS;
@@ -437,6 +489,14 @@ bool gs_menuCb(const char* label, bool selected, uint32_t value, menu_t* menu)
         {
             gs_submodeStateEnter(GS_AMA_SUBMODE);
         }
+        else if (label == gs_tipsStr)
+        {
+            gs_submodeStateEnter(GS_TIPS_SUBMODE);
+        }
+        else if (label == gs_dlcStr)
+        {
+            gs_submodeStateEnter(GS_DLC_SUBMODE);
+        }
         else if (label == gs_CrystalBallStr)
         {
             gs_submodeStateEnter(GS_CRYSTAL_SUBMODE);
@@ -479,12 +539,15 @@ void gs_submodeStateExit(void)
             case GS_HILL_ASSET:
             case GS_MOON_ASSET:
             case GS_HI_RES_MOON_ASSET:
+            case GS_BLUE_MOON_ASSET:
             case GS_LANDING_ASSET:
             case GS_CRYSTAL_ASSET:
             case GS_WAVE_ASSET:
             case GS_GRASS_A_ASSET:
             case GS_GRASS_B_ASSET:
             case GS_GRASS_C_ASSET:
+            case GS_SNOW_ASSET:
+            case GS_RAIN_ASSET:
                 gs_freeData(curNode->val);
                 gs_freeAsset(&gameData->assets[((gs_entity_t*)curNode->val)->assetIndex]);
                 removeEntry(gameData->entityManager.entities, curNode);
@@ -531,6 +594,7 @@ void gs_submodeStateExit(void)
 // Sets up entities for a new submode
 void gs_submodeStateEnter(gs_submode_t submode)
 {
+    gameData->snowing    = false;
     gameData->submode    = submode;
     gameData->newSubmode = submode;
     gs_gossip_t* gData   = (gs_gossip_t*)gameData->entityManager.gossip->data;
@@ -538,6 +602,15 @@ void gs_submodeStateEnter(gs_submode_t submode)
     gData->index            = 0;
     gData->progress         = 0;
     gData->dialogueFinished = false;
+    if (submode == GS_AMA_SUBMODE)
+    {
+        time_t now     = time(NULL);
+        gData->amaDiff = (int)difftime(now, gameData->amaTimeStamp);
+        if (gData->amaDiff < 1800)
+        {
+            gData->talkySnooze = true;
+        }
+    }
 
     gameData->entityManager.camera.pos = (vec_t){0xFFFF, 0xFFFF};
     node_t* curNode                    = gameData->entityManager.entities->first;
@@ -559,6 +632,8 @@ void gs_submodeStateEnter(gs_submode_t submode)
         case GS_GOSSIP_SUBMODE:
         case GS_AMA_SUBMODE:
         case GS_PROPHECY_SUBMODE:
+        case GS_TIPS_SUBMODE:
+        case GS_DLC_SUBMODE:
         case GS_CRYSTAL_SUBMODE:
         {
             gs_loadAsset(SKY_GRADIENT_WSG, 1, &gameData->assets[GS_SKY_GRADIENT_ASSET]);
@@ -569,6 +644,8 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gs_loadAsset(GRASS_A0_WSG, 4, &gameData->assets[GS_GRASS_A_ASSET]);
             gs_loadAsset(GRASS_B0_WSG, 4, &gameData->assets[GS_GRASS_B_ASSET]);
             gs_loadAsset(GRASS_C0_WSG, 4, &gameData->assets[GS_GRASS_C_ASSET]);
+            gs_loadAsset(SNOW_0_WSG, 10, &gameData->assets[GS_SNOW_ASSET]);
+            gs_loadAsset(RAIN_0_WSG, 10, &gameData->assets[GS_RAIN_ASSET]);
 
             node_t* gossipStoneNode = gs_findLastNodeOfType(gameData->entityManager.gossipStone, GS_GOSSIP_STONE_DATA);
             gs_entity_t* skyGradient
@@ -597,13 +674,27 @@ void gs_submodeStateEnter(gs_submode_t submode)
             hill->drawFunction = gs_drawHill;
             hill->dataType     = GS_HILL_DATA;
 
+            if (submode != GS_CRYSTAL_SUBMODE)
+            {
+                gs_entity_t* rain
+                    = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION,
+                                            false, GS_RAIN_ASSET, 3, (vec_t){0xFFFF, 0xFFFF}, gameData);
+                rain->drawFunction = (gameData->curTrack == 2 && !gameData->snowing) ? gs_drawRain : NULL;
+
+                gs_entity_t* snow
+                    = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION,
+                                            false, GS_SNOW_ASSET, 8, (vec_t){0xFFFF, 0xFFFF}, gameData);
+                snow->updateFunction = gs_updateSnow;
+                snow->drawFunction   = gs_drawSnow;
+            }
+
             gs_gossipStone_t* gsData = (gs_gossipStone_t*)gameData->entityManager.gossipStone->data;
             gsData->vel              = (vec_t){0, 0};
             gsData->angVel           = 0;
             gsData->rotateDeg        = (360 - 45) << DECIMAL_BITS;
             gsData->grounded         = true;
 
-            for (int i = 0; i < MIN(-gameData->attendeesMisery, 500); i++)
+            for (int i = 0; i < MIN(abs(gameData->attendeesMisery), 500); i++)
             {
                 gs_spawnOneGrass((gs_entity_t*)gameData->entityManager.entities->first->val);
             }
@@ -646,6 +737,18 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gData->arr_size    = AMA_COUNT;
             break;
         }
+        case GS_TIPS_SUBMODE:
+        {
+            gData->messageList = tipsList;
+            gData->arr_size    = TIPS_COUNT;
+            break;
+        }
+        case GS_DLC_SUBMODE:
+        {
+            gData->messageList = dlcList;
+            gData->arr_size    = DLC_COUNT;
+            break;
+        }
         case GS_CRYSTAL_SUBMODE:
         {
             gameData->entityManager.gossipStone->updateFunction = NULL;
@@ -656,8 +759,8 @@ void gs_submodeStateEnter(gs_submode_t submode)
                 gs_entity_t* curEntity = (gs_entity_t*)curNode->val;
                 if (curEntity->assetIndex == GS_STAR_ASSET)
                 {
-                    curEntity->pos = (vec_t){gs_randomInt(-(TFT_WIDTH >> 1), TFT_WIDTH >> 1) << DECIMAL_BITS,
-                                             gs_randomInt(-(TFT_HEIGHT >> 1), 2) << DECIMAL_BITS};
+                    curEntity->pos = (vec_t){gs_randomInt(-(TFT_WIDTH >> 1), TFT_WIDTH >> 1) * 16,
+                                             gs_randomInt(-(TFT_HEIGHT >> 1), 2) * 16};
                 }
                 curNode = curNode->next;
             }
@@ -672,17 +775,18 @@ void gs_submodeStateEnter(gs_submode_t submode)
             crystalBall->drawFunction = gs_drawCrystalBall;
             if (gameData->attendeesMisery >= 0)
             {
-                cbData->colorScaling = 102;
-                sprintf(cbData->dynamicText, "%.1f%%\n",
-                        (float)100
-                            * (float)((GOSSIP_COUNT - 1)
-                                      - trophyGetSavedValue(&(*gameData->trophyData)[THE_PROPHECY_TROPH]))
-                            / (float)(GOSSIP_COUNT - 1));
+                float numerator
+                    = (float)((GOSSIP_COUNT - 1) - trophyGetSavedValue(&(*gameData->trophyData)[THE_PROPHECY_TROPH]));
+                int denominator      = GOSSIP_COUNT - 1;
+                cbData->colorScaling = (int)(cTransparent * numerator / denominator);
+                cbData->radiusShift  = 6;
+                sprintf(cbData->dynamicText, "%.1f%%\n", 100 * numerator / denominator);
                 crystalBall->updateFunction = NULL;
             }
             else
             {
                 cbData->colorScaling = 27;
+                cbData->radiusShift  = 6;
                 sprintf(cbData->dynamicText, "After %d shakes, a new item appeared in the menu.\n",
                         (int)(gameData->attendeesMisery * -1));
                 crystalBall->updateFunction = gs_updateCrystalBall;
@@ -694,6 +798,9 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gData->messageList        = prophecyList;
             gData->arr_size           = PROPHECY_COUNT;
             gData->onDialogueFinished = gs_enableFlightControls;
+
+            gameData->curTrack = 4; // romance of mine
+            globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
 
             node_t* before = gs_findLastNodeOfType(gameData->entityManager.gossipStone, GS_OCEAN_DATA);
 
@@ -730,6 +837,9 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gs_loadAsset(HI_RES_MOON_WSG, 1, &gameData->assets[GS_HI_RES_MOON_ASSET]);
             gameData->assets[GS_HI_RES_MOON_ASSET].originX = 180;
             gameData->assets[GS_HI_RES_MOON_ASSET].originY = 127;
+            gs_loadAsset(BLUE_MOON_WSG, 1, &gameData->assets[GS_BLUE_MOON_ASSET]);
+            gameData->assets[GS_BLUE_MOON_ASSET].originX = 145;
+            //  gameData->assets[GS_BLUE_MOON_ASSET].originY = 127;
             gs_loadAsset(LANDING_WSG, 1, &gameData->assets[GS_LANDING_ASSET]);
 
             for (int i = 0; i < 200; i++)
@@ -746,6 +856,9 @@ void gs_submodeStateEnter(gs_submode_t submode)
         {
             gData->messageList = moonList;
             gData->arr_size    = MOON_COUNT;
+
+            gameData->curTrack = 5; // moonBounce
+            globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
             // gameData->entityManager.gossipStone->pos = (vec_t){0, 0};
             // spawn above the top center of the tilemap
             gameData->entityManager.gossipStone->pos = (vec_t){0, -((118 * 64) << DECIMAL_BITS)};

@@ -94,32 +94,123 @@ void gs_updateGossip(gs_entity_t* self)
         data->dialogueFinished = true;
         data->onDialogueFinished(self);
     }
-    if (data->progress < strlen(data->messageList[data->index]) * FRAMES_PER_CHAR)
+    int target = strlen(data->messageList[data->index]) * FRAMES_PER_CHAR;
+    if (self->gameData->submode == GS_AMA_SUBMODE && data->talkySnooze)
+    {
+        target = 70 * FRAMES_PER_CHAR;
+    }
+    if (data->progress < target)
     {
         data->progress++;
-        if (data->progress == strlen(data->messageList[data->index]) * FRAMES_PER_CHAR)
+        if (data->progress == target)
         {
             data->gossipStone->currentAnimationFrame = 0;
             data->gossipStone->paused                = true;
         }
     }
-    // make this check for shake later
+    // IMU shake check
+#if defined(__XTENSA__) // only on hardware
+    else if (checkForShake(&self->gameData->lastOrientation, &self->gameData->shakeHistory, &self->gameData->isShook)
+             && !self->gameData->isShook)
+#else // only on simulator
     else if (self->gameData->btnDownState & PB_A)
+#endif
     {
         switch (self->gameData->submode)
         {
             case GS_GOSSIP_SUBMODE:
-            case GS_AMA_SUBMODE:
             {
                 if (data->advanceScene)
                 {
                     self->gameData->newSubmode = GS_PROPHECY_SUBMODE;
                 }
-                data->index               = gs_randomInt(1, data->arr_size - 1);
+                if (self->gameData->gossipBuff)
+                {
+                    self->gameData->gossipBuff = false;
+                    // find the first undiscovered gossip
+                    for (int i = 1; i < GOSSIP_COUNT; i++)
+                    {
+                        data->index      = i;
+                        uint8_t NVSgroup = data->index / 32;
+                        uint8_t NVSbit   = data->index % 32;
+                        if (!gs_checkBit(self->gameData->gossipProgress[NVSgroup], NVSbit))
+                        {
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    // get a random gossip
+                    data->index = gs_randomInt(1, data->arr_size - 1);
+                    if (data->index == 1) // turkey message
+                    {
+                        self->gameData->curTrack = 3;
+                        globalMidiPlayerStop(false);
+                        globalMidiPlayerPlaySongCb(&self->gameData->midis[self->gameData->curTrack], MIDI_BGM,
+                                                   midiDoneCb);
+                    }
+                    else if (self->gameData->curTrack == 3)
+                    {
+                        self->gameData->curTrack = gs_randomInt(0, 2);
+                        // Set rain on or off.
+                        node_t* cur = self->gameData->entityManager.entities->first;
+                        while (cur)
+                        {
+                            if (((gs_entity_t*)cur->val)->assetIndex == GS_RAIN_ASSET)
+                            {
+                                ((gs_entity_t*)cur->val)->drawFunction
+                                    = (self->gameData->curTrack == 2 && !self->gameData->snowing) ? gs_drawRain : NULL;
+                                break;
+                            }
+                            cur = cur->next;
+                        }
+                        globalMidiPlayerStop(false);
+                        globalMidiPlayerPlaySongCb(&self->gameData->midis[self->gameData->curTrack], MIDI_BGM,
+                                                   midiDoneCb);
+                    }
+                }
+                data->gossipStone->paused = false;
+
+                gs_recordProgress(self);
+                if (self->gameData->entityManager.entities->length < 520)
+                {
+                    gs_spawnOneGrass(self);
+                }
+                break;
+            }
+            case GS_AMA_SUBMODE:
+            {
+                // If it's been at least half an hour
+                time_t now    = time(NULL);
+                data->amaDiff = (int)difftime(now, self->gameData->amaTimeStamp);
+                if (data->amaDiff >= 1800)
+                {
+                    if (data->talkySnooze)
+                    {
+                        data->talkySnooze = false;
+                        data->index       = 0;
+                    }
+                    else
+                    {
+                        data->talkySnooze            = false;
+                        size_t amaTimeStampSize      = sizeof(self->gameData->amaTimeStamp);
+                        self->gameData->amaTimeStamp = now;
+                        writeNvsBlob("AMATimeStamp", &self->gameData->amaTimeStamp, amaTimeStampSize);
+                        data->index = gs_randomInt(1, data->arr_size - 1);
+                    }
+                }
+                else
+                {
+                    data->talkySnooze = true;
+                }
+
                 data->gossipStone->paused = false;
                 break;
             }
             case GS_PROPHECY_SUBMODE:
+            case GS_TIPS_SUBMODE:
+            case GS_DLC_SUBMODE:
             {
                 if (data->index < data->arr_size - 1)
                 {
@@ -141,7 +232,10 @@ void gs_updateGossip(gs_entity_t* self)
                 else
                 {
                     data->dialogueFinished = true;
-                    data->onDialogueFinished(self);
+                    if (data->onDialogueFinished)
+                    {
+                        data->onDialogueFinished(self);
+                    }
                 }
                 break;
             }
@@ -151,14 +245,6 @@ void gs_updateGossip(gs_entity_t* self)
             }
         }
         data->progress = 0;
-        if (self->gameData->submode == GS_GOSSIP_SUBMODE)
-        {
-            gs_recordProgress(self);
-            if (self->gameData->entityManager.entities->length < 520)
-            {
-                gs_spawnOneGrass(self);
-            }
-        }
     }
 }
 
@@ -173,7 +259,7 @@ void gs_recordProgress(gs_entity_t* self)
         // make a flashy LED effect
         self->gameData->ledValue = 2170;
         // set that bit to 1
-        self->gameData->gossipProgress[NVSgroup] |= (1 << NVSbit);
+        self->gameData->gossipProgress[NVSgroup] |= ((int32_t)1 << NVSbit);
         // save it to nvs
         char nvsKey[20];
         sprintf(nvsKey, "%s%d", gs_key_gossipProgress, NVSgroup);
@@ -214,7 +300,18 @@ void gs_drawGossip(gs_entity_t* self)
 
     uint16_t typeAmount = data->progress / FRAMES_PER_CHAR;
     char display[typeAmount + 5];
-    strncpy(display, data->messageList[data->index], typeAmount);
+
+    if (self->gameData->submode == GS_AMA_SUBMODE && data->talkySnooze)
+    {
+        char temp[75];
+        snprintf(temp, sizeof(display), "That took a lot of effort. Why don't you just come back in %02d minutes?",
+                 (1800 - data->amaDiff) / 60 + 1);
+        strncpy(display, temp, typeAmount);
+    }
+    else
+    {
+        strncpy(display, data->messageList[data->index], typeAmount);
+    }
     display[typeAmount] = '\0';
 
     if (typeAmount > 0)
@@ -226,20 +323,20 @@ void gs_drawGossip(gs_entity_t* self)
         textX = 19;
         textY = 50;
         drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX + 2,
-                         TFT_HEIGHT - textY);
+                         TFT_HEIGHT + 1);
         textX = 18;
         textY = 49;
         drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX,
-                         TFT_HEIGHT - textY - 2);
+                         TFT_HEIGHT + 1);
         textX = 18;
         textY = 51;
         drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX,
-                         TFT_HEIGHT - textY + 2);
+                         TFT_HEIGHT + 2);
 
         textX = 18;
         textY = 50;
         drawTextWordWrap(&self->gameData->font_gossip, c445, display, &textX, &textY, TFT_WIDTH - textX,
-                         TFT_HEIGHT - textY);
+                         TFT_HEIGHT + 1);
     }
 }
 
@@ -312,11 +409,11 @@ void gs_updatePhysicsObject(gs_entity_t* self)
 
         // Reflect the velocity vector along the normal
         // See http://www.sunshine2k.de/articles/coding/vectorreflection/vectorreflection.html
-        pData->vel = divVec2d(
-            mulVec2d(subVec2d(pData->vel,
-                              divVec2d(mulVec2d(hitInfo.normal, (2 * dotVec2d(pData->vel, hitInfo.normal))), 65536)),
-                     pData->bounceNumerator),
-            pData->bounceDenominator);
+        pData->vel = divVec2d(mulVec2d(subVec2d(pData->vel, divVec2d(mulVec2d(divVec2d(hitInfo.normal, 2),
+                                                                              dotVec2d(pData->vel, hitInfo.normal)),
+                                                                     16384)),
+                                       pData->bounceNumerator),
+                              pData->bounceDenominator);
     }
 }
 
@@ -330,57 +427,406 @@ void gs_generateMoonTilemap(gs_entity_t* self)
             tData->tiles[x][y].framePlus1 = GS_WALL_FORE;
         }
     }
+    // vertical shaft and boundary
     for (int y = 0; y < 124; y++)
     {
-        tData->tiles[132][y].framePlus1 = GS_WALL_BACK;
-        tData->tiles[133][y].framePlus1 = GS_WALL_BACK;
+        tData->tiles[131][y].framePlus1 = GS_WALL_FORE_VIP;
+        tData->tiles[132][y].framePlus1 = GS_WALL_BACK_VIP;
+        tData->tiles[133][y].framePlus1 = GS_WALL_BACK_VIP;
+        tData->tiles[134][y].framePlus1 = GS_WALL_FORE_VIP;
     }
+    // foyer and boundary
     for (int y = 120; y < 128; y++)
     {
-        for (int x = 127; x < 137; x++)
+        for (int x = 128; x < 138; x++)
+        {
+            for (int u = -1; u < 2; u++)
+            {
+                for (int v = -1; v < 2; v++)
+                {
+                    if (u == 0 && v == 0)
+                    {
+                        tData->tiles[x][y].framePlus1 = GS_WALL_BACK_VIP;
+                    }
+                    else if (tData->tiles[x + u][y + v].framePlus1 == GS_WALL_FORE)
+                    {
+                        tData->tiles[x + u][y + v].framePlus1 = GS_WALL_FORE_VIP;
+                    }
+                }
+            }
+        }
+    }
+
+    // tData->tiles[127][124].framePlus1 = GS_WALL_FORE_VIP;
+    // tData->tiles[138][124].framePlus1 = GS_WALL_FORE_VIP;
+
+    // space window
+    for (int y = 122; y < 126; y++)
+    {
+        for (int x = 130; x < 136; x++)
+        {
+            tData->tiles[x][y].framePlus1 = GS_NO_TILE_VIP;
+        }
+    }
+    vec_t astroPosits[12]
+        = {(vec_t){148, 128}, (vec_t){0, 0}, (vec_t){0, 0}, (vec_t){0, 0}, (vec_t){0, 0}, (vec_t){0, 0},
+           (vec_t){0, 0},     (vec_t){0, 0}, (vec_t){0, 0}, (vec_t){0, 0}, (vec_t){0, 0}, (vec_t){118, 128}};
+
+    bool crossesEntry = false;
+
+    int curEdges[11] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+    int newEdges[11] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+    int minEdges[11] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+    do
+    {
+        crossesEntry = false;
+        // clear any astro tiles from the last failed generation
+        for (int x = 0; x < TILE_FIELD_WIDTH; x++)
+        {
+            for (int y = 0; y < TILE_FIELD_HEIGHT; y++)
+            {
+                if (tData->tiles[x][y].framePlus1 >= GS_ASTRO_1_VIP && tData->tiles[x][y].framePlus1 <= GS_ASTRO_12_VIP)
+                {
+                    tData->tiles[x][y].framePlus1 = GS_WALL_FORE;
+                }
+            }
+        }
+        // place 10 astros in random positions
+        for (int month = 1; month < 11; month++)
+        {
+            // find a random positions that's not VIP
+            vec_t pos;
+            do
+            {
+                pos.x = gs_randomInt(2, TILE_FIELD_WIDTH - 2);
+                pos.y = gs_randomInt(2, TILE_FIELD_HEIGHT - 2);
+            } while (tData->tiles[pos.x][pos.y].framePlus1 >= GS_NO_TILE_VIP);
+            astroPosits[month] = pos;
+        }
+        for (int i = 0; i < sizeof(astroPosits) / sizeof(astroPosits[0]); i++)
+        {
+            tData->tiles[astroPosits[i].x][astroPosits[i].y].framePlus1 = GS_ASTRO_1_VIP + i;
+        }
+        //////////////////////////////
+        // Begin simulated annealing//
+        //////////////////////////////
+        // calculate loop length
+        int minLength = 0;
+        for (int i = 0; i < sizeof(curEdges) / sizeof(curEdges[0]); i++)
+        {
+            minLength
+                += sqrt(sqMagVec2d(subVec2d((vec_t){astroPosits[curEdges[i]].x << 2, astroPosits[curEdges[i]].y << 2},
+                                            (vec_t){astroPosits[i == 0 ? 0 : curEdges[i - 1]].x << 2,
+                                                    astroPosits[i == 0 ? 0 : curEdges[i - 1]].y << 2})));
+            if ((astroPosits[curEdges[i]].x > 132 && astroPosits[curEdges[i]].y <= 128
+                 && astroPosits[i == 0 ? 0 : curEdges[i - 1]].x <= 132)
+                || (astroPosits[curEdges[i]].x <= 132 && astroPosits[curEdges[i]].y <= 128
+                    && astroPosits[i == 0 ? 0 : curEdges[i - 1]].x > 132)
+                || (astroPosits[i == 0 ? 0 : curEdges[i - 1]].x > 132
+                    && astroPosits[i == 0 ? 0 : curEdges[i - 1]].y <= 128 && astroPosits[curEdges[i]].x <= 132)
+                || (astroPosits[i == 0 ? 0 : curEdges[i - 1]].x <= 132
+                    && astroPosits[i == 0 ? 0 : curEdges[i - 1]].y <= 128 && astroPosits[curEdges[i]].x > 132))
+            {
+                // punish edges that cross over the entry shaft/foyer
+                minLength += 20000 << 2;
+            }
+        }
+        int temperature = 100 << DECIMAL_BITS; // 100% hot
+        while (temperature > 16)               // while temp is above 1%
+        {
+            for (int iteration = 0; iteration < 100; iteration++)
+            {
+                int curLength = 0;
+                for (int i = 0; i < sizeof(curEdges) / sizeof(curEdges[0]); i++)
+                {
+                    curLength += sqrt(
+                        sqMagVec2d(subVec2d((vec_t){astroPosits[curEdges[i]].x << 2, astroPosits[curEdges[i]].y << 2},
+                                            (vec_t){astroPosits[i == 0 ? 0 : curEdges[i - 1]].x << 2,
+                                                    astroPosits[i == 0 ? 0 : curEdges[i - 1]].y << 2})));
+                    if ((astroPosits[curEdges[i]].x > 132 && astroPosits[curEdges[i]].y <= 128
+                         && astroPosits[i == 0 ? 0 : curEdges[i - 1]].x <= 132)
+                        || (astroPosits[curEdges[i]].x <= 132 && astroPosits[curEdges[i]].y <= 128
+                            && astroPosits[i == 0 ? 0 : curEdges[i - 1]].x > 132)
+                        || (astroPosits[i == 0 ? 0 : curEdges[i - 1]].x > 132
+                            && astroPosits[i == 0 ? 0 : curEdges[i - 1]].y <= 128 && astroPosits[curEdges[i]].x <= 132)
+                        || (astroPosits[i == 0 ? 0 : curEdges[i - 1]].x <= 132
+                            && astroPosits[i == 0 ? 0 : curEdges[i - 1]].y <= 128 && astroPosits[curEdges[i]].x > 132))
+                    {
+                        // punish edges that cross over the entry shaft/foyer
+                        curLength += 20000 << 2;
+                    }
+                }
+                if (curLength < minLength)
+                {
+                    minLength = curLength;
+                    for (int i = 0; i < sizeof(curEdges) / sizeof(curEdges[0]); i++)
+                    {
+                        minEdges[i] = curEdges[i];
+                    }
+                }
+                for (int i = 0; i < sizeof(curEdges) / sizeof(curEdges[0]); i++)
+                {
+                    newEdges[i] = curEdges[i];
+                }
+                // swap 2 edges at random
+                int edge1       = gs_randomInt(0, 9);
+                int edge2       = gs_randomInt(0, 9);
+                int tmp         = newEdges[edge1];
+                newEdges[edge1] = newEdges[edge2];
+                newEdges[edge2] = tmp;
+
+                int newLength = 0;
+                for (int i = 0; i < sizeof(curEdges) / sizeof(curEdges[0]); i++)
+                {
+                    newLength += sqrt(
+                        sqMagVec2d(subVec2d((vec_t){astroPosits[curEdges[i]].x << 2, astroPosits[curEdges[i]].y << 2},
+                                            (vec_t){astroPosits[i == 0 ? 0 : curEdges[i - 1]].x << 2,
+                                                    astroPosits[i == 0 ? 0 : curEdges[i - 1]].y << 2})));
+                    if ((astroPosits[curEdges[i]].x > 132 && astroPosits[curEdges[i]].y <= 128
+                         && astroPosits[i == 0 ? 0 : curEdges[i - 1]].x <= 132)
+                        || (astroPosits[curEdges[i]].x <= 132 && astroPosits[curEdges[i]].y <= 128
+                            && astroPosits[i == 0 ? 0 : curEdges[i - 1]].x > 132)
+                        || (astroPosits[i == 0 ? 0 : curEdges[i - 1]].x > 132
+                            && astroPosits[i == 0 ? 0 : curEdges[i - 1]].y <= 128 && astroPosits[curEdges[i]].x <= 132)
+                        || (astroPosits[i == 0 ? 0 : curEdges[i - 1]].x <= 132
+                            && astroPosits[i == 0 ? 0 : curEdges[i - 1]].y <= 128 && astroPosits[curEdges[i]].x > 132))
+                    {
+                        // punish edges that cross over the entry shaft/foyer
+                        newLength += 20000 << 2;
+                    }
+                }
+
+                if (exp((curLength - newLength) / (double)temperature) > gs_randomInt(0, 100000) / (double)100000)
+                {
+                    for (int i = 0; i < sizeof(curEdges) / sizeof(curEdges[0]); i++)
+                    {
+                        curEdges[i] = newEdges[i];
+                    }
+                }
+            }
+            // temperature decays
+            temperature = 99 * temperature / 100;
+        }
+        /////////////////////////////
+        // end simmulated annealing//
+        /////////////////////////////
+
+        for (int i = 0; i < sizeof(minEdges) / sizeof(minEdges[0]); i++)
+        {
+            if ((astroPosits[minEdges[i]].x > 132 && astroPosits[minEdges[i]].y <= 128
+                 && astroPosits[i == 0 ? 0 : minEdges[i - 1]].x <= 132)
+                || (astroPosits[minEdges[i]].x <= 132 && astroPosits[minEdges[i]].y <= 128
+                    && astroPosits[i == 0 ? 0 : minEdges[i - 1]].x > 132)
+                || (astroPosits[i == 0 ? 0 : minEdges[i - 1]].x > 132
+                    && astroPosits[i == 0 ? 0 : minEdges[i - 1]].y <= 128 && astroPosits[minEdges[i]].x <= 132)
+                || (astroPosits[i == 0 ? 0 : minEdges[i - 1]].x <= 132
+                    && astroPosits[i == 0 ? 0 : minEdges[i - 1]].y <= 128 && astroPosits[minEdges[i]].x > 132))
+            {
+                crossesEntry = true;
+                break;
+            }
+        }
+    } while (crossesEntry);
+
+    for (int i = 0; i < sizeof(minEdges) / sizeof(minEdges[0]); i++)
+    {
+        // set up boundaries for 2 miners
+        vec_t bottomLeft = astroPosits[i == 0 ? 0 : minEdges[i - 1]];
+        vec_t topRight   = astroPosits[minEdges[i]];
+        bottomLeft.y--;
+        topRight.y--;
+        if (bottomLeft.x > topRight.x)
+        {
+            int tmp      = bottomLeft.x;
+            bottomLeft.x = topRight.x;
+            topRight.x   = tmp;
+        }
+        if (bottomLeft.y < topRight.y)
+        {
+            int tmp      = bottomLeft.y;
+            bottomLeft.y = topRight.y;
+            topRight.y   = tmp;
+        }
+        bottomLeft.x--;
+        topRight.x++;
+        vec_t minerA = astroPosits[i == 0 ? 0 : minEdges[i - 1]];
+        vec_t minerB = astroPosits[minEdges[i]];
+        minerA.y--;
+        minerB.y--;
+        while (true)
+        {
+            if (tData->tiles[minerA.x][minerA.y].framePlus1 == GS_MINER_B
+                || tData->tiles[minerB.x][minerB.y].framePlus1 == GS_MINER_A)
+            {
+                break;
+            }
+            tData->tiles[minerA.x][minerA.y].framePlus1 = GS_MINER_A;
+            tData->tiles[minerB.x][minerB.y].framePlus1 = GS_MINER_B;
+            vec_t newAPos                               = minerA;
+            vec_t newBPos                               = minerB;
+            switch (gs_randomInt(0, 3))
+            {
+                case 0:
+                {
+                    newAPos.x--;
+                    break;
+                }
+                case 1:
+                {
+                    newAPos.x++;
+                    break;
+                }
+                case 2:
+                {
+                    newAPos.y--;
+                    break;
+                }
+                default:
+                {
+                    newAPos.y++;
+                    break;
+                }
+            }
+            switch (gs_randomInt(0, 3))
+            {
+                case 0:
+                {
+                    newBPos.x--;
+                    break;
+                }
+                case 1:
+                {
+                    newBPos.x++;
+                    break;
+                }
+                case 2:
+                {
+                    newBPos.y--;
+                    break;
+                }
+                default:
+                {
+                    newBPos.y++;
+                    break;
+                }
+            }
+            if (newAPos.x >= bottomLeft.x && newAPos.x <= topRight.x && newAPos.y >= topRight.y
+                && newAPos.y <= bottomLeft.y
+                && !(tData->tiles[newAPos.x][newAPos.y].framePlus1 >= GS_NO_TILE_VIP
+                     && tData->tiles[newAPos.x][newAPos.y].framePlus1 <= GS_WALL_BACK_VIP))
+            {
+                minerA = newAPos;
+            }
+            if (newBPos.x >= bottomLeft.x && newBPos.x <= topRight.x && newBPos.y >= topRight.y
+                && newBPos.y <= bottomLeft.y
+                && !(tData->tiles[newBPos.x][newBPos.y].framePlus1 >= GS_NO_TILE_VIP
+                     && tData->tiles[newBPos.x][newBPos.y].framePlus1 <= GS_WALL_BACK_VIP))
+            {
+                minerB = newBPos;
+            }
+        }
+        for (int x = bottomLeft.x; x <= topRight.x; x++)
+        {
+            for (int y = topRight.y; y <= bottomLeft.y; y++)
+            {
+                if (tData->tiles[x][y].framePlus1 == GS_MINER_A || tData->tiles[x][y].framePlus1 == GS_MINER_B)
+                {
+                    tData->tiles[x][y].framePlus1 = GS_WALL_BACK;
+                }
+            }
+        }
+    }
+
+    // carve out the path
+    // vec_t miner = astroPosits[0];
+    // for (int i = 0; i < sizeof(minEdges) / sizeof(minEdges[0]); i++)
+    // {
+    //     if (i > 0)
+    //     {
+    //         miner = astroPosits[minEdges[i - 1]];
+    //     }
+    //     vec_t target = astroPosits[minEdges[i]];
+    //     miner.y--;
+    //     target.y--;
+    //     while (miner.x != target.x || miner.y != target.y)
+    //     {
+    //         if (tData->tiles[miner.x][miner.y].framePlus1 < GS_NO_TILE_VIP)
+    //         {
+    //             tData->tiles[miner.x][miner.y].framePlus1 = GS_WALL_BACK;
+    //         }
+    //         bool stepFound = false;
+    //         while (!stepFound)
+    //         {
+    //             switch (gs_randomInt(0, 3))
+    //             {
+    //                 case 0:
+    //                 {
+    //                     if (target.y < miner.y)
+    //                     {
+    //                         miner.y--;
+    //                         stepFound = true;
+    //                     }
+    //                     break;
+    //                 }
+    //                 case 1:
+    //                 {
+    //                     if (target.x > miner.x)
+    //                     {
+    //                         miner.x++;
+    //                         stepFound = true;
+    //                     }
+    //                     break;
+    //                 }
+    //                 case 2:
+    //                 {
+    //                     if (target.y > miner.y)
+    //                     {
+    //                         miner.y++;
+    //                         stepFound = true;
+    //                     }
+    //                     break;
+    //                 }
+    //                 default:
+    //                 {
+    //                     if (target.x < miner.x)
+    //                     {
+    //                         miner.x--;
+    //                         stepFound = true;
+    //                     }
+    //                     break;
+    //                 }
+    //             }
+    //         }
+    //     }
+    // }
+
+    // TO DO make sure astros werene't in these areas....
+    for (int x = 119; x < 149; x++)
+    {
+        tData->tiles[x][127].framePlus1 = GS_WALL_BACK;
+    }
+    for (int x = 113; x < 124; x++)
+    {
+        for (int y = 123; y < 128; y++)
         {
             tData->tiles[x][y].framePlus1 = GS_WALL_BACK;
         }
     }
-    for (int y = 122; y < 126; y++)
+    for (int x = 143; x < 154; x++)
     {
-        for (int x = 129; x < 135; x++)
+        for (int y = 123; y < 128; y++)
         {
-            tData->tiles[x][y].framePlus1 = GS_NO_TILE;
+            tData->tiles[x][y].framePlus1 = GS_WALL_BACK;
         }
     }
-    vec_t minerPos = (vec_t){133, 124};
-    for (int i = 0; i < 10000; i++)
+
+    // un-VIP any tiles.
+    for (int x = 0; x < TILE_FIELD_WIDTH; x++)
     {
-        if (tData->tiles[minerPos.x][minerPos.y].framePlus1 != GS_NO_TILE)
+        for (int y = 0; y < TILE_FIELD_HEIGHT; y++)
         {
-            tData->tiles[minerPos.x][minerPos.y].framePlus1 = GS_WALL_BACK;
+            tData->tiles[x][y].framePlus1 %= GS_NO_TILE_VIP; // The last enum before VIP enums.
         }
-        switch (gs_randomInt(0, 3))
-        {
-            case 0:
-            {
-                minerPos = addVec2d(minerPos, (vec_t){0, 1});
-                break;
-            }
-            case 1:
-            {
-                minerPos = addVec2d(minerPos, (vec_t){0, -1});
-                break;
-            }
-            case 2:
-            {
-                minerPos = addVec2d(minerPos, (vec_t){1, 0});
-                break;
-            }
-            default:
-            {
-                minerPos = addVec2d(minerPos, (vec_t){-1, 0});
-                break;
-            }
-        }
-        minerPos.x = CLAMP(minerPos.x, 1, TILE_FIELD_WIDTH - 2);
-        minerPos.y = CLAMP(minerPos.y, 1, TILE_FIELD_HEIGHT - 2);
     }
 }
 
@@ -739,6 +1185,23 @@ void gs_updateMoon(gs_entity_t* self)
     }
 }
 
+void gs_delayBigMoon(gs_entity_t* self)
+{
+    gs_bigMoon_t* bmData = (gs_bigMoon_t*)self->data;
+    bmData->deltaScale++;
+    // bmData->scale = (bmData->deltaScale * 64 / 1000);
+    q24_8 increaseBy = gs_lerp(1, bmData->deltaScale, bmData->scale);
+    if (bmData->deltaScale % MAX(1, ((1000 / 40) - (bmData->scale / 40))) == 0)
+    {
+        bmData->scale += increaseBy;
+    }
+    if (bmData->deltaScale > 1000)
+    {
+        bmData->deltaScale   = 0;
+        self->updateFunction = gs_updateBigMoon;
+    }
+}
+
 void gs_updateBigMoon(gs_entity_t* self)
 {
     // The big moon pulls the gossip stone in.
@@ -753,7 +1216,7 @@ void gs_updateBigMoon(gs_entity_t* self)
     }
     gs_bigMoon_t* bmData = (gs_bigMoon_t*)self->data;
     bmData->deltaScale++;
-    q24_8 increaseBy = gs_lerp(512, bmData->deltaScale, bmData->scale);
+    q24_8 increaseBy = gs_lerp(512, bmData->deltaScale >> 1, bmData->scale);
     bmData->scale += (increaseBy >> 9);
     // printf("scale %d\n", bmData->scale);
     if (self->assetIndex == GS_LANDING_ASSET && bmData->scale > 200 && bmData->scale % 100 == 0
@@ -806,16 +1269,31 @@ void gs_spawnBigMoon(gs_entity_t* self)
     }
     moonOffset.x *= 16;
     moonOffset.y *= 16;
+
     gs_entity_t* moon = gs_createEntityBefore(
         gs_findLastNodeOfType(self, GS_GOSSIP_STONE_DATA), &self->gameData->entityManager, 1, GS_NO_ANIMATION, false,
         GS_HI_RES_MOON_ASSET, 1, addVec2d(self->gameData->entityManager.gossipStone->pos, moonOffset), self->gameData);
-    moon->updateFunction                     = gs_updateBigMoon;
+    moon->updateFunction                     = gs_delayBigMoon;
     moon->drawFunction                       = gs_drawBigMoon;
     moon->data                               = heap_caps_calloc(1, sizeof(gs_bigMoon_t), MALLOC_CAP_SPIRAM);
     moon->dataType                           = GS_BIG_MOON_DATA;
-    ((gs_bigMoon_t*)moon->data)->scale       = 1;               // q24_8 for 0.125
-    ((gs_bigMoon_t*)moon->data)->callback    = gs_spawnLanding; // q24_8 for 0.125
+    ((gs_bigMoon_t*)moon->data)->scale       = 1;
+    ((gs_bigMoon_t*)moon->data)->callback    = gs_spawnLanding;
     ((gs_bigMoon_t*)moon->data)->targetScale = 700;
+    gs_entity_t* blueMoon                    = gs_createEntityBefore(
+        gs_findLastNodeOfType(self, GS_GOSSIP_STONE_DATA), &self->gameData->entityManager, 1, GS_NO_ANIMATION, false,
+        GS_BLUE_MOON_ASSET, 1, addVec2d(self->gameData->entityManager.gossipStone->pos, moonOffset), self->gameData);
+    blueMoon->updateFunction                     = gs_updateBigMoon;
+    blueMoon->drawFunction                       = gs_drawBigMoon;
+    blueMoon->data                               = heap_caps_calloc(1, sizeof(gs_bigMoon_t), MALLOC_CAP_SPIRAM);
+    blueMoon->dataType                           = GS_BIG_MOON_DATA;
+    ((gs_bigMoon_t*)blueMoon->data)->scale       = 1; // q24_8 for 0.125
+    ((gs_bigMoon_t*)blueMoon->data)->targetScale = 800;
+}
+
+void gs_destroySelf(gs_entity_t* self)
+{
+    self->destroyFlag = true;
 }
 
 void gs_spawnLanding(gs_entity_t* self)
@@ -1053,7 +1531,88 @@ void gs_drawHill(gs_entity_t* self)
                 - self->gameData->assets[self->assetIndex].originX;
     int32_t y = ((self->pos.y - self->gameData->entityManager.camera.pos.y) >> DECIMAL_BITS) + (TFT_HEIGHT >> 1)
                 - self->gameData->assets[self->assetIndex].originY;
-    drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y);
+    if (self->gameData->snowing)
+    {
+        drawWsgPaletteSimple(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y,
+                             &self->gameData->snowPal);
+    }
+    else
+    {
+        drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y);
+    }
+}
+
+void gs_drawGrass(gs_entity_t* self)
+{
+    int32_t x = ((self->pos.x - self->gameData->entityManager.camera.pos.x) >> DECIMAL_BITS) + (TFT_WIDTH >> 1)
+                - self->gameData->assets[self->assetIndex].originX;
+    int32_t y = ((self->pos.y - self->gameData->entityManager.camera.pos.y) >> DECIMAL_BITS) + (TFT_HEIGHT >> 1)
+                - self->gameData->assets[self->assetIndex].originY;
+    if (self->gameData->snowing)
+    {
+        drawWsgPaletteSimple(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y,
+                             &self->gameData->snowPal);
+    }
+    else
+    {
+        drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y);
+    }
+}
+
+void gs_drawRain(gs_entity_t* self)
+{
+    int8_t offsetY = -((self->gameData->entityManager.camera.pos.y >> DECIMAL_BITS)
+                       % self->gameData->assets[self->assetIndex].frames[0].h);
+    int8_t offset  = -((self->gameData->entityManager.camera.pos.x >> DECIMAL_BITS)
+                       % self->gameData->assets[self->assetIndex].frames[0].w);
+    if (self->gameData->entityManager.camera.pos.y < 0)
+    {
+        offset -= self->gameData->assets[self->assetIndex].frames[0].h;
+    }
+    if (self->gameData->entityManager.camera.pos.x < 0)
+    {
+        offset -= self->gameData->assets[self->assetIndex].frames[0].w;
+    }
+    for (int i = 0; i < TFT_WIDTH / self->gameData->assets[self->assetIndex].frames[0].w + 1; i++)
+    {
+        for (int j = 0; j < TFT_WIDTH / self->gameData->assets[self->assetIndex].frames[0].h + 1; j++)
+        {
+            int32_t x = i * self->gameData->assets[self->assetIndex].frames[0].w + offset;
+            int32_t y = j * self->gameData->assets[self->assetIndex].frames[0].h + offsetY;
+            drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y);
+        }
+    }
+}
+
+void gs_updateSnow(gs_entity_t* self)
+{
+#if defined(__XTENSA__) // only on hardware
+    if (readTemperatureSensor() < 21)
+    {
+        self->gameData->snowing = true;
+        // Set rain off.
+        node_t* cur = self->gameData->entityManager.entities->first;
+        while (cur)
+        {
+            if (((gs_entity_t*)cur->val)->assetIndex == GS_RAIN_ASSET)
+            {
+                ((gs_entity_t*)cur->val)->drawFunction = NULL;
+                break;
+            }
+            cur = cur->next;
+        }
+    }
+#endif
+    return;
+}
+
+void gs_drawSnow(gs_entity_t* self)
+{
+    if (!self->gameData->snowing)
+    {
+        return;
+    }
+    gs_drawRain(self);
 }
 
 void gs_updateParticle(gs_entity_t* self)
@@ -1085,64 +1644,132 @@ void gs_updateCrystalBall(gs_entity_t* self)
 {
     if (self->gameData->touchState[0].touched)
     {
-        ((gs_crystalBall_t*)self->data)->colorScaling = self->gameData->touchState[0].position / 10;
+        ((gs_crystalBall_t*)self->data)->colorScaling = (1023 - self->gameData->touchState[0].position) / 10;
+    }
+    if (self->gameData->touchState[1].touched)
+    {
+        ((gs_crystalBall_t*)self->data)->radiusShift = (1023 - self->gameData->touchState[1].position) / 171 + 3;
     }
 }
 
 void gs_drawCrystalBall(gs_entity_t* self)
 {
     gs_crystalBall_t* cbData = (gs_crystalBall_t*)self->data;
-    SETUP_FOR_TURBO();
 
-    int w = 128;
-    int h = 128;
-    for (int x = 0; x < w; x++)
+    // checks time approximately once per second for limiting useage time of double data
+    if (!self->gameData->gossipBuff && gs_randomInt(-58, 1))
     {
-        // we can skip the bottom 5 pixels which would be behind the globe holder
-        for (int y = 0; y < 123; y++)
+        // If it has been at least 20 minutes and the clock is on 25-30 or 55-60 minutes, grant one 100% shake
+        // prevents cheaters from constantly changing the system time to get buffs.
+        time_t now          = time(NULL);
+        struct tm* timeInfo = localtime(&now);
+        if ((int)difftime(now, self->gameData->buffTimeStamp) > 1200
+            && ((timeInfo->tm_min >= 25 && timeInfo->tm_min < 30) || (timeInfo->tm_min >= 55 && timeInfo->tm_min < 60)))
+        {
+            self->gameData->gossipBuff    = true;
+            size_t buffTimeStampSize      = sizeof(self->gameData->buffTimeStamp);
+            self->gameData->buffTimeStamp = now;
+            writeNvsBlob("buffTimeStamp", &self->gameData->buffTimeStamp, buffTimeStampSize);
+        }
+    }
+
+    int w               = 128;
+    int h               = 128;
+    int halfW           = w >> 1;
+    int halfH           = h >> 1;
+    uint64_t clock      = self->gameData->clock;
+    int16_t clockAngle1 = (clock * 114591U / 100000U) % 360;
+    int16_t clockAngle2 = (clock * 57295U / 100000U) % 360;
+    int16_t clockAngle3 = (clock * 85943U / 100000U) % 360;
+    int16_t clockAngle4 = (clock * 20053U / 100000U) % 360;
+
+    // Get a pointer to the framebuffer for fast pixel setting
+    paletteColor_t* fb = &getPxTftFramebuffer()[TFT_WIDTH * 3 + 76];
+
+    // we can skip the bottom 5 pixels which would be behind the globe holder
+    for (int y = 0, bar = -halfH; y < 123; y++, bar++)
+    {
+        for (int x = 0, foo = -halfW; x < w; x++, foo++)
         {
             // don't draw outside the crystal ball (circle check)
             if (sqMagVec2d(subVec2d((vec_t){x, y}, (vec_t){64, 64})) > 4090)
             {
+                fb++;
                 continue;
             }
 
             // https://lodev.org/cgtutor/plasma.html
-            float color = sin(x / 8.0f + self->gameData->clock * 0.04f) + sin(y / 16.0f + self->gameData->clock * 0.02f)
-                          + sin(sqrt((double)((x - w / 2.0f) * (x - w / 2.0f) + (y - h / 2.0f) * (y - h / 2.0f))) / 8.0f
-                                + self->gameData->clock * 0.03f)
-                          + sin(sqrt((double)(x * x + y * y)) / 8.0f + self->gameData->clock * 0.007f);
+            int32_t color = getSin1024((int16_t)((((x * 358) >> 7) + clockAngle1) % 360));
+            color += getSin1024((int16_t)((((y * 179) >> 7) + clockAngle2) % 360));
+            uint32_t radiusSquared = (uint32_t)(foo * foo + bar * bar);
+            int16_t centerRadiusAngle
+                = (int16_t)((((int32_t)integerSquareRoot(radiusSquared) * 764) >> cbData->radiusShift) + clockAngle3)
+                  % 360;
+            color += radiusSquared << 1;
+            radiusSquared = (uint32_t)(x * x + y * y);
+            int16_t originRadiusAngle
+                = (int16_t)((((int32_t)integerSquareRoot(radiusSquared) * 764) >> 7) + clockAngle4) % 360;
+            color += getSin1024(centerRadiusAngle) + getSin1024(originRadiusAngle);
 
             // We've added four sine waves, so -4 thru 4 must become 0 thru 216 (number of colors)
-            color = (int)((color + 4.0f) * cbData->colorScaling);
-
-            if (color > 216)
-                color = 216;
-
-            TURBO_SET_PIXEL(x + 76, y + 3, (paletteColor_t)color);
+            color = ((color + 4096) * cbData->colorScaling) >> 12;
+            if (color > cTransparent)
+            {
+                color = cTransparent;
+            }
+            *(fb++) = (paletteColor_t)color;
         }
+        fb += 152; // TFT_WIDTH - w
     }
 
     drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[0], 7, 122);
     drawWsg(&self->gameData->assets[self->assetIndex].frames[0], 140, 122, true, false, 0);
     drawWsg(&self->gameData->assets[self->assetIndex].frames[1], 76, 3, false, false, 0);
 
-    int16_t xOff = 5;
-    int16_t yOff = 50;
     if (self->gameData->attendeesMisery >= 0)
     {
-        drawTextWordWrapCentered(&self->gameData->font_big, c543, cbData->dynamicText, &xOff, &yOff, 275, yOff + 80);
-        xOff = 5;
-        yOff = 212;
-        drawTextWordWrapCentered(&self->gameData->font_gossip, c543, "chance to hear new gossip", &xOff, &yOff, 275,
-                                 TFT_HEIGHT);
+        if (self->gameData->gossipBuff)
+        {
+            if (cbData->colorScaling < cTransparent)
+            {
+                int denominator = GOSSIP_COUNT - 1;
+                float numerator
+                    = (float)(denominator - trophyGetSavedValue(&(*self->gameData->trophyData)[THE_PROPHECY_TROPH]));
+                cbData->colorScaling = (int)(cTransparent * numerator / denominator);
+                cbData->colorScaling += cbData->buff;
+                cbData->buff         = CLAMP(cbData->buff, 0, cTransparent);
+                cbData->colorScaling = CLAMP(cbData->colorScaling, 0, cTransparent);
+                if (gs_randomInt(-58, 1))
+                {
+                    cbData->buff++;
+                }
+                sprintf(cbData->dynamicText, "%.1f%%\n", cbData->colorScaling * (float)100 / cTransparent);
+            }
+        }
+        else
+        {
+            cbData->buff = 0;
+        }
+        int16_t xOff = 10;
+        int16_t yOff = 50;
+        drawTextWordWrapCentered(&self->gameData->font_big, c555, cbData->dynamicText, &xOff, &yOff, 270, yOff + 80);
+        xOff = 10;
+        yOff = 50;
+        drawTextWordWrapCentered(&self->gameData->font_big_outline, c532, cbData->dynamicText, &xOff, &yOff, 270,
+                                 yOff + 80);
+        xOff = 10;
+        yOff = 204;
+        drawTextWordWrapCentered(&self->gameData->font_gossip, c543,
+                                 self->gameData->gossipBuff ? "Your next shake is guaranteed to roll new gossip."
+                                                            : "chance to hear new gossip",
+                                 &xOff, &yOff, 270, TFT_HEIGHT + 1);
     }
     else
     {
-        xOff = 5;
-        yOff = 212;
-        drawTextWordWrapCentered(&self->gameData->font_gossip, c543, cbData->dynamicText, &xOff, &yOff, 275,
-                                 TFT_HEIGHT);
+        int16_t xOff = 10;
+        int16_t yOff = 204;
+        drawTextWordWrapCentered(&self->gameData->font_gossip, c543, cbData->dynamicText, &xOff, &yOff, 270,
+                                 TFT_HEIGHT + 1);
     }
 }
 
@@ -1172,6 +1799,7 @@ void gs_updateWind(gs_entity_t* self)
             int32_t sqDist = sqMagVec2d(subVec2d(grass->pos, self->pos));
             if (sqDist < 6553600)
             {
+                //-nan is outside the range of representable values of type 'int'
                 grass->gameFramesPerAnimationFrame = CLAMP((((int)sqrt((double)sqDist)) >> 6), 5, 255);
                 grass->paused                      = false;
             }
@@ -1217,6 +1845,7 @@ void gs_spawnOneGrass(gs_entity_t* self)
             addVec2d(self->gameData->entityManager.camera.pos, (vec_t){screenPos.x * 16, screenPos.y * 16}),
             self->gameData);
     }
+    grass->drawFunction          = gs_drawGrass;
     grass->currentAnimationFrame = gs_randomInt(0, 3);
     grass->animationTimer        = gs_randomInt(0, 255);
 }

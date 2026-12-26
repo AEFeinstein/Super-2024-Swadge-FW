@@ -8,7 +8,8 @@
 #include "gs_typedef.h"
 
 // how many game frames elapse for each character to type on screen
-#define FRAMES_PER_CHAR 2
+#define FRAMES_PER_CHAR           2
+#define GS_SNOW_TEMPERATURE_COUNT 30
 
 //==============================================================================
 // Enums
@@ -26,6 +27,7 @@ typedef enum
     GS_PARTICLE_DATA,
     GS_HILL_DATA,
     GS_WIND_DATA,
+    GS_SNOW_DATA,
 } gs_dataType_t;
 
 //==============================================================================
@@ -96,6 +98,8 @@ typedef struct
     bool dialogueFinished;
     gs_callbackFunction_t onDialogueFinished;
     bool advanceScene; // When true, changes the scene upon the next shake.
+    bool talkySnooze;  // True when Talky complains about giving fortunes.
+    int amaDiff;       // The diff between an AMA attempt and the last AMAtimeStamp
 } gs_gossip_t;
 
 typedef struct // parent class
@@ -169,12 +173,19 @@ typedef struct
 {
     char dynamicText[60];
     uint8_t colorScaling;
+    uint8_t radiusShift;
+    uint16_t buff;
 } gs_crystalBall_t;
 
 typedef struct
 {
     int16_t yvel;
 } gs_wind_t;
+
+typedef struct
+{
+    bool snowing;
+} gs_snow_t;
 
 //==============================================================================
 // Prototypes
@@ -203,9 +214,11 @@ void gs_updateFarStar(gs_entity_t* self);
 void gs_drawStar(gs_entity_t* self);
 void gs_enableFlightControls(gs_entity_t* self);
 void gs_updateMoon(gs_entity_t* self);
+void gs_delayBigMoon(gs_entity_t* self);
 void gs_updateBigMoon(gs_entity_t* self);
 void gs_drawBigMoon(gs_entity_t* self);
 void gs_spawnBigMoon(gs_entity_t* self);
+void gs_destroySelf(gs_entity_t* self);
 void gs_spawnLanding(gs_entity_t* self);
 void gs_positionWave(gs_entity_t* self);
 void gs_randomizeWaveData(gs_entity_t* self);
@@ -215,6 +228,7 @@ void gs_drawWave(gs_entity_t* self);
 void gs_drawOcean(gs_entity_t* self);
 void gs_updateOcean(gs_entity_t* self);
 void gs_drawHill(gs_entity_t* self);
+void gs_drawGrass(gs_entity_t* self);
 void gs_updateParticle(gs_entity_t* self);
 void gs_drawParticle(gs_entity_t* self);
 void gs_updateCrystalBall(gs_entity_t* self);
@@ -223,3 +237,6 @@ void gs_switchMoonSubmode(gs_entity_t* self);
 void gs_updateWind(gs_entity_t* self);
 void gs_drawWindDebug(gs_entity_t* self);
 void gs_spawnOneGrass(gs_entity_t* self);
+void gs_drawRain(gs_entity_t* self);
+void gs_updateSnow(gs_entity_t* self);
+void gs_drawSnow(gs_entity_t* self);

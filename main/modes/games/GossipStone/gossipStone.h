@@ -2,6 +2,7 @@
 #include "swadge.h"
 #include "gs_typedef.h"
 #include "gs_entityManager.h"
+#include "time.h"
 
 //==============================================================================
 // Enums
@@ -13,6 +14,8 @@ typedef enum __attribute__((packed))
     GS_GOSSIP_SUBMODE,
     GS_AMA_SUBMODE,
     GS_PROPHECY_SUBMODE,
+    GS_TIPS_SUBMODE,
+    GS_DLC_SUBMODE,
     GS_MOON_SUBMODE,
     GS_CRYSTAL_SUBMODE,
 } gs_submode_t;
@@ -31,14 +34,18 @@ typedef struct gs_gameData_t
     menu_t* menu;
     menuZorldoRenderer_t* menuRenderer;
     font_t font_gossip; // IBM VGA 8 font
-    font_t font_outline;
-    font_t font_big; // Oxanium
+    font_t font_big;    // Oxanium
+    font_t font_big_outline;
     // All buttons states
     uint16_t btnState;
     // Momentary downpresses on each button
     uint16_t btnDownState;
     // The state of two linear touchpads.
     linearTouch_t touchState[2];
+    // IMU Variables
+    vec3d_t lastOrientation;
+    list_t shakeHistory;
+    bool isShook;
     int32_t elapsedUs; // Time elapsed since the last frame in microseconds
     uint32_t clock;    // Increments forever by elapsedUs>>10, and overflows.
     gs_entityManager_t entityManager;
@@ -58,6 +65,19 @@ typedef struct gs_gameData_t
     // The number of shakes so far. Stops counting when the prophecy is complete. Set the negative bit for completing
     // the prophecy.
     int32_t attendeesMisery;
+    // The last time an AMA fortune was told.
+    time_t amaTimeStamp;
+    // The last time a gossip buff was granted.
+    time_t buffTimeStamp;
+
+    // If true, the next shake gives new gossip and this becomes false.
+    bool gossipBuff;
+    // True if the thermometer has gone below 21
+    bool snowing;
+    wsgPalette_t snowPal;
+
+    midiFile_t midis[7];
+    int curTrack;
 } gs_gameData_t;
 
 //==============================================================================
@@ -66,6 +86,7 @@ typedef struct gs_gameData_t
 
 void gs_populateMenu(void);
 void gs_setAssetMetaData(void);
+void midiDoneCb(void);
 
 //==============================================================================
 // Externs

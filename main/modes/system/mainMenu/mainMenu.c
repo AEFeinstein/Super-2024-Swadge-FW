@@ -157,6 +157,7 @@ const trophyDataList_t menuTrophyData = {
 const char mainMenuName[]                       = "Main Menu";
 const char mainMenuTitle[]                      = "Swadge";
 static const char mainMenuShowSecretsMenuName[] = "Secrets In Menu: ";
+static const char mainMenuTalkyName[]           = "Talky Rocky DLC: ";
 static const char factoryResetName[]            = "Factory Reset";
 static const char confirmResetName[]            = "! Confirm Reset !";
 
@@ -221,6 +222,16 @@ static const int32_t showSecretsMenuSettingValues[] = {
 static const char* const showSecretsMenuSettingOptions[] = {
     "Show",
     "Hide",
+};
+
+static const int32_t talkyOptionsValues[] = {
+    false,
+    true,
+};
+
+static const char* const talkyOptions[] = {
+    "Off",
+    "On",
 };
 
 //==============================================================================
@@ -535,6 +546,10 @@ static bool mainMenuCb(const char* label, bool selected, uint32_t settingVal, me
         {
             setShowSecretsMenuSetting(settingVal);
         }
+        else if (mainMenuTalkyName == label)
+        {
+            setTalkyDlcSetting(settingVal);
+        }
     }
     return false;
 }
@@ -638,6 +653,8 @@ void addSecretsMenu(void)
                                  showSecretsMenuSettingValues, ARRAY_SIZE(showSecretsMenuSettingOptions),
                                  getShowSecretsMenuSettingBounds(), getShowSecretsMenuSetting());
 
+    addSettingsOptionsItemToMenu(mainMenu->menu, mainMenuTalkyName, talkyOptions, talkyOptionsValues,
+                                 ARRAY_SIZE(talkyOptions), getTalkyDlcSettingBounds(), getTalkyDlcSetting());
     modeListAddSecretMenuModes(mainMenu->menu);
 
     mainMenu->menu = startSubMenu(mainMenu->menu, factoryResetName);
