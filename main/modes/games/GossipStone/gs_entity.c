@@ -173,7 +173,7 @@ void gs_updateGossip(gs_entity_t* self)
                 data->gossipStone->paused = false;
 
                 gs_recordProgress(self);
-                if (self->gameData->entityManager.entities->length < 520)
+                if (self->gameData->entityManager.entities->length < 320)
                 {
                     gs_spawnOneGrass(self);
                 }

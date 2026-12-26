@@ -694,7 +694,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gsData->rotateDeg        = (360 - 45) << DECIMAL_BITS;
             gsData->grounded         = true;
 
-            for (int i = 0; i < MIN(abs(gameData->attendeesMisery), 400); i++)
+            for (int i = 0; i < MIN(abs(gameData->attendeesMisery), 300); i++)
             {
                 gs_spawnOneGrass((gs_entity_t*)gameData->entityManager.entities->first->val);
             }
