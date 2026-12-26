@@ -293,7 +293,7 @@ typedef enum __attribute__((packed))
     OBJ_SCENERY_STATUE               = (OBJ | SCENERY | 11),
     OBJ_SCENERY_CRYSTAL              = (OBJ | SCENERY | 12),
     OBJ_SCENERY_TOMBSTONE            = (OBJ | SCENERY | 13),
-    OBJ_SCENERY_FLOWER               = (OBJ | SCENERY | 14),
+    OBJ_SCENERY_FLOWER_1             = (OBJ | SCENERY | 14),
     OBJ_SCENERY_HOUSE                = (OBJ | SCENERY | 15),
     OBJ_SCENERY_GREAT_FAIRY          = (OBJ | SCENERY | 16),
     OBJ_SCENERY_GREAT_FAIRIES        = (OBJ | SCENERY | 17),
@@ -301,11 +301,11 @@ typedef enum __attribute__((packed))
     OBJ_SCENERY_SM_FOUNTAIN_R        = (OBJ | SCENERY | 19),
     OBJ_SCENERY_CAVE_2               = (OBJ | SCENERY | 20),
     OBJ_SCENERY_CAVE_3               = (OBJ | SCENERY | 21),
-    OBJ_SCENERY_22                   = (OBJ | SCENERY | 22),
-    OBJ_SCENERY_23                   = (OBJ | SCENERY | 23),
-    OBJ_SCENERY_24                   = (OBJ | SCENERY | 24),
-    OBJ_SCENERY_25                   = (OBJ | SCENERY | 25),
-    OBJ_SCENERY_26                   = (OBJ | SCENERY | 26),
+    OBJ_SCENERY_FLOWER_2             = (OBJ | SCENERY | 22),
+    OBJ_SCENERY_FLOWER_3             = (OBJ | SCENERY | 23),
+    OBJ_SCENERY_FLOWER_4             = (OBJ | SCENERY | 24),
+    OBJ_SCENERY_FLOWER_5             = (OBJ | SCENERY | 25),
+    OBJ_SCENERY_FLOWER_6             = (OBJ | SCENERY | 26),
     OBJ_SCENERY_27                   = (OBJ | SCENERY | 27),
     OBJ_SCENERY_28                   = (OBJ | SCENERY | 28),
     OBJ_SCENERY_29                   = (OBJ | SCENERY | 29),
@@ -408,18 +408,18 @@ typedef enum
  */
 typedef enum
 {
-    RAY_MENU,         ///< The main menu is being shown
-    RAY_GAME,         ///< The game loop is being shown
-    RAY_INSTRUMENT,   ///< An instrument is being played
-    RAY_TURNTABLE,    ///< The Turntable minigame
-    RAY_SHOP_DIALOG,  ///< A shop dialog is being shown
-    RAY_DIALOG,       ///< A dialog box is being shown
-    RAY_PAUSE,        ///< The pause menu is being shown
-    RAY_WARP_SCREEN,  ///< The warp screen animation is being shown
-    RAY_DEATH_SCREEN, ///< The player has died
-    RAY_CREDITS,      ///< Showing the credits for the game
-    RAY_CUTSCENE,     ///< A cutscene (similar to RAY_DIALOG)
-    RAY_SPLASH_SCREEN,    ///< A picture shown after credits
+    RAY_MENU,          ///< The main menu is being shown
+    RAY_GAME,          ///< The game loop is being shown
+    RAY_INSTRUMENT,    ///< An instrument is being played
+    RAY_TURNTABLE,     ///< The Turntable minigame
+    RAY_SHOP_DIALOG,   ///< A shop dialog is being shown
+    RAY_DIALOG,        ///< A dialog box is being shown
+    RAY_PAUSE,         ///< The pause menu is being shown
+    RAY_WARP_SCREEN,   ///< The warp screen animation is being shown
+    RAY_DEATH_SCREEN,  ///< The player has died
+    RAY_CREDITS,       ///< Showing the credits for the game
+    RAY_CUTSCENE,      ///< A cutscene (similar to RAY_DIALOG)
+    RAY_SPLASH_SCREEN, ///< A picture shown after credits
 } rayScreen_t;
 
 /**
