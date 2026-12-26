@@ -413,6 +413,8 @@ static void mainMenuMainLoop(int64_t elapsedUs)
 //check battery status
 if(mainMenu->battStat.lowState == 1 && mainMenu->battStat.chargeState==BATT_NOT_CHARGING)
 {
+    setLedBrightness(0);
+    setTFTBacklightBrightness(0);
 
     font_t* font         = mainMenu->renderer->menuFont;
     const char warning[] = "Battery is low. Please power down and charge your Swadge.";
