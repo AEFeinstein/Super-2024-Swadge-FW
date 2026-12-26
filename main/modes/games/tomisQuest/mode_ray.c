@@ -20,7 +20,7 @@
 #include "ray_shop_dialog.h"
 #include "ray_turntable.h"
 #include "ray_cutscene.h"
-#include "ray_final_pic.h"
+#include "ray_splash_screen.h"
 #include "ray_leds.h"
 
 //==============================================================================
@@ -320,7 +320,7 @@ static void rayEnterMode(void)
     loadFont(RODIN_EB_FONT, &ray->rodin, true);
 
     // Set the menu as the screen
-    raySwitchToScreen(RAY_MENU);
+    rayShowSplashScreen(ray, TQ_HEADPHONE_NOTICE_WSG);
 
     // Start a blink for dialog and pause and such
     ray->blinkTimer = BLINK_US;
@@ -651,9 +651,9 @@ static void rayMainLoop(int64_t elapsedUs)
             rayCreditsRender(ray, elapsedUs);
             break;
         }
-        case RAY_FINAL_PIC:
+        case RAY_SPLASH_SCREEN:
         {
-            rayFinalPicRender(ray, elapsedUs);
+            raySplashScreenRender(ray, elapsedUs);
             break;
         }
     }
@@ -679,7 +679,7 @@ static void rayBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h
         case RAY_DEATH_SCREEN:
         case RAY_PAUSE:
         case RAY_CREDITS:
-        case RAY_FINAL_PIC:
+        case RAY_SPLASH_SCREEN:
         {
             // Do nothing
             break;
@@ -863,12 +863,7 @@ void raySwitchToScreen(rayScreen_t newScreen)
             loadWsg(CLOCK_BG_WSG, &ray->warpBg, true);
             break;
         }
-        case RAY_FINAL_PIC:
-        {
-            loadWsg(TQ_FINAL_PIC_WSG, &ray->finalPic, true);
-            ray->finalPicTimer = 4000000;
-            break;
-        }
+        case RAY_SPLASH_SCREEN:
         case RAY_GAME:
         case RAY_SHOP_DIALOG:
         case RAY_DIALOG:

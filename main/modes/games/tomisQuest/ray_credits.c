@@ -5,6 +5,7 @@
 #include "ray_credits.h"
 #include "credits_utils.h"
 #include "ray_pause.h"
+#include "ray_splash_screen.h"
 
 //==============================================================================
 // Variables
@@ -111,7 +112,7 @@ void rayCreditsRender(ray_t* ray, uint32_t elapsedUs)
             // If the game was beaten, show a final pic
             if (valRead && gameBeaten)
             {
-                raySwitchToScreen(RAY_FINAL_PIC);
+                rayShowSplashScreen(ray, TQ_FINAL_PIC_WSG);
             }
             else
             {
