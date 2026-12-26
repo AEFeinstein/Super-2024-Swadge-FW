@@ -301,7 +301,7 @@ static bool batteryPercentFromReading(int reading, int emptyReading, int fullRea
             }
             
         //exponential rolling average over 8 samples to smooth things out
-            avgPercent = (avgPercent * 7 + percent) / 8;  
+            avgPercent = (avgPercent * (FAIRY_BATT_NUMSAMPLES_ADC-1) + percent) / FAIRY_BATT_NUMSAMPLES_ADC;  
     }
 
 #else
