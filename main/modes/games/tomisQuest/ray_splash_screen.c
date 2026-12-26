@@ -10,7 +10,7 @@
 
 /**
  * @brief Setup and switch to showing a splash screen
- * 
+ *
  * @param ray The entire game state
  * @param img The image to display
  */
