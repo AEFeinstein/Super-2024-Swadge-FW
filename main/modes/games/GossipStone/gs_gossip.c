@@ -364,6 +364,20 @@ const char* gossipList[GOSSIP_COUNT] = {
     "Check your posture!",
     "Legend speaks of cats who stay at the hotel. Observe them respectfully.",
     "(Though honestly idk if you'd want to draw attention to the fact that there are hotel cats)",
+    "It is ok to make Sunday a slow day. Stop at the rest stops on your way home and take your time.",
+    "Don't try to do everything, just do anything.",
+    "Brother, be YOUR OWN waifu",
+    "Psst have you heard the gossip? \"Swadge fans should come to the Goronsemble show Saturday at XP Stage for a special surprise!\"",
+    "I don't care what anyone told you, the atrium fountain is not a shortcut to Zora's Domain.",
+    "Hyper extended super sliding is not permitted in the main stage.",
+    "Do A Barrel Roll! Try A somersault!",
+    "Fast Travel unlocks for attendees at 6pm Sunday. Unfortunately, all of the waypoints will be taken down by closing ceremonies.",
+    "Did you shower today?",
+    "Wash your hands",
+    "Having a snack now will not ruin your diet. Your new year's resolution can wait until after MaG. You need the calories to survive the weekend.",
+    "this is my short message.  It isn't very long.",
+    "A delight to the senses!! Isn't it my friend!?!?",
+    "1 shower, 2 meals, 5 hours of sleep",
 };
 
 // clang-format on

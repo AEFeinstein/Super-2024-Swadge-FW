@@ -116,7 +116,7 @@ gs_gameData_t* gameData;
 
 static void gs_enterMode(void)
 {
-    setFrameRateUs(16666); // 16666 3333
+    setFrameRateUs(41666); // 60fps 16666 30fps 3333 24 fps 41666
 
     gameData = (gs_gameData_t*)heap_caps_calloc(1, sizeof(gs_gameData_t), MALLOC_CAP_8BIT);
 
