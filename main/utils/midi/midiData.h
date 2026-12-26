@@ -2,6 +2,9 @@
 
 #include "midiPlayer.h"
 
+extern const midiReverbProfile_t midiReverbProfiles[];
+extern const size_t midiReverbProfileCount;
+
 // Instruments
 extern const midiTimbre_t acousticGrandPianoTimbre;
 extern const midiTimbre_t* gmTimbres[];
