@@ -68,23 +68,7 @@ const char* dlcList[DLC_COUNT] = {
     "One moment",
     "Another secret!",
     "This is the dev of Talky Rocky speaking, James Albracht.",
-    "Every year I feel each game I work on does not reach its full potential due to the incessant march of time.",
-    "I was moved by watching The Odyssey with my Father this year, and inspired to make something with progressively deeper layers of significance. And I don't think I quite delivered what I had in my mind, but I hope I came close.",
-    "Odysseus lost some of his men at each step of his journey, and as he had to acknowledge each of their sacrifices individually, the importance of his quest was amplified. And in the same way, I know many attendees may not see the swadge message you would have liked them to see.",
-    "We are all connected, and it may just happen that just the right person was told THREE TIMES in a row to bring a diet coke to that one random booth, and they actually did it.",
-    "I also imagined this project which would be more impactful to the few players who would make it through my humorously annoying features."
-    "The design pillars of Talky Rocky which are 1. hidden secrets, 2. wuwu things (divinations, horoscopes, esotericism, etc...), and 3. providing content that may keep you going well after the festival ends.",
-    "The most important thing about volunteer swadge work for me is that I can follow my own creativity. The most difficult thing is synergize with the hardware team in a way to make the hardware featurese really shine.",
-    "So these feelings capture a dichotomy betweeen isolation and teamwork. There is a balance between the two where a developer successfully pivots designs to synergize better with whatever the rest of the team is doing for any year. And that is the key ingredient to a good swadge project.",
-    "You should know too, especially in the age of AI, that your thoughts have importance. I felt compelled to stand up for the weird things that made up this project. But think through things a little bit before you defend yourself amongst your peers.",
-    "Anyways, this team is really incredible because they will help with technical or creative shortcomings. And in the end, they will allow a game to release to the magfest audience - if it builds.",
-    "Everybody in this world has something to teach you.",
-    "And even though Talky Rocky was not even a real game, I am certain you all kept each other entertained with your comments that made it into the swadge.",
-    "To me, it was fun to keep people on the magfest discord uninformed on the request for Magfest-Swadge-Universe comments, and to pull as much of your unedited text in as possible. Your satisfyingly out-of-context quotes truly kept me motivated as the deadline loomed near.",
-    "So most importantly, this \"game\" is special because of each of you who participated in various ways. Thank you.",
-    "I also thank Livingston Rampey, Newmajoe, and Steven (Fawful) for music. Andy for the rain animation. And Adam (gelakinetic) for tirelessly reviewing pull requests.",
-    "Okay. I'm just going to leave you now in the MAGFest Swadge Universe.",
-
+    "I had a whole speech prepared, but I am not proud of this game.",
 };
 
 const char* gossipList[GOSSIP_COUNT] = {
