@@ -293,13 +293,20 @@ void gs_drawGossip(gs_entity_t* self)
         return;
     }
     gs_gossip_t* data = ((gs_gossip_t*)self->data);
+
+    time_t now          = time(NULL);
+    struct tm timeInfo;
+    localtime_r(&now, &timeInfo);
+
     if (data->dialogueFinished)
     {
         return;
     }
 
     uint16_t typeAmount = data->progress / FRAMES_PER_CHAR;
-    char display[typeAmount + 5];
+    char display[typeAmount + 6];
+    sprintf(display, "%d:%02d\n", timeInfo.tm_hour, timeInfo.tm_min);
+    drawText(&self->gameData->font_gossip, c445, display, 15, 15);
 
     if (self->gameData->submode == GS_AMA_SUBMODE && data->talkySnooze)
     {
@@ -1656,15 +1663,16 @@ void gs_drawCrystalBall(gs_entity_t* self)
 {
     gs_crystalBall_t* cbData = (gs_crystalBall_t*)self->data;
 
-    // checks time approximately once per second for limiting useage time of double data
+    // checks time approximately once per second for limiting useage time of difftime
     if (!self->gameData->gossipBuff && gs_randomInt(-58, 1))
     {
         // If it has been at least 20 minutes and the clock is on 25-30 or 55-60 minutes, grant one 100% shake
         // prevents cheaters from constantly changing the system time to get buffs.
         time_t now          = time(NULL);
-        struct tm* timeInfo = localtime(&now);
+        struct tm timeInfo;
+        localtime_r(&now, &timeInfo);
         if ((int)difftime(now, self->gameData->buffTimeStamp) > 1200
-            && ((timeInfo->tm_min >= 25 && timeInfo->tm_min < 30) || (timeInfo->tm_min >= 55 && timeInfo->tm_min < 60)))
+            && ((timeInfo.tm_min >= 25 && timeInfo.tm_min < 30) || (timeInfo.tm_min >= 55 && timeInfo.tm_min < 60)))
         {
             self->gameData->gossipBuff    = true;
             size_t buffTimeStampSize      = sizeof(self->gameData->buffTimeStamp);
