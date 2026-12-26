@@ -73,6 +73,7 @@ static const SocLookup_t soc_lookup[]
 
     uint32_t avgVoltage    = 0;
     uint32_t rawVoltage    = 0;
+    uint32_t avgPercent    = 100;
 
 #else
 /// @brief A history of raw ADC readings
@@ -184,7 +185,8 @@ batteryStatus_t readBatteryStatus(void)
 {
     batteryStatus_t status = {
         .adc         = 0,
-        .percent     = 0,
+        .percent     = 100,
+        .lowState    = 0,
         .chargeState = BATT_UNKNOWN,
         .valid       = false,
     };
@@ -198,7 +200,7 @@ batteryStatus_t readBatteryStatus(void)
             avgVoltage = rawVoltage;
         }
         else {
-            avgVoltage = (avgVoltage * 7 + rawVoltage) / 8;
+            avgVoltage = (avgVoltage * (FAIRY_BATT_NUMSAMPLES_ADC - 1) + rawVoltage) / FAIRY_BATT_NUMSAMPLES_ADC;
         }
 
     rawVoltage = avgVoltage; //putting it back into rawVoltage for use later/backwards compatibility
@@ -235,12 +237,12 @@ batteryStatus_t readBatteryStatus(void)
            
     if (status.percent <= FAIRY_BATT_CHG_NOTIF_PCT)
     {
-        // draw box on top of screen stating battery is low and needs charging
-        // play low health midi
+        status.lowState = true;
+        ESP_LOGI("BATT", "BATT LOW STATE TRIGGERED");
     }
     else
     {
-
+        status.lowState = false;
     }
 #else
 
@@ -297,12 +299,10 @@ static bool batteryPercentFromReading(int reading, int emptyReading, int fullRea
                     break;
                 }
             }
-        if(reading > FAIRY_BATT_FULL_RAW){
-            percent = 100;
-        }
-        
+            
+        //exponential rolling average over 8 samples to smooth things out
+            avgPercent = (avgPercent * 7 + percent) / 8;  
     }
-                ESP_LOGI("BATT", "Percentage estimate is %d", percent);
 
 #else
     // Linear interpolation of battery percentage

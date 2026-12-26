@@ -46,6 +46,7 @@ typedef struct
 {
     uint16_t adc; ////< 0-1023
     uint8_t percent; ///< Always 0 through 100
+    bool lowState; ///< Is the swadge in a low battery state under a SoC threshold
     batteryChargeState_t chargeState;
     bool valid; ///< Whether the calculated battery percent reading was successful
 } batteryStatus_t;

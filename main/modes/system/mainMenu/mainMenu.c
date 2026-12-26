@@ -44,10 +44,13 @@ typedef struct
 
     int64_t batteryAverageTimerUs;
     uint32_t batteryRawSum;
+    uint32_t batteryPctSum;
     uint32_t batteryRawSampleCount;
     uint32_t batteryRawAverage;
+    uint32_t batteryPctAverage;
     bool batteryRawAverageReady;
     batteryStatus_t battStat;
+
 #endif
 } mainMenu_t;
 
@@ -68,6 +71,7 @@ static bool _winTrophy(swadgeMode_t* sm);
 #ifdef CONFIG_HARDWARE_FAIRY
 static void sampleBatteryCalibration(int64_t elapsedUs);
 static void updateBatteryCalibrationLabels(void);
+void menuPowerConservation(void);
 #endif
 
 //==============================================================================
@@ -138,6 +142,15 @@ const trophyData_t mainMenuTrophies[] = {
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 1,
         .identifier  = &gamepadMode,
+    },
+        {
+        .title       = "Play the hell out of it",
+        .description = "Drain the battery to low power mode",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
+        .maxVal      = 1,
+        .identifier  = NULL,
     },
 };
 
@@ -383,6 +396,13 @@ static void mainMenuMainLoop(int64_t elapsedUs)
 
 #endif // CONFIG_FACTORY_TEST_NORMAL
 #ifdef CONFIG_HARDWARE_FAIRY
+
+    mainMenu->battStat = readBatteryStatus();
+    if(mainMenu->battStat.lowState == 1){
+        trophyUpdate(&mainMenuTrophies[8],1,1);
+        menuPowerConservation();
+    }
+
     if (mainMenu->debugMode)
     {
         sampleBatteryCalibration(elapsedUs);
@@ -544,17 +564,18 @@ static bool mainMenuCb(const char* label, bool selected, uint32_t settingVal, me
 static void sampleBatteryCalibration(int64_t elapsedUs)
 {
 
-    mainMenu->battStat = readBatteryStatus();
     mainMenu->batteryAverageTimerUs += elapsedUs;
     mainMenu->batteryRawSum += mainMenu->battStat.adc;
+    mainMenu->batteryPctSum += mainMenu->battStat.percent;
     mainMenu->batteryRawSampleCount++;
 
     if (mainMenu->batteryAverageTimerUs >= 5000000 && mainMenu->batteryRawSampleCount > 0)
     {
         mainMenu->batteryRawAverage = mainMenu->batteryRawSum / mainMenu->batteryRawSampleCount;
-
+        mainMenu->batteryPctAverage = mainMenu->batteryPctSum / mainMenu->batteryRawSampleCount;
         mainMenu->batteryAverageTimerUs  = 0;
         mainMenu->batteryRawSum          = 0;
+        mainMenu->batteryPctSum          = 0;
         mainMenu->batteryRawSampleCount  = 0;
         mainMenu->batteryRawAverageReady = true;
     }
@@ -593,7 +614,7 @@ static void updateBatteryCalibrationLabels(void)
     if (mainMenu->batteryRawAverageReady)
     {
         snprintf(mainMenu->batteryRawLabel, sizeof(mainMenu->batteryRawLabel), "Battery avg: %lu and pct: %lu",
-                 (unsigned long)mainMenu->batteryRawAverage, (unsigned long)mainMenu->battStat.percent);
+                 (unsigned long)mainMenu->batteryRawAverage, (unsigned long)mainMenu->batteryPctAverage);
     }
     else
     {
@@ -665,4 +686,10 @@ static bool _winTrophy(swadgeMode_t* sm)
         }
     }
     return false;
+}
+
+void menuPowerConservation(void)
+{
+    setLedBrightness(1);
+    setTFTBacklightBrightness(1);
 }
