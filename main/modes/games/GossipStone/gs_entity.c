@@ -294,7 +294,7 @@ void gs_drawGossip(gs_entity_t* self)
     }
     gs_gossip_t* data = ((gs_gossip_t*)self->data);
 
-    time_t now          = time(NULL);
+    time_t now = time(NULL);
     struct tm timeInfo;
     localtime_r(&now, &timeInfo);
 
@@ -1668,7 +1668,7 @@ void gs_drawCrystalBall(gs_entity_t* self)
     {
         // If it has been at least 20 minutes and the clock is on 25-30 or 55-60 minutes, grant one 100% shake
         // prevents cheaters from constantly changing the system time to get buffs.
-        time_t now          = time(NULL);
+        time_t now = time(NULL);
         struct tm timeInfo;
         localtime_r(&now, &timeInfo);
         if ((int)difftime(now, self->gameData->buffTimeStamp) > 1200
