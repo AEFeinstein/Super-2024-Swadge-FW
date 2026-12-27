@@ -116,7 +116,7 @@ gs_gameData_t* gameData;
 
 static void gs_enterMode(void)
 {
-    setFrameRateUs(1000000/10); // 60fps 16666 30fps 3333 24 fps 41666
+    setFrameRateUs(1000000 / 18); // 60fps 16666 30fps 3333 24 fps 41666
 
     gameData = (gs_gameData_t*)heap_caps_calloc(1, sizeof(gs_gameData_t), MALLOC_CAP_8BIT);
 
@@ -264,59 +264,57 @@ static void gs_exitMode(void)
 
 static void gs_mainLoop(int64_t elapsedUs)
 {
-    RUN_TIMER_EVERY(gameData->elapsedUs, 1000000/10, elapsedUs, {
-        // Handle inputs
-        gameData->btnDownState = 0;
-        buttonEvt_t evt        = {0};
-        while (checkButtonQueueWrapper(&evt))
+    // Handle inputs
+    gameData->btnDownState = 0;
+    buttonEvt_t evt        = {0};
+    while (checkButtonQueueWrapper(&evt))
+    {
+        gameData->btnState = evt.state;
+        gameData->btnDownState += evt.button;
+        if (gameData->submode == GS_MENU_SUBMODE)
         {
-            gameData->btnState = evt.state;
-            gameData->btnDownState += evt.button;
-            if (gameData->submode == GS_MENU_SUBMODE)
-            {
-                gameData->menu = menuButton(gameData->menu, evt);
-            }
+            gameData->menu = menuButton(gameData->menu, evt);
         }
+    }
 
-        getTouchLinear(gameData->touchState, sizeof(gameData->touchState) / sizeof(gameData->touchState[0]));
-        if (gameData->submode == GS_MOON_SUBMODE)
+    getTouchLinear(gameData->touchState, sizeof(gameData->touchState) / sizeof(gameData->touchState[0]));
+    if (gameData->submode == GS_MOON_SUBMODE)
+    {
+        if ((gameData->btnDownState & PB_UP) && gameData->entityManager.zoom < 1)
         {
-            if ((gameData->btnDownState & PB_UP) && gameData->entityManager.zoom < 1)
-            {
-                gameData->entityManager.zoom++;
-            }
-            if ((gameData->btnDownState & PB_DOWN) && gameData->entityManager.zoom > -5)
-            {
-                gameData->entityManager.zoom--;
-            }
+            gameData->entityManager.zoom++;
         }
+        if ((gameData->btnDownState & PB_DOWN) && gameData->entityManager.zoom > -5)
+        {
+            gameData->entityManager.zoom--;
+        }
+    }
 
-        // Update depending on the submode
-        switch (gameData->submode)
+    // Update depending on the submode
+    switch (gameData->submode)
+    {
+        case GS_GOSSIP_SUBMODE:
+        case GS_AMA_SUBMODE:
+        case GS_TIPS_SUBMODE:
+        case GS_DLC_SUBMODE:
+        case GS_PROPHECY_SUBMODE:
+        case GS_MOON_SUBMODE:
+        case GS_CRYSTAL_SUBMODE:
         {
-            case GS_GOSSIP_SUBMODE:
-            case GS_AMA_SUBMODE:
-            case GS_TIPS_SUBMODE:
-            case GS_DLC_SUBMODE:
-            case GS_PROPHECY_SUBMODE:
-            case GS_MOON_SUBMODE:
-            case GS_CRYSTAL_SUBMODE:
+            gameData->clock += elapsedUs >> 14;
+            if (gameData->btnDownState & PB_B)
             {
-                gameData->clock += elapsedUs >> 14;
-                if (gameData->btnDownState & PB_B)
-                {
-                    gameData->newSubmode = GS_MENU_SUBMODE;
-                }
-                // update the whole engine via entity management
-                gs_updateEntities(&gameData->entityManager);
-                break;
+                gameData->newSubmode = GS_MENU_SUBMODE;
             }
-            default:
-            {
-                break;
-            }
+            // update the whole engine via entity management
+            gs_updateEntities(&gameData->entityManager);
+            break;
         }
-    });
+        default:
+        {
+            break;
+        }
+    }
 
     // draw depending on the submode
     switch (gameData->submode)
@@ -401,7 +399,7 @@ static void gs_initializeGame(void)
 
     // Position is in 2 places. :(
     gs_entity_t* gossipStone
-        = gs_createEntity(&gameData->entityManager, 3, GS_LOOPING_ANIMATION, false, GS_GOSSIP_STONE_ASSET, 5,
+        = gs_createEntity(&gameData->entityManager, 3, GS_LOOPING_ANIMATION, false, GS_GOSSIP_STONE_ASSET, 2,
                           (vec_t){0xFFFF, 0xFFFF + (90 << DECIMAL_BITS)}, gameData);
     gameData->entityManager.gossipStone = gossipStone;
     gossipStone->data                   = heap_caps_calloc(1, sizeof(gs_gossipStone_t), MALLOC_CAP_SPIRAM);
@@ -477,7 +475,7 @@ static void gs_updateLEDs(void)
 {
     if (gameData->ledValue > -130)
     {
-        gameData->ledValue -= 2;
+        gameData->ledValue -= 7;
         for (uint8_t i = 0; i < CONFIG_NUM_LEDS; i++)
         {
             uint32_t rgb        = paletteToRGB((paletteColor_t)CLAMP((gameData->ledValue / 10) + i, 0, 216));
@@ -546,6 +544,7 @@ void gs_switchState(gs_submode_t submode)
 // Frees up any entities that are specific to the current submode
 void gs_submodeStateExit(void)
 {
+    setFrameRateUs(1000000 / 18); // 60fps 16666 30fps 3333 24 fps 41666
     gs_populateMenu();
     // the default scene state INCLUDES stars, gossip, gossip stone, flame, tilemap
     node_t* curNode = (node_t*)gameData->entityManager.entities->last;
@@ -646,6 +645,14 @@ void gs_submodeStateEnter(gs_submode_t submode)
         curNode = curNode->next;
     }
 
+    for (uint8_t i = 0; i < CONFIG_NUM_LEDS; i++)
+    {
+        gameData->leds[i].r = 0;
+        gameData->leds[i].g = 0;
+        gameData->leds[i].b = 0;
+    }
+    setLeds(gameData->leds, CONFIG_NUM_LEDS);
+
     // shared steps
     switch (submode)
     {
@@ -698,7 +705,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
             {
                 gs_entity_t* rain
                     = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION,
-                                            false, GS_RAIN_ASSET, 3, (vec_t){0xFFFF, 0xFFFF}, gameData);
+                                            false, GS_RAIN_ASSET, 1, (vec_t){0xFFFF, 0xFFFF}, gameData);
                 rain->drawFunction = (gameData->curTrack == 2 && !gameData->snowing) ? gs_drawRain : NULL;
 
                 gs_entity_t* snow
@@ -740,13 +747,6 @@ void gs_submodeStateEnter(gs_submode_t submode)
     {
         case GS_GOSSIP_SUBMODE:
         {
-            for (uint8_t i = 0; i < CONFIG_NUM_LEDS; i++)
-            {
-                gameData->leds[i].r = 0;
-                gameData->leds[i].g = 0;
-                gameData->leds[i].b = 0;
-            }
-            setLeds(gameData->leds, CONFIG_NUM_LEDS);
             gData->messageList = gossipList;
             gData->arr_size    = GOSSIP_COUNT;
             break;
@@ -815,6 +815,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
         }
         case GS_PROPHECY_SUBMODE:
         {
+            setFrameRateUs(1000000 / 30); // 60fps 16666 30fps 3333 24 fps 41666
             gData->messageList        = prophecyList;
             gData->arr_size           = PROPHECY_COUNT;
             gData->onDialogueFinished = gs_enableFlightControls;
@@ -874,6 +875,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
         }
         case GS_MOON_SUBMODE:
         {
+            setFrameRateUs(1000000 / 30); // 60fps 16666 30fps 3333 24 fps 41666
             gData->messageList = moonList;
             gData->arr_size    = MOON_COUNT;
 

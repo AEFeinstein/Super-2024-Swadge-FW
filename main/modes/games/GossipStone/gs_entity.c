@@ -65,8 +65,8 @@ void gs_drawNothing(gs_entity_t* self)
 
 void gs_drawSkyGradient(gs_entity_t* self)
 {
-    int32_t y     = ((self->pos.y - self->gameData->entityManager.camera.pos.y) >> DECIMAL_BITS) + (TFT_HEIGHT >> 1)
-                    - self->gameData->assets[self->assetIndex].originY;
+    int32_t y = ((self->pos.y - self->gameData->entityManager.camera.pos.y) >> DECIMAL_BITS) + (TFT_HEIGHT >> 1)
+                - self->gameData->assets[self->assetIndex].originY;
     drawWsgTile(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], 0, y);
 }
 
@@ -91,9 +91,10 @@ void gs_updateGossip(gs_entity_t* self)
     }
     if (data->progress < target)
     {
-        data->progress++;
-        if (data->progress == target)
+        data->progress += 3;
+        if (data->progress >= target)
         {
+            data->progress                           = target;
             data->gossipStone->currentAnimationFrame = 0;
             data->gossipStone->paused                = true;
         }
