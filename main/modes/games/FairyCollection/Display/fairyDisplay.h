@@ -29,6 +29,7 @@ typedef struct
     wsg_t* fgImgs;
     wsg_t cursor;
     wsg_t arrow[4];
+    wsg_t flag;
     wsgPalette_t pal;
     int64_t timer;
     int64_t flickerTimer;
@@ -39,7 +40,8 @@ typedef struct
     int scale;
     bool drawCard;
     bool flicker;
-    bool zoom;
+    bool update;
+    bool favorite;
 } fcspField_t;
 
 //==============================================================================

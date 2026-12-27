@@ -366,6 +366,11 @@ static void fcMainLoop(int64_t elapsedUs)
             fcDrawSPField(fcd->fcspf, &fcd->font, &fcd->halfFont, fcd->smallFont, elapsedUs);
             if (fcRunSPField(fcd->fcspf))
             {
+                if (fcd->fcspf->update)
+                {
+                    // Only save to NVS if update needed (Exclusively favorites)
+                    writeNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_SPP_SAVED], fcd->sps, sizeof(fcd->sps));
+                }
                 fcDeInitSPField(fcd->fcspf);
                 fcd->state = FC_MENU;
             }
@@ -440,6 +445,7 @@ static void loadFromSwadgePass(void)
     {
         uint8_t i[3]           = {0};
         bool alreadyExists     = false;
+        bool fav               = false;
         swadgePassData_t* spd  = (swadgePassData_t*)spNode->val;
         savedProfile_t* sfp    = &fcd->sps[currIdx];
         swadgePassPacket_t spp = spd->data.packet;
@@ -451,6 +457,11 @@ static void loadFromSwadgePass(void)
             {
                 alreadyExists = true;
                 sfp           = &fcd->sps[idx];
+                if (sfp->pCard.favorite)
+                {
+                    fav = true;
+                    writeNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_SPP_SAVED], fcd->sps, sizeof(fcd->sps));
+                }
                 trophyUpdate(&fcTrophies[FC_TR_SAME], 1, true);
                 break;
             }
@@ -475,6 +486,7 @@ static void loadFromSwadgePass(void)
                     sfp->timesSeen++;
                 }
             }
+            sfp->pCard.favorite = fav;
 
             // Update trophies
             currFairies++;

@@ -146,6 +146,7 @@ void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, boo
     {
         loadWsg(uiArrows[idx], &fcspf->arrow[idx], true);
     }
+    loadWsg(FC_FAVORITE_FLAG_WSG, &fcspf->flag, true);
     fcspf->cursorX = TFT_WIDTH / 2;
     fcspf->cursorY = TFT_HEIGHT / 2;
     for (int idx = 0; idx < NUM_PER_PAGE; idx++)
@@ -176,6 +177,7 @@ void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, boo
 
 void fcDeInitSPField(fcspField_t* fcspf)
 {
+    freeWsg(&fcspf->flag);
     for (int idx = 0; idx < ARRAY_SIZE(uiArrows); idx++)
     {
         freeWsg(&fcspf->arrow[idx]);
@@ -205,7 +207,16 @@ bool fcRunSPField(fcspField_t* fcspf)
         {
             if (fcspf->drawCard)
             {
-                fcspf->drawCard = false;
+                if (evt.button & PB_A)
+                {
+                    fcspf->f[fcspf->fairyIndex].fsp->pCard.favorite = !fcspf->f[fcspf->fairyIndex].fsp->pCard.favorite;
+                    fcspf->update                                   = true;
+                    fcspf->favorite                                 = true;
+                }
+                else
+                {
+                    fcspf->drawCard = false;
+                }
             }
             else if (evt.button & PB_LEFT)
             {
@@ -374,6 +385,14 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* s
             nameData_t nd = {0};
             setUsernameFrom32(&nd, fcspf->f[fcspf->fairyIndex].fsp->packedName);
             fcDrawFairyCard(&fcspf->f[fcspf->fairyIndex], smallFont, &nd, elapsedUs);
+            if (fcspf->f[fcspf->fairyIndex].fsp->pCard.favorite)
+            {
+                drawWsgSimple(&fcspf->flag, 31, 31);
+            }
+            if (!fcspf->favorite)
+            {
+                drawText(halfFont, c550, "Press 'A' to favorite!", 32, 4);
+            }
             return;
         }
         else
