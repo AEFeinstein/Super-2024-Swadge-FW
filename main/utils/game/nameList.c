@@ -66,7 +66,7 @@ static const char* const adjList2[] = {
 static const char* const nounList[] = {
     "fox",   "forest", "zelda",   "smurf", "noob",   "tingle", "boss",   "link",   "ganon", "song",  " poe ",
     "deer",  "guitar", "sheikah", "pilot", "raven",  "fairy",  "goron",  "gerudo", "sword", "pixel", "horse",
-    "donut", "twili",  "wolf",    "snake", "driver", "berry",  "artist", "tomi",   "hyut",
+    "donut", "twili",  "wolf",    "snake", "driver", "berry",  "artist", "tomi",   "hyut",  "korok",
 };
 
 static const char nvsKeys[] = "username";
@@ -473,6 +473,13 @@ static void _getWordFromList(int listIdx, int idx, char* buffer, int buffLen)
 
 static uint8_t _checkIfUserIdxInBounds(int8_t idx, uint8_t arrSize, uint8_t seed)
 {
+    // HACK: This only works if arrSize is divisible by 4!
+    // This is because arrSize is bitshifted by 2, equal to dividing by 4
+    // I cannot for the life of me (+12 hours of trying) get it to work with odd numbers
+    // It needs to be able to ingest negative numbers and convert them to be in range of the array size (0 to arrSize-1)
+    // and also inside the range of the sliding window (seed to (seed + range-1) % arrSize). You'd think it would be as
+    // easy as transcribing that to code. I thought that too, and I wasted an entire day.
+
     int range  = arrSize >> USER_LIST_SHIFT;
     int newVal = idx;
     while (newVal < seed)
@@ -526,10 +533,10 @@ static void _drawFadingWords(nameData_t* nd)
         {
             if (nd->user)
             {
-                _drawWordCenteredOnX(ADJ1_X + listId * WORDSPACING, -WORD_OFFSET * offset,
-                                     curr[_checkIfUserIdxInBounds(nd->idxs[listId] - offset,
-                                                                  listLen[listId], mutatorSeeds[listId])],
-                                     color - offset * COLOR_OFFSET, nd->cog[listId]);
+                _drawWordCenteredOnX(
+                    ADJ1_X + listId * WORDSPACING, -WORD_OFFSET * offset,
+                    curr[_checkIfUserIdxInBounds(nd->idxs[listId] - offset, listLen[listId], mutatorSeeds[listId])],
+                    color - offset * COLOR_OFFSET, nd->cog[listId]);
                 _drawWordCenteredOnX(
                     ADJ1_X + listId * WORDSPACING, WORD_OFFSET * offset,
                     curr[_checkIfUserIdxInBounds(nd->idxs[listId] + offset, listLen[listId], mutatorSeeds[listId])],
