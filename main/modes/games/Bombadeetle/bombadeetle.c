@@ -91,6 +91,7 @@
 #define STINGER_WIN                     2
 #define STINGER_LOSE                    3
 #define MUSIC_MENU                      4
+#define MUSIC_WON                       5
 
 #define GOAL_TEXT_HALFWIDTH             24
 #define GOAL_IDLE                       0
@@ -329,6 +330,10 @@ static const int colorSetB[] = {c530, c310};
 
 
 static void bombadeetleEnterMode(void);
+static void bombadeetleSwadgeMenuInit(void);
+static void bombadeetleSwadgeMenuLoop(int16_t elapsedUs);
+static void bombadeetleSwadgeMenuUnload(void);
+
 static void bombadeetleExitMode(void);
 static void bombadeetleMainLoop(int64_t elapsedUs);
 static void bombadeetleLoadMap();
@@ -344,7 +349,7 @@ static void bombadeetleDrawGame(void);
 static void bombadeetleDrawSelect(void);
 static void bombadeetleDrawMenu(void);
 static void bombadeetleDrawPause(void);
-static void bombadeetleDrawFinalWin();
+static void bombadeetleDrawFinalWin(void);
 
 static void bombadeetleGameLoop(int64_t elapsedUs);
 static void bombadeetleMenuLoop(int64_t elapsedUs);
@@ -354,10 +359,6 @@ static void bombadeetleInstructionsLoop(int64_t elapsedUs);
 static void bombadeetleBackgroundUpdate(int64_t elapsedUs);
 static void bombadeetlePauseMenu(int64_t elapsedUs);
 
-static void bombadeetleSwadgeMenuInit();
-static void bombadeetleSwadgeMenuLoop(int16_t elapsedUs);
-static void bombadeetleSwadgeMenuUnload();
-
 static void drawShadowText(paletteColor_t tColor,paletteColor_t bColor, const char* text, int16_t xOff, int16_t yOff);
 
 
@@ -365,6 +366,9 @@ static bool bombadeetleMainMenuCb(const char* label, bool selected, uint32_t set
 
 
 static void bombadeetleOnCollision(void);
+
+void bombadeetleGameEnter(void);
+
 
 bool bombadeetleLoadLevelMax(void);
 bool bombadeetleSaveLevelMax(void);
@@ -586,6 +590,7 @@ void bombadeetleGameEnter(void)
     loadMidiFile(BOMB_GO_MID, &bombadeetle->music[MUSIC_GO], true);
     loadMidiFile(BOMB_WIN_MID, &bombadeetle->music[STINGER_WIN], true);
     loadMidiFile(BOMB_LOSE_MID, &bombadeetle->music[STINGER_LOSE], true);
+    loadMidiFile(BOMB_YOU_FINALLY_WON_MID, &bombadeetle->music[MUSIC_WON], true);
 
     for (int idx = 0; idx < GRIDHEIGHT * GRIDWIDTH; idx++)
     {
@@ -693,7 +698,7 @@ bool bombadeetleSaveLevelMax(void)
     return writeNamespaceNvs32(bombadeetleNVSNamespaceKey, bombadeetleNVSLevelMaxKey, bombadeetle->levelMax);
 }
 
-static void bombadeetleSwadgeMenuInit()
+static void bombadeetleSwadgeMenuInit(void)
 {
     bombadeetle->menu = initMenu(bombadeetleMenuStr, bombadeetleMainMenuCb);
     
@@ -1974,8 +1979,8 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
 
                             //TODO: Play final win music
                             globalMidiPlayerStop(MIDI_BGM);
-                            globalMidiPlayerPlaySong(&bombadeetle->music[STINGER_WIN], MIDI_BGM);
-                            globalMidiPlayerGet(MIDI_BGM)->loop = false;
+                            globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_WON], MIDI_BGM);
+                            globalMidiPlayerGet(MIDI_BGM)->loop = true;
 
                             return;
                         }
@@ -2571,7 +2576,7 @@ static void bombadeetleDrawSelect()
     // ESP_LOGI(TAG, "%d ", bombadeetle->mapFile.nameWidthOffset);
 }
 
-static void bombadeetleDrawFinalWin()
+static void bombadeetleDrawFinalWin(void)
 {
     bombadeetleDrawBackground();
     
@@ -2921,7 +2926,7 @@ static void bombadeetleDrawGame()
 
 
 
-static void bombadeetleSwadgeMenuUnload()
+static void bombadeetleSwadgeMenuUnload(void)
 {    
     // Deinit menu
     deinitMenu(bombadeetle->menu);
@@ -2997,6 +3002,7 @@ static void bombadeetleExitMode()
         freeWsg(bombadeetle->teleporterSprites);
         freeWsg(bombadeetle->arrows);
         freeWsg(bombadeetle->background.tiles);
+        freeWsg(bombadeetle->goalSmallText);
         freeWsg(&bombadeetle->pausedBackground);
         
         freeWsg(&bombadeetle->noMoreIcon);
