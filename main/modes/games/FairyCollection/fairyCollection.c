@@ -10,6 +10,7 @@
 #include "fairyDraw.h"
 
 #include "menu.h"
+#include "mainMenu.h"
 
 #include <sys/time.h>
 #include <time.h>
@@ -25,6 +26,7 @@ static const char* const fcMenuText[] = {
     "Create-a-fairy",
     "Collection",
     "Background: ",
+    "Main Menu",
 };
 static const char* const fcBGOptions[] = {
     "Greenhouse",
@@ -280,6 +282,7 @@ static void fcEnterMode(void)
     addSingleItemToMenu(fcd->menu, fcMenuText[1]);
     addSettingsOptionsItemToMenu(fcd->menu, fcMenuText[2], fcBGOptions, fcBGOptionVals, ARRAY_SIZE(fcBGOptions), &opts,
                                  fcd->background);
+    addSingleItemToMenu(fcd->menu, fcMenuText[3]);
     fcd->zr = initMenuZorldoRenderer(NULL, NULL);
 
     // Init team
@@ -539,6 +542,11 @@ static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu
             // Load proper backgrounds
             fcInitSPField(fcd->fcspf, fcd->sps, settingVal, fcd->night);
             fcd->state = FC_SP;
+        }
+        else if (label == fcMenuText[3])
+        {
+            // Load proper backgrounds
+            switchToSwadgeMode(&mainMenuMode);
         }
     }
     if (label == fcMenuText[2])
