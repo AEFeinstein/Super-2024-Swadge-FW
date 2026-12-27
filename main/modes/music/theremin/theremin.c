@@ -111,6 +111,7 @@ typedef struct
     /// Time since the left touch strip was touched or released
     int64_t volumeStateElapsedUs;
 
+    int64_t shakeTimeUs;
     int64_t dripTimeUs;
     float dripY;
 
@@ -121,8 +122,14 @@ typedef struct
 
     struct
     {
+        wsg_t fadeBottomLeft;
+        wsg_t fadeBottomRight;
+        wsg_t fadeTopLeft;
+        wsg_t fadeTopRight;
+        wsg_t veins;
         wsg_t volumeOrgan;
         wsg_t volumeFlap;
+        wsg_t volumeChorus;
         wsg_t slimeDrip;
         wsg_t pitchOrgan;
     } wsg;
@@ -168,10 +175,11 @@ static const int32_t noteFreqs[] = {131, 139, 147, 156, 165, 175, 185, 196, 208,
 /// Time required for 1 pitch step change (0-1023)
 #define PITCH_CHANGE_US_PER_STEP 100
 
-#define VOLUME_ORGAN_Y_OFFSET 74
-#define VOLUME_FLAP_X_OFFSET  -22
-#define VOLUME_FLAP_MIN_DEG   -2
-#define VOLUME_FLAP_MAX_DEG   110
+#define VOLUME_ORGAN_Y_OFFSET  74
+#define VOLUME_FLAP_X_OFFSET   -12
+#define VOLUME_FLAP_MIN_DEG    -2
+#define VOLUME_FLAP_MAX_DEG    110
+#define VOLUME_CHORUS_Y_OFFSET 91
 
 /// Y distance the pitch organ can slide
 #define PITCH_ORGAN_Y_SPAN          106
@@ -184,6 +192,11 @@ static const int32_t noteFreqs[] = {131, 139, 147, 156, 165, 175, 185, 196, 208,
 #define INTRO_ANIM_FADE_START_TIME_US 3500000
 #define INTRO_ANIM_FADE_LENGTH_US     350000
 #define INTRO_ANIM_LENGTH_US          5300000
+
+/// Time it takes for one screen shake cycle
+#define SHAKE_PERIOD_US 160000
+/// Pixels the foreground will shake in one direction
+#define SHAKE_RANGE_FG 10
 
 /// How long to display settings change messages
 #define MESSAGE_DISP_TIME 1000000
@@ -213,8 +226,15 @@ static void thereminEnterMode(void)
     swSynthInitOscillatorWave(&theremin->thereminOsc, thereminGenerateWaveform, 0, 0, 0);
     theremin->oscillators[0] = &theremin->thereminOsc;
 
+    loadWsg(THEREMIN_FADE_BOTTOM_LEFT_WSG, &theremin->wsg.fadeBottomLeft, false);
+    loadWsg(THEREMIN_FADE_BOTTOM_RIGHT_WSG, &theremin->wsg.fadeBottomRight, false);
+    loadWsg(THEREMIN_FADE_TOP_LEFT_WSG, &theremin->wsg.fadeTopLeft, false);
+    loadWsg(THEREMIN_FADE_TOP_RIGHT_WSG, &theremin->wsg.fadeTopRight, false);
+    loadWsg(THEREMIN_VEINS_WSG, &theremin->wsg.veins, false);
+
     loadWsg(THEREMIN_VOLUME_ORGAN_WSG, &theremin->wsg.volumeOrgan, false);
     loadWsg(THEREMIN_VOLUME_FLAP_WSG, &theremin->wsg.volumeFlap, false);
+    loadWsg(THEREMIN_VOLUME_CHORUS_WSG, &theremin->wsg.volumeChorus, false);
     loadWsg(THEREMIN_SLIME_DRIP_WSG, &theremin->wsg.slimeDrip, false);
     loadWsg(THEREMIN_PITCH_ORGAN_WSG, &theremin->wsg.pitchOrgan, false);
 
@@ -227,8 +247,15 @@ static void thereminExitMode(void)
 {
     writeNamespaceNvs32(thereminNvsNamespace, thereminNvsKeyTotalTimePlayed, theremin->totalTimePlayedMs);
 
+    freeWsg(&theremin->wsg.fadeBottomLeft);
+    freeWsg(&theremin->wsg.fadeBottomRight);
+    freeWsg(&theremin->wsg.fadeTopLeft);
+    freeWsg(&theremin->wsg.fadeTopRight);
+    freeWsg(&theremin->wsg.veins);
+
     freeWsg(&theremin->wsg.volumeOrgan);
     freeWsg(&theremin->wsg.volumeFlap);
+    freeWsg(&theremin->wsg.volumeChorus);
     freeWsg(&theremin->wsg.slimeDrip);
     freeWsg(&theremin->wsg.pitchOrgan);
     freeFont(&theremin->font);
@@ -507,24 +534,41 @@ static void thereminMainLoop(int64_t elapsedUs)
             }
             setLeds(theremin->leds, CONFIG_NUM_LEDS);
 
-            int16_t volumeOrganX = 0;
+            int32_t shakeForeX = 0;
+            int16_t shakeMidX  = 0;
+            int16_t shakeBackX = 0;
+            if (theremin->volume > 0)
+            {
+                theremin->shakeTimeUs = (theremin->shakeTimeUs + elapsedUs) % SHAKE_PERIOD_US;
+                int16_t angle         = theremin->shakeTimeUs * 359 / SHAKE_PERIOD_US;
+                shakeForeX            = getSin1024(angle) * theremin->volume * SHAKE_RANGE_FG / 1023 / 1023;
+                shakeMidX             = shakeForeX * 67 / 100 * -1;
+                shakeBackX            = shakeForeX * 33 / 100;
+            }
+            else
+            {
+                theremin->shakeTimeUs = 0;
+            }
+
+            drawWsgSimple(&theremin->wsg.veins, shakeBackX, 0);
+
+            int16_t volumeOrganX = -SHAKE_RANGE_FG + shakeForeX;
             int16_t volumeOrganY = VOLUME_ORGAN_Y_OFFSET;
             int16_t volumeFlapY  = volumeOrganY - 1;
             int32_t volumeFlapRot
                 = -theremin->volume * (VOLUME_FLAP_MAX_DEG - VOLUME_FLAP_MIN_DEG) / 1023 - VOLUME_FLAP_MIN_DEG;
-            if (theremin->volume > 0)
-            {
-                // TODO: Screen shake
-            }
+            int16_t volumeChorusX = -SHAKE_RANGE_FG + shakeMidX;
+            int16_t volumeChorusY = VOLUME_CHORUS_Y_OFFSET;
+            drawWsgSimple(&theremin->wsg.volumeChorus, volumeChorusX, volumeChorusY);
             drawWsgSimple(&theremin->wsg.volumeOrgan, volumeOrganX, volumeOrganY);
             drawWsg(&theremin->wsg.volumeFlap, volumeOrganX + VOLUME_FLAP_X_OFFSET, volumeFlapY, false, false,
                     (volumeFlapRot + 360) % 360);
 
-            int16_t pitchOrganX = PITCH_ORGAN_X_OFFSET;
+            int16_t pitchOrganX = PITCH_ORGAN_X_OFFSET + shakeForeX;
             int16_t pitchOrganY = 0;
             if (theremin->pitch != 0)
             {
-                pitchOrganY = -theremin->pitch * (PITCH_ORGAN_Y_SPAN) / 1023;
+                pitchOrganY = -theremin->pitch * PITCH_ORGAN_Y_SPAN / 1023;
             }
             drawWsgSimple(&theremin->wsg.pitchOrgan, pitchOrganX, pitchOrganY);
             int16_t maskWidth = theremin->pitch * (PITCH_ORGAN_MASK_WIDTH_MAX - PITCH_ORGAN_MASK_WIDTH_MIN) / 1023
@@ -534,6 +578,12 @@ static void thereminMainLoop(int64_t elapsedUs)
             drawEllipseFilled(pitchOrganX + 8, pitchOrganY + 196 + maskHeight / 2, maskWidth / 2, maskHeight / 2, c100);
             drawEllipseFilled(pitchOrganX + 37, pitchOrganY + 192 + maskHeight / 2, maskWidth / 2, maskHeight / 2,
                               c100);
+
+            drawWsgSimple(&theremin->wsg.fadeBottomLeft, 0, TFT_HEIGHT - theremin->wsg.fadeBottomLeft.h);
+            drawWsgSimple(&theremin->wsg.fadeBottomRight, TFT_WIDTH - theremin->wsg.fadeBottomRight.w,
+                          TFT_HEIGHT - theremin->wsg.fadeBottomRight.h);
+            drawWsgSimple(&theremin->wsg.fadeTopLeft, 0, 0);
+            drawWsgSimple(&theremin->wsg.fadeTopRight, TFT_WIDTH - theremin->wsg.fadeTopRight.w, 0);
 
             const char* msg = NULL;
             if (theremin->messageTimeUs > 0)
