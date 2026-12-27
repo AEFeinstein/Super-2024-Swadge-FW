@@ -125,3 +125,5 @@ void setSystemUsername(nameData_t* nd);
  * @param packed int32_t to load name from
  */
 void setUsernameFrom32(nameData_t* nd, int32_t packed);
+
+void test_checkIdx(int low, int high, bool printAll);

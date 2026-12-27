@@ -84,11 +84,12 @@ static void ntMainLoop(int64_t elapsedUs)
 static void ntTestWPrint()
 {
     nt->nd.user = true;
+    test_checkIdx(4, 8, true);
     generateMACUsername(&nt->nd);
     ESP_LOGI("NAME", "MAC-Based: %s", nt->nd.nameBuffer);
 
     // FIXME: Hardcoded number of usernames?
-    for (int idx = 0; idx < 10; idx++)
+    for (int idx = 0; idx < 8; idx++)
     {
         setUsernameFromIdxs(&nt->nd, idx, idx, idx, idx);
         ESP_LOGI("NAME", "User: %s", nt->nd.nameBuffer);
@@ -97,7 +98,7 @@ static void ntTestWPrint()
     nt->nd.user = false;
     // FIXME: Grab actual sizes of namelists
     // FIXME: Loop properly even if there's different sized arrays
-    for (int idx = 0; idx < 10; idx++)
+    for (int idx = 0; idx < 8; idx++)
     {
         setUsernameFromIdxs(&nt->nd, idx, idx, idx, idx);
         ESP_LOGI("NAME", "Sona: %s", nt->nd.nameBuffer);
