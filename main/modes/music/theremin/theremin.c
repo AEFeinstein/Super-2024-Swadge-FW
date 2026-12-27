@@ -15,10 +15,10 @@ static const char* thereminOctaveMsg[]   = {
     "Octave: High",
 };
 
-static const char thereminNvsNamespace[]          = "theremin";
-static const char thereminNvsKeyTutorialShown[]   = "tutorial_shown";
-static const char thereminNvsKeyShowNote[]        = "show_note";
-static const char thereminNvsKeyTotalTimePlayed[] = "total_time_played";
+static const char thereminNvsNamespace[]        = "theremin";
+static const char thereminNvsKeyTutorialShown[] = "tutorial_shown";
+static const char thereminNvsKeyShowNote[]      = "show_note";
+static const char thereminNvsKeyTotalPlaytime[] = "total_playtime";
 
 static const trophyData_t thereminTrophies[] = {
     {
@@ -109,7 +109,7 @@ typedef struct
     /// Last right touch strip value, 0-1023
     int32_t pitch;
     /// Time since the left touch strip was touched or released
-    int64_t volumeStateElapsedUs;
+    int64_t playingStateElapsedUs;
 
     int64_t shakeTimeUs;
     int64_t dripTimeUs;
@@ -220,7 +220,7 @@ static void thereminEnterMode(void)
     theremin->octave = 1;
     readNamespaceNvs32(thereminNvsNamespace, thereminNvsKeyShowNote, &theremin->showNote);
 
-    readNamespaceNvs32(thereminNvsNamespace, thereminNvsKeyTotalTimePlayed, &theremin->totalTimePlayedMs);
+    readNamespaceNvs32(thereminNvsNamespace, thereminNvsKeyTotalPlaytime, &theremin->totalTimePlayedMs);
 
     // Initial freq/volume values don't matter since they'll get overwritten by touchpad data
     swSynthInitOscillatorWave(&theremin->thereminOsc, thereminGenerateWaveform, 0, 0, 0);
@@ -245,7 +245,7 @@ static void thereminEnterMode(void)
 
 static void thereminExitMode(void)
 {
-    writeNamespaceNvs32(thereminNvsNamespace, thereminNvsKeyTotalTimePlayed, theremin->totalTimePlayedMs);
+    writeNamespaceNvs32(thereminNvsNamespace, thereminNvsKeyTotalPlaytime, theremin->totalTimePlayedMs);
 
     freeWsg(&theremin->wsg.fadeBottomLeft);
     freeWsg(&theremin->wsg.fadeBottomRight);
@@ -454,32 +454,32 @@ static void thereminMainLoop(int64_t elapsedUs)
 
             if (theremin->volumeTouch.touched != theremin->previousVolumeTouch.touched)
             {
-                theremin->volumeStateElapsedUs = 0;
-
-                // TODO: Update trophies
-                /*if (!theremin->volumeTouch.touched)
+                if (theremin->volumeTouch.touched)
                 {
                     trophyUpdate(&thereminTrophies[0], 1, true);
                 }
                 else
                 {
                     int32_t previousTotalTimePlayedMs = theremin->totalTimePlayedMs;
-                    theremin->totalTimePlayedMs += theremin->pitchStateElapsedUs / 1000;
+                    theremin->totalTimePlayedMs += theremin->playingStateElapsedUs / 1000;
 
                     int32_t minutesPlayed = theremin->totalTimePlayedMs / (60 * 1000);
                     // Only update trophy progress once per minute of play time, since the milestone calls write to NVS
                     if (previousTotalTimePlayedMs / (60 * 1000) < minutesPlayed)
                     {
-                        writeNamespaceNvs32(thereminNvsNamespace, thereminNvsKeyTotalTimePlayed,
-                theremin->totalTimePlayedMs); trophyUpdateMilestone(&thereminTrophies[1], minutesPlayed, 100);
+                        writeNamespaceNvs32(thereminNvsNamespace, thereminNvsKeyTotalPlaytime,
+                                            theremin->totalTimePlayedMs);
+                        trophyUpdateMilestone(&thereminTrophies[1], minutesPlayed, 100);
                         trophyUpdateMilestone(&thereminTrophies[2], minutesPlayed, 20);
                         trophyUpdateMilestone(&thereminTrophies[3], minutesPlayed, 25);
                     }
-                }*/
+                }
+
+                theremin->playingStateElapsedUs = 0;
             }
             else
             {
-                theremin->volumeStateElapsedUs += elapsedUs;
+                theremin->playingStateElapsedUs += elapsedUs;
             }
 
             int32_t volumeTarget;
