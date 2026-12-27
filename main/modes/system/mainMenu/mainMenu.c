@@ -50,6 +50,7 @@ typedef struct
     uint32_t batteryPctAverage;
     bool batteryRawAverageReady;
     batteryStatus_t battStat;
+    bool powersaveToggled;
 
 #endif
 } mainMenu_t;
@@ -71,7 +72,7 @@ static bool _winTrophy(swadgeMode_t* sm);
 #ifdef CONFIG_HARDWARE_FAIRY
 static void sampleBatteryCalibration(int64_t elapsedUs);
 static void updateBatteryCalibrationLabels(void);
-void menuPowerConservation(void);
+void menuPowerConservation(bool status);
 #endif
 
 //==============================================================================
@@ -398,10 +399,18 @@ static void mainMenuMainLoop(int64_t elapsedUs)
 #ifdef CONFIG_HARDWARE_FAIRY
 
     mainMenu->battStat = readBatteryStatus();
-    if (mainMenu->battStat.percent == 15)
+    if (mainMenu->battStat.percent == 15 && mainMenu->powersaveToggled == false)  //once it hits this threshold, toggle the power conservation mode
     {
         trophyUpdate(&mainMenuTrophies[8], 1, 1);
-        menuPowerConservation();
+        
+        menuPowerConservation(true);
+        mainMenu->powersaveToggled = true; //toggle true to prevent doing this every frame
+        
+    }
+    if (mainMenu->battStat.percent >= 18 && mainMenu->powersaveToggled == true) //after powersaving mode has been run and it has been charged past 18%
+    {
+        menuPowerConservation(false);
+        mainMenu->powersaveToggled = false;
     }
 
     if (mainMenu->debugMode)
@@ -713,8 +722,32 @@ static bool _winTrophy(swadgeMode_t* sm)
     return false;
 }
 
-void menuPowerConservation(void)
+void menuPowerConservation(bool status)
 {
-    setLedBrightness(1);
-    setTFTBacklightBrightness(1);
+#define MM_POWERSAVE_LED_KEY    "powersaverLED"
+#define MM_POWERSAVE_SCREEN_KEY "powersaverScrn"
+#define MM_POWERSAVE_TIME_KEY   "powersaverTime"
+#define MM_POWERSAVE_DATE_KEY   "powersaverDate"
+
+    if (status)
+    {
+        writeNvs32(MM_POWERSAVE_LED_KEY, getLedBrightnessSetting);
+        setLedBrightness(1);
+
+        writeNvs32(MM_POWERSAVE_SCREEN_KEY, getTftBrightnessSetting());
+        setTFTBacklightBrightness(1);
+
+        //TODO save date and time in case of actual battery death rip
+    }
+    else
+    {
+    int32_t value = 0;
+       readNvs32(MM_POWERSAVE_LED_KEY, &value);
+       setLedBrightness((uint8_t)value);
+       ESP_LOGI("MM","set led brightness to stored value");
+
+       readNvs32(MM_POWERSAVE_SCREEN_KEY, &value);
+       setTFTBacklightBrightness((uint8_t)value);
+
+    }
 }

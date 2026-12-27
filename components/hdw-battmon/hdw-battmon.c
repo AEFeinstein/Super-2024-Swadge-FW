@@ -245,9 +245,9 @@ batteryStatus_t readBatteryStatus(void)
     {
         status.lowState = false;
     }
-    else
+    else if (status.lowState == false)
     {
-        status.lowState = false;
+        //do nothing
     }
 #else
 
