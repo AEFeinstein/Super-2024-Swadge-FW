@@ -201,6 +201,9 @@ static const int32_t noteFreqs[] = {131, 139, 147, 156, 165, 175, 185, 196, 208,
 /// How long to display settings change messages
 #define MESSAGE_DISP_TIME 1000000
 
+/// Number of LEDs on the inner fairy ring. First n LEDs are in the ring.
+#define INNER_RING_LEDS 6
+
 static void thereminEnterMode(void)
 {
     setFrameRateUs(1000000 / 60);
@@ -215,6 +218,13 @@ static void thereminEnterMode(void)
     else
     {
         theremin->state = THEREMIN_INTRO;
+    }
+
+    for (int i = 0; i < CONFIG_NUM_LEDS; i++)
+    {
+        theremin->leds[i].r = 0;
+        theremin->leds[i].g = 0;
+        theremin->leds[i].b = 0;
     }
 
     theremin->octave = 1;
@@ -427,6 +437,15 @@ static void thereminMainLoop(int64_t elapsedUs)
                 if (shadeLevel <= 4)
                 {
                     shadeDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, shadeLevel, c555);
+
+                    uint8_t ledLevel = (theremin->introElapsedUs - INTRO_ANIM_FADE_START_TIME_US)
+                                       / (INTRO_ANIM_FADE_LENGTH_US / 255);
+                    for (int i = 0; i < INNER_RING_LEDS; i++)
+                    {
+                        theremin->leds[i].r = ledLevel;
+                        theremin->leds[i].g = ledLevel;
+                        theremin->leds[i].b = ledLevel;
+                    }
                 }
                 else
                 {
@@ -525,15 +544,6 @@ static void thereminMainLoop(int64_t elapsedUs)
 
             swSynthSetVolume(&theremin->thereminOsc, theremin->volume * THEREMIN_MAX_VOLUME / 1023);
 
-            for (int i = 0; i < CONFIG_NUM_LEDS; i++)
-            {
-                // TODO: LEDs
-                /*theremin->leds[i].r = volume;
-                theremin->leds[i].g = volume;
-                theremin->leds[i].b = volume;*/
-            }
-            setLeds(theremin->leds, CONFIG_NUM_LEDS);
-
             int32_t shakeForeX = 0;
             int16_t shakeMidX  = 0;
             int16_t shakeBackX = 0;
@@ -608,11 +618,31 @@ static void thereminMainLoop(int64_t elapsedUs)
                 if (shadeLevel <= 4)
                 {
                     shadeDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, shadeLevel, c555);
+
+                    uint8_t ledLevel = theremin->postIntroFadeInRemainingUs / (INTRO_ANIM_FADE_LENGTH_US / 255);
+                    for (int i = 0; i < INNER_RING_LEDS; i++)
+                    {
+                        theremin->leds[i].r = ledLevel;
+                        theremin->leds[i].g = ledLevel;
+                        theremin->leds[i].b = ledLevel;
+                    }
                 }
             }
+            else
+            {
+                for (int i = 0; i < CONFIG_NUM_LEDS; i++)
+                {
+                    theremin->leds[i].r = theremin->volume * 255 / 1023;
+                    theremin->leds[i].g = theremin->volume * 128 / 1023;
+                    theremin->leds[i].b = theremin->volume * 128 / 1023;
+                }
+            }
+
             break;
         }
     }
+
+    setLeds(theremin->leds, CONFIG_NUM_LEDS);
 }
 
 static void thereminBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum)
