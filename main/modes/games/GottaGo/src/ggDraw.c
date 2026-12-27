@@ -100,7 +100,7 @@ static const char* const warningText[] = {
     "any other button to back out.",
     "Suggestive themes is a stupid way to put 'this game shows butts.' Saturday morning cartoons shows butts. "
     "Everyone has one, this isn't going to cause someone to have some sort of awakening or turn your children into "
-    "perverts, it's just some very low pixel count butts. Getting you underwear in a twist over this says more about "
+    "perverts, it's just some very low pixel count butts. Getting your underwear in a twist over this says more about "
     "you that you would probably like.",
 };
 

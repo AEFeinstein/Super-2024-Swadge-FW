@@ -52,35 +52,35 @@ const char ggModeName[] = "Gotta Go!";
 const trophyData_t ggTrophies[] = {
     {
         .title       = "Maybe talk to a doctor",
-        .description = "Complete 20 rounds of Gotta Go!",
+        .description = "Complete 50 rounds of Gotta Go!",
         .image       = GG_20GAMES_WSG,
         .type        = TROPHY_TYPE_ADDITIVE,
         .difficulty  = TROPHY_DIFF_EASY,
-        .maxVal      = 20,
+        .maxVal      = 50,
     },
     {
         .title       = "Drank a Bit Too Much",
-        .description = "Beat 10 levels in a row",
+        .description = "Beat 30 levels in a row",
         .image       = GG_10ROUNDS_WSG,
         .type        = TROPHY_TYPE_PROGRESS,
         .difficulty  = TROPHY_DIFF_EASY,
-        .maxVal      = 10,
+        .maxVal      = 30,
     },
     {
         .title       = "Hydrohomie",
-        .description = "Beat 20 levels in a row",
+        .description = "Beat 40 levels in a row",
         .image       = GG_20ROUNDS_WSG,
         .type        = TROPHY_TYPE_PROGRESS,
         .difficulty  = TROPHY_DIFF_MEDIUM,
-        .maxVal      = 20,
+        .maxVal      = 40,
     },
     {
         .title       = "Hyperhydrosis",
-        .description = "Beat 30 levels in a row",
+        .description = "Beat 50 levels in a row",
         .image       = GG_30ROUNDS_WSG,
         .type        = TROPHY_TYPE_PROGRESS,
         .difficulty  = TROPHY_DIFF_HARD,
-        .maxVal      = 30,
+        .maxVal      = 50,
     },
     {
         .title       = "Laser beam",
@@ -186,10 +186,10 @@ const trophyDataList_t ggTrophyDate = {
 /// @brief Trophy names
 typedef enum
 {
-    T_ROUNDS_20,
-    T_LEVELS_10,
-    T_LEVELS_20,
+    T_ROUNDS_50,
     T_LEVELS_30,
+    T_LEVELS_40,
+    T_LEVELS_50,
     T_OHP,
     T_NNP,
     T_NFP,
@@ -698,6 +698,8 @@ static void doPickGame()
                 }
                 else
                 {
+                    trophyUpdateMilestone(&ggTrophies[T_ROUNDS_50], trophyGetSavedValue(&ggTrophies[T_ROUNDS_50]) + 1,
+                                          MILE_ROUNDS);
                     ggd->casual = false;
                     ggd->state  = GG_READY;
                     globalMidiPlayerPlaySong(&ggd->bgmFrantic, MIDI_BGM);
@@ -776,7 +778,7 @@ static void doGame(int64_t elapsedUs)
                         ggUrinal_t* u = &ggd->urinals[idx];
                         if (!u->npc.active && !u->brokenBowl && !u->brokenDrain && !u->outOfOrder && !u->pluggedDrain)
                         {
-                            trophy = true;
+                            trophy = false;
                         }
                     }
                     if (trophy)
@@ -872,9 +874,12 @@ static void doChoice(int64_t elapsedUs)
         }
         ggd->state = GG_WON;
         // Update trophies
-        trophyUpdateMilestone(&ggTrophies[T_LEVELS_10], ggd->numLevels, 50);
-        trophyUpdateMilestone(&ggTrophies[T_LEVELS_20], ggd->numLevels, 50);
-        trophyUpdateMilestone(&ggTrophies[T_LEVELS_30], ggd->numLevels, 50);
+        if (!ggd->casual)
+        {
+            trophyUpdateMilestone(&ggTrophies[T_LEVELS_30], ggd->numLevels, 50);
+            trophyUpdateMilestone(&ggTrophies[T_LEVELS_40], ggd->numLevels, 50);
+            trophyUpdateMilestone(&ggTrophies[T_LEVELS_50], ggd->numLevels, 50);
+        }
         if (ggd->hasLost)
         {
             ggd->state = GG_LOST;
@@ -1080,8 +1085,8 @@ static void handleGameEnd(bool lose, bool stall)
     }
     if (!ggd->casual)
     {
+        // All non-casual, each round trophies
         checkTrophies(final, ggd->accScore, worst);
-        trophyUpdateMilestone(&ggTrophies[T_ROUNDS_20], trophyGetSavedValue(&ggTrophies[T_ROUNDS_20]) + 1, MILE_ROUNDS);
     }
     else
     {
@@ -1099,8 +1104,7 @@ static void checkTrophies(int* urinalScores, int accuracy, int worst)
     checkAccuracy(accuracy, OHP_SCORE, &ggd->accLevel1, T_OHP);
     checkAccuracy(accuracy, NNP_SCORE, &ggd->accLevel2, T_NNP);
     checkAccuracy(accuracy, NFP_SCORE, &ggd->accLevel3, T_NFP);
-
-    if (urinalScores[ggd->selection] == worst && worst != 1000)
+    if (urinalScores[ggd->selection] == worst || worst == 1000)
     {
         ggd->numWorst++;
         trophyUpdateMilestone(&ggTrophies[T_WORST_OPTIONS], ggd->numWorst, MILE_WORST);
