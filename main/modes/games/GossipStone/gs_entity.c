@@ -5,6 +5,9 @@
 #include <linked_list.h>
 #include <limits.h>
 #include "hdw-tft.h"
+#include "nameList.h"
+
+static void gs_drawAttendeeMiseryScoreTable(const char* title, const gs_attendeeMiseryScore_t scores[], bool negative);
 
 void gs_setData(gs_entity_t* self, void* data, gs_dataType_t dataType)
 {
@@ -73,7 +76,7 @@ void gs_drawSkyGradient(gs_entity_t* self)
 void gs_updateGossip(gs_entity_t* self)
 {
     gs_gossip_t* data = (gs_gossip_t*)self->data;
-    if (data->dialogueFinished)
+    if (data->dialogueFinished || !data->messageList)
     {
         return;
     }
@@ -279,9 +282,19 @@ void gs_recordProgress(gs_entity_t* self)
 
 void gs_drawGossip(gs_entity_t* self)
 {
-    if (self->gameData->submode == GS_CRYSTAL_SUBMODE)
+    switch (self->gameData->submode)
     {
-        return;
+        case GS_CRYSTAL_SUBMODE:
+        case GS_ATTENDEE_MISERY_SUBMODE:
+        case GS_ENLIGHTENED_ATTENDEES_SUBMODE:
+        {
+            return;
+            break;
+        }
+        default:
+        {
+            break;
+        }
     }
     gs_gossip_t* data = ((gs_gossip_t*)self->data);
 
@@ -1847,4 +1860,46 @@ void gs_spawnOneGrass(gs_entity_t* self)
     grass->drawFunction          = gs_drawGrass;
     grass->currentAnimationFrame = gs_randomInt(0, 3);
     grass->animationTimer        = gs_randomInt(0, 255);
+}
+
+void gs_drawScorePage(gs_entity_t* self)
+{
+    if (self->gameData->submode == GS_ATTENDEE_MISERY_SUBMODE)
+    {
+        gs_drawAttendeeMiseryScoreTable("Attendees' Misery", self->gameData->attendeeMiseryHighScores, false);
+    }
+    else
+    {
+        gs_drawAttendeeMiseryScoreTable("Enlightened Attendees", self->gameData->enlightenedAttendeesHighScores, true);
+    }
+}
+
+static void gs_drawAttendeeMiseryScoreTable(const char* title, const gs_attendeeMiseryScore_t scores[], bool negative)
+{
+    drawShinyText(getSysFont(), c143, c254, c355, title, (TFT_WIDTH - textWidth(getSysFont(), title)) / 2, 5);
+
+    int16_t yOff            = 27;
+    paletteColor_t colors[] = {c555, c355, c254, c143, c042};
+    for (int i = 0; i < GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT; i++)
+    {
+        int32_t score = scores[i].score;
+        if ((negative && score >= 0) || (!negative && score <= 0))
+        {
+            continue;
+        }
+
+        nameData_t name;
+        setUsernameFrom32(&name, scores[i].packedName);
+        char nameBuffer[48];
+        snprintf(nameBuffer, sizeof(nameBuffer), "%d: %s", i + 1, name.nameBuffer);
+        char scoreBuffer[16];
+        snprintf(scoreBuffer, sizeof(scoreBuffer), "%" PRId32, score);
+        int colIdx = i;
+        colIdx     = CLAMP(colIdx, 0, 4);
+        drawTextEllipsize(getSysFont(), colors[colIdx], nameBuffer, 12, yOff,
+                          TFT_WIDTH - textWidth(getSysFont(), scoreBuffer) - 30, false);
+        int16_t scoreWidth = textWidth(getSysFont(), scoreBuffer);
+        drawText(getSysFont(), c355, scoreBuffer, TFT_WIDTH - scoreWidth - 18, yOff);
+        yOff += getSysFont()->height + 15;
+    }
 }

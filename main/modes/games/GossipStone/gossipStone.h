@@ -1,5 +1,6 @@
 #pragma once
 #include "swadge.h"
+#include "swadgePass.h"
 #include "gs_typedef.h"
 #include "gs_entityManager.h"
 #include "time.h"
@@ -7,6 +8,9 @@
 //==============================================================================
 // Enums
 //==============================================================================
+
+#define GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT 9
+#define GS_MAX_ENLIGHTENED_ATTENDEES        (MAX_NUM_SWADGE_PASSES + 1)
 
 typedef enum __attribute__((packed))
 {
@@ -18,11 +22,19 @@ typedef enum __attribute__((packed))
     GS_DLC_SUBMODE,
     GS_MOON_SUBMODE,
     GS_CRYSTAL_SUBMODE,
+    GS_ATTENDEE_MISERY_SUBMODE,
+    GS_ENLIGHTENED_ATTENDEES_SUBMODE,
 } gs_submode_t;
 
 //==============================================================================
 // Structs
 //==============================================================================
+
+typedef struct
+{
+    int32_t score;
+    int32_t packedName;
+} gs_attendeeMiseryScore_t;
 
 typedef struct gs_gameData_t
 {
@@ -65,6 +77,10 @@ typedef struct gs_gameData_t
     // The number of shakes so far. Stops counting when the prophecy is complete. Set the negative bit for completing
     // the prophecy.
     int32_t attendeesMisery;
+    gs_attendeeMiseryScore_t attendeeMiseryHighScores[GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT];
+    gs_attendeeMiseryScore_t enlightenedAttendeesHighScores[GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT];
+    int32_t enlightenedAttendeeNames[GS_MAX_ENLIGHTENED_ATTENDEES];
+    uint8_t enlightenedAttendeeNameCount;
     // The last time an AMA fortune was told.
     time_t amaTimeStamp;
     // The last time a gossip buff was granted.
