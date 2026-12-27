@@ -15,13 +15,20 @@
 #define NUM_PAGES     (FC_MAX_NUM_FAIRIES / 20)
 #define X_PADDING     40
 #define Y_PADDING     40
-#define CURSOR_SPEED  32
+#define CURSOR_SPEED  54
 #define BUTTON_HEIGHT 32
 #define BUTTON_WIDTH  100
 #define BUTTON_OFFSET 20
 #define SHELF_OFFSET  15
 #define BG_NUM_COLS   4
 #define BG_NUM_ROWS   4
+#define TIMER_MIN     1500000
+#define TIMER_MAX     3500000
+#define TIMER_1_3     33000
+#define TIMER_2_3     67000
+#define DIM_CONSTANT \
+    43 // Moves from c555 to c444: -36 to reduce blue channel by 1, -6 to reduce green channel, and -1 to reduce red
+       // channel. May not be correct channels, but it seems to work.
 
 //==============================================================================
 // Consts
@@ -41,13 +48,6 @@ static const cnfsFileIdx_t shelfDay[] = {
     FC_BG_SHELF_DAY_8_WSG,  FC_BG_SHELF_DAY_9_WSG,  FC_BG_SHELF_DAY_10_WSG, FC_BG_SHELF_DAY_11_WSG,
     FC_BG_SHELF_DAY_12_WSG, FC_BG_SHELF_DAY_13_WSG, FC_BG_SHELF_DAY_14_WSG, FC_BG_SHELF_DAY_15_WSG,
 };
-static const cnfsFileIdx_t shelfNight[] = {
-    // FIXME: Add correct images
-    FC_BG_SHELF_DAY_0_WSG,  FC_BG_SHELF_DAY_1_WSG,  FC_BG_SHELF_DAY_2_WSG,  FC_BG_SHELF_DAY_3_WSG,
-    FC_BG_SHELF_DAY_4_WSG,  FC_BG_SHELF_DAY_5_WSG,  FC_BG_SHELF_DAY_6_WSG,  FC_BG_SHELF_DAY_7_WSG,
-    FC_BG_SHELF_DAY_8_WSG,  FC_BG_SHELF_DAY_9_WSG,  FC_BG_SHELF_DAY_10_WSG, FC_BG_SHELF_DAY_11_WSG,
-    FC_BG_SHELF_DAY_12_WSG, FC_BG_SHELF_DAY_13_WSG, FC_BG_SHELF_DAY_14_WSG, FC_BG_SHELF_DAY_15_WSG,
-};
 static const cnfsFileIdx_t shelfMiddle[] = {
     FC_BG_SHELF_MIDDLE_0_WSG,  FC_BG_SHELF_MIDDLE_1_WSG,  FC_BG_SHELF_MIDDLE_2_WSG,  FC_BG_SHELF_MIDDLE_3_WSG,
     FC_BG_SHELF_MIDDLE_4_WSG,  FC_BG_SHELF_MIDDLE_5_WSG,  FC_BG_SHELF_MIDDLE_6_WSG,  FC_BG_SHELF_MIDDLE_7_WSG,
@@ -59,8 +59,24 @@ static const cnfsFileIdx_t shelfForeground[] = {
     FC_BLANK_WSG,      FC_BG_FORE_7_WSG, FC_BLANK_WSG,     FC_BLANK_WSG,      FC_BLANK_WSG,     FC_BLANK_WSG,
     FC_BG_FORE_12_WSG, FC_BLANK_WSG,     FC_BLANK_WSG,     FC_BG_FORE_15_WSG,
 };
-
-// TODO: Add rest of backgrounds (Day, night, middle)
+static const cnfsFileIdx_t shelfForegroundBright[] = {
+    FC_BG_FORE_BRIGHT_0_WSG,
+    FC_BG_FORE_BRIGHT_1_WSG,
+    FC_BG_FORE_BRIGHT_2_WSG,
+    FC_BG_FORE_BRIGHT_3_WSG,
+    FC_BG_FORE_BRIGHT_4_WSG,
+    FC_BLANK_WSG,
+    FC_BLANK_WSG,
+    FC_BG_FORE_BRIGHT_7_WSG,
+    FC_BLANK_WSG,
+    FC_BLANK_WSG,
+    FC_BLANK_WSG,
+    FC_BLANK_WSG,
+    FC_BG_FORE_BRIGHT_12_WSG,
+    FC_BLANK_WSG,
+    FC_BLANK_WSG,
+    FC_BG_FORE_BRIGHT_15_WSG,
+};
 
 //==============================================================================
 // Function Definitions
@@ -71,6 +87,8 @@ static void setFieldPos(fcspField_t* fcspf);
 //==============================================================================
 // Functions
 //==============================================================================
+
+// TODO: tutorialize zooming out, favoriting
 
 void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, bool night)
 {
@@ -86,26 +104,41 @@ void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, boo
         }
     }
     fcspf->bgImgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(shelfDay), sizeof(wsg_t), MALLOC_CAP_8BIT);
-    fcspf->mgImgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(shelfMiddle), sizeof(wsg_t), MALLOC_CAP_8BIT);
+    fcspf->fgImgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(shelfForeground) * 2, sizeof(wsg_t), MALLOC_CAP_8BIT);
     switch (settingVal)
     {
         case FC_BG_BOOKSHELF:
         default:
         {
+            wsgPaletteReset(&fcspf->pal);
+            if (night)
+            {
+                for (int idx = 0; idx < 217; idx++)
+                {
+                    paletteColor_t col = idx;
+                    if (idx == c505 || idx == c550)
+                    {
+                        // Don't modify the light values
+                        continue;
+                    }
+                    else if (col < DIM_CONSTANT)
+                    {
+                        col = c000;
+                    }
+                    else
+                    {
+                        col -= DIM_CONSTANT;
+                    }
+                    wsgPaletteSet(&fcspf->pal, idx, col);
+                }
+            }
             for (int idx = 0; idx < ARRAY_SIZE(shelfMiddle); idx++)
             {
                 canvasBlankInit(&fcspf->bgImgs[idx], 140, 120, cTransparent, true);
-                if (night)
-                {
-                    canvasDrawSimple(&fcspf->bgImgs[idx], shelfNight[idx], 0, 0);
-                    canvasDrawSimple(&fcspf->bgImgs[idx], shelfMiddle[idx], 0, 0);
-                }
-                else
-                {
-                    canvasDrawSimple(&fcspf->bgImgs[idx], shelfDay[idx], 0, 0);
-                    canvasDrawSimple(&fcspf->bgImgs[idx], shelfMiddle[idx], 0, 0);
-                }
-                loadWsg(shelfForeground[idx], &fcspf->mgImgs[idx], true);
+                canvasDrawSimplePal(&fcspf->bgImgs[idx], shelfDay[idx], 0, 0, &fcspf->pal);
+                canvasDrawSimple(&fcspf->bgImgs[idx], shelfMiddle[idx], 0, 0);
+                loadWsg(shelfForeground[idx], &fcspf->fgImgs[idx], true);
+                loadWsg(shelfForegroundBright[idx], &fcspf->fgImgs[idx + ARRAY_SIZE(shelfForeground)], true);
             }
             break;
         }
@@ -139,6 +172,8 @@ void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, boo
     fcspf->cursorRect.width  = fcspf->cursor.w;
     fcspf->scale             = 1;
     fcspf->pageNum           = 0;
+    wsgPaletteReset(&fcspf->pal);
+    wsgPaletteSet(&fcspf->pal, c505, c331);
 }
 
 void fcDeInitSPField(fcspField_t* fcspf)
@@ -148,13 +183,14 @@ void fcDeInitSPField(fcspField_t* fcspf)
         freeWsg(&fcspf->arrow[idx]);
     }
     freeWsg(&fcspf->cursor);
-    for (int idx = 0; idx < ARRAY_SIZE(shelfMiddle); idx++)
+    for (int idx = 0; idx < ARRAY_SIZE(shelfForeground); idx++)
     {
         freeWsg(&fcspf->bgImgs[idx]);
-        freeWsg(&fcspf->mgImgs[idx]);
+        freeWsg(&fcspf->fgImgs[idx]);
+        freeWsg(&fcspf->fgImgs[idx + ARRAY_SIZE(shelfForeground)]);
     }
     heap_caps_free(fcspf->bgImgs);
-    heap_caps_free(fcspf->mgImgs);
+    heap_caps_free(fcspf->fgImgs);
     for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
     {
         fcFreeFairyImgs(&fcspf->f[idx]);
@@ -319,6 +355,20 @@ bool fcRunSPField(fcspField_t* fcspf)
 
 void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* smallFont, int64_t elapsedUs)
 {
+    fcspf->timer += elapsedUs;
+    if (fcspf->timer >= fcspf->flickerTimer)
+    {
+        fcspf->timer -= fcspf->flickerTimer;
+        if (fcspf->flicker)
+        {
+            fcspf->flickerTimer = TIMER_1_3 + (esp_random() % TIMER_2_3);
+        }
+        else
+        {
+            fcspf->flickerTimer = TIMER_MIN + (esp_random() % TIMER_MAX);
+        }
+        fcspf->flicker = !fcspf->flicker;
+    }
     if (fcspf->drawCard)
     {
         if (fcspf->f[fcspf->fairyIndex].fsp != NULL)
@@ -334,14 +384,43 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* s
         }
     }
     // Draw field
-    // TODO: Add animations to the backgrounds
+    if (fcspf->flicker)
+    {
+        wsgPaletteSet(&fcspf->pal, c550, c331);
+    }
+    else
+    {
+        wsgPaletteSet(&fcspf->pal, c550, c211);
+    }
     for (int y = 0; y < BG_NUM_ROWS; y++)
     {
         for (int x = 0; x < BG_NUM_COLS; x++)
         {
             int xPos = ((x * 140) / fcspf->scale) - fcspf->xPos;
             int yPos = ((y * 120) / fcspf->scale) - fcspf->yPos;
-            drawWsgSimpleScaled(&fcspf->bgImgs[(y * 4) + x], xPos, yPos, -(fcspf->scale - 1), -(fcspf->scale - 1));
+            if (fcspf->scale != 1)
+            {
+                drawWsgPaletteSimpleHalf(&fcspf->bgImgs[(y * 4) + x], xPos, yPos, &fcspf->pal);
+            }
+            else
+            {
+                drawWsgPaletteSimple(&fcspf->bgImgs[(y * 4) + x], xPos, yPos, &fcspf->pal);
+            }
+        }
+    }
+    // Foreground
+    for (int y = 0; y < BG_NUM_ROWS; y++)
+    {
+        for (int x = 0; x < BG_NUM_COLS; x++)
+        {
+            int xPos = ((x * 140) / fcspf->scale) - fcspf->xPos;
+            int yPos = ((y * 120) / fcspf->scale) - fcspf->yPos;
+            int idx  = (y * 4) + x;
+            if (fcspf->flicker)
+            {
+                idx += ARRAY_SIZE(shelfForeground);
+            }
+            drawWsgSimpleScaled(&fcspf->fgImgs[idx], xPos, yPos, -(fcspf->scale - 1), -(fcspf->scale - 1));
         }
     }
     // Draw fairies
@@ -352,16 +431,6 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* s
         fcFairyAnimate(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], elapsedUs);
         fcDrawFairy(&fcspf->f[idx + (NUM_PER_PAGE * fcspf->pageNum)], (x / fcspf->scale) - fcspf->xPos,
                     (y / fcspf->scale) - fcspf->yPos, -(fcspf->scale - 1), false);
-    }
-    // Foreground
-    for (int y = 0; y < BG_NUM_ROWS; y++)
-    {
-        for (int x = 0; x < BG_NUM_COLS; x++)
-        {
-            int xPos = ((x * 140) / fcspf->scale) - fcspf->xPos;
-            int yPos = ((y * 120) / fcspf->scale) - fcspf->yPos;
-            drawWsgSimpleScaled(&fcspf->mgImgs[(y * 4) + x], xPos, yPos, -(fcspf->scale - 1), -(fcspf->scale - 1));
-        }
     }
     // Draw text
     char buffer[32];

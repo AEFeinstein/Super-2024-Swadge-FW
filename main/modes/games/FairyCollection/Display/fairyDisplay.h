@@ -26,15 +26,19 @@ typedef struct
     rectangle_t cursorRect;
     rectangle_t buttons[2];
     wsg_t* bgImgs;
-    wsg_t* mgImgs;
+    wsg_t* fgImgs;
     wsg_t cursor;
     wsg_t arrow[4];
+    wsgPalette_t pal;
+    int64_t timer;
+    int64_t flickerTimer;
     int xPos, yPos;
     int cursorX, cursorY;
     int pageNum;
     int fairyIndex;
     int scale;
     bool drawCard;
+    bool flicker;
 } fcspField_t;
 
 //==============================================================================

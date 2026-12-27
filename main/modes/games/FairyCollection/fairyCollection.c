@@ -437,6 +437,8 @@ static void loadFromSwadgePass(void)
     node_t* spNode = spList.first;
     while (spNode)
     {
+        // TODO: Num times seen
+        // TODO: Add favorite flag
         uint8_t i[3]           = {0};
         bool alreadyExists     = false;
         swadgePassData_t* spd  = (swadgePassData_t*)spNode->val;
@@ -640,9 +642,18 @@ static void updateLEDs(int64_t elapsedUs)
                         }
                         case FC_BG_BOOKSHELF:
                         {
+                            /* if (!fcd->fcspf->flicker)
+                            { // Flickers teh LEDs with the lanterns. Doesn't look that good in my opinion
+                                fcd->leds[idx].r = 96;
+                                fcd->leds[idx].g = 96;
+                                fcd->leds[idx].b = 0;
+                            }
+                            else
+                            { */
                             fcd->leds[idx].r = 128;
                             fcd->leds[idx].g = 128;
                             fcd->leds[idx].b = 0;
+                            //}
                             break;
                         }
                         case FC_BG_LAB:
