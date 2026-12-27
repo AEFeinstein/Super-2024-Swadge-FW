@@ -112,8 +112,11 @@ typedef struct
     int64_t playingStateElapsedUs;
 
     int64_t shakeTimeUs;
+
     int64_t dripTimeUs;
+    float dripX;
     float dripY;
+    float dripYSpeed;
 
     int32_t totalTimePlayedMs;
 
@@ -188,6 +191,14 @@ static const int32_t noteFreqs[] = {131, 139, 147, 156, 165, 175, 185, 196, 208,
 #define PITCH_ORGAN_MASK_WIDTH_MAX  24
 #define PITCH_ORGAN_MASK_HEIGHT_MIN 80
 #define PITCH_ORGAN_MASK_HEIGHT_MAX 218
+
+#define DRIP_MIN_DELAY_US 8000000
+#define DRIP_MAX_DELAY_US 12000000
+/// Time before the drip drips that the drip is visible
+#define DRIP_PEEK_THRESHOLD_US 8000000
+/// Number of pixels the drip will progressively peek out before falling
+#define DRIP_PEEK_STEPS           3
+#define DRIP_Y_ACCEL_PX_PER_US_SQ (500.f / 1000000 / 1000000)
 
 #define INTRO_ANIM_FADE_START_TIME_US 3500000
 #define INTRO_ANIM_FADE_LENGTH_US     350000
@@ -569,7 +580,43 @@ static void thereminMainLoop(int64_t elapsedUs)
                 = -theremin->volume * (VOLUME_FLAP_MAX_DEG - VOLUME_FLAP_MIN_DEG) / 1023 - VOLUME_FLAP_MIN_DEG;
             int16_t volumeChorusX = -SHAKE_RANGE_FG + shakeMidX;
             int16_t volumeChorusY = VOLUME_CHORUS_Y_OFFSET;
+
+            if (theremin->dripY == 0 || theremin->dripY > TFT_HEIGHT + theremin->wsg.slimeDrip.h)
+            {
+                theremin->dripTimeUs = esp_random() % (DRIP_MAX_DELAY_US - DRIP_MIN_DELAY_US) + DRIP_MIN_DELAY_US;
+                theremin->dripY      = -theremin->wsg.slimeDrip.h; // Hide offscreen for now
+            }
+
+            int16_t dripY = 0;
+            if (theremin->dripTimeUs > 0)
+            {
+                theremin->dripX = volumeOrganX + 86;
+                if (theremin->dripTimeUs > elapsedUs)
+                {
+                    theremin->dripTimeUs -= elapsedUs;
+                    if (theremin->dripTimeUs < DRIP_PEEK_THRESHOLD_US)
+                    {
+                        theremin->dripY = 87 - theremin->dripTimeUs * DRIP_PEEK_STEPS / DRIP_PEEK_THRESHOLD_US;
+                    }
+                }
+                else
+                {
+                    theremin->dripTimeUs = 0;
+                    theremin->dripYSpeed = 0;
+                }
+            }
+            else
+            {
+                theremin->dripYSpeed += DRIP_Y_ACCEL_PX_PER_US_SQ * elapsedUs;
+                theremin->dripY = theremin->dripY + theremin->dripYSpeed * elapsedUs;
+            }
+            if (dripY == 0)
+            {
+                dripY = theremin->dripY;
+            }
+
             drawWsgSimple(&theremin->wsg.volumeChorus, volumeChorusX, volumeChorusY);
+            drawWsgSimple(&theremin->wsg.slimeDrip, theremin->dripX, dripY);
             drawWsgSimple(&theremin->wsg.volumeOrgan, volumeOrganX, volumeOrganY);
             drawWsg(&theremin->wsg.volumeFlap, volumeOrganX + VOLUME_FLAP_X_OFFSET, volumeFlapY, false, false,
                     (volumeFlapRot + 360) % 360);
