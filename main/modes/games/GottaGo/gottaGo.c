@@ -53,7 +53,7 @@ const trophyData_t ggTrophies[] = {
     {
         .title       = "Maybe talk to a doctor",
         .description = "Complete 50 rounds of Gotta Go!",
-        .image       = GG_20GAMES_WSG,
+        .image       = GG_50GAMES_WSG,
         .type        = TROPHY_TYPE_ADDITIVE,
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 50,
@@ -61,7 +61,7 @@ const trophyData_t ggTrophies[] = {
     {
         .title       = "Drank a Bit Too Much",
         .description = "Beat 30 levels in a row",
-        .image       = GG_10ROUNDS_WSG,
+        .image       = GG_30ROUNDS_WSG,
         .type        = TROPHY_TYPE_PROGRESS,
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 30,
@@ -69,7 +69,7 @@ const trophyData_t ggTrophies[] = {
     {
         .title       = "Hydrohomie",
         .description = "Beat 40 levels in a row",
-        .image       = GG_20ROUNDS_WSG,
+        .image       = GG_40ROUNDS_WSG,
         .type        = TROPHY_TYPE_PROGRESS,
         .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 40,
@@ -77,7 +77,7 @@ const trophyData_t ggTrophies[] = {
     {
         .title       = "Hyperhydrosis",
         .description = "Beat 50 levels in a row",
-        .image       = GG_30ROUNDS_WSG,
+        .image       = GG_50ROUNDS_WSG,
         .type        = TROPHY_TYPE_PROGRESS,
         .difficulty  = TROPHY_DIFF_HARD,
         .maxVal      = 50,
@@ -125,7 +125,7 @@ const trophyData_t ggTrophies[] = {
     {
         .title       = "Relaxed pee",
         .description = "Play 100 total levels of casual",
-        .image       = GG_20GAMES_WSG,
+        .image       = GG_100GAMES_WSG,
         .type        = TROPHY_TYPE_ADDITIVE,
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 100,
@@ -158,7 +158,7 @@ const trophyData_t ggTrophies[] = {
     {
         .title       = "The Truth is out there",
         .description = "Learn the truth about the Adraxians",
-        .image       = BRONZE_TROPHY_WSG,
+        .image       = GG_ATRAXIAN_WSG,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 1,
