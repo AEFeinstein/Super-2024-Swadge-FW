@@ -309,7 +309,7 @@ const char* gossipList[GOSSIP_COUNT] = {
     "Do Do Do Do Do, Manamana... ",
     "And, as it was foretold, I am awakened by the sound of a dropping coin. You find yourself face to face with the great Alzara. And... I suspect you wish me to look into your future.",
     "What you have heard here has been foreseen by the great Alzara. Until the dawn of the following day. I will have nothing more to say.",
-    "Stuck in the infinite loop of walking into a room, forgetting why I'm there, walking out, remembering what I was doing, walking back into the room… and the cycle continues",
+    "Stuck in the infinite loop of walking into a room, forgetting why I'm there, walking out, remembering what I was doing, walking back into the room... and the cycle continues",
     "that's called the Doorway Effect! Event boundaries can also lead to forgetting. According to the Event Segmentation Theory, when event models are updated, information belonging to the prior event is discarded from working memory. This accounts for the short-term memory loss commonly experienced when people walk through doorways, or change tasks.",
     "And here I was thinking it was my adhd",
     "Por que no los DOS?",
