@@ -110,7 +110,7 @@ static void ntTestWPrint()
     {
         generateRandUsername(&nt->nd);
     }
-    
+
     ESP_LOGI("NAME", "Rand2: %s", nt->nd.nameBuffer);
 
     // Set the longest name for testing
