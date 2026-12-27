@@ -305,12 +305,12 @@ static void fcEnterMode(void)
     if (fcd->night)
     {
         // Play night theme
-        // FIXME: uncomment for final release: globalMidiPlayerPlaySong(&fcd->bgmNight, MIDI_BGM);
+        globalMidiPlayerPlaySong(&fcd->bgmNight, MIDI_BGM);
     }
     else
     {
         // Play day theme
-        // FIXME: uncomment for final release:globalMidiPlayerPlaySong(&fcd->bgmDay, MIDI_BGM);
+        globalMidiPlayerPlaySong(&fcd->bgmDay, MIDI_BGM);
     }
 
     fcd->state = FC_MENU;
