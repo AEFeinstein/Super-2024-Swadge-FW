@@ -361,7 +361,7 @@ static void bombadeetleSwadgeMenuUnload();
 static void drawShadowText(paletteColor_t tColor,paletteColor_t bColor, const char* text, int16_t xOff, int16_t yOff);
 
 
-static bool bombadeetleMainMenuCb(const char* label, bool selected, uint32_t settingVal);
+static bool bombadeetleMainMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu);
 
 
 static void bombadeetleOnCollision(void);
@@ -717,7 +717,7 @@ static void bombadeetleSwadgeMenuInit()
 }
 
 
-static bool bombadeetleMainMenuCb(const char* label, bool selected, uint32_t settingVal)
+static bool bombadeetleMainMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu)
 {
     if (selected)
     {
@@ -1971,6 +1971,12 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                             bombadeetle->state     = STATE_FINAL;
                             bombadeetle->paused    = false;
                             bombadeetle->gameSpeed = DEFAULT_MOVE_AMOUNT;
+
+                            //TODO: Play final win music
+                            globalMidiPlayerStop(MIDI_BGM);
+                            globalMidiPlayerPlaySong(&bombadeetle->music[STINGER_WIN], MIDI_BGM);
+                            globalMidiPlayerGet(MIDI_BGM)->loop = false;
+
                             return;
                         }
 
@@ -2309,9 +2315,12 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                             bombadeetle->gameSpeed = DEFAULT_MOVE_AMOUNT;
                         }
                     }
-
+ 
                     if (evt.button & PB_START)
                     {
+                        globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_PLACE_IT], MIDI_BGM);
+                        globalMidiPlayerGet(MIDI_BGM)->loop = true;
+
                         bombadeetleImportMap(bombadeetle->levelIndex);
                         bombadeetleLoadMap();
                     }
@@ -2572,6 +2581,8 @@ static void bombadeetleDrawFinalWin()
     drawShadowText(COLOR_TEXT, COLOR_SHADOW, "You saved all of the", 65, 50 + TEXT_FINAL_OFFSETY);
     drawShadowText(COLOR_TEXT, COLOR_SHADOW, "bombadeetles. Thank you!", 50, 80 + TEXT_FINAL_OFFSETY);
     
+
+
 }
 
 static void drawShadowText(paletteColor_t tColor,paletteColor_t bColor, const char* text, int16_t xOff, int16_t yOff)
