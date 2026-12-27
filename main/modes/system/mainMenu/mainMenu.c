@@ -726,8 +726,6 @@ void menuPowerConservation(bool status)
 {
 #define MM_POWERSAVE_LED_KEY    "powersaverLED"
 #define MM_POWERSAVE_SCREEN_KEY "powersaverScrn"
-#define MM_POWERSAVE_TIME_KEY   "powersaverTime"
-#define MM_POWERSAVE_DATE_KEY   "powersaverDate"
 int32_t value = 0;
     if (status)
     {
@@ -738,8 +736,6 @@ int32_t value = 0;
         value = getTftBrightnessSetting();
         writeNvs32(MM_POWERSAVE_SCREEN_KEY, value);
         setTFTBacklightBrightness(1);
-
-        //TODO save date and time in case of actual battery death rip
     }
     else
     {
