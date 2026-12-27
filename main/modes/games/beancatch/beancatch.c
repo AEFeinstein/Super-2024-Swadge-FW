@@ -54,7 +54,7 @@ const trophyData_t bcTrophies[]
        },
        {
            .title       = "Bean Intern (unpaid)",
-           .description = "Scored 200 Points in Game A",
+           .description = "Score 200 Points in Game A",
            .image       = NO_IMAGE_SET,
            .type        = TROPHY_TYPE_PROGRESS,
            .difficulty  = TROPHY_DIFF_EASY,
@@ -62,7 +62,7 @@ const trophyData_t bcTrophies[]
        },
        {
            .title       = "Bean Candidate (Interview Round 7)",
-           .description = "Scored 400 Points in Game A",
+           .description = "Score 400 Points in Game A",
            .image       = NO_IMAGE_SET,
            .type        = TROPHY_TYPE_PROGRESS,
            .difficulty  = TROPHY_DIFF_EASY,
@@ -70,7 +70,7 @@ const trophyData_t bcTrophies[]
        },
        {
            .title       = "Jr. Bean Counter",
-           .description = "Scored 600 Points in Game A",
+           .description = "Score 600 Points in Game A",
            .image       = NO_IMAGE_SET,
            .type        = TROPHY_TYPE_PROGRESS,
            .difficulty  = TROPHY_DIFF_MEDIUM,
@@ -78,7 +78,7 @@ const trophyData_t bcTrophies[]
        },
        {
            .title       = "Senior Jr. Bean Counter",
-           .description = "Scored 800 Points in Game A",
+           .description = "Score 800 Points in Game A",
            .image       = NO_IMAGE_SET,
            .type        = TROPHY_TYPE_PROGRESS,
            .difficulty  = TROPHY_DIFF_MEDIUM,
@@ -86,7 +86,7 @@ const trophyData_t bcTrophies[]
        },
        {
            .title       = "Dr. Jr. Bean Counter",
-           .description = "Scored 1000 Points in Game A",
+           .description = "Score 1000 Points in Game A",
            .image       = NO_IMAGE_SET,
            .type        = TROPHY_TYPE_PROGRESS,
            .difficulty  = TROPHY_DIFF_HARD,
@@ -102,7 +102,7 @@ const trophyData_t bcTrophies[]
        },
        {
            .title       = "Bean Contractor",
-           .description = "Scored 200 Points in Game B",
+           .description = "Score 200 Points in Game B",
            .image       = NO_IMAGE_SET,
            .type        = TROPHY_TYPE_PROGRESS,
            .difficulty  = TROPHY_DIFF_MEDIUM,
@@ -110,7 +110,7 @@ const trophyData_t bcTrophies[]
        },
        {
            .title       = "Bean Employee (Part Time)",
-           .description = "Scored 400 Points in Game B",
+           .description = "Score 400 Points in Game B",
            .image       = NO_IMAGE_SET,
            .type        = TROPHY_TYPE_PROGRESS,
            .difficulty  = TROPHY_DIFF_HARD,
@@ -118,7 +118,7 @@ const trophyData_t bcTrophies[]
        },
        {
            .title       = "Bean Employee (Full Time, Hourly)",
-           .description = "Scored 600 Points in Game B",
+           .description = "Score 600 Points in Game B",
            .image       = NO_IMAGE_SET,
            .type        = TROPHY_TYPE_PROGRESS,
            .difficulty  = TROPHY_DIFF_HARD,
@@ -126,7 +126,7 @@ const trophyData_t bcTrophies[]
        },
        {
            .title       = "Bean Salaryman",
-           .description = "Scored 800 Points in Game B",
+           .description = "Score 800 Points in Game B",
            .image       = NO_IMAGE_SET,
            .type        = TROPHY_TYPE_PROGRESS,
            .difficulty  = TROPHY_DIFF_EXTREME,
@@ -134,7 +134,7 @@ const trophyData_t bcTrophies[]
        },
        {
            .title       = "John Bean Catch, CEO of Beans", //"Bean <four titles at once, same pay though>",
-           .description = "Scored 1000 Points in Game B",
+           .description = "Score 1000 Points in Game B",
            .image       = NO_IMAGE_SET,
            .type        = TROPHY_TYPE_PROGRESS,
            .difficulty  = TROPHY_DIFF_EXTREME,

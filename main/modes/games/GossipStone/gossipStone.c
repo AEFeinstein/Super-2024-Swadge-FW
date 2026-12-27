@@ -79,7 +79,7 @@ static void gs_saveAttendeeMiseryHighScores(bool savePositive, bool saveNegative
 
 const trophyData_t gs_trophies[] = {{
                                         .title       = "The Prophecy",
-                                        .description = "listen to all the gossip",
+                                        .description = "Listen to all the gossip",
                                         .image       = NO_IMAGE_SET,
                                         .type        = TROPHY_TYPE_ADDITIVE,
                                         .difficulty  = TROPHY_DIFF_HARD,
@@ -87,7 +87,7 @@ const trophyData_t gs_trophies[] = {{
                                     },
                                     {
                                         .title       = "The Moon",
-                                        .description = "been there",
+                                        .description = "Been there",
                                         .image       = NO_IMAGE_SET,
                                         .type        = TROPHY_TYPE_TRIGGER,
                                         .difficulty  = TROPHY_DIFF_EASY,
@@ -987,6 +987,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
     }
     printf("\n");
 }
+<<<<<<< HEAD
 
 void gs_initAttendeeMiseryHighScores(const swadgeMode_t* mode)
 {
@@ -1231,3 +1232,5 @@ static void gs_saveAttendeeMiseryHighScores(bool savePositive, bool saveNegative
                               sizeof(gameData->enlightenedAttendeesHighScores));
     }
 }
+=======
+>>>>>>> a795862 (Standardize trophy descriptions)
