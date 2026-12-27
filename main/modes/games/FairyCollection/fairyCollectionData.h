@@ -245,6 +245,7 @@ typedef struct __attribute__((packed))
     uint8_t cardBG       : 4;
     uint8_t team         : 2;
     bool initialized     : 1; // If fairy is initialized
+    bool favorite        : 1;
 } profileCard_t;
 
 typedef struct __attribute__((packed))
@@ -253,6 +254,7 @@ typedef struct __attribute__((packed))
     uint32_t timeOfPacket;
     packedTrophy_t pt;
     uint8_t mac[3];
+    uint8_t timesSeen;
     uint16_t totalScore;
     fairy_t fairy;
     profileCard_t pCard;
@@ -262,6 +264,7 @@ typedef struct __attribute__((packed))
 // Consts
 //==============================================================================
 
+// TODO: Clean up unused text and images
 // extern const int fairyMaxList[];
 extern const char* const nvsStrs[];
 extern const char* const fcAttendeeText[];

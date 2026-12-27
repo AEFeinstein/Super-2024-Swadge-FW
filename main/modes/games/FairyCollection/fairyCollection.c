@@ -234,6 +234,7 @@ static void loadUserFairy(void);
 static void loadFromSwadgePass(void);
 static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu);
 static void convertMACToInt(char* mac, uint8_t* i);
+static void updateCurrIdx(int* currIdx);
 
 // LEDs
 static void updateLEDs(int64_t elapsedUs);
@@ -437,8 +438,6 @@ static void loadFromSwadgePass(void)
     node_t* spNode = spList.first;
     while (spNode)
     {
-        // TODO: Num times seen
-        // TODO: Add favorite flag
         uint8_t i[3]           = {0};
         bool alreadyExists     = false;
         swadgePassData_t* spd  = (swadgePassData_t*)spNode->val;
@@ -465,6 +464,17 @@ static void loadFromSwadgePass(void)
             memcpy(&sfp->totalScore, &spp.totalScore, sizeof(uint16_t));
             memcpy(&sfp->pt, &spp.packedTrophy, sizeof(packedTrophy_t));
             memcpy(&sfp->mac, i, 3 * sizeof(uint8_t));
+            if (!alreadyExists)
+            {
+                sfp->timesSeen = 1;
+            }
+            else
+            {
+                if (sfp->timesSeen != 255)
+                {
+                    sfp->timesSeen++;
+                }
+            }
 
             // Update trophies
             currFairies++;
@@ -515,11 +525,7 @@ static void loadFromSwadgePass(void)
             setPacketUsedByMode(spd, &fairyCollectionMode, true);
             if (!alreadyExists)
             {
-                currIdx++;
-                if (currIdx >= FC_MAX_NUM_FAIRIES)
-                {
-                    currIdx = 0;
-                }
+                updateCurrIdx(&currIdx);
             }
         }
         spNode = spNode->next;
@@ -728,4 +734,55 @@ static void updateLEDs(int64_t elapsedUs)
                     fcd->leds[idx].b = 240; fcd->leds[idx].g = 240;);
 
     setLeds(fcd->leds, CONFIG_NUM_LEDS);
+}
+
+static void updateCurrIdx(int* currIdx)
+{
+    int mod = *currIdx;
+    if (mod >= FC_MAX_NUM_FAIRIES)
+    {
+        mod = 0;
+    }
+    int seenCount[FC_MAX_NUM_FAIRIES] = {0};
+    int highest                       = 0;
+    for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
+    {
+        if (fcd->sps[idx].pCard.initialized)
+        {
+            seenCount[idx] = fcd->sps[idx].timesSeen;
+            if (fcd->sps->pCard.favorite)
+            {
+                seenCount[idx] += 255; // Favorites are the last to go
+            }
+            if (highest < seenCount[idx])
+            {
+                highest = seenCount[idx];
+            }
+        }
+    }
+    bool set = false;
+    int min  = 0;
+    mod++;
+    while (!set)
+    {
+        for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
+        {
+            int translated = mod + idx;
+            translated %= FC_MAX_NUM_FAIRIES;
+            if (min == highest)
+            {
+                mod = translated;
+                set = true;
+                break;
+            }
+            else if (seenCount[translated] == min)
+            {
+                mod = translated;
+                set = true;
+                break;
+            }
+        }
+        min++;
+    }
+    *currIdx = mod;
 }
