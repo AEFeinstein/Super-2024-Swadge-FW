@@ -39,6 +39,7 @@ typedef struct
     int scale;
     bool drawCard;
     bool flicker;
+    bool zoom;
 } fcspField_t;
 
 //==============================================================================

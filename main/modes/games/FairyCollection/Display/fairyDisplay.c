@@ -88,8 +88,6 @@ static void setFieldPos(fcspField_t* fcspf);
 // Functions
 //==============================================================================
 
-// TODO: tutorialize zooming out, favoriting
-
 void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, bool night)
 {
     for (int idx = 0; idx < FC_MAX_NUM_FAIRIES; idx++)
@@ -453,6 +451,14 @@ void fcDrawSPField(fcspField_t* fcspf, font_t* font, font_t* halfFont, font_t* s
                         -(fcspf->scale - 1), -(fcspf->scale - 1));
     // Draw cursor
     drawWsgSimple(&fcspf->cursor, fcspf->cursorX, fcspf->cursorY);
+    // Tutorials
+    // Zoom
+    if (fcspf->scale == 1)
+    {
+        drawText(halfFont, c000, "Pause to zoom", 19, TFT_HEIGHT - (halfFont->height + 3));
+        drawText(halfFont, c550, "Pause to zoom", 20, TFT_HEIGHT - (halfFont->height + 4));
+    }
+    // Favorite
 }
 
 //==============================================================================
