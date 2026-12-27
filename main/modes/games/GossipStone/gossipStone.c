@@ -987,7 +987,6 @@ void gs_submodeStateEnter(gs_submode_t submode)
     }
     printf("\n");
 }
-<<<<<<< HEAD
 
 void gs_initAttendeeMiseryHighScores(const swadgeMode_t* mode)
 {
@@ -1232,5 +1231,3 @@ static void gs_saveAttendeeMiseryHighScores(bool savePositive, bool saveNegative
                               sizeof(gameData->enlightenedAttendeesHighScores));
     }
 }
-=======
->>>>>>> a795862 (Standardize trophy descriptions)
