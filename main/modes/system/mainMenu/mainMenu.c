@@ -728,20 +728,22 @@ void menuPowerConservation(bool status)
 #define MM_POWERSAVE_SCREEN_KEY "powersaverScrn"
 #define MM_POWERSAVE_TIME_KEY   "powersaverTime"
 #define MM_POWERSAVE_DATE_KEY   "powersaverDate"
-
+int32_t value = 0;
     if (status)
     {
-        writeNvs32(MM_POWERSAVE_LED_KEY, getLedBrightnessSetting);
+        value = getLedBrightnessSetting();
+        writeNvs32(MM_POWERSAVE_LED_KEY, value);
         setLedBrightness(1);
 
-        writeNvs32(MM_POWERSAVE_SCREEN_KEY, getTftBrightnessSetting());
+        value = getTftBrightnessSetting();
+        writeNvs32(MM_POWERSAVE_SCREEN_KEY, value);
         setTFTBacklightBrightness(1);
 
         //TODO save date and time in case of actual battery death rip
     }
     else
     {
-    int32_t value = 0;
+    
        readNvs32(MM_POWERSAVE_LED_KEY, &value);
        setLedBrightness((uint8_t)value);
        ESP_LOGI("MM","set led brightness to stored value");
