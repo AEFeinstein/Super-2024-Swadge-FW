@@ -52,6 +52,7 @@
 #include "mode_ray.h"
 #include "mode_synth.h"
 #include "nameTest.h"
+#include "profileMode.h"
 #include "roboRunner.h"
 #include "swadgePassTest.h"
 #include "touchTest.h"
