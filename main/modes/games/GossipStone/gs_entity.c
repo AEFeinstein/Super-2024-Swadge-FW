@@ -6,6 +6,8 @@
 #include <limits.h>
 #include "hdw-tft.h"
 #include "nameList.h"
+#include <time.h>
+#include <sys/time.h>
 
 static void gs_drawAttendeeMiseryScoreTable(const char* title, const gs_attendeeMiseryScore_t scores[], bool negative);
 
@@ -1601,7 +1603,7 @@ void gs_drawRain(gs_entity_t* self)
 void gs_updateSnow(gs_entity_t* self)
 {
 #if defined(__XTENSA__) // only on hardware
-    if (readTemperatureSensor() < 21)
+    if (readTemperatureSensor() < 19)
     {
         self->gameData->snowing = true;
         // Set rain off.
