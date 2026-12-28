@@ -1632,14 +1632,14 @@ void gamepadNsReportStateToHost(void)
             for (int side = 0; side < ARRAY_SIZE(strips); side++)
             {
                 // First clear all buttons on this side
-                gamepad->gpState.buttons &= ~(linearTouchMapNs[side][0] | linearTouchMapNs[side][1]
+                gamepad->gpNsState.buttons &= ~(linearTouchMapNs[side][0] | linearTouchMapNs[side][1]
                                               | linearTouchMapNs[side][2] | linearTouchMapNs[side][3]);
 
                 // If there is a touch
                 if (strips[side].touched)
                 {
                     int pos = CLAMP(strips[side].position / 256, 0, 3);
-                    gamepad->gpState.buttons |= linearTouchMapNs[side][pos];
+                    gamepad->gpNsState.buttons |= linearTouchMapNs[side][pos];
                 }
             }
         }
