@@ -298,9 +298,12 @@ void gs_drawGossip(gs_entity_t* self)
     }
     gs_gossip_t* data = ((gs_gossip_t*)self->data);
 
-    time_t now = time(NULL);
-    struct tm timeInfo;
-    localtime_r(&now, &timeInfo);
+    // Get the current time
+    struct timeval tv = {0};
+    gettimeofday(&tv, NULL);
+
+    time_t epochSec     = tv.tv_sec;
+    struct tm* timeInfo = localtime(&epochSec);
 
     if (data->dialogueFinished)
     {
@@ -309,7 +312,7 @@ void gs_drawGossip(gs_entity_t* self)
 
     uint16_t typeAmount = data->progress / FRAMES_PER_CHAR;
     char display[typeAmount + 7];
-    sprintf(display, "%d:%02d\n", timeInfo.tm_hour, timeInfo.tm_min);
+    sprintf(display, "%d:%02d\n", timeInfo->tm_hour, timeInfo->tm_min);
     drawText(&self->gameData->font_gossip, c445, display, 15, 15);
 
     if (self->gameData->submode == GS_AMA_SUBMODE && data->talkySnooze)
@@ -1672,15 +1675,20 @@ void gs_drawCrystalBall(gs_entity_t* self)
     {
         // If it has been at least 20 minutes and the clock is on 25-30 or 55-60 minutes, grant one 100% shake
         // prevents cheaters from constantly changing the system time to get buffs.
-        time_t now = time(NULL);
-        struct tm timeInfo;
-        localtime_r(&now, &timeInfo);
-        if ((int)difftime(now, self->gameData->buffTimeStamp) > 1200
-            && ((timeInfo.tm_min >= 25 && timeInfo.tm_min < 30) || (timeInfo.tm_min >= 55 && timeInfo.tm_min < 60)))
+
+        // Get the current time
+        struct timeval tv = {0};
+        gettimeofday(&tv, NULL);
+
+        time_t epochSec     = tv.tv_sec;
+        struct tm* timeInfo = localtime(&epochSec);
+
+        if ((int)difftime(epochSec, self->gameData->buffTimeStamp) > 1200
+            && ((timeInfo->tm_min >= 25 && timeInfo->tm_min < 30) || (timeInfo->tm_min >= 55 && timeInfo->tm_min < 60)))
         {
             self->gameData->gossipBuff    = true;
             size_t buffTimeStampSize      = sizeof(self->gameData->buffTimeStamp);
-            self->gameData->buffTimeStamp = now;
+            self->gameData->buffTimeStamp = epochSec;
             writeNvsBlob("buffTimeStamp", &self->gameData->buffTimeStamp, buffTimeStampSize);
         }
     }
