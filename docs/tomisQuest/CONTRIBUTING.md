@@ -230,12 +230,13 @@ Note that you may want to start with specific items in the inventory, which can 
 
 ```c
 // Uncomment to start with all items for testing
-// ray->p.i.haveEwiOfTime     = true;
-// ray->p.i.haveBombs         = true;
-// ray->p.i.haveJumpBoots     = true;
-// ray->p.i.haveShield        = true;
-// ray->p.i.haveBow           = true;
-// ray->p.i.haveBoomerang     = true;
-// ray->p.i.haveTurntables    = true;
-// ray->p.i.haveDoriasLullaby = true;
+// ray->p.i.haveEwiOfTime       = true;
+// ray->p.i.haveBombs           = true;
+// ray->p.i.haveJumpBoots       = true;
+// ray->p.i.haveShield          = true;
+// ray->p.i.haveBow             = true;
+// ray->p.i.haveBoomerang       = true;
+// ray->p.i.haveTurntables      = true;
+// ray->p.i.haveDoriasLullabyD1 = true;
+// ray->p.i.haveDoriasLullabyD3 = true;
 ```

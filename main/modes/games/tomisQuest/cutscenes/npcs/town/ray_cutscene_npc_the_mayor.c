@@ -62,7 +62,7 @@ void initNpcCutsceneTheMayor(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_SIGN, "Out to lunch on important matters completely unrelated to my statue", false, 0, NULL);
     }
     // After getting turntables, before getting lullaby
-    else if (!ray->p.i.haveDoriasLullaby)
+    else if (!ray->p.i.haveDoriasLullabyD3)
     {
         addCutsceneLine(cutscene, CS_STYLE_MAYOR, "Hello again, adventurers!", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Oh hey Mayor, we didn't do anything to your statue while you were gone.", false, TOMI_EMBARRASSED, NULL);

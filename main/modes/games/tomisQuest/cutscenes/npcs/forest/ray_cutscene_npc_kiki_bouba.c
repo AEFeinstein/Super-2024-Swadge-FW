@@ -78,7 +78,7 @@ void initNpcCutsceneKikiBouba(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_BOUBA, "Jeez Kiki, your kid is right there!", false, 0, NULL);
     }
     // After getting turntables, before getting lullaby
-    else if (!ray->p.i.haveDoriasLullaby)
+    else if (!ray->p.i.haveDoriasLullabyD3)
     {
         addCutsceneLine(cutscene, CS_STYLE_KIKI, "Hey kid, I don't want you speaking to that other two-timing Bouba anymore. I don't trust them for a second.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_BOUBA, "Ugh, that Kiki is such a drama queen!", false, 0, NULL);

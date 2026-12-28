@@ -59,7 +59,7 @@ void initNpcCutsceneSable(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_SABLE, "My kid Ben here is just getting himself psyched for our adventure. Hope he's not afraid to get his feet wet!", false, 0, NULL);
     }
     // After getting turntables, before getting lullaby
-    else if (!ray->p.i.haveDoriasLullaby)
+    else if (!ray->p.i.haveDoriasLullabyD3)
     {
         addCutsceneLine(cutscene, CS_STYLE_SABLE, "Hey Tomi...", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "What happened to your kid? Weren't you going to go swimming?", false, TOMI_SUSPICIOUS, NULL);

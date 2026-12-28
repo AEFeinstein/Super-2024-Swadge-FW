@@ -26,7 +26,8 @@ static void endScene(void)
     ray->p.i.haveBow               = false;
     ray->p.i.haveBoomerang         = false;
     ray->p.i.haveTurntables        = false;
-    ray->p.i.haveDoriasLullaby     = false;
+    ray->p.i.haveDoriasLullabyD1   = false;
+    ray->p.i.haveDoriasLullabyD3   = false;
     ray->p.i.haveMayorHouseTrigger = false;
     ray->p.i.haveShopHeartHolder   = false;
 }
