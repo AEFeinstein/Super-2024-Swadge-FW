@@ -1,5 +1,6 @@
 #include <string.h>
 #include "ray_cutscene_scene_08_dungeon_3_complete.h"
+#include "ray_player.h"
 
 /**
  * @brief Add Doria's Lullaby to the inventory
