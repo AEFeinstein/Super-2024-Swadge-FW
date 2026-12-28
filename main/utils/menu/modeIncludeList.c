@@ -57,7 +57,7 @@ void modeListSetMenu(menu_t* menu)
     addSingleItemToMenu(menu, tCaseMode.modeName);
     addSingleItemToMenu(menu, danceMode.modeName);
     addSingleItemToMenu(menu, clockMode.modeName);
-    // addSingleItemToMenu(menu, gamepadMode.modeName);
+    addSingleItemToMenu(menu, gamepadMode.modeName);
     addSingleItemToMenu(menu, introMode.modeName);
     addSingleItemToMenu(menu, modeCredits.modeName);
 
