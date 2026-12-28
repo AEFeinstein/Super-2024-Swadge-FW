@@ -72,6 +72,10 @@ static void secretCharityEnterMode()
     setFrameRateUs(1000000 / 20); // set frame rate to 20fps
 
     scd = (secretCharityData_t*)heap_caps_calloc(1, sizeof(secretCharityData_t), MALLOC_CAP_8BIT);
+
+    scd->dudeWsgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(secretCharityDudes), sizeof(wsg_t), MALLOC_CAP_8BIT);
+    scd->textWsgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(secretCharityText), sizeof(wsg_t), MALLOC_CAP_8BIT);
+
     for (int i = 0; i < ARRAY_SIZE(secretCharityDudes); i++)
     {
         loadWsg(secretCharityDudes[i], &scd->dudeWsgs[i], true);
@@ -93,6 +97,8 @@ static void secretCharityExitMode()
         freeWsg(&scd->textWsgs[i]);
     }
 
+    heap_caps_free(scd->dudeWsgs);
+    heap_caps_free(scd->textWsgs);
     heap_caps_free(scd);
 }
 
