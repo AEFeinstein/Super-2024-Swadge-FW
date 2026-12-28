@@ -869,7 +869,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
         }
         case GS_PROPHECY_SUBMODE:
         {
-            setFrameRateUs(1000000 / FRAMERATE_GS); // 60fps 16666 30fps 3333 24 fps 41666
+            setFrameRateUs(1000000 / FRAMERATE_MOON); // 60fps 16666 30fps 3333 24 fps 41666
             gData->messageList        = prophecyList;
             gData->arr_size           = PROPHECY_COUNT;
             gData->onDialogueFinished = gs_enableFlightControls;
