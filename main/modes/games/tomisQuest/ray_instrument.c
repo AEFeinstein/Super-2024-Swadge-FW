@@ -63,7 +63,7 @@ void rayInstrumentCheckButtons(ray_t* ray)
     {
         if (evt.down)
         {
-            if (!ray->instrumentTutorial)
+            if (!ray->instrumentTutorial && !ray->instrumentSongPlaying)
             {
                 // Any button returns to the game if the tutorial isn't happening
                 raySwitchToScreen(RAY_GAME);
@@ -207,6 +207,7 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                     rayMode.fnDacCb = NULL;
 
                     // Play the song
+                    ray->instrumentSongPlaying = true;
                     if (ray->instrumentTutorial)
                     {
                         globalMidiPlayerPlaySongCb(&ray->song_lullaby_first, MIDI_BGM, songOver);
@@ -253,6 +254,10 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                     else if (str_zeldas_lullaby == ray->is.lastPlayedSong)
                     {
                         globalMidiPlayerPlaySongCb(&ray->song_zeldas_lullaby, MIDI_BGM, songOver);
+                    }
+                    else
+                    {
+                        songOver();
                     }
                     return;
                 }
@@ -528,4 +533,6 @@ static void songOver(void)
         // For non-tutorial, switch back to the game
         raySwitchToScreen(RAY_GAME);
     }
+
+    ray->instrumentSongPlaying = false;
 }
