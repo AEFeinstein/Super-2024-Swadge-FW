@@ -97,13 +97,11 @@ typedef struct
 typedef struct
 {
     ks_string strings[NUM_STRINGS];
-    vec_t tpJs;
+    linearTouch_t touch;
     int32_t stringColorTimer;
     const char* chordStr;
 
     uint16_t btnState;
-
-    bool tpTouched;
 
     led_t leds[CONFIG_NUM_LEDS];
     int32_t ledTimer;
@@ -239,7 +237,7 @@ static void ksEnterMode(void);
 static void ksExitMode(void);
 static void ksMainLoop(int64_t elapsedUs);
 static void ksBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
-static void ksDacCallback(uint8_t* samples, int16_t len);
+static void ksDacCallback(int16_t* samples, int16_t len);
 
 static void initKsString(ks_string* string, q24_8 frequency);
 static void deinitKsString(ks_string* string);
@@ -326,44 +324,34 @@ static void ksMainLoop(int64_t elapsedUs)
         ks->chordStr = gChords[ks->btnState].name;
     }
 
-    // Check touchpad events
-    int32_t angle, radius, intensity;
-    if (getTouchJoystick(&angle, &radius, &intensity))
+    linearTouch_t touches[2] = {0};
+    getTouchLinear(touches, ARRAY_SIZE(touches));
+    // Save last touchpad location
+    linearTouch_t lastTouch = ks->touch;
+    int32_t lastPosition    = 1023 - lastTouch.position;
+    ks->touch               = touches[1];
+    if (lastTouch.touched && ks->touch.touched)
     {
-        // Save last touchpad location
-        vec_t lastJs = ks->tpJs;
-        // Get current touchpad location
-        getTouchCartesian(angle, radius, &ks->tpJs.x, &ks->tpJs.y);
-        // If the touchpad was previously touched, we can compare points
-        if (ks->tpTouched)
+        int32_t position = 1023 - ks->touch.position;
+        // For each string
+        for (int sIdx = 0; sIdx < ARRAY_SIZE(ks->strings); sIdx++)
         {
-            // For each string
-            for (int sIdx = 0; sIdx < ARRAY_SIZE(ks->strings); sIdx++)
+            // If there is a note here
+            if (gChords[ks->btnState].notes[sIdx])
             {
-                // If there is a note here
-                if (gChords[ks->btnState].notes[sIdx])
+                // Check if a vertical crossing occurred
+                int16_t yc = ks->strings[sIdx].yCrossing;
+                if ((position > yc && lastPosition <= yc) || (position < yc && lastPosition >= yc))
                 {
-                    // Check if a vertical crossing occurred
-                    int16_t yc = ks->strings[sIdx].yCrossing;
-                    if ((ks->tpJs.y > yc && lastJs.y <= yc) || (ks->tpJs.y < yc && lastJs.y >= yc))
-                    {
-                        // Pluck the string
-                        deinitKsString(&ks->strings[sIdx]);
-                        initKsString(&ks->strings[sIdx], gChords[ks->btnState].notes[sIdx]);
-                        ks->strings[sIdx].color = c555;
+                    // Pluck the string
+                    deinitKsString(&ks->strings[sIdx]);
+                    initKsString(&ks->strings[sIdx], gChords[ks->btnState].notes[sIdx]);
+                    ks->strings[sIdx].color = c555;
 
-                        ks->leds[sIdx] = gChords[ks->btnState].color;
-                    }
+                    ks->leds[sIdx] = gChords[ks->btnState].color;
                 }
             }
         }
-        // Mark the touchpad as touched for next time
-        ks->tpTouched = true;
-    }
-    else
-    {
-        // Mark the touchpad as not touched
-        ks->tpTouched = false;
     }
 
     // Draw FPS
@@ -443,7 +431,7 @@ static void ksBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h,
  * @param samples The samples to write to
  * @param len The length of the samples to write
  */
-static void ksDacCallback(uint8_t* samples, int16_t len)
+static void ksDacCallback(int16_t* samples, int16_t len)
 {
     // Buffer to sum all string output
     uint16_t sumBuf[len];
@@ -469,7 +457,7 @@ static void ksDacCallback(uint8_t* samples, int16_t len)
     // Write to output buffer
     for (int i = 0; i < len; i++)
     {
-        samples[i] = sumBuf[i] / NUM_STRINGS;
+        samples[i] = sumBuf[i] / NUM_STRINGS * 128;
     }
 }
 
