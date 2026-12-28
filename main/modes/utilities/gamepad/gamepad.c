@@ -1633,7 +1633,7 @@ void gamepadNsReportStateToHost(void)
             {
                 // First clear all buttons on this side
                 gamepad->gpNsState.buttons &= ~(linearTouchMapNs[side][0] | linearTouchMapNs[side][1]
-                                              | linearTouchMapNs[side][2] | linearTouchMapNs[side][3]);
+                                                | linearTouchMapNs[side][2] | linearTouchMapNs[side][3]);
 
                 // If there is a touch
                 if (strips[side].touched)

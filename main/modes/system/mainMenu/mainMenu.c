@@ -399,15 +399,16 @@ static void mainMenuMainLoop(int64_t elapsedUs)
 #ifdef CONFIG_HARDWARE_FAIRY
 
     mainMenu->battStat = readBatteryStatus();
-    if (mainMenu->battStat.percent == 15 && mainMenu->powersaveToggled == false)  //once it hits this threshold, toggle the power conservation mode
+    if (mainMenu->battStat.percent == 15
+        && mainMenu->powersaveToggled == false) // once it hits this threshold, toggle the power conservation mode
     {
         trophyUpdate(&mainMenuTrophies[8], 1, 1);
-        
+
         menuPowerConservation(true);
-        mainMenu->powersaveToggled = true; //toggle true to prevent doing this every frame
-        
+        mainMenu->powersaveToggled = true; // toggle true to prevent doing this every frame
     }
-    if (mainMenu->battStat.percent >= 18 && mainMenu->powersaveToggled == true) //after powersaving mode has been run and it has been charged past 18%
+    if (mainMenu->battStat.percent >= 18
+        && mainMenu->powersaveToggled == true) // after powersaving mode has been run and it has been charged past 18%
     {
         menuPowerConservation(false);
         mainMenu->powersaveToggled = false;
@@ -489,7 +490,7 @@ static void fanfareFinishedCb(void)
 
 /**
  * @brief Callback for when menu items are selected
- *`
+ *
  * @param label The menu item that was selected or moved to
  * @param selected true if the item was selected, false if it was moved to
  * @param settingVal The value of the setting, if the menu item is a settings item
@@ -726,7 +727,7 @@ void menuPowerConservation(bool status)
 {
 #define MM_POWERSAVE_LED_KEY    "powersaverLED"
 #define MM_POWERSAVE_SCREEN_KEY "powersaverScrn"
-int32_t value = 0;
+    int32_t value = 0;
     if (status)
     {
         value = getLedBrightnessSetting();
@@ -739,13 +740,11 @@ int32_t value = 0;
     }
     else
     {
-    
-       readNvs32(MM_POWERSAVE_LED_KEY, &value);
-       setLedBrightness((uint8_t)value);
-       ESP_LOGI("MM","set led brightness to stored value");
+        readNvs32(MM_POWERSAVE_LED_KEY, &value);
+        setLedBrightness((uint8_t)value);
+        ESP_LOGI("MM", "set led brightness to stored value");
 
-       readNvs32(MM_POWERSAVE_SCREEN_KEY, &value);
-       setTFTBacklightBrightness((uint8_t)value);
-
+        readNvs32(MM_POWERSAVE_SCREEN_KEY, &value);
+        setTFTBacklightBrightness((uint8_t)value);
     }
 }

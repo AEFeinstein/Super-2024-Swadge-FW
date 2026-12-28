@@ -26,11 +26,11 @@
     // Fairy Rechargeable battery-monitor thresholds, measured using benchtop power supply @2.94V & 4.2V
     // This was the lowest the Swadge still functioned, i increased the numbers slightly for a buffer. Battery Datasheet
     // gives Minimum discharge cutoff @2.75V.
-    #define FAIRY_BATT_EMPTY_RAW     600
-    #define FAIRY_BATT_FULL_RAW      900
-    #define FAIRY_BATT_CHG_NOTIF_RAW 740 // corresponds to 5% SoC or 3.6V for the INR18650L22 battery; currently unused
-    #define FAIRY_BATT_CHG_NOTIF_PCT 5 // corresponds to 740 on ADC or 3.6V for the INR18650L22 battery
-    #define FAIRY_BATT_NUMSAMPLES_ADC 32 // define the number of adc samples required to determine battery level
+    #define FAIRY_BATT_EMPTY_RAW      600
+    #define FAIRY_BATT_FULL_RAW       900
+    #define FAIRY_BATT_CHG_NOTIF_RAW  740 // corresponds to 5% SoC or 3.6V for the INR18650L22 battery; currently unused
+    #define FAIRY_BATT_CHG_NOTIF_PCT  5   // corresponds to 740 on ADC or 3.6V for the INR18650L22 battery
+    #define FAIRY_BATT_NUMSAMPLES_ADC 32  // define the number of adc samples required to determine battery level
 
     // Bits returned by getCh32v003Chargemon()
     #define CH32_CHARGE_STANDBY (1u << 0)
@@ -245,10 +245,7 @@ batteryStatus_t readBatteryStatus(void)
     {
         status.lowState = false;
     }
-    else if (status.lowState == false)
-    {
-        //do nothing
-    }
+
 #else
 
     int measuredMv = -1;
