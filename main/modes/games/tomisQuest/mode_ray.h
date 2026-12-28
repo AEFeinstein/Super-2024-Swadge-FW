@@ -987,6 +987,7 @@ typedef struct rayGame
     uint32_t instrumentAutoPlayTimer; ///< A timer to auto-play the song in the tutorial
     uint32_t instrumentAutoPlayIdx;   ///< The index of the note in the song being auto-played
     rayInstrumentState_t is;          ///< The instrument state
+    bool instrumentSongPlaying;       ///< True if a song is being played after instrument input
 
     synthOscillator_t lOsc;            ///< An oscillator for the left touchpad
     synthOscillator_t rOsc;            ///< An oscillator for the right touchpad
