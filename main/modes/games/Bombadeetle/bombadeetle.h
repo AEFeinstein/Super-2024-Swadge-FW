@@ -139,6 +139,7 @@ typedef struct
     int8_t stageSelectIndex;
     int8_t stageSelectPageIndex;
 
+    uint32_t instructionsFlag;
     int8_t instructionsPage;
 
     int8_t bombadeetleMoveAmount;
@@ -182,6 +183,13 @@ typedef enum
     BT_TRACKLOOP,
     BT_NOTELEPORTS,
 } bombadeetleTrophyType;
+
+typedef enum{
+    BC_INSTRUCTIONS1,
+    BC_INSTRUCTIONS2,
+    BC_INSTRUCTIONS3,
+    BC_INSTRUCTIONS4,
+} bombadeetleInstructionsTrophy;
 
 
 extern const trophyData_t bombadeetleTrophies[];

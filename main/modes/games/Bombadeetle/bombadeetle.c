@@ -698,6 +698,32 @@ bool bombadeetleSaveLevelMax(void)
     return writeNamespaceNvs32(bombadeetleNVSNamespaceKey, bombadeetleNVSLevelMaxKey, bombadeetle->levelMax);
 }
 
+
+void bombadeetleUpdateLevelTrophy(void)
+{
+    bool drawTrophyUpdate = bombadeetle->levelMax % 5 == 0 || bombadeetle->levelMax == ARRAY_SIZE(bombadeetleLevels) - 1;
+    if (drawTrophyUpdate)
+    {
+        ESP_LOGI(TAG,"Show completion achievement");
+    }
+    trophyUpdate(&bombadeetleTrophies[BT_COMPLETE], bombadeetle->levelMax, drawTrophyUpdate);
+}
+
+void bombadeetleUpdateInstructionsTrophy(void)
+{
+    //Check bit flag
+    if(checkBitFlag(bombadeetle->instructionsFlag, bombadeetle->instructionsPage))
+    {
+        setBitFlag(&bombadeetle->instructionsFlag, bombadeetle->instructionsPage, false);
+    }
+    else
+    {
+        setBitFlag(&bombadeetle->instructionsFlag, bombadeetle->instructionsPage, true);
+    }
+    
+    trophySetChecklistTask(&bombadeetleTrophies[BT_INSTRUCTIONS], bombadeetle->instructionsPage, true, bombadeetle->instructionsPage == INSTRUCTIONS_COUNT - 1);
+}
+
 static void bombadeetleSwadgeMenuInit(void)
 {
     bombadeetle->menu = initMenu(bombadeetleMenuStr, bombadeetleMainMenuCb);
@@ -1456,6 +1482,8 @@ static void bombadeetleMenuLoop(int64_t elapsedUs)
                         break;
                     case 1:
                         bombadeetle->state = STATE_INSTRUCTIONS;
+                        bombadeetleUpdateInstructionsTrophy();
+                       
                         break;
                     default:
                         switchToSwadgeMode(&mainMenuMode);
@@ -1827,8 +1855,9 @@ static void bombadeetlePauseMenu(int64_t elapsedUs)
                 {
                     case 0:                    
                         bombadeetle->state = STATE_INSTRUCTIONS;
-                        trophyUpdate(&bombadeetleTrophies[BT_INSTRUCTIONS],  true, true);
 
+                        bombadeetleUpdateInstructionsTrophy();
+                        
                         break;
                     case 1:
                     
