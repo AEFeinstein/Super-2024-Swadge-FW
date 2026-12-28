@@ -710,7 +710,7 @@ void rayPlayerCheckTouch(ray_t* ray, uint32_t elapsedUs)
         {
             ray->ps.shieldTouched = true;
             ray->ps.shieldTimerUs = 500000;
-            ray->ps.shieldZone    = lPosition / 256;
+            ray->ps.shieldZone    = CLAMP(lPosition / 256, 0, 3);
 
             // Cancel any swords immediately
             ray->ps.swordAngle   = 0;
