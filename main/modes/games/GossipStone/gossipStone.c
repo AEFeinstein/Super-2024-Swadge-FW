@@ -152,7 +152,7 @@ static void gs_enterMode(void)
     loadMidiFile(TR_MOON_BOUNCE_MID, &gameData->midis[5], true);
     loadMidiFile(TR_MOON_ROCK_MID, &gameData->midis[6], true);
 
-    gameData->curTrack = 2;
+    gameData->curTrack = gs_randomInt(0, 2);
     globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
 
     wsgPaletteReset(&gameData->snowPal);
