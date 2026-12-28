@@ -21,6 +21,8 @@
 #define GS_ATTENDEE_MISERY_HS_NAMESPACE "TalkyRockyHS"
 #define GS_ATTENDEE_MISERY_HS_KEY       "misery"
 #define GS_ENLIGHTENED_ATTENDEES_HS_KEY "enlightened"
+#define FRAMERATE_GS                    18
+#define FRAMERATE_MOON                  30
 
 char gs_key_attendeesMisery[] = "attendeesMisery";
 char gs_key_gossipProgress[]  = "gossipProgress";
@@ -136,7 +138,7 @@ gs_gameData_t* gameData;
 
 static void gs_enterMode(void)
 {
-    setFrameRateUs(1000000 / 18); // 60fps 16666 30fps 3333 24 fps 41666
+    setFrameRateUs(1000000 / FRAMERATE_GS); // 60fps 16666 30fps 3333 24 fps 41666
 
     gameData = (gs_gameData_t*)heap_caps_calloc(1, sizeof(gs_gameData_t), MALLOC_CAP_8BIT);
 
@@ -150,7 +152,7 @@ static void gs_enterMode(void)
     loadMidiFile(TR_MOON_BOUNCE_MID, &gameData->midis[5], true);
     loadMidiFile(TR_MOON_ROCK_MID, &gameData->midis[6], true);
 
-    gameData->curTrack = gs_randomInt(0, 2);
+    gameData->curTrack = 2;
     globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
 
     wsgPaletteReset(&gameData->snowPal);
@@ -580,7 +582,7 @@ void gs_switchState(gs_submode_t submode)
 // Frees up any entities that are specific to the current submode
 void gs_submodeStateExit(void)
 {
-    setFrameRateUs(1000000 / 18); // 60fps 16666 30fps 3333 24 fps 41666
+    setFrameRateUs(1000000 / FRAMERATE_GS); // 60fps 16666 30fps 3333 24 fps 41666
     gs_populateMenu();
     // the default scene state INCLUDES stars, gossip, gossip stone, flame, tilemap
     node_t* curNode = (node_t*)gameData->entityManager.entities->last;
@@ -867,7 +869,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
         }
         case GS_PROPHECY_SUBMODE:
         {
-            setFrameRateUs(1000000 / 30); // 60fps 16666 30fps 3333 24 fps 41666
+            setFrameRateUs(1000000 / FRAMERATE_GS); // 60fps 16666 30fps 3333 24 fps 41666
             gData->messageList        = prophecyList;
             gData->arr_size           = PROPHECY_COUNT;
             gData->onDialogueFinished = gs_enableFlightControls;
@@ -927,7 +929,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
         }
         case GS_MOON_SUBMODE:
         {
-            setFrameRateUs(1000000 / 30); // 60fps 16666 30fps 3333 24 fps 41666
+            setFrameRateUs(1000000 / FRAMERATE_MOON); // 60fps 16666 30fps 3333 24 fps 41666
             gData->messageList = moonList;
             gData->arr_size    = MOON_COUNT;
 
