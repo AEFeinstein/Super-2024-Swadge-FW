@@ -882,6 +882,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             }
             // Don't save for each heart
             saveAfterObtain = false;
+            globalMidiPlayerPlaySong(&ray->sfx_heart, MIDI_SFX);
             break;
         }
         case OBJ_ITEM_MPOINT_1:
@@ -889,6 +890,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             ray->p.mpoints += 1;
             // Don't save for each mpoint
             saveAfterObtain = false;
+            globalMidiPlayerPlaySong(&ray->sfx_stupee, MIDI_SFX);
             break;
         }
         case OBJ_ITEM_MPOINT_5:
@@ -896,6 +898,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             ray->p.mpoints += 5;
             // Don't save for each mpoint
             saveAfterObtain = false;
+            globalMidiPlayerPlaySong(&ray->sfx_stupee, MIDI_SFX);
             break;
         }
         case OBJ_ITEM_MPOINT_10:
@@ -903,6 +906,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             ray->p.mpoints += 10;
             // Don't save for each mpoint
             saveAfterObtain = false;
+            globalMidiPlayerPlaySong(&ray->sfx_stupee, MIDI_SFX);
             break;
         }
         case OBJ_ITEM_MPOINT_20:
@@ -910,6 +914,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             ray->p.mpoints += 20;
             // Don't save for each mpoint
             saveAfterObtain = false;
+            globalMidiPlayerPlaySong(&ray->sfx_stupee, MIDI_SFX);
             break;
         }
         case OBJ_ITEM_R_KEY:
