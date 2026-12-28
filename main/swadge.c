@@ -295,6 +295,9 @@ static void swadgeModeEspNowSendCb(const uint8_t* mac_addr, esp_now_send_status_
 static void setSwadgeMode(void* swadgeMode);
 static void initOptionalPeripherals(void);
 static void dacCallback(int16_t* samples, int16_t len);
+#if CONFIG_SOC_CPU_CORES_NUM > 1
+static void i2s_task(void* arg);
+#endif
 
 //==============================================================================
 // Functions
@@ -518,6 +521,13 @@ void app_main(void)
 #endif
     initLeds(GPIO_LED, ledMirrorGpio, getLedBrightnessSetting());
 
+#if CONFIG_SOC_CPU_CORES_NUM > 1
+    // Create an I2S task on the second core when available
+    // For single-core systems, DAC initialization happens in initOptionalPeripherals()
+    TaskHandle_t i2sTaskHandle = NULL;
+    xTaskCreatePinnedToCore(i2s_task, "i2s_task", 4096, NULL, configMAX_PRIORITIES - 1, &i2sTaskHandle, 1);
+#endif
+
     // Initialize optional peripherals, depending on the mode's requests
     initOptionalPeripherals();
 
@@ -580,8 +590,11 @@ void app_main(void)
             }
         }
 
-        // Check if a DAC buffer needs to be filled
+#if CONFIG_SOC_CPU_CORES_NUM == 1
+        // For single-core ESPs, check if a DAC buffer needs to be filled
+        // Otherwise this happens in i2s_task
         dacPoll();
+#endif
 
         if (NO_WIFI != cSwadgeMode->wifiMode)
         {
@@ -741,15 +754,46 @@ void app_main(void)
     deinitSystem();
 }
 
+#if CONFIG_SOC_CPU_CORES_NUM > 1
+/**
+ * @brief Initialize I2C output and poll it in a forever loop
+ *
+ * @param arg Unused
+ */
+static void i2s_task(void* arg __attribute__((unused)))
+{
+    // Initialize I2S (called DAC for legacy reasons) and MIDI
+    initDac(GPIO_SPK, GPIO_SPK_SHDN, dacCallback);
+    setDacShutdown(false);
+    initGlobalMidiPlayer();
+
+    // Loop forever
+    while (true)
+    {
+        // Poll for audio
+        dacPoll();
+
+        // let the task breathe to not starve core 1
+        taskYIELD();
+    }
+}
+#endif
+
 /**
  * @brief Initialize optional hardware peripherals for this Swadge mode
+ *
+ * Note that single core ESPs use the DAC, while multi-core ESPs use I2S.
+ * I2S has no DMA contention with the ADC (like the DAC does), so both can run.
+ * I2S setup is handled in i2s_task()
  */
 static void initOptionalPeripherals(void)
 {
     // Init mic if it is used by the mode
     if (NULL != cSwadgeMode->fnAudioCallback)
     {
+#if CONFIG_SOC_CPU_CORES_NUM == 1
         setDacShutdown(true);
+#endif
 
         // Initialize and start the mic as a continuous ADC
         initMic(GPIO_MIC);
@@ -760,12 +804,14 @@ static void initOptionalPeripherals(void)
         // Otherwise initialize the battery monitor as a oneshot ADC
         initBattmon(GPIO_VMON);
 
+#if CONFIG_SOC_CPU_CORES_NUM == 1
         // Initialize sound output if there is no input
         // Initialize the speaker. The DAC uses the same DMA controller for continuous output,
         // so it can't be initialized at the same time as the microphone
         initDac(GPIO_SPK, GPIO_SPK_SHDN, dacCallback);
         setDacShutdown(false);
         initGlobalMidiPlayer();
+#endif
     }
 
     // Init esp-now if requested by the mode
@@ -1053,6 +1099,9 @@ void dacCallback(int16_t* samples, int16_t len)
 
 /**
  * @brief Enable the speaker (and battery monitor) and disable the microphone
+ *
+ * Note that this does not actually modify speaker behavior for multi-core systems.
+ * This is because the ADC and I2S don't have DMA contention
  */
 void switchToSpeaker(void)
 {
@@ -1060,10 +1109,12 @@ void switchToSpeaker(void)
     stopMic();
     deinitMic();
 
+#if CONFIG_SOC_CPU_CORES_NUM == 1
     // Start the speaker
     initDac(GPIO_SPK, GPIO_SPK_SHDN, dacCallback);
     setDacShutdown(false);
     initGlobalMidiPlayer();
+#endif
 
     // Start battery monitoring
     initBattmon(GPIO_VMON);
@@ -1071,18 +1122,22 @@ void switchToSpeaker(void)
 
 /**
  * @brief Enable the microphone and disable the speaker (and battery monitor)
+ *
+ * Note that this does not actually modify speaker behavior for multi-core systems.
+ * This is because the ADC and I2S don't have DMA contention
  */
 void switchToMicrophone(void)
 {
     // Stop battery monitoring
     deinitBattmon();
 
+#if CONFIG_SOC_CPU_CORES_NUM == 1
     // Stop the speaker
     globalMidiPlayerStop(true);
     deinitGlobalMidiPlayer();
     setDacShutdown(true);
     deinitDac();
-
+#endif
     // Reset the IIR
     samp_iir = 0;
 
