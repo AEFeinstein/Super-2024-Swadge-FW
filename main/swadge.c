@@ -706,6 +706,11 @@ void app_main(void)
             ch32v003RunBinaryAsset(DEEP_SLEEP_CFUN_BIN);
             // Don't start a specific mode when awoken
             pendingSwadgeMode = NULL;
+
+            // Clear Screen and LEDs
+            flushLeds();
+            fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c000);
+
             // Deinitialize everything (including the swadge mode)
             deinitSystem();
             powerDownPeripherals();
