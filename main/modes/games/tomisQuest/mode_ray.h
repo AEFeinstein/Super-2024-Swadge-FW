@@ -219,7 +219,7 @@ typedef enum __attribute__((packed))
     OBJ_ITEM_BOW             = (OBJ | ITEM | 4),
     OBJ_ITEM_BOOMERANG       = (OBJ | ITEM | 5),
     OBJ_ITEM_TURNTABLES      = (OBJ | ITEM | 6),
-    OBJ_ITEM_LULLABY         = (OBJ | ITEM | 7),
+    OBJ_ITEM_LULLABY_D1      = (OBJ | ITEM | 7),
     OBJ_ITEM_HEART           = (OBJ | ITEM | 8),
     OBJ_ITEM_MPOINT_1        = (OBJ | ITEM | 9),
     OBJ_ITEM_MPOINT_5        = (OBJ | ITEM | 10),
@@ -231,7 +231,7 @@ typedef enum __attribute__((packed))
     OBJ_ITEM_K_KEY           = (OBJ | ITEM | 16),
     OBJ_ITEM_HEART_CONTAINER = (OBJ | ITEM | 17),
     OBJ_ITEM_HEART_EMPTY     = (OBJ | ITEM | 18),
-    OBJ_ITEM_19              = (OBJ | ITEM | 19),
+    OBJ_ITEM_LULLABY_D3      = (OBJ | ITEM | 19),
     OBJ_ITEM_20              = (OBJ | ITEM | 20),
     OBJ_ITEM_21              = (OBJ | ITEM | 21),
     OBJ_ITEM_22              = (OBJ | ITEM | 22),
@@ -750,7 +750,8 @@ typedef struct
     bool haveBow;
     bool haveBoomerang;
     bool haveTurntables;
-    bool haveDoriasLullaby;
+    bool haveDoriasLullabyD1; // Get this after Dungeon 1 (how to play the song)
+    bool haveDoriasLullabyD3; // Get this after Dungeon 3 (know that it opens the fountain)
     bool haveMayorHouseTrigger;
     bool haveShopHeartHolder;
 } rayInventory_t;

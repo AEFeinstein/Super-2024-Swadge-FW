@@ -1458,14 +1458,15 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                     }
 
                     // Don't spawn permanent items if they're already in the inventory
-                    bool itemInInventory = ((type == OBJ_ITEM_EWI && ray->p.i.haveEwiOfTime) ||         //
-                                            (type == OBJ_ITEM_BOMB && ray->p.i.haveBombs) ||            //
-                                            (type == OBJ_ITEM_BOOTS && ray->p.i.haveJumpBoots) ||       //
-                                            (type == OBJ_ITEM_SHIELD && ray->p.i.haveShield) ||         //
-                                            (type == OBJ_ITEM_BOW && ray->p.i.haveBow) ||               //
-                                            (type == OBJ_ITEM_BOOMERANG && ray->p.i.haveBoomerang) ||   //
-                                            (type == OBJ_ITEM_TURNTABLES && ray->p.i.haveTurntables) || //
-                                            (type == OBJ_ITEM_LULLABY && ray->p.i.haveDoriasLullaby));
+                    bool itemInInventory = ((type == OBJ_ITEM_EWI && ray->p.i.haveEwiOfTime) ||              //
+                                            (type == OBJ_ITEM_BOMB && ray->p.i.haveBombs) ||                 //
+                                            (type == OBJ_ITEM_BOOTS && ray->p.i.haveJumpBoots) ||            //
+                                            (type == OBJ_ITEM_SHIELD && ray->p.i.haveShield) ||              //
+                                            (type == OBJ_ITEM_BOW && ray->p.i.haveBow) ||                    //
+                                            (type == OBJ_ITEM_BOOMERANG && ray->p.i.haveBoomerang) ||        //
+                                            (type == OBJ_ITEM_TURNTABLES && ray->p.i.haveTurntables) ||      //
+                                            (type == OBJ_ITEM_LULLABY_D1 && ray->p.i.haveDoriasLullabyD1) || //
+                                            (type == OBJ_ITEM_LULLABY_D3 && ray->p.i.haveDoriasLullabyD3));
 
                     // Check previous pickups too
                     for (int idx = 0; idx < ARRAY_SIZE(ray->p.i.items); idx++)

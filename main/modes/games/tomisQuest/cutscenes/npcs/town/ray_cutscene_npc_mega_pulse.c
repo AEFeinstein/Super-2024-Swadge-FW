@@ -61,7 +61,7 @@ void initNpcCutsceneMegaPulse(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_SAWTOOTH, "Well that's a good sign. At least I'm in the right world. I spent waaaay too much time in this kart-racing world. Got a cool trophy though!", false, 0, NULL);
     }
     // After getting turntables, before getting lullaby
-    else if (!ray->p.i.haveDoriasLullaby)
+    else if (!ray->p.i.haveDoriasLullabyD3)
     {
         addCutsceneLine(cutscene, CS_STYLE_MEGA_PULSE, "You again! Did you see Sunny? Man, I just missed her again, didn't I...", false, 0, NULL);
     }

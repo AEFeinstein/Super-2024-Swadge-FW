@@ -62,16 +62,17 @@ bool initializePlayer(ray_t* ray)
         ray->p.health    = GAME_START_HEALTH;
 
         // Uncomment to start with all items for testing
-        // ray->p.i.haveEwiOfTime     = true;
-        // ray->p.i.haveBombs         = true;
-        // ray->p.i.haveJumpBoots     = true;
-        // ray->p.i.haveShield        = true;
-        // ray->p.i.haveBow           = true;
-        // ray->p.i.haveBoomerang     = true;
-        // ray->p.i.haveTurntables    = true;
-        // ray->p.i.haveDoriasLullaby = true;
-        // ray->p.drawGame            = true;
-        // ray->p.cutsceneViewed      = 0xFFFFFFFF;
+        // ray->p.i.haveEwiOfTime       = true;
+        // ray->p.i.haveBombs           = true;
+        // ray->p.i.haveJumpBoots       = true;
+        // ray->p.i.haveShield          = true;
+        // ray->p.i.haveBow             = true;
+        // ray->p.i.haveBoomerang       = true;
+        // ray->p.i.haveTurntables      = true;
+        // ray->p.i.haveDoriasLullabyD1 = true;
+        // ray->p.i.haveDoriasLullabyD3 = true;
+        // ray->p.drawGame              = true;
+        // ray->p.cutsceneViewed        = 0xFFFFFFFF;
     }
     else
     {
@@ -874,9 +875,14 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             inventory->haveTurntables = true;
             break;
         }
-        case OBJ_ITEM_LULLABY:
+        case OBJ_ITEM_LULLABY_D1:
         {
-            inventory->haveDoriasLullaby = true;
+            inventory->haveDoriasLullabyD1 = true;
+            break;
+        }
+        case OBJ_ITEM_LULLABY_D3:
+        {
+            inventory->haveDoriasLullabyD3 = true;
             break;
         }
         case OBJ_ITEM_HEART:

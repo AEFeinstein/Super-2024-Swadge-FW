@@ -49,7 +49,7 @@ void initNpcCutsceneCho(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_CHO, "Well, guess we'll never know. I lost my gear again. Why does this always happen to me?", false, 0, NULL);
     }
     // After getting turntables, before getting lullaby
-    else if (!ray->p.i.haveDoriasLullaby)
+    else if (!ray->p.i.haveDoriasLullabyD3)
     {
         addCutsceneLine(cutscene, CS_STYLE_CHO, "Seems like you're getting stronger. Nearly ready to tackle the next Dungeon, eh?", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "I think so...", false, TOMI_EMBARRASSED, NULL);

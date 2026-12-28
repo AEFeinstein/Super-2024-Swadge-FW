@@ -59,7 +59,7 @@ void initNpcCutsceneDacc(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_DACC, "Hmph, she doesn't look any stronger to me...", false, 0, NULL);
     }
     // After getting turntables, before getting lullaby
-    else if (!ray->p.i.haveDoriasLullaby)
+    else if (!ray->p.i.haveDoriasLullabyD3)
     {
         addCutsceneLine(cutscene, CS_STYLE_DACC, "Heh, Tomi's back once again. She's clearly lost.", false, 0, NULL);
     }

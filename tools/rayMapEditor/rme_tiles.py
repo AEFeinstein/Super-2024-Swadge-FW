@@ -165,7 +165,7 @@ class tileType(Enum):
     OBJ_ITEM_BOW = OBJ | ITEM | 4
     OBJ_ITEM_BOOMERANG = OBJ | ITEM | 5
     OBJ_ITEM_TURNTABLES = OBJ | ITEM | 6
-    OBJ_ITEM_LULLABY = OBJ | ITEM | 7
+    OBJ_ITEM_LULLABY_D1 = OBJ | ITEM | 7
     OBJ_ITEM_HEART = OBJ | ITEM | 8
     OBJ_ITEM_MPOINT_1 = OBJ | ITEM | 9
     OBJ_ITEM_MPOINT_5 = OBJ | ITEM | 10
@@ -177,7 +177,7 @@ class tileType(Enum):
     OBJ_ITEM_K_KEY = OBJ | ITEM | 16
     OBJ_ITEM_HEART_CONTAINER = OBJ | ITEM | 17
     OBJ_ITEM_HEART_EMPTY = OBJ | ITEM | 18
-    OBJ_ITEM_19 = OBJ | ITEM | 19
+    OBJ_ITEM_LULLABY_D3 = OBJ | ITEM | 19
     OBJ_ITEM_20 = OBJ | ITEM | 20
     OBJ_ITEM_21 = OBJ | ITEM | 21
     OBJ_ITEM_22 = OBJ | ITEM | 22
@@ -374,7 +374,8 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ITEM_BOW,
         tileType.OBJ_ITEM_BOOMERANG,
         tileType.OBJ_ITEM_TURNTABLES,
-        tileType.OBJ_ITEM_LULLABY,
+        tileType.OBJ_ITEM_LULLABY_D1,
+        tileType.OBJ_ITEM_LULLABY_D3,
         tileType.OBJ_ITEM_HEART,
         tileType.OBJ_ITEM_MPOINT_1,
         tileType.OBJ_ITEM_MPOINT_5,
@@ -386,7 +387,6 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ITEM_K_KEY,
         tileType.OBJ_ITEM_HEART_CONTAINER,
         tileType.OBJ_ITEM_HEART_EMPTY,
-        tileType.OBJ_ITEM_19,
         tileType.OBJ_ITEM_20,
         tileType.OBJ_ITEM_21,
         tileType.OBJ_ITEM_22,
