@@ -6,6 +6,7 @@
 #include "profileModeData.h"
 
 #include "mainMenu.h"
+#include "portableDance.h"
 
 //==============================================================================
 // Defines
@@ -36,64 +37,101 @@ const char pmModeName[] = "Repulse mode";
 
 const char marquee[] = "PLAY SWADGE GAMES   - - -   PRESS MENU   - - -   DISCOVER YOURSELF   - - -";
 
-static const profile_t profileList[]
-    = {{
-           .name      = "Jeremy Stintzcum",
-           .username  = "Johnny Wycliffe",
-           .modes     = {"Fairy Collection", "Gotta Go!", "Profiles"},
-           .modeRoles = {"Primary Dev", "Dev, Artist", "Dev"},
-           .hobbies   = {"Writing", "Cosplay", "Game Dev", "Cars"},
-           .desc  = "A very not humble man who has way too many hobbies and can't stop making fun little games for the "
-                    "swadge when he really should be working on his own game, or his book, or his car, or-",
-           .quote = "'Two possibilities exist: either we are alone in the Universe or we are not. Both are equally "
-                    "terrifying.' - Arthur C. Clark",
-           .song  = "I Sat By the Ocean - Queens of the Stone Age",
-           .sMedia        = "Insta: @condenseroverflow",
-           .bgCol         = c121,
-           .textHighlight = c433,
-           .textCol       = c454,
-           .img[0]        = J_STINTZCUM_PROFILE_1_WSG,
-           .img[1]        = J_STINTZCUM_PROFILE_2_WSG,
-           .img[2]        = J_STINTZCUM_PROFILE_3_WSG,
-           .img[3]        = CALLIOPE_PROFILE_WSG,
-       },
-       {
-           .name     = "James Albracht",
-           .username = "DebrisHauler",
-           .modes
-           = {"Intro animation", "Tutorial pong", "Talky Rocky", "Light Dances", "Jukebox", "Fairy Collection Mode"},
-           .modeRoles     = {"Dev", "Dev, Artist", "Dev, Artist", "Dev", "Dev", "Artist"},
-           .hobbies       = {"Violin", "Game dev", "Running", "VR"},
-           .desc          = "Orchestra and Swadge lyfe",
-           .quote         = "'But it is one thing to read about dragons and another to meet them.' - Ursula K. Le Guin",
-           .song          = "On Green Dolphin Street - Turtle Island String Quartet",
-           .sMedia        = "BSKY: @DebrisHauler.itch.io",
-           .bgCol         = c112,
-           .textCol       = c355,
-           .textHighlight = c555,
-           .img[0]        = JAMES_PROFILE_1_WSG,
-           .img[1]        = JAMES_PROFILE_3_WSG,
-           .img[2]        = JAMES_PROFILE_2_WSG,
-           .img[3]        = NO_IMG_SET,
-       },
-       {
-           .name          = "Emily A.",
-           .username      = "TheLegendOfEmily",
-           .modes         = {"Hey, Listen", "PCB Dev", "Secret Charity", "Fairy Collection"},
-           .modeRoles     = {"Dev", "Dept. Head", "Dev, Artist", "Artist"},
-           .hobbies       = {"Ice Hockey", "Cosplay", "Motorcycles"},
-           .desc          = "THE John MAGFest!",
-           .quote         = "'The most important words a man can say are, 'I will do better'.' - Dalinar Kholin",
-           .song          = "Hypnosis - Sleep Token",
-           .sMedia        = "@TheLegendOfEmily",
-           .bgCol         = c525,
-           .textCol       = c313,
-           .textHighlight = c202,
-           .img[0]        = EMILY_PROFILE_1_WSG,
-           .img[1]        = EMILY_PROFILE_2_WSG,
-           .img[2]        = EMILY_PROFILE_3_WSG,
-           .img[3]        = EMILY_PET_WSG,
-       }};
+static const profile_t profileList[] = {
+    {
+        .name      = "Jeremy Stintzcum",
+        .username  = "Johnny Wycliffe",
+        .modes     = {"Fairy Collection", "Gotta Go!", "Profiles"},
+        .modeRoles = {"Primary Dev", "Dev, Artist", "Dev"},
+        .hobbies   = {"Writing", "Cosplay", "Game Dev", "Cars"},
+        .desc   = "A very not humble man who has way too many hobbies and can't stop making fun little games for the "
+                  "swadge when he really should be working on his own game, or his book, or his car, or-",
+        .quote  = "'Two possibilities exist: either we are alone in the Universe or we are not. Both are equally "
+                  "terrifying.' - Arthur C. Clark",
+        .song   = "I Sat By the Ocean - Queens of the Stone Age",
+        .sMedia = "Insta: @condenseroverflow",
+        .bgCol  = c121,
+        .textHighlight = c433,
+        .textCol       = c454,
+        .img[0]        = J_STINTZCUM_PROFILE_1_WSG,
+        .img[1]        = J_STINTZCUM_PROFILE_2_WSG,
+        .img[2]        = J_STINTZCUM_PROFILE_3_WSG,
+        .img[3]        = CALLIOPE_PROFILE_WSG,
+    },
+    {
+        .name     = "James Albracht",
+        .username = "DebrisHauler",
+        .modes
+        = {"Intro animation", "Tutorial pong", "Talky Rocky", "Light Dances", "Jukebox", "Fairy Collection Mode"},
+        .modeRoles     = {"Dev", "Dev, Artist", "Dev, Artist", "Dev", "Dev", "Artist"},
+        .hobbies       = {"Violin", "Game dev", "Running", "VR"},
+        .desc          = "Orchestra and Swadge lyfe",
+        .quote         = "'But it is one thing to read about dragons and another to meet them.' - Ursula K. Le Guin",
+        .song          = "On Green Dolphin Street - Turtle Island String Quartet",
+        .sMedia        = "BSKY: @DebrisHauler.itch.io",
+        .bgCol         = c112,
+        .textCol       = c355,
+        .textHighlight = c555,
+        .img[0]        = JAMES_PROFILE_1_WSG,
+        .img[1]        = JAMES_PROFILE_3_WSG,
+        .img[2]        = JAMES_PROFILE_2_WSG,
+        .img[3]        = NO_IMG_SET,
+    },
+    {
+        .name          = "Emily A.",
+        .username      = "TheLegendOfEmily",
+        .modes         = {"Hey, Listen", "PCB Dev", "Secret Charity", "Fairy Collection"},
+        .modeRoles     = {"Dev", "Dept. Head", "Dev, Artist", "Artist"},
+        .hobbies       = {"Ice Hockey", "Cosplay", "Motorcycles"},
+        .desc          = "THE John MAGFest!",
+        .quote         = "'The most important words a man can say are, 'I will do better'.' - Dalinar Kholin",
+        .song          = "Hypnosis - Sleep Token",
+        .sMedia        = "@TheLegendOfEmily",
+        .bgCol         = c525,
+        .textCol       = c313,
+        .textHighlight = c202,
+        .img[0]        = EMILY_PROFILE_1_WSG,
+        .img[1]        = EMILY_PROFILE_2_WSG,
+        .img[2]        = EMILY_PROFILE_3_WSG,
+        .img[3]        = EMILY_PET_WSG,
+    },
+    {
+        .name          = "Joe Newman",
+        .username      = "Newmajoe",
+        .modes         = {"Tomi's Quest", "Talky Rocky", "Tutorial"},
+        .modeRoles     = {"Sound Design","Sound Design","Sound Design"},
+        .hobbies       = {},
+        .desc          = "Go see Joe play with the Goronsemble, Powerglove Orchestra, Neostalgics and Carington Swing!",
+        .quote         = NULL,
+        .song          = NULL,
+        .sMedia        = NULL,
+        .bgCol         = c111,
+        .textCol       = c444,
+        .textHighlight = c540,
+        .img[0]        = NEWMAJOE_1_WSG,
+        .img[1]        = NO_IMG_SET,
+        .img[2]        = NEWMAJOE_2_WSG,
+        .img[3]        = NO_IMG_SET,
+    },
+    {
+        .name          = "Alex Podgorski",
+        .username      = "M_Gargantua",
+        .modes         = {"Swadge Electronics"},
+        .modeRoles     = {"Hardware"},
+        .hobbies       = {"Electronics", "DIY", "Snowboarding"},
+        .desc          = "All the games I play resemble spreadsheets. Says a lot about me.",
+        .quote         = "'Freedom is a pure idea. It occurs spontaneously and without instruction.' - Nemik",
+        .song          = "Hold Your Color bi-polar Mix - Pendulum",
+        .sMedia        = "@M_Gargantua",
+        .bgCol         = c344,
+        .textCol       = c410,
+        .textHighlight = c300,
+        .img[0]        = ALEX_P_1_WSG,
+        .img[1]        = ALEX_P_2_WSG,
+        .img[2]        = ALEX_P_3_WSG,
+        .img[3]        = ALEX_P_PET_WSG,
+    }
+};
 
 //==============================================================================
 // Structs
@@ -114,6 +152,9 @@ typedef struct
     int64_t timeSinceInput;
     int64_t scrollTimer;
     int64_t timeSinceEnd;
+
+    // LEDs
+    portableDance_t* portableDances;
 } pmData_t;
 
 //==============================================================================
@@ -162,10 +203,12 @@ static void pmEnterMode(void)
             }
         }
     }
+    pmd->portableDances = initPortableDance(NULL);
 }
 
 static void pmExitMode(void)
 {
+    freePortableDance(pmd->portableDances);
     for (int idx = 0; idx < ARRAY_SIZE(profileList); idx++)
     {
         freeWsg(&pmd->imgs[idx * PM_NUM_IMAGES]);
@@ -229,7 +272,7 @@ static void pmMainLoop(int64_t elapsedUs)
         {
             continue;
         }
-        snprintf(buffer, sizeof(buffer), "%s as a %s", profileList[pmd->selection].modes[i],
+        snprintf(buffer, sizeof(buffer), "%s, %s", profileList[pmd->selection].modes[i],
                  profileList[pmd->selection].modeRoles[i]);
         drawText(getSysFont(), profileList[pmd->selection].textCol, buffer, X_PADDING, height);
         height += getSysFont()->height + Y_LINE_BUFFER;
@@ -375,6 +418,7 @@ static void pmMainLoop(int64_t elapsedUs)
                 pmd->timeSinceEnd   = 0;
                 pmd->scrollTimer    = 0;
                 pmd->scroll         = 0;
+                portableDanceNext(pmd->portableDances);
             }
             else
             {
