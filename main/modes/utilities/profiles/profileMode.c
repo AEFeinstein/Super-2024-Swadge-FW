@@ -23,6 +23,11 @@
 #define DESC_BOX_MAX    96
 #define DESC_BOX_BORDER 2
 
+// Timers
+#define INPUT_DELAY  5000000
+#define SCROLL_DELAY (1000000 / 30) // Second / Pixels
+#define END_DELAY    5000000
+
 //==============================================================================
 // Consts
 //==============================================================================
@@ -63,12 +68,12 @@ static const profile_t profileList[]
            .quote         = "'But it is one thing to read about dragons and another to meet them.' - Ursula K. Le Guin",
            .song          = "On Green Dolphin Street - Turtle Island String Quartet",
            .sMedia        = "BSKY: @DebrisHauler.itch.io",
-           .bgCol         = c000,
-           .textCol       = c555,
-           .textHighlight = c550,
-           .img[0]        = NO_IMG_SET,
-           .img[1]        = NO_IMG_SET,
-           .img[2]        = NO_IMG_SET,
+           .bgCol         = c112,
+           .textCol       = c355,
+           .textHighlight = c555,
+           .img[0]        = JAMES_PROFILE_1_WSG,
+           .img[1]        = JAMES_PROFILE_3_WSG,
+           .img[2]        = JAMES_PROFILE_2_WSG,
            .img[3]        = NO_IMG_SET,
        },
        {
@@ -104,6 +109,11 @@ typedef struct
     int scroll;
     int marqueeStep;
     int32_t timer;
+
+    // Auto Scroll
+    int64_t timeSinceInput;
+    int64_t scrollTimer;
+    int64_t timeSinceEnd;
 } pmData_t;
 
 //==============================================================================
@@ -296,7 +306,7 @@ static void pmMainLoop(int64_t elapsedUs)
     height += pmd->imgs[pmd->selection * PM_NUM_IMAGES + 3].h + Y_BUFFER;
 
     // Additional padding
-    height += TFT_HEIGHT /2;
+    height += TFT_HEIGHT / 2;
 
     // Marquee
     drawRectFilled(0, 0, TFT_WIDTH, getSysFont()->height + 2 * MARQUEE_Y, profileList[pmd->selection].bgCol);
@@ -310,12 +320,13 @@ static void pmMainLoop(int64_t elapsedUs)
     {
         if (evt.down)
         {
+            pmd->timeSinceInput = 0;
             if (evt.button & PB_LEFT)
             {
                 pmd->selection--;
                 if (pmd->selection < 0)
                 {
-                    pmd->selection = 0;
+                    pmd->selection = ARRAY_SIZE(profileList) - 1;
                 }
                 pmd->scroll = 0;
             }
@@ -324,7 +335,7 @@ static void pmMainLoop(int64_t elapsedUs)
                 pmd->selection++;
                 if (pmd->selection >= ARRAY_SIZE(profileList))
                 {
-                    pmd->selection = ARRAY_SIZE(profileList) - 1;
+                    pmd->selection = 0;
                 }
                 pmd->scroll = 0;
             }
@@ -344,10 +355,39 @@ static void pmMainLoop(int64_t elapsedUs)
                     pmd->scroll = height;
                 }
             }
-            else if (evt.button & PB_START)
+            else if (evt.button & PB_START || evt.button & PB_B || evt.button & PB_SELECT)
             {
                 switchToSwadgeMode(&mainMenuMode);
             }
         }
+    }
+
+    // Auto Scroll
+    if (pmd->timeSinceInput >= INPUT_DELAY)
+    {
+        if (height < pmd->scroll)
+        {
+            if (pmd->timeSinceEnd >= END_DELAY)
+            {
+                pmd->selection++;
+                pmd->selection %= ARRAY_SIZE(profileList);
+                pmd->timeSinceInput = 0;
+                pmd->timeSinceEnd = 0;
+                pmd->scrollTimer = 0;
+                pmd->scroll = 0;
+            }
+            else 
+            {
+                pmd->timeSinceEnd += elapsedUs;
+            }
+        }
+        else
+        {
+            RUN_TIMER_EVERY(pmd->scrollTimer, SCROLL_DELAY, elapsedUs, pmd->scroll++;);
+        }
+    }
+    else
+    {
+        pmd->timeSinceInput += elapsedUs;
     }
 }
