@@ -26,12 +26,12 @@ class tileType(Enum):
     BG_FLOOR_GRASS = BG | FLOOR | 1
     BG_FLOOR_DUNGEON = BG | FLOOR | 2
     BG_FLOOR_TOWN = BG | FLOOR | 3
-    BG_FLOOR_4 = BG | FLOOR | 4
-    BG_FLOOR_5 = BG | FLOOR | 5
-    BG_FLOOR_6 = BG | FLOOR | 6
-    BG_FLOOR_7 = BG | FLOOR | 7
-    BG_FLOOR_8 = BG | FLOOR | 8
-    BG_FLOOR_9 = BG | FLOOR | 9
+    BG_FLOOR_F1 = BG | FLOOR | 4
+    BG_FLOOR_F2 = BG | FLOOR | 5
+    BG_FLOOR_F3 = BG | FLOOR | 6
+    BG_FLOOR_F4 = BG | FLOOR | 7
+    BG_FLOOR_F5 = BG | FLOOR | 8
+    BG_FLOOR_F6 = BG | FLOOR | 9
     BG_FLOOR_10 = BG | FLOOR | 10
     BG_FLOOR_11 = BG | FLOOR | 11
     BG_FLOOR_12 = BG | FLOOR | 12
@@ -238,7 +238,7 @@ class tileType(Enum):
     OBJ_SCENERY_STATUE = OBJ | SCENERY | 11
     OBJ_SCENERY_CRYSTAL = OBJ | SCENERY | 12
     OBJ_SCENERY_TOMBSTONE = OBJ | SCENERY | 13
-    OBJ_SCENERY_FLOWER_1 = OBJ | SCENERY | 14
+    OBJ_SCENERY_14 = OBJ | SCENERY | 14
     OBJ_SCENERY_HOUSE = OBJ | SCENERY | 15
     OBJ_SCENERY_GREAT_FAIRY = OBJ | SCENERY | 16
     OBJ_SCENERY_GREAT_FAIRIES = OBJ | SCENERY | 17
@@ -246,11 +246,11 @@ class tileType(Enum):
     OBJ_SCENERY_SM_FOUNTAIN_R = OBJ | SCENERY | 19
     OBJ_SCENERY_CAVE_2 = OBJ | SCENERY | 20
     OBJ_SCENERY_CAVE_3 = OBJ | SCENERY | 21
-    OBJ_SCENERY_FLOWER_2 = OBJ | SCENERY | 22
-    OBJ_SCENERY_FLOWER_3 = OBJ | SCENERY | 23
-    OBJ_SCENERY_FLOWER_4 = OBJ | SCENERY | 24
-    OBJ_SCENERY_FLOWER_5 = OBJ | SCENERY | 25
-    OBJ_SCENERY_FLOWER_6 = OBJ | SCENERY | 26
+    OBJ_SCENERY_22 = OBJ | SCENERY | 22
+    OBJ_SCENERY_23 = OBJ | SCENERY | 23
+    OBJ_SCENERY_24 = OBJ | SCENERY | 24
+    OBJ_SCENERY_25 = OBJ | SCENERY | 25
+    OBJ_SCENERY_26 = OBJ | SCENERY | 26
     OBJ_SCENERY_27 = OBJ | SCENERY | 27
     OBJ_SCENERY_28 = OBJ | SCENERY | 28
     OBJ_SCENERY_29 = OBJ | SCENERY | 29
@@ -264,12 +264,12 @@ bgTiles: list[list[tileType]] = [
         tileType.BG_FLOOR_GRASS,
         tileType.BG_FLOOR_DUNGEON,
         tileType.BG_FLOOR_TOWN,
-        tileType.BG_FLOOR_4,
-        tileType.BG_FLOOR_5,
-        tileType.BG_FLOOR_6,
-        tileType.BG_FLOOR_7,
-        tileType.BG_FLOOR_8,
-        tileType.BG_FLOOR_9,
+        tileType.BG_FLOOR_F1,
+        tileType.BG_FLOOR_F2,
+        tileType.BG_FLOOR_F3,
+        tileType.BG_FLOOR_F4,
+        tileType.BG_FLOOR_F5,
+        tileType.BG_FLOOR_F6,
         tileType.BG_FLOOR_10,
         tileType.BG_FLOOR_11,
         tileType.BG_FLOOR_12,
@@ -453,16 +453,16 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_SCENERY_STATUE,
         tileType.OBJ_SCENERY_CRYSTAL,
         tileType.OBJ_SCENERY_TOMBSTONE,
-        tileType.OBJ_SCENERY_FLOWER_1,
-        tileType.OBJ_SCENERY_FLOWER_2,
-        tileType.OBJ_SCENERY_FLOWER_3,
-        tileType.OBJ_SCENERY_FLOWER_4,
-        tileType.OBJ_SCENERY_FLOWER_5,
-        tileType.OBJ_SCENERY_FLOWER_6,
         tileType.OBJ_SCENERY_GREAT_FAIRY,
         tileType.OBJ_SCENERY_GREAT_FAIRIES,
         tileType.OBJ_SCENERY_SM_FOUNTAIN_L,
         tileType.OBJ_SCENERY_SM_FOUNTAIN_R,
+        tileType.OBJ_SCENERY_14,
+        tileType.OBJ_SCENERY_22,
+        tileType.OBJ_SCENERY_23,
+        tileType.OBJ_SCENERY_24,
+        tileType.OBJ_SCENERY_25,
+        tileType.OBJ_SCENERY_26,
         tileType.OBJ_SCENERY_27,
         tileType.OBJ_SCENERY_28,
         tileType.OBJ_SCENERY_29,
