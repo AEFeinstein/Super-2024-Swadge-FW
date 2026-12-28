@@ -49,6 +49,9 @@ typedef enum
     R_P_XRAY                      = 33,
     TQM_TREASURE_GET              = 34,
     R_GAME_OVER                   = 35,
+    TQM_STUPEE_GET                = 36,
+    TQM_HEART_GET                 = 37,
+    TQM_GEM_HIT                   = 38,
 } scriptBgm_t;
 
 static bool checkScriptId(ray_t* ray, list_t* scriptList, int32_t id, wsg_t* portrait);
@@ -505,6 +508,21 @@ void loadScripts(ray_t* ray, const uint8_t* fileData, uint32_t fileSize, uint32_
                     case R_GAME_OVER:
                     {
                         file = R_GAME_OVER_MID;
+                        break;
+                    }
+                    case TQM_STUPEE_GET:
+                    {
+                        file = TQM_STUPEE_GET_MID;
+                        break;
+                    }
+                    case TQM_HEART_GET:
+                    {
+                        file = TQM_HEART_GET_MID;
+                        break;
+                    }
+                    case TQM_GEM_HIT:
+                    {
+                        file = TQM_GEM_HIT_MID;
                         break;
                     }
                 }
@@ -1672,6 +1690,21 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                 case R_GAME_OVER_MID:
                 {
                     sfx = &ray->sfx_game_over;
+                    break;
+                }
+                case TQM_STUPEE_GET_MID:
+                {
+                    sfx = &ray->sfx_stupee;
+                    break;
+                }
+                case TQM_HEART_GET_MID:
+                {
+                    sfx = &ray->sfx_heart;
+                    break;
+                }
+                case TQM_GEM_HIT_MID:
+                {
+                    sfx = &ray->sfx_gem_hit;
                     break;
                 }
                 default:

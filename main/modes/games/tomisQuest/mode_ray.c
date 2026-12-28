@@ -305,6 +305,9 @@ static void rayEnterMode(void)
     loadMidiFile(R_P_XRAY_MID, &ray->sfx_p_boomerang, true);
     loadMidiFile(TQM_TREASURE_GET_MID, &ray->sfx_item_get, true);
     loadMidiFile(R_GAME_OVER_MID, &ray->sfx_game_over, true);
+    loadMidiFile(TQM_STUPEE_GET_MID, &ray->sfx_stupee, true);
+    loadMidiFile(TQM_HEART_GET_MID, &ray->sfx_heart, true);
+    loadMidiFile(TQM_GEM_HIT_MID, &ray->sfx_gem_hit, true);
 
     loadMidiFile(TQM_DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, true);
     loadMidiFile(TQM_DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, true);
@@ -375,6 +378,9 @@ static void rayExitMode(void)
     unloadMidiFile(&ray->sfx_p_boomerang);
     unloadMidiFile(&ray->sfx_item_get);
     unloadMidiFile(&ray->sfx_game_over);
+    unloadMidiFile(&ray->sfx_stupee);
+    unloadMidiFile(&ray->sfx_heart);
+    unloadMidiFile(&ray->sfx_gem_hit);
 
     unloadMidiFile(&ray->song_lullaby_first);
     unloadMidiFile(&ray->song_lullaby_short);
