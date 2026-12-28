@@ -794,8 +794,8 @@ static bool setVoiceTimbre(midiVoice_t* voice, const midiTimbre_t* timbre)
         {
             voice->type = VOICE_WAVE_FUNC;
             swSynthInitOscillator(&voice->wave.oscillator, SHAPE_NOISE, 0, 0);
-            voice->envelope = timbre->envelope;
-            voice->reverbSend             = timbre->effects.reverb;
+            voice->envelope   = timbre->envelope;
+            voice->reverbSend = timbre->effects.reverb;
             break;
         }
 

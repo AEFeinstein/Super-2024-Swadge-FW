@@ -372,11 +372,11 @@ static void pmMainLoop(int64_t elapsedUs)
                 pmd->selection++;
                 pmd->selection %= ARRAY_SIZE(profileList);
                 pmd->timeSinceInput = 0;
-                pmd->timeSinceEnd = 0;
-                pmd->scrollTimer = 0;
-                pmd->scroll = 0;
+                pmd->timeSinceEnd   = 0;
+                pmd->scrollTimer    = 0;
+                pmd->scroll         = 0;
             }
-            else 
+            else
             {
                 pmd->timeSinceEnd += elapsedUs;
             }

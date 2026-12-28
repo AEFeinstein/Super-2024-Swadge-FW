@@ -2,8 +2,8 @@
 
 #include "cnfs.h"
 
-#define PM_NUM_IMAGES 4
-#define PM_NUM_MODES 6
+#define PM_NUM_IMAGES  4
+#define PM_NUM_MODES   6
 #define PM_NUM_HOBBIES 4
 
 typedef struct
