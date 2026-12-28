@@ -1,6 +1,5 @@
 #include "theremin.h"
 
-#include "mainMenu.h"
 #include "swadge.h"
 #include "waveTables.h"
 #include "thereminWaveforms.h"
@@ -515,7 +514,7 @@ static void thereminMainLoop(int64_t elapsedUs)
             int32_t volumeTarget;
             if (theremin->volumeTouch.touched)
             {
-                volumeTarget = 1023 - theremin->volumeTouch.position;
+                volumeTarget = CLAMP(1023 - theremin->volumeTouch.position, 0, 1023);
             }
             else
             {
@@ -527,7 +526,7 @@ static void thereminMainLoop(int64_t elapsedUs)
             int32_t pitchTarget;
             if (theremin->pitchTouch.touched)
             {
-                pitchTarget = 1023 - theremin->pitchTouch.position;
+                pitchTarget = CLAMP(1023 - theremin->pitchTouch.position, 0, 1023);
             }
             else
             {
