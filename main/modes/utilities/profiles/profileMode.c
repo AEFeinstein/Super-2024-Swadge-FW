@@ -32,7 +32,7 @@
 // Consts
 //==============================================================================
 
-const char pmModeName[] = "Dev Profiles";
+const char pmModeName[] = "Repulse mode";
 
 const char marquee[] = "PLAY SWADGE GAMES   - - -   PRESS MENU   - - -   DISCOVER YOURSELF   - - -";
 
