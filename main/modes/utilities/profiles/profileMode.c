@@ -31,48 +31,64 @@ const char pmModeName[] = "Dev Profiles";
 
 const char marquee[] = "PLAY SWADGE GAMES   - - -   PRESS MENU   - - -   DISCOVER YOURSELF   - - -";
 
-static const profile_t profileList[] = {
-    {
-        .name      = "Jeremy Stintzcum",
-        .username  = "Johnny Wycliffe",
-        .modes     = {"Fairy Collection", "Gotta Go!", "Profiles"},
-        .modeRoles = {"Primary Dev", "Dev, Artist", "Dev"},
-        .hobbies   = {"Writing", "Cosplay", "Game Dev", "Cars"},
-        .desc   = "A very not humble man who has way too many hobbies and can't stop making fun little games for the "
-                  "swadge when he really should be working on his own game, or his book, or his car, or-",
-        .quote  = "'Two possibilities exist: either we are alone in the Universe or we are not. Both are equally "
-                  "terrifying.' - Arthur C. Clark",
-        .song   = "I Sat By the Ocean - Queens of the Stone Age",
-        .sMedia = "Insta: @condenseroverflow",
-        .bgCol  = c121,
-        .textHighlight = c433,
-        .textCol       = c454,
-        .img[0]        = J_STINTZCUM_PROFILE_1_WSG,
-        .img[1]        = J_STINTZCUM_PROFILE_2_WSG,
-        .img[2]        = J_STINTZCUM_PROFILE_3_WSG,
-        .img[3]        = CALLIOPE_PROFILE_WSG,
-    },
-    /* {
-        .name     = "Johnny Wycliffe",
-        .username = "Dolores",
-        .desc     = "",
-        .quote  = "Two things are possible: We are alone in the universe, or we are not. Both are equally terrifying - "
-                  "Arthur C. Clark",
-        .img[0] = J_STINTZCUM_PROFILE_2_WSG,
-        .img[1] = NO_IMG_SET,
-        .img[2] = NO_IMG_SET,
-    },
-    {
-        .name     = "The Rabbit",
-        .username = "Johnny Wycliffe",
-        .desc     = "",
-        .quote  = "Two things are possible: We are alone in the universe, or we are not. Both are equally terrifying - "
-                  "Arthur C. Clark",
-        .img[0] = J_STINTZCUM_PROFILE_3_WSG,
-        .img[1] = NO_IMG_SET,
-        .img[2] = NO_IMG_SET,
-    }, */
-};
+static const profile_t profileList[]
+    = {{
+           .name      = "Jeremy Stintzcum",
+           .username  = "Johnny Wycliffe",
+           .modes     = {"Fairy Collection", "Gotta Go!", "Profiles"},
+           .modeRoles = {"Primary Dev", "Dev, Artist", "Dev"},
+           .hobbies   = {"Writing", "Cosplay", "Game Dev", "Cars"},
+           .desc  = "A very not humble man who has way too many hobbies and can't stop making fun little games for the "
+                    "swadge when he really should be working on his own game, or his book, or his car, or-",
+           .quote = "'Two possibilities exist: either we are alone in the Universe or we are not. Both are equally "
+                    "terrifying.' - Arthur C. Clark",
+           .song  = "I Sat By the Ocean - Queens of the Stone Age",
+           .sMedia        = "Insta: @condenseroverflow",
+           .bgCol         = c121,
+           .textHighlight = c433,
+           .textCol       = c454,
+           .img[0]        = J_STINTZCUM_PROFILE_1_WSG,
+           .img[1]        = J_STINTZCUM_PROFILE_2_WSG,
+           .img[2]        = J_STINTZCUM_PROFILE_3_WSG,
+           .img[3]        = CALLIOPE_PROFILE_WSG,
+       },
+       {
+           .name     = "James Albracht",
+           .username = "DebrisHauler",
+           .modes
+           = {"Intro animation", "Tutorial pong", "Talky Rocky", "Light Dances", "Jukebox", "Fairy Collection Mode"},
+           .modeRoles     = {"Dev", "Dev, Artist", "Dev, Artist", "Dev", "Dev", "Artist"},
+           .hobbies       = {"Violin", "Game dev", "Running", "VR"},
+           .desc          = "Orchestra and Swadge lyfe",
+           .quote         = "'But it is one thing to read about dragons and another to meet them.' - Ursula K. Le Guin",
+           .song          = "On Green Dolphin Street - Turtle Island String Quartet",
+           .sMedia        = "BSKY: @DebrisHauler.itch.io",
+           .bgCol         = c000,
+           .textCol       = c555,
+           .textHighlight = c550,
+           .img[0]        = NO_IMG_SET,
+           .img[1]        = NO_IMG_SET,
+           .img[2]        = NO_IMG_SET,
+           .img[3]        = NO_IMG_SET,
+       },
+       {
+           .name          = "Emily A.",
+           .username      = "TheLegendOfEmily",
+           .modes         = {"Hey, Listen", "PCB Dev", "Secret Charity", "Fairy Collection"},
+           .modeRoles     = {"Dev", "Dept. Head", "Dev, Artist", "Artist"},
+           .hobbies       = {"Ice Hockey", "Cosplay", "Motorcycles"},
+           .desc          = "THE John MAGFest!",
+           .quote         = "'The most important words a man can say are, 'I will do better'.' - Dalinar Kholin",
+           .song          = "Hypnosis - Sleep Token",
+           .sMedia        = "@TheLegendOfEmily",
+           .bgCol         = c525,
+           .textCol       = c313,
+           .textHighlight = c202,
+           .img[0]        = EMILY_PROFILE_1_WSG,
+           .img[1]        = EMILY_PROFILE_2_WSG,
+           .img[2]        = EMILY_PROFILE_3_WSG,
+           .img[3]        = EMILY_PET_WSG,
+       }};
 
 //==============================================================================
 // Structs
@@ -157,14 +173,20 @@ static void pmMainLoop(int64_t elapsedUs)
     char buffer[128];
 
     // Name
-    snprintf(buffer, sizeof(buffer), "Name: %s", profileList[pmd->selection].name);
-    drawText(getSysFont(), profileList[pmd->selection].textHighlight, buffer, X_PADDING, height);
-    height += getSysFont()->height + Y_BUFFER;
+    if (profileList[pmd->selection].name != NULL)
+    {
+        snprintf(buffer, sizeof(buffer), "Name: %s", profileList[pmd->selection].name);
+        drawText(getSysFont(), profileList[pmd->selection].textHighlight, buffer, X_PADDING, height);
+        height += getSysFont()->height + Y_BUFFER;
+    }
 
     // Username
-    snprintf(buffer, sizeof(buffer), "Username: %s", profileList[pmd->selection].username);
-    drawText(getSysFont(), profileList[pmd->selection].textHighlight, buffer, X_PADDING, height);
-    height += getSysFont()->height + Y_BUFFER;
+    if (profileList[pmd->selection].username != NULL)
+    {
+        snprintf(buffer, sizeof(buffer), "Username: %s", profileList[pmd->selection].username);
+        drawText(getSysFont(), profileList[pmd->selection].textHighlight, buffer, X_PADDING, height);
+        height += getSysFont()->height + Y_BUFFER;
+    }
 
     // Pictures
     for (int i = 0; i < PM_NUM_IMAGES - 1; i++)
@@ -179,17 +201,24 @@ static void pmMainLoop(int64_t elapsedUs)
 
     // Description
     int16_t xStart = X_PADDING, yStart = height, yEnd = height + DESC_BOX_MAX;
-    drawTextWordWrap(getSysFont(), profileList[pmd->selection].textCol, profileList[pmd->selection].desc, &xStart,
-                     &yStart, TFT_WIDTH - X_PADDING, yEnd);
-    drawRect(X_PADDING - DESC_BOX_BORDER, height - DESC_BOX_BORDER, TFT_WIDTH - (X_PADDING - DESC_BOX_BORDER),
-             yStart + DESC_BOX_BORDER + getSysFont()->height, profileList[pmd->selection].textCol);
-    height = yStart + getSysFont()->height + Y_BUFFER;
+    if (profileList[pmd->selection].desc != NULL)
+    {
+        drawTextWordWrap(getSysFont(), profileList[pmd->selection].textCol, profileList[pmd->selection].desc, &xStart,
+                         &yStart, TFT_WIDTH - X_PADDING, yEnd);
+        drawRect(X_PADDING - DESC_BOX_BORDER, height - DESC_BOX_BORDER, TFT_WIDTH - (X_PADDING - DESC_BOX_BORDER),
+                 yStart + DESC_BOX_BORDER + getSysFont()->height + 2, profileList[pmd->selection].textCol);
+        height = yStart + getSysFont()->height + Y_BUFFER;
+    }
 
     // Modes Authored
     drawText(getSysFont(), profileList[pmd->selection].textHighlight, "Worked on:", X_PADDING, height);
     height += getSysFont()->height + Y_LINE_BUFFER;
     for (int i = 0; i < PM_NUM_MODES; i++)
     {
+        if (profileList[pmd->selection].modes[i] == NULL)
+        {
+            continue;
+        }
         snprintf(buffer, sizeof(buffer), "%s as a %s", profileList[pmd->selection].modes[i],
                  profileList[pmd->selection].modeRoles[i]);
         drawText(getSysFont(), profileList[pmd->selection].textCol, buffer, X_PADDING, height);
@@ -198,45 +227,65 @@ static void pmMainLoop(int64_t elapsedUs)
     height += Y_LINE_BUFFER;
 
     // Hobbies
-    drawText(getSysFont(), profileList[pmd->selection].textHighlight, "Hobbies:", X_PADDING, height);
-    height += getSysFont()->height + Y_LINE_BUFFER;
-    for (int i = 0; i < PM_NUM_HOBBIES; i++)
+    if (profileList[pmd->selection].hobbies[0] != NULL)
     {
-        snprintf(buffer, sizeof(buffer), "- %s -", profileList[pmd->selection].hobbies[i]);
-        int x = X_PADDING;
-        if (i % 2 == 1)
+        drawText(getSysFont(), profileList[pmd->selection].textHighlight, "Hobbies:", X_PADDING, height);
+        height += getSysFont()->height + Y_LINE_BUFFER;
+        for (int i = 0; i < PM_NUM_HOBBIES; i++)
         {
-            x = TFT_WIDTH - (X_PADDING + textWidth(getSysFont(), buffer));
+            if (profileList[pmd->selection].hobbies[i] == NULL)
+            {
+                if (i % 2 == 1)
+                {
+                    height += getSysFont()->height + Y_LINE_BUFFER;
+                }
+                continue;
+            }
+            snprintf(buffer, sizeof(buffer), "- %s -", profileList[pmd->selection].hobbies[i]);
+            int x = X_PADDING;
+            if (i % 2 == 1)
+            {
+                x = TFT_WIDTH - (X_PADDING + textWidth(getSysFont(), buffer));
+            }
+            drawText(getSysFont(), profileList[pmd->selection].textCol, buffer, x, height);
+            if (i % 2 == 1)
+            {
+                height += getSysFont()->height + Y_LINE_BUFFER;
+            }
         }
-        drawText(getSysFont(), profileList[pmd->selection].textCol, buffer, x, height);
-        if (i % 2 == 1)
-        {
-            height += getSysFont()->height + Y_LINE_BUFFER;
-        }
+        height += Y_LINE_BUFFER;
     }
-    height += Y_LINE_BUFFER;
 
     // Quote
-    drawText(getSysFont(), profileList[pmd->selection].textHighlight, "Favorite Quote:", X_PADDING, height);
-    height += getSysFont()->height + Y_LINE_BUFFER;
-    xStart = X_PADDING, yStart = height, yEnd = height + DESC_BOX_MAX;
-    drawTextWordWrap(getSysFont(), profileList[pmd->selection].textCol, profileList[pmd->selection].quote, &xStart,
-                     &yStart, TFT_WIDTH - X_PADDING, yEnd);
-    height = yStart + getSysFont()->height + Y_BUFFER;
+    if (profileList[pmd->selection].quote != NULL)
+    {
+        drawText(getSysFont(), profileList[pmd->selection].textHighlight, "Favorite Quote:", X_PADDING, height);
+        height += getSysFont()->height + Y_LINE_BUFFER;
+        xStart = X_PADDING, yStart = height, yEnd = height + DESC_BOX_MAX;
+        drawTextWordWrap(getSysFont(), profileList[pmd->selection].textCol, profileList[pmd->selection].quote, &xStart,
+                         &yStart, TFT_WIDTH - X_PADDING, yEnd);
+        height = yStart + getSysFont()->height + Y_BUFFER;
+    }
 
     // Favorite song
-    snprintf(buffer, sizeof(buffer), "Favorite song:");
-    drawText(getSysFont(), profileList[pmd->selection].textHighlight, buffer, X_PADDING, height);
-    height += getSysFont()->height + Y_BUFFER;
-    xStart = X_PADDING, yStart = height, yEnd = height + DESC_BOX_MAX;
-    drawTextWordWrap(getSysFont(), profileList[pmd->selection].textCol, profileList[pmd->selection].song, &xStart,
-                     &yStart, TFT_WIDTH - X_PADDING, yEnd);
-    height = yStart + getSysFont()->height + Y_BUFFER;
+    if (profileList[pmd->selection].song != NULL)
+    {
+        snprintf(buffer, sizeof(buffer), "Favorite song:");
+        drawText(getSysFont(), profileList[pmd->selection].textHighlight, buffer, X_PADDING, height);
+        height += getSysFont()->height + Y_BUFFER;
+        xStart = X_PADDING, yStart = height, yEnd = height + DESC_BOX_MAX;
+        drawTextWordWrap(getSysFont(), profileList[pmd->selection].textCol, profileList[pmd->selection].song, &xStart,
+                         &yStart, TFT_WIDTH - X_PADDING, yEnd);
+        height = yStart + getSysFont()->height + Y_BUFFER;
+    }
 
     // Social media
-    drawText(getSysFont(), profileList[pmd->selection].textHighlight, profileList[pmd->selection].sMedia, X_PADDING,
-             height);
-    height += getSysFont()->height + Y_BUFFER;
+    if (profileList[pmd->selection].sMedia != NULL)
+    {
+        drawText(getSysFont(), profileList[pmd->selection].textHighlight, profileList[pmd->selection].sMedia, X_PADDING,
+                 height);
+        height += getSysFont()->height + Y_BUFFER;
+    }
 
     // Draw pet
     if (profileList[pmd->selection].img[PM_NUM_IMAGES - 1] != NO_IMG_SET)
@@ -246,8 +295,8 @@ static void pmMainLoop(int64_t elapsedUs)
     }
     height += pmd->imgs[pmd->selection * PM_NUM_IMAGES + 3].h + Y_BUFFER;
 
-    // Additional padding 
-    height += TFT_HEIGHT;
+    // Additional padding
+    height += TFT_HEIGHT /2;
 
     // Marquee
     drawRectFilled(0, 0, TFT_WIDTH, getSysFont()->height + 2 * MARQUEE_Y, profileList[pmd->selection].bgCol);
@@ -268,6 +317,7 @@ static void pmMainLoop(int64_t elapsedUs)
                 {
                     pmd->selection = 0;
                 }
+                pmd->scroll = 0;
             }
             else if (evt.button & PB_RIGHT)
             {
@@ -276,6 +326,7 @@ static void pmMainLoop(int64_t elapsedUs)
                 {
                     pmd->selection = ARRAY_SIZE(profileList) - 1;
                 }
+                pmd->scroll = 0;
             }
             else if (evt.button & PB_UP)
             {
