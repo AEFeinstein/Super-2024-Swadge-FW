@@ -188,7 +188,7 @@ bool rayInitEnemyNpc(ray_t* ray, rayEnemy_t* e, rayMapCellType_t type, int32_t i
                 ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_NPC_SAWTOOTH_1_WSG, EMPTY);
             }
             // After getting turntables, before getting lullaby
-            else if (!ray->p.i.haveDoriasLullaby)
+            else if (!ray->p.i.haveDoriasLullabyD3)
             {
                 ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_NPC_MEGA_PULSE_WSG, OBJ_ENEMY_NPC_MEGA_PULSE);
                 ns->sprites[1] = loadTexture(ray, OBJ_ENEMY_NPC_MEGA_PULSE_1_WSG, EMPTY);

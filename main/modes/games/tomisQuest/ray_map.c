@@ -238,9 +238,17 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
                                 }
                                 break;
                             }
-                            case OBJ_ITEM_LULLABY:
+                            case OBJ_ITEM_LULLABY_D1:
                             {
-                                if (inv->haveDoriasLullaby)
+                                if (inv->haveDoriasLullabyD1)
+                                {
+                                    shouldCreate = false;
+                                }
+                                break;
+                            }
+                            case OBJ_ITEM_LULLABY_D3:
+                            {
+                                if (inv->haveDoriasLullabyD3)
                                 {
                                     shouldCreate = false;
                                 }

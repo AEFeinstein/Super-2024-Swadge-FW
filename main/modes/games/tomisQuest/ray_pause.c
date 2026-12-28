@@ -44,7 +44,7 @@ void rayPauseCheckButtons(ray_t* ray)
     while (checkButtonQueueWrapper(&evt))
     {
         int32_t numScreens = RP_NUM_SCREENS;
-        if (!ray->p.i.haveDoriasLullaby)
+        if (!ray->p.i.haveDoriasLullabyD1)
         {
             numScreens--;
         }

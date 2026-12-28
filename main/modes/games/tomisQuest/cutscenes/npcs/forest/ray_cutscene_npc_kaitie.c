@@ -59,7 +59,7 @@ void initNpcCutsceneKaitie(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_KAITIE, "Oh hey Tomi! Cool SHIELD you got there!", false, 0, NULL);
     }
     // After getting turntables, before getting lullaby
-    else if (!ray->p.i.haveDoriasLullaby)
+    else if (!ray->p.i.haveDoriasLullabyD3)
     {
         addCutsceneLine(cutscene, CS_STYLE_KAITIE, "Oh hey Tomi! The Great DeJay tree was asking about you.", false, 0, NULL);
     }

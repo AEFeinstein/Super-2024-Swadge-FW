@@ -102,7 +102,7 @@ void initNpcCutsceneLoot(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_LOOT, "Farewell! \"And all the roads that lead you there are wiiiindiiiiiiinnng...\"", false, 0, endDialog2);
     }
     // After getting boomerang, before getting lullaby (dialog 2)
-    else if (!ray->p.i.haveDoriasLullaby)
+    else if (!ray->p.i.haveDoriasLullabyD3)
     {
         addCutsceneLine(cutscene, CS_STYLE_LOOT, "OH! I get it now! \"It'll come back to me eventually!\" HAHAHAHAHA!!", false, 0, resumeMapMusic);
     }

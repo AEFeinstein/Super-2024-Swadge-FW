@@ -64,7 +64,7 @@ void initNpcCutsceneBean(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_BEAN, "Hi Tomi! What was your kids' name again? Aurelia?", false, 0, NULL);
     }
     // After getting turntables, before getting lullaby
-    else if (!ray->p.i.haveDoriasLullaby)
+    else if (!ray->p.i.haveDoriasLullabyD3)
     {
         addCutsceneLine(cutscene, CS_STYLE_BEAN, "Hi Tomi! What was your kids' name again? Sadie?", false, 0, NULL);
     }
