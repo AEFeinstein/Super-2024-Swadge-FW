@@ -53,6 +53,7 @@
 #include "mode_synth.h"
 #include "nameTest.h"
 #include "roboRunner.h"
+#include "secretCharity.h"
 #include "swadgePassTest.h"
 #include "touchTest.h"
 #include "trophyCase.h"
