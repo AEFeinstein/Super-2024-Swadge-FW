@@ -11,7 +11,12 @@
 #include "ray_map.h"
 #include "ray_tex_manager.h"
 
+//==============================================================================
+// Function Declarations
+//==============================================================================
+
 static void rayCutsceneCb(void);
+static void addCutsceneStyleEmpty(cutscene_t* cutscene);
 
 //==============================================================================
 // Functions
@@ -123,6 +128,14 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
                 initNpcCutsceneFredward(ray, ray->cutscene);
                 break;
             }
+            case OBJ_SCENERY_SIGNPOST:
+            {
+                // Blank style for signposts and such
+                addCutsceneStyleSign(ray->cutscene);
+                // Add the single line
+                addCutsceneLine(ray->cutscene, 2, text, false, 0, NULL);
+                break;
+            }
             case OBJ_ENEMY_NPC_FAIRY_TOMI:
             case OBJ_ENEMY_NPC_HYUT:
             default:
@@ -184,8 +197,8 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
 
         if (false == sceneStarted)
         {
-            // Blank style for signposts and such
-            addCutsceneStyleSign(ray->cutscene);
+            // Blank style for random text
+            addCutsceneStyleEmpty(ray->cutscene);
             // Add the single line
             addCutsceneLine(ray->cutscene, 2, text, false, 0, NULL);
         }
@@ -311,6 +324,16 @@ void addCutsceneStyleGreatFairies(cutscene_t* cutscene)
 {
     addCutsceneStyle(cutscene, c000, TQ_GREAT_FAIRIES_PORTRAIT_WSG, CUTSCENE_TEXTBOX_WSG, "Great Fairies", 1, true,
                      true, true);
+}
+
+/**
+ * @brief Add an empty cutscene style
+ *
+ * @param cutscene The cutscene to add to
+ */
+static void addCutsceneStyleEmpty(cutscene_t* cutscene)
+{
+    addCutsceneStyle(cutscene, c000, 0, CUTSCENE_TEXTBOX_WSG, "", 1, true, false, true);
 }
 
 /**

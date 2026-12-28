@@ -1535,7 +1535,12 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
         }
         case DIALOG:
         {
-            rayShowCutscene(ray, EMPTY, script->thenArgs.text);
+            rayMapCellType_t type = EMPTY;
+            if (getTexByType(ray, OBJ_SCENERY_SIGNPOST) == portrait)
+            {
+                type = OBJ_SCENERY_SIGNPOST;
+            }
+            rayShowCutscene(ray, type, script->thenArgs.text);
             break;
         }
         case WARP:
