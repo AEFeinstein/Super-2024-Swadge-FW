@@ -860,6 +860,12 @@ void checkRayCollisions(ray_t* ray)
                     memset(bullet, 0, sizeof(rayBullet_t));
                     bullet->c.id = -1;
 
+                    // Hitting a crystal gets a jingle
+                    if (OBJ_SCENERY_CRYSTAL == scenery->type)
+                    {
+                        globalMidiPlayerPlaySong(&ray->sfx_gem_hit, MIDI_SFX);
+                    }
+
                     // Scenery was shot
                     checkScriptShootObjs(ray, scenery->id, scenery->sprite);
 
@@ -885,6 +891,12 @@ void checkRayCollisions(ray_t* ray)
                     // Check if the sword touches scenery
                     if (rectLineIntersection(rayGetObjBB(scenery), sword, NULL))
                     {
+                        // Hitting a crystal gets a jingle
+                        if (OBJ_SCENERY_CRYSTAL == scenery->type)
+                        {
+                            globalMidiPlayerPlaySong(&ray->sfx_gem_hit, MIDI_SFX);
+                        }
+
                         // Check scripts
                         checkScriptShootObjs(ray, scenery->id, scenery->sprite);
 

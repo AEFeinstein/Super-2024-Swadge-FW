@@ -956,6 +956,9 @@ typedef struct rayGame
     midiFile_t sfx_p_boomerang; ///< SFX when a boomerang is thrown
     midiFile_t sfx_item_get;    ///< SFX when an item is obtained
     midiFile_t sfx_game_over;   ///< SFX when the game is over
+    midiFile_t sfx_stupee;      ///< SFX when you pick up a stupee
+    midiFile_t sfx_heart;       ///< SFX when you pick up a heart
+    midiFile_t sfx_gem_hit;     ///< SFX when hitting a gem
 
     midiFile_t song_lullaby_first;         ///<
     midiFile_t song_lullaby_short;         ///<
