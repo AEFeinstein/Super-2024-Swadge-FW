@@ -106,7 +106,7 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
     if (touch->touched)
     {
         // Find the touch zone
-        int32_t touchZone = touch->position / (1024 / 4);
+        int32_t touchZone = CLAMP(touch->position / (1024 / 4), 0, 3);
 
         // If the zone changed
         if (touchZone != *lastTouchZone)
