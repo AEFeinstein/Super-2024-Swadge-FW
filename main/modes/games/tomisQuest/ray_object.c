@@ -454,6 +454,7 @@ static bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oTyp
                         case BG_DOOR_CRACK_H:
                         case BG_DOOR_CRACK_V:
                         case BG_DOOR_ROCKS:
+                        case BG_DOOR_ROCKS_DUNGEON:
                         {
                             // Do nothing. Explosion radius checked against crackedWalls elsewhere
                             break;

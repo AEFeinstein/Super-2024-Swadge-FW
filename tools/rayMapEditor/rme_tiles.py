@@ -99,7 +99,7 @@ class tileType(Enum):
     BG_DOOR_K_KEY_LOCKED = BG | DOOR | 8
     BG_DOOR_DUNGEON = BG | DOOR | 9
     BG_DOOR_TREES = BG | DOOR | 10
-    BG_DOOR_11 = BG | DOOR | 11
+    BG_DOOR_ROCKS_DUNGEON = BG | DOOR | 11
     BG_DOOR_12 = BG | DOOR | 12
     BG_DOOR_13 = BG | DOOR | 13
     BG_DOOR_14 = BG | DOOR | 14
@@ -330,6 +330,7 @@ bgTiles: list[list[tileType]] = [
     [
         tileType.BG_DOOR_BUSH,
         tileType.BG_DOOR_ROCKS,
+        tileType.BG_DOOR_ROCKS_DUNGEON,
         tileType.BG_DOOR_CRACK_H,
         tileType.BG_DOOR_CRACK_V,
         tileType.BG_DOOR_DUNGEON,
@@ -339,7 +340,6 @@ bgTiles: list[list[tileType]] = [
         tileType.BG_DOOR_K_KEY_LOCKED,
         tileType.BG_DOOR_SCRIPT_LOCKED,
         tileType.BG_DOOR_TREES,
-        tileType.BG_DOOR_11,
         tileType.BG_DOOR_12,
         tileType.BG_DOOR_13,
         tileType.BG_DOOR_14,

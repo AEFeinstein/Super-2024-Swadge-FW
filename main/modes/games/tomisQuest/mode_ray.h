@@ -153,7 +153,7 @@ typedef enum __attribute__((packed))
     BG_DOOR_K_KEY_LOCKED  = (BG | DOOR | 8),
     BG_DOOR_DUNGEON       = (BG | DOOR | 9),
     BG_DOOR_TREES         = (BG | DOOR | 10),
-    BG_DOOR_11            = (BG | DOOR | 11),
+    BG_DOOR_ROCKS_DUNGEON = (BG | DOOR | 11),
     BG_DOOR_12            = (BG | DOOR | 12),
     BG_DOOR_13            = (BG | DOOR | 13),
     BG_DOOR_14            = (BG | DOOR | 14),
