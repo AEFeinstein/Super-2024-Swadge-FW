@@ -154,6 +154,12 @@ bool initializePlayer(ray_t* ray)
  */
 void raySaveGame(ray_t* ray)
 {
+    // Never save in the Shrine of the Great Fairies, since there's no way out
+    if (13 == ray->p.mapId)
+    {
+        return;
+    }
+
     // Never ever save a camera target that is out of bounds
     ray->p.cameraTarget.x = CLAMP(ray->camera.x, 0, (ray->map.w * CELL_SIZE) - TFT_WIDTH);
     ray->p.cameraTarget.y = CLAMP(ray->camera.y, 0, (ray->map.h * CELL_SIZE) - TFT_HEIGHT);
