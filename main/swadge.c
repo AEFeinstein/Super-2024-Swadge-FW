@@ -786,6 +786,12 @@ static void i2s_task(void* arg __attribute__((unused)))
         // let the task breathe to not starve core 1
         taskYIELD();
     }
+
+    // Done looping, deinit what this task initialized
+    deinitGlobalMidiPlayer();
+    deinitDac();
+
+    // Delete the task
     vTaskDelete(NULL);
 }
 #endif
@@ -873,14 +879,20 @@ void deinitSystem(void)
     }
 
     // Deinit software
+#if CONFIG_SOC_CPU_CORES_NUM == 1
     deinitGlobalMidiPlayer();
+#endif
     deinitCnfs();
 
     // Deinitialize hardware components
     deinitAccelerometer();
     deinitButtons();
     deinitTouchPads();
+#if CONFIG_SOC_CPU_CORES_NUM == 1
     deinitDac();
+#else
+    i2sTaskRunning = false;
+#endif
     deinitEspNow();
     deinitLeds();
     deinitMic();
