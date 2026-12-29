@@ -80,6 +80,7 @@ void menuPowerConservation(bool status);
 //==============================================================================
 
 const trophyData_t mainMenuTrophies[] = {
+    // This must be at index 0
     {
         .title       = "Wait, this is a thing?!",
         .description = "Unlock the secret menu",
@@ -90,6 +91,7 @@ const trophyData_t mainMenuTrophies[] = {
         .hidden      = true,
         .identifier  = NULL,
     },
+    // This must be at index 1
     {
         .title       = "Play the hell out of it",
         .description = "Drain the battery to low power mode",
@@ -97,7 +99,7 @@ const trophyData_t mainMenuTrophies[] = {
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 1,
-        .identifier  = 0x1,
+        .identifier  = NULL,
     },
     {
         .title       = "Dangerous to sing alone",
@@ -521,7 +523,7 @@ static void mainMenuMainLoop(int64_t elapsedUs)
     if (mainMenu->battStat.percent == 15
         && mainMenu->powersaveToggled == false) // once it hits this threshold, toggle the power conservation mode
     {
-        _winTrophy(0x1);
+        trophyUpdate(&mainMenuTrophies[1], 1, true);
 
         menuPowerConservation(true);
         mainMenu->powersaveToggled = true; // toggle true to prevent doing this every frame
@@ -833,7 +835,7 @@ void addSecretsMenu(void)
     mainMenu->menu = endSubMenu(mainMenu->menu);
 
     // Get a trophy
-    _winTrophy(NULL);
+    trophyUpdate(&mainMenuTrophies[0], 1, true);
 }
 
 static bool _winTrophy(swadgeMode_t* sm)
