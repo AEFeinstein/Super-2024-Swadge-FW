@@ -63,7 +63,7 @@ void gs_switchState(gs_submode_t submode);
 void gs_submodeStateExit(void);
 void gs_submodeStateEnter(gs_submode_t submode);
 void gs_initAttendeeMiseryHighScores(const swadgeMode_t* mode);
-void gs_enterAttendeeMiserySubmode();
+void gs_enterAttendeeMiserySubmode(void);
 static void gs_addAttendeeMiseryToSwadgePass(swadgePassPacket_t* packet);
 static bool gs_updatePositiveAttendeeScore(int32_t score, int32_t packedName);
 static bool gs_updateNegativeAttendeeScore(int32_t score, int32_t packedName);
@@ -1060,7 +1060,7 @@ void gs_initAttendeeMiseryHighScores(const swadgeMode_t* mode)
     freeSwadgePasses(&swadgePasses);
 }
 
-void gs_enterAttendeeMiserySubmode()
+void gs_enterAttendeeMiserySubmode(void)
 {
     nameData_t username = *getSystemUsername();
     int32_t packedName  = GET_PACKED_USERNAME(username);
