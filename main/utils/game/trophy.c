@@ -512,7 +512,7 @@ bool trophySetChecklistTask(const trophyData_t* t, int32_t flag, bool set, bool 
     setBitFlag(&newVal, flag, set);
 
     // Run Update
-    bool ret = trophyUpdate(t, newVal, set);
+    bool ret = trophyUpdate(t, newVal, set && drawUpdate);
 
     heap_caps_free(tw);
 
