@@ -12,8 +12,8 @@
 #define TILE_FIELD_WIDTH  266 // matches the level wsg graphic width
 #define TILE_FIELD_HEIGHT 226 // matches the level wsg graphic height
 
-extern char gs_key_attendeesMisery[];
-extern char gs_key_gossipProgress[];
+extern const char gs_key_attendeesMisery[];
+extern const char gs_key_gossipProgress[];
 
 typedef struct gs_entity_t gs_entity_t;
 typedef struct gs_gameData_t gs_gameData_t;
@@ -45,12 +45,15 @@ typedef enum __attribute__((packed))
     GS_STAR_ASSET,
     GS_SPACE_GRADIENT_ASSET,
     GS_HI_RES_MOON_ASSET,
+    GS_BLUE_MOON_ASSET,
     GS_LANDING_ASSET,
     GS_WAVE_ASSET,
     GS_CRYSTAL_ASSET,
     GS_GRASS_A_ASSET,
     GS_GRASS_B_ASSET,
     GS_GRASS_C_ASSET,
+    GS_SNOW_ASSET,
+    GS_RAIN_ASSET,
     GS_NO_ASSET, // Keep this one at the end of the enum. Used for entities with no wsgs.
 } gs_assetIdx_t;
 
@@ -111,6 +114,25 @@ typedef enum __attribute__((packed))
     GS_WALL_FORE_GROUND,
     GS_WALL_FORE,
     GS_WALL_BACK,
+    GS_NO_TILE_VIP, // The VIP tiles can't be overwritten in the generation phase. But become normal at the end of
+                    // generation.
+    GS_ASTRO_1_VIP,
+    GS_ASTRO_2_VIP,
+    GS_ASTRO_3_VIP,
+    GS_ASTRO_4_VIP,
+    GS_ASTRO_5_VIP,
+    GS_ASTRO_6_VIP,
+    GS_ASTRO_7_VIP,
+    GS_ASTRO_8_VIP,
+    GS_ASTRO_9_VIP,
+    GS_ASTRO_10_VIP,
+    GS_ASTRO_11_VIP,
+    GS_ASTRO_12_VIP,
+    GS_WALL_FORE_GROUND_VIP,
+    GS_WALL_FORE_VIP,
+    GS_WALL_BACK_VIP,
+    GS_MINER_A,
+    GS_MINER_B,
 } gs_tileType_t;
 
 typedef struct

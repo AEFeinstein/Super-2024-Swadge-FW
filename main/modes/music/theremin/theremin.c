@@ -627,8 +627,8 @@ static void thereminMainLoop(int64_t elapsedUs)
                 pitchOrganY = -theremin->pitch * PITCH_ORGAN_Y_SPAN / 1023;
             }
             drawWsgSimple(&theremin->wsg.pitchOrgan, pitchOrganX, pitchOrganY);
-            int16_t maskWidth = theremin->pitch * (PITCH_ORGAN_MASK_WIDTH_MAX - PITCH_ORGAN_MASK_WIDTH_MIN) / 1023
-                                + PITCH_ORGAN_MASK_WIDTH_MIN;
+            int16_t maskWidth  = theremin->pitch * (PITCH_ORGAN_MASK_WIDTH_MAX - PITCH_ORGAN_MASK_WIDTH_MIN) / 1023
+                                 + PITCH_ORGAN_MASK_WIDTH_MIN;
             int16_t maskHeight = theremin->pitch * (PITCH_ORGAN_MASK_HEIGHT_MAX - PITCH_ORGAN_MASK_HEIGHT_MIN) / 1023
                                  + PITCH_ORGAN_MASK_HEIGHT_MIN;
             drawEllipseFilled(pitchOrganX + 8, pitchOrganY + 196 + maskHeight / 2, maskWidth / 2, maskHeight / 2, c100);

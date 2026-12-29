@@ -76,6 +76,7 @@ DECL_SETTING(gp_ns_dpsti, 15, 127, 127);
 DECL_SETTING(gp_ns_tstir, 0, 1, 1);
 
 DECL_SETTING(show_secrets, SHOW_SECRETS, HIDE_SECRETS, HIDE_SECRETS);
+DECL_SETTING(talky_dlc, 0, 1, 0);
 
 //==============================================================================
 // Static Function Prototypes
@@ -208,6 +209,9 @@ void readAllSettings(void)
 
     // Read the setting to show Secrets menu on the main menu
     readSetting(&show_secrets_setting);
+
+    // Read the Talky Rocky DLC setting
+    readSetting(&talky_dlc_setting);
 }
 
 //==============================================================================
@@ -859,4 +863,35 @@ const settingParam_t* getShowSecretsMenuSettingBounds(void)
 bool setShowSecretsMenuSetting(showSecrets_t status)
 {
     return setSetting(&show_secrets_setting, status);
+}
+
+/**
+ * @brief Get whether Talky Rocky DLC is enabled
+ *
+ * @return true if Talky Rocky DLC is enabled, false otherwise
+ */
+bool getTalkyDlcSetting(void)
+{
+    return talky_dlc_setting.val;
+}
+
+/**
+ * @brief Get the bounds for the Talky Rocky DLC setting
+ *
+ * @return the bounds for the Talky Rocky DLC setting
+ */
+const settingParam_t* getTalkyDlcSettingBounds(void)
+{
+    return &talky_dlc_param;
+}
+
+/**
+ * @brief Set whether Talky Rocky DLC is enabled
+ *
+ * @param enabled true to enable Talky Rocky DLC, false otherwise
+ * @return true if the setting was written, false if it wasn't
+ */
+bool setTalkyDlcSetting(bool enabled)
+{
+    return setSetting(&talky_dlc_setting, enabled);
 }
