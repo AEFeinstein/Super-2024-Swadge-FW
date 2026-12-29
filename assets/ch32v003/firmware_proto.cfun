@@ -31,6 +31,8 @@ int main()
     *DMDATA0 = 0x80;
 
     InitTouchADC();
+    // Reduce ADC clock from 24 MHz to 3 MHz (48 MHz / 16) for VMON; note this impacts touch measurements too
+    RCC->CFGR0 = (RCC->CFGR0 & ~(0x1F << 11)) | RCC_ADCPRE_DIV16;
 
     uint32_t frameno = 0;
 
@@ -62,6 +64,8 @@ int main()
     funDigitalWrite(PD3, FUN_HIGH);
 
     funPinMode(PC4, GPIO_CFGLR_IN_ANALOG); // VMON
+    // Set Channel 2 (PC4 / VMON) to 241 sample cycles (0b111)
+    ADC1->SAMPTR2 = (ADC1->SAMPTR2 & ~(0x7 << (3 * 2))) | (0x7 << (3 * 2));
 
     funAnalogRead(0); // Not Pin number, but rather analog number.
 

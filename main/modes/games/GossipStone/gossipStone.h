@@ -1,11 +1,16 @@
 #pragma once
 #include "swadge.h"
+#include "swadgePass.h"
 #include "gs_typedef.h"
 #include "gs_entityManager.h"
+#include "time.h"
 
 //==============================================================================
 // Enums
 //==============================================================================
+
+#define GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT 9
+#define GS_MAX_ENLIGHTENED_ATTENDEES        (MAX_NUM_SWADGE_PASSES + 1)
 
 typedef enum __attribute__((packed))
 {
@@ -13,13 +18,23 @@ typedef enum __attribute__((packed))
     GS_GOSSIP_SUBMODE,
     GS_AMA_SUBMODE,
     GS_PROPHECY_SUBMODE,
+    GS_TIPS_SUBMODE,
+    GS_DLC_SUBMODE,
     GS_MOON_SUBMODE,
     GS_CRYSTAL_SUBMODE,
+    GS_ATTENDEE_MISERY_SUBMODE,
+    GS_ENLIGHTENED_ATTENDEES_SUBMODE,
 } gs_submode_t;
 
 //==============================================================================
 // Structs
 //==============================================================================
+
+typedef struct
+{
+    int32_t score;
+    int32_t packedName;
+} gs_attendeeMiseryScore_t;
 
 typedef struct gs_gameData_t
 {
@@ -31,14 +46,18 @@ typedef struct gs_gameData_t
     menu_t* menu;
     menuZorldoRenderer_t* menuRenderer;
     font_t font_gossip; // IBM VGA 8 font
-    font_t font_outline;
-    font_t font_big; // Oxanium
+    font_t font_big;    // Oxanium
+    font_t font_big_outline;
     // All buttons states
     uint16_t btnState;
     // Momentary downpresses on each button
     uint16_t btnDownState;
     // The state of two linear touchpads.
     linearTouch_t touchState[2];
+    // IMU Variables
+    vec3d_t lastOrientation;
+    list_t shakeHistory;
+    bool isShook;
     int32_t elapsedUs; // Time elapsed since the last frame in microseconds
     uint32_t clock;    // Increments forever by elapsedUs>>10, and overflows.
     gs_entityManager_t entityManager;
@@ -58,6 +77,23 @@ typedef struct gs_gameData_t
     // The number of shakes so far. Stops counting when the prophecy is complete. Set the negative bit for completing
     // the prophecy.
     int32_t attendeesMisery;
+    gs_attendeeMiseryScore_t attendeeMiseryHighScores[GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT];
+    gs_attendeeMiseryScore_t enlightenedAttendeesHighScores[GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT];
+    int32_t enlightenedAttendeeNames[GS_MAX_ENLIGHTENED_ATTENDEES];
+    uint8_t enlightenedAttendeeNameCount;
+    // The last time an AMA fortune was told.
+    time_t amaTimeStamp;
+    // The last time a gossip buff was granted.
+    time_t buffTimeStamp;
+
+    // If true, the next shake gives new gossip and this becomes false.
+    bool gossipBuff;
+    // True if the thermometer has gone below 21
+    bool snowing;
+    wsgPalette_t snowPal;
+
+    midiFile_t midis[7];
+    int curTrack;
 } gs_gameData_t;
 
 //==============================================================================
@@ -66,6 +102,7 @@ typedef struct gs_gameData_t
 
 void gs_populateMenu(void);
 void gs_setAssetMetaData(void);
+void midiDoneCb(void);
 
 //==============================================================================
 // Externs
