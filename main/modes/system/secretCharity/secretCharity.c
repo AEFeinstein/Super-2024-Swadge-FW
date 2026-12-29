@@ -1,5 +1,7 @@
 #include "secretCharity.h"
 
+#define FPS 16
+
 const char charityModeName[] = "Secret Charity Mode";
 
 static const cnfsFileIdx_t secretCharityDudes[] = {
@@ -13,16 +15,20 @@ static const cnfsFileIdx_t secretCharityDudes[] = {
 static const cnfsFileIdx_t secretCharityText[] = {
     SCM_HU_WSG,
     SCM_EY_WSG,
-    SCM_AUCTION_WSG,
     SCM_BIG_HUEY_WSG,
+    SCM_AUCTION_WSG,
+};
+
+static const cnfsFileIdx_t miscImgs[] = {
+    SCM_DOLLAH_WSG,
 };
 
 // display frames for each text option
 static const int secretCharityTextFrames[] = {
-    2,  // SCM_HU_WSG
-    2,  // SCM_EY_WSG
-    16, // SCM_AUCTION_WSG
-    4,  // SCM_BIG_HUEY_WSG
+    FPS / 8, // SCM_HU_WSG
+    FPS / 8, // SCM_EY_WSG
+    FPS / 4, // SCM_BIG_HUEY_WSG
+    FPS / 1, // SCM_AUCTION_WSG
 };
 
 typedef enum
@@ -36,6 +42,7 @@ typedef struct
 {
     wsg_t* dudeWsgs;
     wsg_t* textWsgs;
+    wsg_t* miscWsgs;
     dude_t dude;
     int dudeIndex;
     int animIndex;
@@ -44,6 +51,10 @@ typedef struct
     int duder;
     int repeat;
     int wordFrame;
+    int dollahFrame;
+    int dollahX;
+    int dollahX2;
+    int dollahX3;
 
 } secretCharityData_t;
 secretCharityData_t* scd;
@@ -57,6 +68,7 @@ void hueyGlasses(void);
 void hueyThumbs(void);
 void hueyDac(void);
 void hueyWords(void);
+void drawDollah(void);
 
 swadgeMode_t secretCharityMode = {
     .modeName = charityModeName, // Assign the name we created here
@@ -81,12 +93,13 @@ swadgeMode_t secretCharityMode = {
 
 static void secretCharityEnterMode()
 {
-    setFrameRateUs(1000000 / 4); // set frame rate to 4fps
+    setFrameRateUs(1000000 / FPS);
 
     scd = (secretCharityData_t*)heap_caps_calloc(1, sizeof(secretCharityData_t), MALLOC_CAP_8BIT);
 
     scd->dudeWsgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(secretCharityDudes), sizeof(wsg_t), MALLOC_CAP_8BIT);
     scd->textWsgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(secretCharityText), sizeof(wsg_t), MALLOC_CAP_8BIT);
+    scd->miscWsgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(miscImgs), sizeof(wsg_t), MALLOC_CAP_8BIT);
 
     for (int i = 0; i < ARRAY_SIZE(secretCharityDudes); i++)
     {
@@ -95,6 +108,10 @@ static void secretCharityEnterMode()
     for (int i = 0; i < ARRAY_SIZE(secretCharityText); i++)
     {
         loadWsg(secretCharityText[i], &scd->textWsgs[i], true);
+    }
+    for (int i = 0; i < ARRAY_SIZE(miscImgs); i++)
+    {
+        loadWsg(miscImgs[i], &scd->miscWsgs[i], true);
     }
 }
 
@@ -108,40 +125,58 @@ static void secretCharityExitMode()
     {
         freeWsg(&scd->textWsgs[i]);
     }
+    for (int i = 0; i < ARRAY_SIZE(miscImgs); i++)
+    {
+        freeWsg(&scd->miscWsgs[i]);
+    }
 
     heap_caps_free(scd->dudeWsgs);
     heap_caps_free(scd->textWsgs);
+    heap_caps_free(scd->miscWsgs);
     heap_caps_free(scd);
 }
 
 static void secretCharityMainLoop(int64_t elapsedUs)
 {
-    scd->duder = esp_random() % 100;
-    ESP_LOGI("Secret Charity", "Duder: %d", scd->duder);
-    if (scd->duder == 0)
-    {
-        scd->dude = ADAM;
-    }
-    else if (scd->duder == 99)
-    {
-        scd->dude = DAC;
-    }
-    else
-    {
-        scd->dude = HUEY;
-    }
-
+    // if last animation has completed, animFrame will be 0
     if (scd->animFrame == 0)
     {
+        // check to see if we're supposed to repeat the last animation
         if (scd->repeat > 0)
         {
             scd->repeat--;
         }
         else
         {
+            scd->duder = esp_random() % 100;
+            ESP_LOGI("Secret Charity", "Duder: %d", scd->duder);
+
+            dude_t prevDude = scd->dude;
+
+            // Select which Charity dude to draw
+            if (scd->duder < 5)
+            {
+                scd->dude = ADAM;
+            }
+            else if (scd->duder > 94)
+            {
+                scd->dude = DAC;
+            }
+            else
+            {
+                scd->dude = HUEY;
+            }
+
+            // reset words when cycling into Huey
+            if (scd->dude == HUEY && prevDude != HUEY)
+            {
+                scd->wordFrame = 0;
+            }
+
             switch (scd->dude)
             {
                 case HUEY:
+                {
                     int picker = esp_random() % 100;
                     ESP_LOGI("Secret Charity", "Picker: %d", picker);
                     if (picker >= 0 && picker < 10) // 10% chance to dance
@@ -164,18 +199,24 @@ static void secretCharityMainLoop(int64_t elapsedUs)
                     {
                         dudeWave(HUEY);
                     }
-                    break;
+                }
+                break;
                 case ADAM:
+                {
                     dudeWave(ADAM);
                     break;
+                }
                 case DAC:
+                {
                     dudeWave(DAC);
                     break;
+                }
             }
         }
     }
 
     fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c200);
+    drawDollah();
     drawWsgSimple(&scd->dudeWsgs[scd->animIndex + scd->animFrame], 0, 0);
     ESP_LOGI("SCM", "Dude: %d", scd->dude);
     if (scd->dude == HUEY)
@@ -205,7 +246,8 @@ void dudeWave(int dude)
     }
     else
     {
-        scd->repeat = esp_random() % 4; // 0-3 extra repeats of the wave
+        scd->repeat
+            = esp_random() % 10 + 4; // 4-13 extra repeats of the wave, kinda arbitrary but tuned til it looked right
     }
 }
 
@@ -220,7 +262,8 @@ void hueyDance(void)
 {
     scd->animIndex  = 8;
     scd->animFrames = 2;
-    scd->repeat     = esp_random() % 4;
+    scd->repeat
+        = esp_random() % 10 + 4; // 4-13 extra repeats of the dance, kinda arbitrary but tuned til it looked right
 }
 
 void hueyGlasses(void)
@@ -228,33 +271,66 @@ void hueyGlasses(void)
     scd->animIndex  = 11;
     scd->animFrames = 1;
     scd->repeat     = esp_random() % 4;
+}
 
-    void hueyDac(void)
+void hueyDac(void)
+{
+    scd->animIndex  = 13;
+    scd->animFrames = 1;
+    scd->repeat     = 0;
+}
+
+void hueyWords(void)
+{
+    int wordIdx     = 0;
+    int framesSoFar = 0;
+    int totalFrames = 0;
+
+    for (int i = 0; i < ARRAY_SIZE(secretCharityTextFrames); i++)
     {
-        scd->animIndex  = 13;
-        scd->animFrames = 1;
-        scd->repeat     = 0;
+        totalFrames += secretCharityTextFrames[i];
     }
 
-    void hueyWords(void)
+    for (int i = 0; i < ARRAY_SIZE(secretCharityTextFrames); i++)
     {
-        int wordIdx     = 0;
-        int framesSoFar = 0;
-        for (int i = 0; i < ARRAY_SIZE(secretCharityTextFrames); i++)
+        framesSoFar += secretCharityTextFrames[i];
+        if (scd->wordFrame < framesSoFar)
         {
-            framesSoFar += secretCharityTextFrames[i];
-            if (scd->wordFrame < framesSoFar)
-            {
-                wordIdx = i;
-                break;
-            }
-        }
-
-        drawWsgSimple(&scd->textWsgs[wordIdx], 0, 0);
-
-        scd->wordFrame++;
-        if (scd->wordFrame >= framesSoFar)
-        {
-            scd->wordFrame = 0;
+            wordIdx = i;
+            break;
         }
     }
+
+    drawWsgSimple(&scd->textWsgs[wordIdx], 0, 0);
+
+    scd->wordFrame++;
+    if (scd->wordFrame >= totalFrames)
+    {
+        scd->wordFrame = 0;
+    }
+}
+
+void drawDollah(void)
+{
+    if (scd->dollahFrame == 0)
+    {
+        // pick a random x to start at the top of the screen at beginning of animation
+        scd->dollahX  = esp_random() % (TFT_WIDTH - scd->miscWsgs[0].w);
+        scd->dollahX2 = esp_random() % (TFT_WIDTH - scd->miscWsgs[0].w);
+        scd->dollahX3 = esp_random() % (TFT_WIDTH - scd->miscWsgs[0].w);
+    }
+    // start above the screen and fall downward based on dollahFrame
+    int y = -scd->miscWsgs[0].h + scd->dollahFrame * 4;
+    scd->dollahFrame++;
+
+    if (y >= TFT_HEIGHT + 40) // added +40 to account for the other dollahs drawn below at 20 and 40 px offset
+    {
+        scd->dollahFrame = 0;
+    }
+
+    drawWsgSimple(&scd->miscWsgs[0], scd->dollahX + esp_random() % 4, y);
+    // draw another dollah elsewhere randomly, offset y 20 px
+    drawWsgSimple(&scd->miscWsgs[0], scd->dollahX2 + esp_random() % 4, y - 20);
+    // and draw a third dollah
+    drawWsgSimple(&scd->miscWsgs[0], scd->dollahX3 + esp_random() % 4, y - 40);
+}
