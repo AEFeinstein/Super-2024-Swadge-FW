@@ -424,6 +424,34 @@ void drawForeground2d(ray_t* ray)
         }
     }
 
+    // Draw indicator for right touch strip
+    struct touchState* ts = &ray->ps.ts;
+    if (ts->initialTouchPos != ts->lastTouchPos)
+    {
+        // Find points for the area to fill
+        int32_t min = 0, max = 0;
+        paletteColor_t color = c000;
+        if (ts->initialTouchPos < ts->lastTouchPos)
+        {
+            min   = ts->initialTouchPos;
+            max   = ts->lastTouchPos;
+            color = c025;
+        }
+        else
+        {
+            min   = ts->lastTouchPos;
+            max   = ts->initialTouchPos;
+            color = c520;
+        }
+
+        // Convert the points to screen space
+        min = (min * TFT_HEIGHT) / 1024;
+        max = (max * TFT_HEIGHT) / 1024;
+
+        // Fill a vertical bar
+        fillDisplayArea(TFT_WIDTH - 8, min, TFT_WIDTH, max, color);
+    }
+
     // DRAW_FPS_COUNTER(getSysFont());
 }
 
