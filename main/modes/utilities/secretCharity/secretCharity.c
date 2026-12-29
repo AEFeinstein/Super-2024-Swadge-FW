@@ -216,7 +216,7 @@ static void secretCharityMainLoop(int64_t elapsedUs)
                     scd->dollahX[scd->numDollahs]      = -280 + (esp_random() % (540 - (-280) + 1));
                     scd->dollahY[scd->numDollahs]      = -(esp_random() % (TFT_HEIGHT));
                     scd->dollahCookie[scd->numDollahs] = esp_random() % 100;
-                    scd->numDollahs++;
+                    scd->numDollahs                    = 1000;
                     ESP_LOGI("SCM", "Dollahs %d", scd->numDollahs);
                     scmTrophyUpdate();
                 }
