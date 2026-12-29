@@ -37,16 +37,21 @@ typedef struct
     const swadgeMode_t* pendingMode;
 
 #ifdef CONFIG_HARDWARE_FAIRY
-    char batteryRawLabel[32];
+    char batteryRawLabel[48];
     char chargerStateLabel[32];
     char standbyPinLabel[32];
     char chargePinLabel[32];
 
     int64_t batteryAverageTimerUs;
     uint32_t batteryRawSum;
+    uint32_t batteryPctSum;
     uint32_t batteryRawSampleCount;
     uint32_t batteryRawAverage;
+    uint32_t batteryPctAverage;
     bool batteryRawAverageReady;
+    batteryStatus_t battStat;
+    bool powersaveToggled;
+
 #endif
 } mainMenu_t;
 
@@ -67,6 +72,7 @@ static bool _winTrophy(swadgeMode_t* sm);
 #ifdef CONFIG_HARDWARE_FAIRY
 static void sampleBatteryCalibration(int64_t elapsedUs);
 static void updateBatteryCalibrationLabels(void);
+void menuPowerConservation(bool status);
 #endif
 
 //==============================================================================
@@ -92,6 +98,15 @@ const trophyData_t mainMenuTrophies[] = {
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 1,
         .identifier  = &roboRunnerMode,
+    },
+    {
+        .title       = "EeEeEeEeEeEe",
+        .description = "Opened Ftheremin for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &thereminMode,
     },
     {
         .title       = "A jukebox hero",
@@ -137,6 +152,15 @@ const trophyData_t mainMenuTrophies[] = {
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 1,
         .identifier  = &gamepadMode,
+    },
+    {
+        .title       = "Play the hell out of it",
+        .description = "Drain the battery to low power mode",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
+        .maxVal      = 1,
+        .identifier  = NULL,
     },
 };
 
@@ -393,6 +417,23 @@ static void mainMenuMainLoop(int64_t elapsedUs)
 
 #endif // CONFIG_FACTORY_TEST_NORMAL
 #ifdef CONFIG_HARDWARE_FAIRY
+
+    mainMenu->battStat = readBatteryStatus();
+    if (mainMenu->battStat.percent == 15
+        && mainMenu->powersaveToggled == false) // once it hits this threshold, toggle the power conservation mode
+    {
+        trophyUpdate(&mainMenuTrophies[8], 1, 1);
+
+        menuPowerConservation(true);
+        mainMenu->powersaveToggled = true; // toggle true to prevent doing this every frame
+    }
+    if (mainMenu->battStat.percent >= 18
+        && mainMenu->powersaveToggled == true) // after powersaving mode has been run and it has been charged past 18%
+    {
+        menuPowerConservation(false);
+        mainMenu->powersaveToggled = false;
+    }
+
     if (mainMenu->debugMode)
     {
         sampleBatteryCalibration(elapsedUs);
@@ -400,8 +441,33 @@ static void mainMenuMainLoop(int64_t elapsedUs)
     }
 #endif
 
-    // Draw the menu
-    drawMenuZorldo(mainMenu->menu, mainMenu->renderer, elapsedUs);
+    // check battery status
+    if (mainMenu->battStat.lowState == 1 && mainMenu->battStat.chargeState == BATT_NOT_CHARGING)
+    {
+        setLedBrightness(0);
+        setTFTBacklightBrightness(0);
+
+        font_t* font         = mainMenu->renderer->menuFont;
+        const char warning[] = "Battery is low. Please power down and charge your Swadge.";
+#define INNER_MARGIN 16
+        int16_t xOff = 20 + INNER_MARGIN + 1;
+        int16_t yOff = 54 + INNER_MARGIN + 32 + 1;
+        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c231);
+        drawTextWordWrapCentered(font, c000, warning, &xOff, &yOff,   //
+                                 TFT_WIDTH - (20 + INNER_MARGIN + 1), //
+                                 TFT_HEIGHT - 23 - INNER_MARGIN + 1);
+
+        xOff = 20 + INNER_MARGIN;
+        yOff = 54 + INNER_MARGIN + 32;
+        drawTextWordWrapCentered(font, c555, warning, &xOff, &yOff, //
+                                 TFT_WIDTH - 24 - INNER_MARGIN,     //
+                                 TFT_HEIGHT - 23 - INNER_MARGIN);
+    }
+    else
+    {
+        // Draw the menu
+        drawMenuZorldo(mainMenu->menu, mainMenu->renderer, elapsedUs);
+    }
 
 #if defined(CONFIG_FACTORY_TEST_NORMAL)
 
@@ -558,15 +624,17 @@ static bool mainMenuCb(const char* label, bool selected, uint32_t settingVal, me
 static void sampleBatteryCalibration(int64_t elapsedUs)
 {
     mainMenu->batteryAverageTimerUs += elapsedUs;
-    mainMenu->batteryRawSum += getCh32v003Vmon();
+    mainMenu->batteryRawSum += mainMenu->battStat.adc;
+    mainMenu->batteryPctSum += mainMenu->battStat.percent;
     mainMenu->batteryRawSampleCount++;
 
     if (mainMenu->batteryAverageTimerUs >= 5000000 && mainMenu->batteryRawSampleCount > 0)
     {
-        mainMenu->batteryRawAverage = mainMenu->batteryRawSum / mainMenu->batteryRawSampleCount;
-
+        mainMenu->batteryRawAverage      = mainMenu->batteryRawSum / mainMenu->batteryRawSampleCount;
+        mainMenu->batteryPctAverage      = mainMenu->batteryPctSum / mainMenu->batteryRawSampleCount;
         mainMenu->batteryAverageTimerUs  = 0;
         mainMenu->batteryRawSum          = 0;
+        mainMenu->batteryPctSum          = 0;
         mainMenu->batteryRawSampleCount  = 0;
         mainMenu->batteryRawAverageReady = true;
     }
@@ -604,8 +672,8 @@ static void updateBatteryCalibrationLabels(void)
 
     if (mainMenu->batteryRawAverageReady)
     {
-        snprintf(mainMenu->batteryRawLabel, sizeof(mainMenu->batteryRawLabel), "Battery avg: %lu",
-                 (unsigned long)mainMenu->batteryRawAverage);
+        snprintf(mainMenu->batteryRawLabel, sizeof(mainMenu->batteryRawLabel), "Battery avg: %lu and pct: %lu",
+                 (unsigned long)mainMenu->batteryRawAverage, (unsigned long)mainMenu->batteryPctAverage);
     }
     else
     {
@@ -679,4 +747,30 @@ static bool _winTrophy(swadgeMode_t* sm)
         }
     }
     return false;
+}
+
+void menuPowerConservation(bool status)
+{
+#define MM_POWERSAVE_LED_KEY    "powersaverLED"
+#define MM_POWERSAVE_SCREEN_KEY "powersaverScrn"
+    int32_t value = 0;
+    if (status)
+    {
+        value = getLedBrightnessSetting();
+        writeNvs32(MM_POWERSAVE_LED_KEY, value);
+        setLedBrightness(1);
+
+        value = getTftBrightnessSetting();
+        writeNvs32(MM_POWERSAVE_SCREEN_KEY, value);
+        setTFTBacklightBrightness(1);
+    }
+    else
+    {
+        readNvs32(MM_POWERSAVE_LED_KEY, &value);
+        setLedBrightness((uint8_t)value);
+        ESP_LOGI("MM", "set led brightness to stored value");
+
+        readNvs32(MM_POWERSAVE_SCREEN_KEY, &value);
+        setTFTBacklightBrightness((uint8_t)value);
+    }
 }
