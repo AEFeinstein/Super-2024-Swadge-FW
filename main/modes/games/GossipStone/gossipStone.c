@@ -285,6 +285,7 @@ static void gs_exitMode(void)
     freeFont(&gameData->font_big_outline);
     freeFont(&gameData->font_big);
     // unloadMidiFile(&gameData->songMidi);
+    heap_caps_free(gs_decodeSpace);
     heap_caps_free(gameData);
 }
 
