@@ -178,6 +178,8 @@ swadgeMode_t factoryTestMode = {
  */
 void testEnterMode(void)
 {
+    setFrameRateUs(16666);
+
 #if ON_OFF_TEST
     // Test power down and up
     powerDownPeripherals();
@@ -616,6 +618,8 @@ void testMainLoop(int64_t elapsedUs __attribute__((unused)))
         const char bcastStr[] = "BROADCAST";
         espNowSend(bcastStr, sizeof(bcastStr));
     });
+
+    DRAW_FPS_COUNTER((*getSysFont()));
 }
 
 /**
