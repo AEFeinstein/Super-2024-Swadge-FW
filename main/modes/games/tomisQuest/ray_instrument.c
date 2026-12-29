@@ -188,6 +188,12 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                     ray->is.lastPlayedSong = NULL;
                 }
 
+                // Only accept the lullaby when in the tutorial
+                if(ray->instrumentTutorial && ray->is.lastPlayedSong != str_lullaby)
+                {
+                    ray->is.lastPlayedSong = NULL;
+                }
+
                 // Trigger actions
                 if (NULL != ray->is.lastPlayedSong)
                 {
@@ -269,7 +275,7 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                 // Count the notes played
                 ray->is.numNotesPlayed++;
                 // If the player played at least eight notes without a song
-                if (8 <= ray->is.numNotesPlayed)
+                if (8 == ray->is.numNotesPlayed)
                 {
                     // Stop playing notes
                     linearTouch_t stop = {
