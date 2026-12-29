@@ -720,10 +720,5 @@ static void thereminDacCallback(int16_t* samples, int16_t len)
 
 static int16_t thereminGenerateWaveform(uint16_t idx, void* data)
 {
-    int8_t multiplier = 1;
-    if (theremin->waveform == 3)
-    {
-        multiplier = 4;
-    }
-    return thereminWaveforms[theremin->waveform].table[idx] * multiplier;
+    return thereminWaveforms[theremin->waveform].table[idx];
 }
