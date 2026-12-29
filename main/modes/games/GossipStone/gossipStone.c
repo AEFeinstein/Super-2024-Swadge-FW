@@ -24,10 +24,10 @@
 #define FRAMERATE_GS                    18
 #define FRAMERATE_MOON                  30
 
-char gs_key_attendeesMisery[] = "attendeesMisery";
-char gs_key_gossipProgress[]  = "gossipProgress";
-char gs_key_AMA_timeStamp[]   = "AMATimeStamp";
-char gs_key_buff_timeStamp[]  = "buffTimeStamp";
+const char gs_key_attendeesMisery[] = "attendeesMisery";
+const char gs_key_gossipProgress[]  = "gossipProgress";
+const char gs_key_AMA_timeStamp[]   = "AMATimeStamp";
+const char gs_key_buff_timeStamp[]  = "buffTimeStamp";
 //==============================================================================
 // Consts
 //==============================================================================
