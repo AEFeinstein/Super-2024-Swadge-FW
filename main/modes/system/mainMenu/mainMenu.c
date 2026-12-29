@@ -164,7 +164,7 @@ const trophyData_t mainMenuTrophies[] = {
     },
     {
         .title       = "EeEeEeEeEeEe",
-        .description = "Opened Ftheremin for the first time",
+        .description = "Open Ftheremin for the first time",
         .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_EASY,
