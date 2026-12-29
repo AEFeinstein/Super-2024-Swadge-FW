@@ -147,15 +147,6 @@ const trophyData_t mainMenuTrophies[] = {
         .identifier  = &gottaGoMode,
     },
     {
-        .title       = "Runnin' and runnin'",
-        .description = "Play Robo Runner for the first time",
-        .image       = NO_IMAGE_SET,
-        .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EASY,
-        .maxVal      = 1,
-        .identifier  = &roboRunnerMode,
-    },
-    {
         .title       = "Synthetic synesthesia",
         .description = "Open Colorchord for the first time",
         .image       = NO_IMAGE_SET,
