@@ -130,6 +130,24 @@ static const profile_t profileList[] = {
         .img[1]        = ALEX_P_2_WSG,
         .img[2]        = ALEX_P_3_WSG,
         .img[3]        = ALEX_P_PET_WSG,
+    },
+    {
+        .name          = "Jarett Millard",
+        .username      = "Evening Newbs",
+        .modes         = {"Main Menu", "Ftheremin", "TQ-DeeJay Tree"},
+        .modeRoles     = {"Dev, Artist", "Dev, Artist", "Dev, Artist"},
+        .hobbies       = {"Cosplay", "Video Games", "Secret Third Thing", "Beer"},
+        .desc          = NULL,
+        .quote         = "'I like turtles' - Johnathan",
+        .song          = NULL,
+        .sMedia        = "https://teeth.trading",
+        .bgCol         = c232,
+        .textCol       = c111,
+        .textHighlight = c011,
+        .img[0]        = JARETT_PROFILE_1_WSG,
+        .img[1]        = JARETT_PROFILE_2_WSG,
+        .img[2]        = JARETT_PROFILE_3_WSG,
+        .img[3]        = JARETT_PROFILE_PET_WSG,
     }
 };
 
