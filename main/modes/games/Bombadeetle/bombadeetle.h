@@ -181,6 +181,7 @@ typedef enum
     BT_COMPLETE,
     BT_TRACKLOOP,
     BT_NOTELEPORTS,
+    BT_SHLOOGINHOLE,
 } bombadeetleTrophyType;
 
 

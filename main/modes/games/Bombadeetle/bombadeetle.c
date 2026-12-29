@@ -136,6 +136,7 @@
 
 static const char bombadeetleModeName[]             = "Bombadeetle";
 static const char bombadeetleNVSNamespaceKey[]      = "bombadeetle";
+static const char bombadeetleTrophyNVSNamespaceKey[]= "bombTroph";
 static const char bombadeetleNVSLevelMaxKey[]       = "levelMax";
 static const char bombadeetleNVSTileKey[]           = "bTileSet";
 static const char bombadeetleNVSBackgroundKey[]     = "bMovingBackground";
@@ -167,49 +168,6 @@ static const led_t bombadeetleGoalGreenLed            =
     .g = 153,
     .b = 0
 };
-
-const trophyData_t bombadeetleTrophies[] ={
-    {
-        .title          = "Read Instructions",
-        .description    = "No one usually does that",
-        .image          = NO_IMAGE_SET,
-        .type           = TROPHY_TYPE_TRIGGER,
-        .difficulty     = TROPHY_DIFF_EASY,
-        .maxVal         = 1,
-    },{
-        .title          = "More with less",
-        .description    = "Complete a stage without all arrows",
-        .image          = NO_IMAGE_SET,
-        .type           = TROPHY_TYPE_TRIGGER,
-        .difficulty     = TROPHY_DIFF_MEDIUM,
-        .maxVal         = 1,
-    },
-    {
-        .title          = "Bombadeetle Complete",
-        .description    = "Completed all stages",
-        .image          = NO_IMAGE_SET,
-        .type           = TROPHY_TYPE_TRIGGER,
-        .difficulty     = TROPHY_DIFF_HARD,
-        .maxVal         = 1,
-    },
-    {
-        .title          = "Thank you for listening",
-        .description    = "Listen to the entire \"Go!\" track",
-        .image          = NO_IMAGE_SET,
-        .type           = TROPHY_TYPE_TRIGGER,
-        .difficulty     = TROPHY_DIFF_MEDIUM,
-        .maxVal         = 1,
-    },
-    {
-        .title          = "Fine then!",
-        .description    = "Don't use my teleporters",
-        .image          = NO_IMAGE_SET,
-        .type           = TROPHY_TYPE_TRIGGER,
-        .difficulty     = TROPHY_DIFF_MEDIUM,
-        .maxVal         = 1,
-    },
-};
-
 
 static const cnfsFileIdx_t bombadeetleTiles[] = {
     BOMB_TILE_001_WSG, BOMB_TILE_002_WSG,
@@ -319,15 +277,61 @@ static const int bombadeetleGoalAnimation[] = {
     0, 1, 2, 3, 4, 5, 4, 3, 0
 };
 
-static bool bombadeetleReadInstructions[] = {
-    true, false, false, false,
-};
-
 static const int bombadeetleTitleXLocations[] = {110, 75, 110};
 
-static const int colorSetA[] = {c454, c243}; 
-static const int colorSetB[] = {c530, c310}; 
+static const int colorSetA[] = {c454, c243};
+static const int colorSetB[] = {c530, c310};
 
+const trophyData_t bombadeetleTrophies[] ={
+    {
+        .title          = "Read instructions",
+        .description    = "No one usually does that",
+        .image          = NO_IMAGE_SET,
+        .type           = TROPHY_TYPE_CHECKLIST,
+        .difficulty     = TROPHY_DIFF_EASY,
+        .maxVal         = 15, // 4 instructions, binary 1, 2, 4, and 8
+    },{
+        .title          = "I guess these are extras",
+        .description    = "Complete a stage without using all arrows",
+        .image          = NO_IMAGE_SET,
+        .type           = TROPHY_TYPE_TRIGGER,
+        .difficulty     = TROPHY_DIFF_MEDIUM,
+        .maxVal         = 1,
+    },
+    {
+        .title          = "Goal is win",
+        .description    = "Complete all stages",
+        .image          = NO_IMAGE_SET,
+        .type           = TROPHY_TYPE_PROGRESS,
+        .difficulty     = TROPHY_DIFF_EXTREME,
+        .maxVal         = ARRAY_SIZE(bombadeetleLevels) - 1,
+    },
+    {
+        .title          = "Thank you for listening",
+        .description    = "Listen to the entire \"Go!\" track",
+        .image          = NO_IMAGE_SET,
+        .type           = TROPHY_TYPE_TRIGGER,
+        .difficulty     = TROPHY_DIFF_MEDIUM,
+        .maxVal         = 1,
+    },
+    {
+        .title          = "Fine then!",
+        .description    = "Don't use my teleporters",
+        .image          = NO_IMAGE_SET,
+        .type           = TROPHY_TYPE_TRIGGER,
+        .difficulty     = TROPHY_DIFF_MEDIUM,
+        .maxVal         = 1,
+    },
+    {
+        .title          = "Yes holes",
+        .description    = "Send a Shloog into a hole",
+        .image          = NO_IMAGE_SET,
+        .type           = TROPHY_TYPE_TRIGGER,
+        .difficulty     = TROPHY_DIFF_MEDIUM,
+        .maxVal         = 1,
+        .hidden         = true,
+    },
+};
 
 static void bombadeetleEnterMode(void);
 static void bombadeetleSwadgeMenuInit(void);
@@ -372,6 +376,8 @@ void bombadeetleGameEnter(void);
 
 bool bombadeetleLoadLevelMax(void);
 bool bombadeetleSaveLevelMax(void);
+void bombadeetleUpdateLevelTrophy(void);
+void bombadeetleUpdateInstructionsTrophy(void);
 static void bombadeetleAdditionalSettings(void);
 
 static uint16_t bombadeetleGetTitleWidth(const font_t* font, const char* text, int max);
@@ -379,10 +385,10 @@ static void bombadeetleLEDGoal(int8_t color);
 static void bombadeetleGetLevelData(uint8_t index);
 
 const trophySettings_t bombadeetleTrophySettings = {
-    .drawFromBottom = true,
+    .drawFromBottom   = true,
     .staticDurationUs = DRAW_STATIC_US * 6,
     .slideDurationUs  = DRAW_SLIDE_US,
-    .namespaceKey     = bombadeetleModeName,
+    .namespaceKey     = bombadeetleTrophyNVSNamespaceKey,
 };
 
 const trophyDataList_t bombadeetleTrophyData = {
@@ -698,6 +704,26 @@ bool bombadeetleSaveLevelMax(void)
     return writeNamespaceNvs32(bombadeetleNVSNamespaceKey, bombadeetleNVSLevelMaxKey, bombadeetle->levelMax);
 }
 
+void bombadeetleUpdateLevelTrophy(void)
+{
+    bool drawTrophyUpdate = bombadeetle->levelMax % 5 == 0 || bombadeetle->levelMax == ARRAY_SIZE(bombadeetleLevels) - 1;
+    if (drawTrophyUpdate)
+    {
+        ESP_LOGI(TAG,"Show completion achievement");
+    }
+    trophyUpdate(&bombadeetleTrophies[BT_COMPLETE], bombadeetle->levelMax, drawTrophyUpdate);
+}
+
+void bombadeetleUpdateInstructionsTrophy(void)
+{
+    bool drawTrophyUpdate = bombadeetle->instructionsPage == INSTRUCTIONS_COUNT - 1;
+    if (drawTrophyUpdate)
+    {
+        ESP_LOGI(TAG,"Show instructions achievement");
+    }
+    trophySetChecklistTask(&bombadeetleTrophies[BT_INSTRUCTIONS], bombadeetle->instructionsPage, true, drawTrophyUpdate);
+}
+
 static void bombadeetleSwadgeMenuInit(void)
 {
     bombadeetle->menu = initMenu(bombadeetleMenuStr, bombadeetleMainMenuCb);
@@ -717,10 +743,7 @@ static void bombadeetleSwadgeMenuInit(void)
     bombadeetle->menu = endSubMenu(bombadeetle->menu);
     addSingleItemToMenu(bombadeetle->menu,bombadeetleExitStr);
     bombadeetle->renderer = initMenuZorldoRenderer(NULL, NULL);
-
-
 }
-
 
 static bool bombadeetleMainMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu)
 {
@@ -1002,12 +1025,12 @@ static void bombadeetleCheckShloogs(bool update)
             bombadeetle->collisionY             = bombadeetle->shloogs[idx].locY;
             bombadeetle->shloogs[idx].direction = DIRECTION_NONE;
             bombadeetle->shloogs[idx].doomed    = true;
+
+            trophyUpdate(&bombadeetleTrophies[BT_SHLOOGINHOLE], true, true);
         }
 
         if (tile & GOAL)
         {
-
-
             ESP_LOGI(TAG, "BAD GOAL :(!");
             bombadeetleOnCollision();
             bombadeetleLEDGoal(LED_RED);
@@ -1456,6 +1479,7 @@ static void bombadeetleMenuLoop(int64_t elapsedUs)
                         break;
                     case 1:
                         bombadeetle->state = STATE_INSTRUCTIONS;
+                        bombadeetleUpdateInstructionsTrophy();
                         break;
                     default:
                         switchToSwadgeMode(&mainMenuMode);
@@ -1525,7 +1549,6 @@ static void bombadeetleInstructionsLoop(int64_t elapsedUs)
     {
         if (evt.down)
         {
-            bool success = false;
             if (evt.button & PB_B)
             {
                 bombadeetle->state = bombadeetle->lastState;
@@ -1540,22 +1563,7 @@ static void bombadeetleInstructionsLoop(int64_t elapsedUs)
                     bombadeetle->instructionsPage = INSTRUCTIONS_COUNT - 1;
                 }
 
-                if (bombadeetle->instructionsPage  < ARRAY_SIZE(bombadeetleReadInstructions) - 1)
-                {
-                    success = true;
-                    bombadeetleReadInstructions[bombadeetle->instructionsPage] = true;
-
-                    for (int i = 0; i < ARRAY_SIZE(bombadeetleReadInstructions); i++)
-                    {
-                        if (bombadeetleReadInstructions[i] != true)
-                        {
-                            success = true;
-                        }
-                        else {
-                            break;
-                        }
-                    }
-                }
+                bombadeetleUpdateInstructionsTrophy();
             }
 
             if (evt.button & PB_RIGHT || evt.button & PB_A)
@@ -1564,28 +1572,7 @@ static void bombadeetleInstructionsLoop(int64_t elapsedUs)
                 bombadeetle->instructionsPage %= INSTRUCTIONS_COUNT;
                 midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
 
-                
-                if (bombadeetle->instructionsPage  < INSTRUCTIONS_COUNT - 1)
-                {
-                    success = true;
-                    bombadeetleReadInstructions[bombadeetle->instructionsPage] = true;
-
-                    for (int i = 0; i < INSTRUCTIONS_COUNT; i++)
-                    {
-                        if (bombadeetleReadInstructions[i] != true)
-                        {
-                            success = true;
-                        }
-                        else {
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if (success)
-            {
-                trophyUpdate(&bombadeetleTrophies[BT_INSTRUCTIONS],  true, true);
+                bombadeetleUpdateInstructionsTrophy();
             }
         }
     }
@@ -1827,7 +1814,7 @@ static void bombadeetlePauseMenu(int64_t elapsedUs)
                 {
                     case 0:                    
                         bombadeetle->state = STATE_INSTRUCTIONS;
-                        trophyUpdate(&bombadeetleTrophies[BT_INSTRUCTIONS],  true, true);
+                        bombadeetleUpdateInstructionsTrophy();
 
                         break;
                     case 1:
@@ -1968,11 +1955,8 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                 {
                     if (evt.button & PB_A)
                     {
-                        bombadeetle->levelIndex++;
-                        if (bombadeetle->levelIndex >= ARRAY_SIZE(bombadeetleLevels))
+                        if (bombadeetle->levelIndex >= ARRAY_SIZE(bombadeetleLevels) - 1)
                         {
-                            bombadeetle->levelIndex = ARRAY_SIZE(bombadeetleLevels) - 1;
-                            
                             bombadeetle->state     = STATE_FINAL;
                             bombadeetle->paused    = false;
                             bombadeetle->gameSpeed = DEFAULT_MOVE_AMOUNT;
@@ -1987,13 +1971,6 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
 
                         bombadeetle->stageSelectPageIndex = bombadeetle->levelIndex / 20;
                         bombadeetle->stageSelectIndex     = bombadeetle->levelIndex % 20;
-
-                        if (bombadeetle->levelIndex > bombadeetle->levelMax)
-                        {
-                            bombadeetle->levelMax = bombadeetle->levelIndex;
-                            // Save max level
-                            bombadeetleSaveLevelMax();
-                        }
 
                         if (bombadeetle->successTime < TIMING_SUCCESS)
                         {
@@ -2012,21 +1989,9 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
 
                     if (evt.button & PB_B)
                     {
-                        bombadeetle->levelIndex++;
-                        if (bombadeetle->levelIndex >= ARRAY_SIZE(bombadeetleLevels))
-                        {
-                            bombadeetle->levelIndex = ARRAY_SIZE(bombadeetleLevels) - 1;
-                        }
-
                         bombadeetle->stageSelectPageIndex = bombadeetle->levelIndex / 20;
                         bombadeetle->stageSelectIndex     = bombadeetle->levelIndex % 20;
 
-                        if (bombadeetle->levelIndex > bombadeetle->levelMax)
-                        {
-                            bombadeetle->levelMax = bombadeetle->levelIndex;
-                            // Save max level
-                            bombadeetleSaveLevelMax();
-                        }
                         // Reset map
                         
                         globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_MENU], MIDI_BGM);
@@ -2036,10 +2001,6 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                         bombadeetle->gameSpeed = DEFAULT_MOVE_AMOUNT;
                     }
 
-                    if (bombadeetle->levelIndex >= ARRAY_SIZE(bombadeetleLevels))
-                    {
-                        bombadeetle->levelIndex = ARRAY_SIZE(bombadeetleLevels) - 1;
-                    }
                     bombadeetleGetLevelData(bombadeetle->levelIndex);
                 }
             }
@@ -2410,6 +2371,7 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
             ESP_LOGI(TAG, "WIN!");
             bombadeetle->state       = STATE_WIN;
             bombadeetle->successTime = 0;
+
             bombadeetleLEDGoal(LED_GREEN);
 
             bool hasTeleporter = false;
@@ -2430,18 +2392,22 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
             //Check if all arrows were used
             if (bombadeetle->mapFile.up > 0 || bombadeetle->mapFile.down > 0 || bombadeetle->mapFile.left > 0 || bombadeetle->mapFile.right > 0)
             {
+                ESP_LOGI(TAG, "I guess these are extras");
                 trophyUpdate(&bombadeetleTrophies[BT_MORE_OR_LESS],  true, true);
             }
 
             //globalMidiPlayerStop(MIDI_BGM);
-            globalMidiPlayerPlaySong(&bombadeetle->music[STINGER_WIN], MIDI_BGM);
-            globalMidiPlayerGet(MIDI_BGM)->loop = false;
+-           globalMidiPlayerPlaySong(&bombadeetle->music[STINGER_WIN], MIDI_BGM);
+-           globalMidiPlayerGet(MIDI_BGM)->loop = false;
+            bombadeetle->levelIndex = MIN(bombadeetle->levelIndex + 1, ARRAY_SIZE(bombadeetleLevels) - 1);
 
-            // if (&bombadeetle->levelIndex >= ARRAY_SIZE(bombadeetleLevels))
-            if (bombadeetle->levelIndex >= ARRAY_SIZE(bombadeetleLevels) - 1)
+            bombadeetleUpdateLevelTrophy();
+
+            if (bombadeetle->levelIndex > bombadeetle->levelMax)
             {
-                ESP_LOGI(TAG,"SHOW ACHIEVEMENT!");
-                trophyUpdate(&bombadeetleTrophies[BT_COMPLETE],  true, true);
+                bombadeetle->levelMax = bombadeetle->levelIndex;
+                // Save max level
+                bombadeetleSaveLevelMax();
             }
 
         }
