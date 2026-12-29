@@ -285,6 +285,11 @@ static font_t sysFont;
 /// @brief Infinite impulse response filter for mic samples
 static uint32_t samp_iir = 0;
 
+#if CONFIG_SOC_CPU_CORES_NUM > 1
+/// @brief Flag to stop the i2s task on sleep
+static bool i2sTaskRunning = false;
+#endif
+
 //==============================================================================
 // Function declarations
 //==============================================================================
@@ -525,6 +530,7 @@ void app_main(void)
     // Create an I2S task on the second core when available
     // For single-core systems, DAC initialization happens in initOptionalPeripherals()
     TaskHandle_t i2sTaskHandle = NULL;
+    i2sTaskRunning             = true;
     xTaskCreatePinnedToCore(i2s_task, "i2s_task", 4096, NULL, configMAX_PRIORITIES - 1, &i2sTaskHandle, 1);
 #endif
 
@@ -715,6 +721,10 @@ void app_main(void)
         // If the switch says it's time to sleep
         if (sleepSwitchShouldSleep())
         {
+#if CONFIG_SOC_CPU_CORES_NUM > 1
+            i2sTaskRunning = false;
+#endif
+
             // Sleep the ch32
             ch32v003RunBinaryAsset(DEEP_SLEEP_CFUN_BIN);
             // Don't start a specific mode when awoken
@@ -767,8 +777,8 @@ static void i2s_task(void* arg __attribute__((unused)))
     setDacShutdown(false);
     initGlobalMidiPlayer();
 
-    // Loop forever
-    while (true)
+    // Loop almost forever
+    while (i2sTaskRunning)
     {
         // Poll for audio
         dacPoll();
@@ -776,6 +786,7 @@ static void i2s_task(void* arg __attribute__((unused)))
         // let the task breathe to not starve core 1
         taskYIELD();
     }
+    vTaskDelete(NULL);
 }
 #endif
 
