@@ -737,6 +737,12 @@ typedef struct
     uint32_t sustenuto;
 } voiceStates_t;
 
+typedef struct
+{
+    const midiFile_t* nextSong;
+    uint32_t seekPosition;
+} midiFlagData_t;
+
 /**
  * @brief Tracks the state of a single MIDI channel
  */
@@ -872,6 +878,12 @@ typedef struct
 
     uint16_t reverbTaps[MIDI_REVERB_TAP_COUNT];
     uint8_t reverbTapCoefficients[MIDI_REVERB_TAP_COUNT];
+
+    /// @brief Interrupt flags. Must not be modified externally!
+    uint32_t flags;
+
+    /// @brief Holds data corresponding to interrupt flags. Must not be modified externally!
+    midiFlagData_t flagData;
 } midiPlayer_t;
 
 /**
