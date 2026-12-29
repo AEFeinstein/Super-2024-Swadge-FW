@@ -292,6 +292,7 @@ void gs_freeEntityManager(gs_entityManager_t* entityManager)
         return;
 
     gs_destroyAllEntities(entityManager);
+    clear(entityManager->entities);
     heap_caps_free(entityManager->entities);
     entityManager->entities = NULL;
 }

@@ -273,6 +273,7 @@ void gs_setAssetMetaData(void)
 
 static void gs_exitMode(void)
 {
+    heap_caps_free(gameData->gossipProgress);
     gs_freeAssets();
     for (int i = 0; i < sizeof(gameData->midis) / sizeof(gameData->midis[0]); i++)
     {
