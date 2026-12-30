@@ -80,9 +80,10 @@ void menuPowerConservation(bool status);
 //==============================================================================
 
 const trophyData_t mainMenuTrophies[] = {
+    // This must be at index 0
     {
         .title       = "Wait, this is a thing?!",
-        .description = "Unlocked the secret menu",
+        .description = "Unlock the secret menu",
         .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_MEDIUM,
@@ -90,69 +91,7 @@ const trophyData_t mainMenuTrophies[] = {
         .hidden      = true,
         .identifier  = NULL,
     },
-    {
-        .title       = "Runnin' and runnin'",
-        .description = "Played Robo Runner for the first time",
-        .image       = NO_IMAGE_SET,
-        .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EASY,
-        .maxVal      = 1,
-        .identifier  = &roboRunnerMode,
-    },
-    {
-        .title       = "EeEeEeEeEeEe",
-        .description = "Opened Ftheremin for the first time",
-        .image       = NO_IMAGE_SET,
-        .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EASY,
-        .maxVal      = 1,
-        .identifier  = &thereminMode,
-    },
-    {
-        .title       = "A jukebox hero",
-        .description = "Opened Jukebox for the first time",
-        .image       = NO_IMAGE_SET,
-        .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EASY,
-        .maxVal      = 1,
-        .identifier  = &jukeboxMode,
-    },
-    {
-        .title       = "Who needs a tuning fork?",
-        .description = "Opened Tunernome for the first time",
-        .image       = NO_IMAGE_SET,
-        .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EASY,
-        .maxVal      = 1,
-        .identifier  = &tunernomeMode,
-    },
-    {
-        .title       = "Blinded by the lights",
-        .description = "Opened Light dances on purpose for the first time",
-        .image       = NO_IMAGE_SET,
-        .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EASY,
-        .maxVal      = 1,
-        .identifier  = &danceMode,
-    },
-    {
-        .title       = "...Was once not enough?",
-        .description = "Opened the intro again for some reason",
-        .image       = NO_IMAGE_SET,
-        .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EASY,
-        .maxVal      = 1,
-        .identifier  = &introMode,
-    },
-    {
-        .title       = "Switch Amateur Controller",
-        .description = "Opened Gamepad for the first time",
-        .image       = NO_IMAGE_SET,
-        .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EASY,
-        .maxVal      = 1,
-        .identifier  = &gamepadMode,
-    },
+    // This must be at index 1
     {
         .title       = "Play the hell out of it",
         .description = "Drain the battery to low power mode",
@@ -161,6 +100,168 @@ const trophyData_t mainMenuTrophies[] = {
         .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 1,
         .identifier  = NULL,
+    },
+    {
+        .title       = "Dangerous to sing alone",
+        .description = "Play Tomi's Quest for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &rayMode,
+    },
+    {
+        .title       = "What's a Shloog?",
+        .description = "Play Bombadeetle for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &bombadeetleMode,
+    },
+    {
+        .title       = "An amazing stone",
+        .description = "Play Talky Rocky for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &gossipStoneMode,
+    },
+    {
+        .title       = "Beanboozled",
+        .description = "Play Bean Catch for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &beancatchMode,
+    },
+    {
+        .title       = "Picking Flowers",
+        .description = "Play Gotta Go! for the first time. Just wash your hands when you're done",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &gottaGoMode,
+    },
+    {
+        .title       = "Synthetic synesthesia",
+        .description = "Open Colorchord for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &colorchordMode,
+    },
+    {
+        .title       = "EeEeEeEeEeEe",
+        .description = "Open Ftheremin for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &thereminMode,
+    },
+    {
+        .title       = "A jukebox hero",
+        .description = "Open Jukebox for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &jukeboxMode,
+    },
+    {
+        .title       = "Who needs a tuning fork?",
+        .description = "Open Tunernome for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &tunernomeMode,
+    },
+    {
+        .title       = "Dawn of the first minute",
+        .description = "Open Clock for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &clockMode,
+    },
+    {
+        .title       = "Achievement hunter",
+        .description = "Open Trophy Case for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &tCaseMode,
+    },
+    {
+        .title       = "Blinded by the lights",
+        .description = "Open Light Dances on purpose for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &danceMode,
+    },
+    {
+        .title       = "Look!",
+        .description = "Open Hey, Listen! for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &heyListenMode,
+    },
+    {
+        .title       = "Give it up for Huey!",
+        .description = "Open Charity Mode for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &secretCharityMode,
+    },
+    {
+        .title       = "...Was once not enough?",
+        .description = "Open the intro again for some reason",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &introMode,
+    },
+    {
+        .title       = "Switch Amateur Controller",
+        .description = "Open Gamepad for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &gamepadMode,
+    },
+    {
+        .title       = "Some might call it a plaza",
+        .description = "Open Fairy Collection for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &fairyCollectionMode,
+    },
+    {
+        .title       = "We care that you care <3",
+        .description = "Open Credits for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &modeCredits,
     },
 };
 
@@ -422,7 +523,7 @@ static void mainMenuMainLoop(int64_t elapsedUs)
     if (mainMenu->battStat.percent == 15
         && mainMenu->powersaveToggled == false) // once it hits this threshold, toggle the power conservation mode
     {
-        trophyUpdate(&mainMenuTrophies[8], 1, 1);
+        trophyUpdate(&mainMenuTrophies[1], 1, true);
 
         menuPowerConservation(true);
         mainMenu->powersaveToggled = true; // toggle true to prevent doing this every frame
@@ -734,7 +835,7 @@ void addSecretsMenu(void)
     mainMenu->menu = endSubMenu(mainMenu->menu);
 
     // Get a trophy
-    _winTrophy(NULL);
+    trophyUpdate(&mainMenuTrophies[0], 1, true);
 }
 
 static bool _winTrophy(swadgeMode_t* sm)
