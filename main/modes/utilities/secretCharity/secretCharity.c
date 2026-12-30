@@ -77,7 +77,7 @@ const trophyData_t scmTrophies[] = {
         .description = "Give 500 dollars",
         .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EASY,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 1,
     },
     {
@@ -85,7 +85,7 @@ const trophyData_t scmTrophies[] = {
         .description = "Give 750 dollars",
         .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EASY,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 1,
     },
     {
@@ -93,7 +93,7 @@ const trophyData_t scmTrophies[] = {
         .description = "Give 925 dollars",
         .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EASY,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 1,
     },
     {
@@ -101,7 +101,7 @@ const trophyData_t scmTrophies[] = {
         .description = "Give 1000 dollars",
         .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_TRIGGER,
-        .difficulty  = TROPHY_DIFF_EASY,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 1,
     },
     {
@@ -116,7 +116,7 @@ const trophyData_t scmTrophies[] = {
 
 const trophySettings_t scmTrophySettings = {
     .drawFromBottom   = true,
-    .staticDurationUs = DRAW_STATIC_US * 2,
+    .staticDurationUs = DRAW_STATIC_US * 4,
     .slideDurationUs  = DRAW_SLIDE_US,
     .namespaceKey     = charityModeName,
 };
@@ -157,6 +157,10 @@ typedef struct
     font_t font;
     char dollahText[32];
 
+    led_t leds[CONFIG_NUM_LEDS];
+
+    midiFile_t bgm;
+
 } secretCharityData_t;
 secretCharityData_t* scd;
 
@@ -171,6 +175,7 @@ void hueyDac(void);
 void hueyWords(void);
 void drawDollah(void);
 void scmTrophyUpdate(void);
+void updateLeds(void);
 
 swadgeMode_t secretCharityMode = {
     .modeName = charityModeName, // Assign the name we created here
@@ -215,13 +220,23 @@ static void secretCharityEnterMode()
     {
         loadWsg(miscImgs[i], &scd->miscWsgs[i], true);
     }
+
+    // BGM
+    loadMidiFile(LEGACY_PLATFORMER_SOUNDS_BGM_GRIND_PANGOLIN_MID, &scd->bgm, true);
+    midiPlayer_t* player = globalMidiPlayerGet(MIDI_BGM);
+    player->loop         = true;
+    midiGmOn(player);
+    globalMidiPlayerPlaySong(&scd->bgm, MIDI_BGM);
+
     scd->mode_toggle = 0; // normal mode
     loadFont(MINISHCAP_FONT, &scd->font, true);
+
+    trophyUpdate(&scmTrophies[9], scd->numDollahs, true); // calling this now to just show the user their progress
 }
 
 static void secretCharityExitMode()
 {
-    trophyUpdate(&scmTrophies[7], scd->numDollahs, true);
+    trophyUpdate(&scmTrophies[9], scd->numDollahs, true);
     for (int i = 0; i < ARRAY_SIZE(secretCharityDudes); i++)
     {
         freeWsg(&scd->dudeWsgs[i]);
@@ -253,7 +268,7 @@ static void secretCharityMainLoop(int64_t elapsedUs)
                 scd->dollahX[scd->numDollahs]      = -20 + (esp_random() % 300);
                 scd->dollahY[scd->numDollahs]      = -(esp_random() % 30);
                 scd->dollahCookie[scd->numDollahs] = esp_random() % 100;
-                scd->numDollahs++;
+                scd->numDollahs += 100;
                 scmTrophyUpdate();
             }
         }
@@ -347,21 +362,19 @@ static void secretCharityMainLoop(int64_t elapsedUs)
             scd->animFrame = 0;
         }
     }
-    if (scd->numDollahs > MAX_DOLLAHS / 2 && scd->mode_toggle == 0)
+    if (scd->numDollahs > MAX_DOLLAHS / 2)
     {
-        setFrameRateUs(1000000 / FPS * 2);
-        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c400); // sport mode
+        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c300); // sport mode
         scd->mode_toggle = 1;
     }
-    else if (scd->numDollahs > MAX_DOLLAHS * 3 / 4 && scd->mode_toggle == 1)
+    else if (scd->numDollahs > MAX_DOLLAHS * 3 / 4)
     {
-        setFrameRateUs(1000000 / FPS * 3);
         fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c500); // ludicrous mode
         scd->mode_toggle = 2;
     }
     else
     {
-        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c200);
+        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c100);
     }
 
     drawDollah();
@@ -378,7 +391,10 @@ static void secretCharityMainLoop(int64_t elapsedUs)
 
     sprintf(scd->dollahText, "Amount: $%d", scd->numDollahs);
     drawRectFilled(15, 15, 100, 40, c555);
+    drawRect(14, 14, 101, 41, c000);
+    drawRect(13, 13, 102, 42, c000);
     drawText(&scd->font, c000, scd->dollahText, 20, 20);
+    updateLeds();
     // DRAW_FPS_COUNTER(scd->font);
 }
 
@@ -527,4 +543,15 @@ void scmTrophyUpdate(void)
             trophyUpdate(&scmTrophies[8], 1, true);
             break;
     }
+}
+
+void updateLeds(void)
+{
+    for (uint8_t i = 0; i < CONFIG_NUM_LEDS; i++)
+    {
+        scd->leds[i].r = (255 * ((i + 0) % CONFIG_NUM_LEDS)) / (CONFIG_NUM_LEDS - 1);
+        scd->leds[i].g = (255 * ((i + 3) % CONFIG_NUM_LEDS)) / (CONFIG_NUM_LEDS - 1);
+        scd->leds[i].b = (255 * ((i + 6) % CONFIG_NUM_LEDS)) / (CONFIG_NUM_LEDS - 1);
+    }
+    setLeds(scd->leds, CONFIG_NUM_LEDS);
 }
