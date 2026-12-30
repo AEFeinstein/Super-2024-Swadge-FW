@@ -117,6 +117,10 @@ typedef struct
 
     led_t leds[CONFIG_NUM_LEDS];
     int32_t ledTimer;
+
+    uint8_t chordsPlayed; ///< Bitfield of chords (1-5) played since changing the chord set
+    int32_t totalStrums;
+    int32_t totalPlucks;
 } karplusStrong_t;
 
 //==============================================================================
@@ -125,18 +129,53 @@ typedef struct
 
 static const char karplusStrongName[] = "Loot's Lute";
 
-const trophyData_t ksTrophies[] = {
-
+typedef enum
+{
+    KST_PLAY_EVERY_CHORD,
+    KST_STRUM_100,
+    KST_PLUCK_100,
+} ksTrophyNames_t;
+static const trophyData_t ksTrophies[] = {
+    {
+        .title       = "Want to hear that again?",
+        .description = "Play every chord in a chord set",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .hidden      = false,
+        .identifier  = NULL,
+    },
+    {
+        .title       = "Rock Out",
+        .description = "Strum 100 times",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_ADDITIVE,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
+        .maxVal      = 100,
+        .hidden      = false,
+        .identifier  = NULL,
+    },
+    {
+        .title       = "Precision Player",
+        .description = "Pluck individual strings 100 times",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_ADDITIVE,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
+        .maxVal      = 100,
+        .hidden      = false,
+        .identifier  = NULL,
+    },
 };
 
-const trophySettings_t ksTrophySettings = {
+static const trophySettings_t ksTrophySettings = {
     .drawFromBottom   = true,
     .staticDurationUs = DRAW_STATIC_US * 2,
     .slideDurationUs  = DRAW_SLIDE_US,
     .namespaceKey     = karplusStrongName,
 };
 
-const trophyDataList_t ksTrophyData = {
+static const trophyDataList_t ksTrophyData = {
     .settings = &ksTrophySettings,
     .list     = ksTrophies,
     .length   = ARRAY_SIZE(ksTrophies),
@@ -203,7 +242,7 @@ static void ksMainLoop(int64_t elapsedUs);
 static void ksBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
 static void ksDacCallback(int16_t* samples, int16_t len);
 
-static void pluckKsString(uint8_t stringIdx);
+static void playStringInChord(uint8_t stringIdx);
 static void initKsString(ks_string* string, q24_8 frequency);
 static void deinitKsString(ks_string* string);
 static void genKsStringSamples(ks_string* string, uint8_t* samples, uint32_t numSamples);
@@ -258,6 +297,10 @@ static void ksEnterMode(void)
 
     // Blank LEDs
     setLeds(ks->leds, CONFIG_NUM_LEDS);
+
+    // Trophy stuff
+    ks->totalStrums = trophyGetSavedValue(&ksTrophies[KST_STRUM_100]);
+    ks->totalPlucks = trophyGetSavedValue(&ksTrophies[KST_PLUCK_100]);
 }
 
 /**
@@ -298,9 +341,10 @@ static void ksMainLoop(int64_t elapsedUs)
         }
         if (change != 0)
         {
-            ks->chordSetIdx = (ks->chordSetIdx + change + ARRAY_SIZE(gChordSets)) % ARRAY_SIZE(gChordSets);
-            ks->chordSet    = &gChordSets[ks->chordSetIdx];
-            ks->chordStr    = ks->chordSet->name;
+            ks->chordSetIdx  = (ks->chordSetIdx + change + ARRAY_SIZE(gChordSets)) % ARRAY_SIZE(gChordSets);
+            ks->chordSet     = &gChordSets[ks->chordSetIdx];
+            ks->chordStr     = ks->chordSet->name;
+            ks->chordsPlayed = 0;
         }
     }
 
@@ -344,7 +388,8 @@ static void ksMainLoop(int64_t elapsedUs)
             int16_t yc = ks->strings[sIdx].yCrossing;
             if ((position > yc && lastPosition <= yc) || (position < yc && lastPosition >= yc))
             {
-                pluckKsString(sIdx);
+                playStringInChord(sIdx);
+                ks->strummedSinceTouchStart = true;
             }
         }
     }
@@ -365,12 +410,20 @@ static void ksMainLoop(int64_t elapsedUs)
         }
         if (closestIdx != -1)
         {
-            pluckKsString(closestIdx);
+            playStringInChord(closestIdx);
+
+            ks->totalPlucks++;
+            trophyUpdateMilestone(&ksTrophies[KST_PLUCK_100], ks->totalPlucks, 20);
         }
     }
 
     if (!ks->strumTouch.touched)
     {
+        if (ks->strummedSinceTouchStart)
+        {
+            ks->totalStrums++;
+            trophyUpdateMilestone(&ksTrophies[KST_STRUM_100], ks->totalStrums, 20);
+        }
         ks->strummedSinceTouchStart = false;
     }
 
@@ -490,7 +543,7 @@ static void ksDacCallback(int16_t* samples, int16_t len)
  *
  * @param stringIdx The string to play
  */
-static void pluckKsString(uint8_t stringIdx)
+static void playStringInChord(uint8_t stringIdx)
 {
     if (!ks->chordSet->chords[ks->chordIdx].notes[stringIdx])
     {
@@ -502,7 +555,11 @@ static void pluckKsString(uint8_t stringIdx)
 
     ks->leds[stringLedIndices[stringIdx]] = chordColors[ks->chordIdx];
 
-    ks->strummedSinceTouchStart = true;
+    ks->chordsPlayed |= 1 << ks->chordIdx;
+    if (ks->chordsPlayed == 0b00011111) // 1 bit per chord in a set
+    {
+        trophyUpdate(&ksTrophies[0], 1, true);
+    }
 }
 
 /**
