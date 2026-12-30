@@ -328,11 +328,11 @@ static void ksMainLoop(int64_t elapsedUs)
     getTouchLinear(touches, ARRAY_SIZE(touches));
     // Save last touchpad location
     linearTouch_t lastTouch = ks->touch;
-    int32_t lastPosition    = 1023 - lastTouch.position;
+    int32_t lastPosition    = CLAMP(1023 - lastTouch.position, 0, 1023);
     ks->touch               = touches[1];
     if (lastTouch.touched && ks->touch.touched)
     {
-        int32_t position = 1023 - ks->touch.position;
+        int32_t position = CLAMP(1023 - ks->touch.position, 0, 1023);
         // For each string
         for (int sIdx = 0; sIdx < ARRAY_SIZE(ks->strings); sIdx++)
         {
@@ -406,6 +406,8 @@ static void ksMainLoop(int64_t elapsedUs)
     });
 
     setLeds(ks->leds, CONFIG_NUM_LEDS);
+
+    DRAW_FPS_COUNTER((*getSysFont()));
 }
 
 /**
