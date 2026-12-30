@@ -297,7 +297,7 @@ void rayEnemySlimeCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_
                 state->stateTimer += 500000;
             }
 
-            ray->ps.jumpVel = -TO_FX_FRAC(2, 8);
+            ray->ps.jumpVel = (state->stateTimer > 4500000) ? TO_FX_FRAC(1,2) : -TO_FX_FRAC(2, 8);
             ray->ps.vel.x   = ray->p.posX - enemy->c.posX;
             ray->ps.vel.y   = ray->p.posY - enemy->c.posY;
             fastNormVec(&ray->ps.vel.x, &ray->ps.vel.y);
