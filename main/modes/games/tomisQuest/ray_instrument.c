@@ -189,7 +189,7 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                 }
 
                 // Only accept the lullaby when in the tutorial
-                if(ray->instrumentTutorial && ray->is.lastPlayedSong != str_lullaby)
+                if (ray->instrumentTutorial && ray->is.lastPlayedSong != str_lullaby)
                 {
                     ray->is.lastPlayedSong = NULL;
                 }
