@@ -107,6 +107,7 @@ typedef struct
     ks_string strings[NUM_STRINGS];
     linearTouch_t chordTouch;
     linearTouch_t strumTouch;
+    bool strummedSinceTouchStart;
     int32_t stringColorTimer;
 
     const guitarChordSet_t* chordSet;
@@ -202,6 +203,7 @@ static void ksMainLoop(int64_t elapsedUs);
 static void ksBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
 static void ksDacCallback(int16_t* samples, int16_t len);
 
+static void pluckKsString(uint8_t stringIdx);
 static void initKsString(ks_string* string, q24_8 frequency);
 static void deinitKsString(ks_string* string);
 static void genKsStringSamples(ks_string* string, uint8_t* samples, uint32_t numSamples);
@@ -328,31 +330,48 @@ static void ksMainLoop(int64_t elapsedUs)
     }
 
     // Save last touchpad location
-    linearTouch_t lastTouch = ks->strumTouch;
-    int32_t lastPosition    = CLAMP(1023 - lastTouch.position, 0, 1023);
-    ks->strumTouch          = touches[1];
-    if (lastTouch.touched && ks->strumTouch.touched)
-    {
-        int32_t position = CLAMP(1023 - ks->strumTouch.position, 0, 1023);
-        // For each string
-        for (int sIdx = 0; sIdx < ARRAY_SIZE(ks->strings); sIdx++)
-        {
-            // If there is a note here
-            if (ks->chordSet->chords[ks->chordIdx].notes[sIdx])
-            {
-                // Check if a vertical crossing occurred
-                int16_t yc = ks->strings[sIdx].yCrossing;
-                if ((position > yc && lastPosition <= yc) || (position < yc && lastPosition >= yc))
-                {
-                    // Pluck the string
-                    deinitKsString(&ks->strings[sIdx]);
-                    initKsString(&ks->strings[sIdx], ks->chordSet->chords[ks->chordIdx].notes[sIdx]);
-                    ks->strings[sIdx].color = c555;
+    linearTouch_t lastStrumTouch = ks->strumTouch;
+    int32_t lastPosition         = CLAMP(1023 - lastStrumTouch.position, 0, 1023);
+    ks->strumTouch               = touches[1];
+    int32_t position             = CLAMP(1023 - ks->strumTouch.position, 0, 1023);
 
-                    ks->leds[stringLedIndices[sIdx]] = chordColors[ks->chordIdx];
-                }
+    // For each string
+    for (int sIdx = 0; sIdx < ARRAY_SIZE(ks->strings); sIdx++)
+    {
+        if (lastStrumTouch.touched && ks->strumTouch.touched)
+        {
+            // Check if a vertical crossing occurred
+            int16_t yc = ks->strings[sIdx].yCrossing;
+            if ((position > yc && lastPosition <= yc) || (position < yc && lastPosition >= yc))
+            {
+                pluckKsString(sIdx);
             }
         }
+    }
+
+    if (lastStrumTouch.touched && !ks->strumTouch.touched && !ks->strummedSinceTouchStart)
+    {
+        // Press and release: find the closest string and pluck it
+        int closestIdx      = -1;
+        int16_t closestDist = INT16_MAX;
+        for (int sIdx = 0; sIdx < ARRAY_SIZE(ks->strings); sIdx++)
+        {
+            int16_t dist = ABS(ks->strings[sIdx].yCrossing - lastPosition);
+            if (dist < closestDist)
+            {
+                closestIdx  = sIdx;
+                closestDist = dist;
+            }
+        }
+        if (closestIdx != -1)
+        {
+            pluckKsString(closestIdx);
+        }
+    }
+
+    if (!ks->strumTouch.touched)
+    {
+        ks->strummedSinceTouchStart = false;
     }
 
     // Don't overwrite the chord set name until the user starts poking at things
@@ -463,6 +482,27 @@ static void ksDacCallback(int16_t* samples, int16_t len)
     {
         samples[i] = sumBuf[i] / NUM_STRINGS * 128;
     }
+}
+
+/**
+ * @brief Play and animate a string in the currently selected chord. If there is no string at that index in the chord,
+ * this will do nothing.
+ *
+ * @param stringIdx The string to play
+ */
+static void pluckKsString(uint8_t stringIdx)
+{
+    if (!ks->chordSet->chords[ks->chordIdx].notes[stringIdx])
+    {
+        return;
+    }
+    deinitKsString(&ks->strings[stringIdx]);
+    initKsString(&ks->strings[stringIdx], ks->chordSet->chords[ks->chordIdx].notes[stringIdx]);
+    ks->strings[stringIdx].color = c555;
+
+    ks->leds[stringLedIndices[stringIdx]] = chordColors[ks->chordIdx];
+
+    ks->strummedSinceTouchStart = true;
 }
 
 /**
