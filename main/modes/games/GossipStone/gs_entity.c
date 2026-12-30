@@ -64,17 +64,15 @@ void gs_drawAsset(gs_entity_t* self)
     }
 }
 
-void gs_drawAssetZoomable(gs_entity_t* self){
+void gs_drawAssetZoomable(gs_entity_t* self)
+{
     int8_t zoomShift = DECIMAL_BITS - self->gameData->entityManager.zoom;
-    int32_t originX = ((int32_t)self->gameData->assets[self->assetIndex].originX << DECIMAL_BITS) >> zoomShift;
-    int32_t originY = ((int32_t)self->gameData->assets[self->assetIndex].originY << DECIMAL_BITS) >> zoomShift;
-    int32_t x = ((self->pos.x - self->gameData->entityManager.camera.pos.x)
-                 >> zoomShift)
-                + (TFT_WIDTH >> 1) - originX;
-    int32_t y = ((self->pos.y - self->gameData->entityManager.camera.pos.y)
-                 >> zoomShift)
-                + (TFT_HEIGHT >> 1) - originY;
-    drawWsgSimpleScaled(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y, self->gameData->entityManager.zoom, self->gameData->entityManager.zoom);
+    int32_t originX  = ((int32_t)self->gameData->assets[self->assetIndex].originX << DECIMAL_BITS) >> zoomShift;
+    int32_t originY  = ((int32_t)self->gameData->assets[self->assetIndex].originY << DECIMAL_BITS) >> zoomShift;
+    int32_t x = ((self->pos.x - self->gameData->entityManager.camera.pos.x) >> zoomShift) + (TFT_WIDTH >> 1) - originX;
+    int32_t y = ((self->pos.y - self->gameData->entityManager.camera.pos.y) >> zoomShift) + (TFT_HEIGHT >> 1) - originY;
+    drawWsgSimpleScaled(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y,
+                        self->gameData->entityManager.zoom, self->gameData->entityManager.zoom);
 }
 
 void gs_drawNothing(gs_entity_t* self)
@@ -531,7 +529,7 @@ void gs_generateMoonTilemap(gs_entity_t* self)
                 pos.y = gs_randomInt(2, TILE_FIELD_HEIGHT - 3);
             } while (tData->tiles[pos.x][pos.y].framePlus1 >= GS_NO_TILE_VIP
                      || (pos.x > 118 && pos.x < 149 && (pos.y == 125 || pos.y == 126))
-                     || (pos.y > 122 && pos.y < 128 && ((pos.x > 142 && pos.x < 154) || (pos.x > 112 && pos.x < 124))));
+                     || (pos.y > 118 && pos.y < 128 && ((pos.x > 142 && pos.x < 154) || (pos.x > 112 && pos.x < 124))));
             astroPosits[month] = pos;
         }
         for (int i = 0; i < sizeof(astroPosits) / sizeof(astroPosits[0]); i++)
@@ -768,24 +766,22 @@ void gs_generateMoonTilemap(gs_entity_t* self)
         }
     }
 
-    // horizontal hallway
-    for (int x = 119; x < 149; x++)
+    // horizontal hallway to the right room
+    for (int x = 138; x < 143; x++)
     {
         tData->tiles[x][125].framePlus1 = GS_WALL_BACK;
         tData->tiles[x][126].framePlus1 = GS_WALL_BACK;
     }
-    // left room
-    for (int x = 113; x < 124; x++)
+
+    for (int y = 118; y < 128; y++)
     {
-        for (int y = 123; y < 128; y++)
+        // left room
+        for (int x = 113; x < 124; x++)
         {
             tData->tiles[x][y].framePlus1 = GS_WALL_BACK;
         }
-    }
-    // right room
-    for (int x = 143; x < 154; x++)
-    {
-        for (int y = 123; y < 128; y++)
+        // right room
+        for (int x = 143; x < 154; x++)
         {
             tData->tiles[x][y].framePlus1 = GS_WALL_BACK;
         }
