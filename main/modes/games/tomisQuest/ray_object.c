@@ -792,18 +792,38 @@ void checkRayCollisions(ray_t* ray)
             rayBullet_t* bullet = &ray->bullets[bIdx];
             if (1 == bullet->c.id && bullet->c.bound.radius > 0)
             {
-                // A player's bullet
-                if (circleRectIntersection(rayGetObjCirc(&bullet->c), eRect, NULL))
+                // A player's bullet. Don't intersect unexploded bombs
+                if (bullet->c.bound.radius > 0 && circleRectIntersection(rayGetObjCirc(&bullet->c), eRect, NULL))
                 {
-                    // Decrease HP based on the shot and enemy type
-                    rayEnemyGetShot(ray, enemy, bullet->c.type, bullet);
-
-                    // de-spawn (and sword)
-                    if (bullet->fuseUs < 0)
+                    // Check if this bullet should intersect and/or despawn
+                    bool shouldIntersect = true;
+                    bool shouldDespawn   = true;
+                    if (OBJ_BULLET_BOMB == bullet->c.type)
                     {
-                        // De-allocate the bullet
-                        memset(bullet, 0, sizeof(rayBullet_t));
-                        bullet->c.id = -1;
+                        // Assume no intersection
+                        shouldIntersect = false;
+                        // Bombs time out, they don't despawn
+                        shouldDespawn = false;
+                        if (enemy->c.bombId != ray->ps.bombId)
+                        {
+                            // Intersect if the IDs don't match, then set the ID to match
+                            enemy->c.bombId = ray->ps.bombId;
+                            shouldIntersect = true;
+                        }
+                    }
+
+                    if (shouldIntersect)
+                    {
+                        // Decrease HP based on the shot and enemy type
+                        rayEnemyGetShot(ray, enemy, bullet->c.type, bullet);
+
+                        // de-spawn
+                        if (shouldDespawn && bullet->fuseUs < 0)
+                        {
+                            // De-allocate the bullet
+                            memset(bullet, 0, sizeof(rayBullet_t));
+                            bullet->c.id = -1;
+                        }
                     }
                 }
             }
@@ -854,35 +874,54 @@ void checkRayCollisions(ray_t* ray)
             rayBullet_t* bullet = &ray->bullets[bIdx];
             if (1 == bullet->c.id)
             {
-                // A player's bullet
-                if (circleRectIntersection(rayGetObjCirc(&bullet->c), sceneryBB, NULL))
+                // A player's bullet. Don't intersect unexploded bombs
+                if (bullet->c.bound.radius > 0 && circleRectIntersection(rayGetObjCirc(&bullet->c), sceneryBB, NULL))
                 {
                     // Save bullet type
                     rayMapCellType_t bType = bullet->c.type;
-                    // De-allocate the bullet
-                    memset(bullet, 0, sizeof(rayBullet_t));
-                    bullet->c.id = -1;
 
-                    // Hitting a crystal gets a jingle
-                    if (OBJ_SCENERY_CRYSTAL == scenery->type)
+                    bool shouldIntersect = true;
+                    // Let bombs time out naturally for the explosion animation
+                    if (OBJ_BULLET_BOMB == bType)
                     {
-                        globalMidiPlayerPlaySong(&ray->sfx_gem_hit, MIDI_SFX);
+                        shouldIntersect = false;
+                        // Bombs set this ID to not double-hit
+                        if (scenery->bombId != ray->ps.bombId)
+                        {
+                            scenery->bombId = ray->ps.bombId;
+                            shouldIntersect = true;
+                        }
                     }
-                    else if ((OBJ_SCENERY_STATUE == scenery->type) && (OBJ_BULLET_ARROW != bType))
+                    else
                     {
-                        // Statue must be hit by an arrow
-                        continue;
+                        // De-allocate the bullet
+                        memset(bullet, 0, sizeof(rayBullet_t));
+                        bullet->c.id = -1;
                     }
 
-                    // Scenery was shot
-                    checkScriptShootObjs(ray, scenery->id, scenery->sprite);
-
-                    // Check if the current node was removed
-                    if (!nodeInList(&ray->scenery, currentNode))
+                    if (shouldIntersect)
                     {
-                        // Node was removed by script
-                        currentNode = NULL;
-                        scenery     = NULL;
+                        // Hitting a crystal gets a jingle
+                        if (OBJ_SCENERY_CRYSTAL == scenery->type)
+                        {
+                            globalMidiPlayerPlaySong(&ray->sfx_gem_hit, MIDI_SFX);
+                        }
+                        else if ((OBJ_SCENERY_STATUE == scenery->type) && (OBJ_BULLET_ARROW != bType))
+                        {
+                            // Statue must be hit by an arrow
+                            continue;
+                        }
+
+                        // Scenery was shot
+                        checkScriptShootObjs(ray, scenery->id, scenery->sprite);
+
+                        // Check if the current node was removed
+                        if (!nodeInList(&ray->scenery, currentNode))
+                        {
+                            // Node was removed by script
+                            currentNode = NULL;
+                            scenery     = NULL;
+                        }
                     }
                 }
             }

@@ -786,12 +786,28 @@ void rayPlayerCheckTouch(ray_t* ray, uint32_t elapsedUs)
         {
             ts->settingBomb = false;
 
-            // 64 bit to prevent saturation
-            int32_t fuseUs = (touchDelta * (int64_t)4000000) / 1024;
+            // Only allow one bomb at a time
+            bool bombSet = false;
+            for (int32_t idx = 0; idx < MAX_RAY_BULLETS; idx++)
+            {
+                if (OBJ_BULLET_BOMB == ray->bullets[idx].c.type)
+                {
+                    // Found a bomb, don't set another
+                    bombSet = true;
+                    break;
+                }
+            }
 
-            // Spawn the bomb slightly in front of the player
-            rayCreateBullet(ray, OBJ_BULLET_BOMB, ray->p.posX + (ray->p.dirX / 2), ray->p.posY + (ray->p.dirY / 2), 0,
-                            0, 0, 0, fuseUs, true);
+            if (!bombSet)
+            {
+                // 64 bit to prevent saturation
+                int32_t fuseUs = (touchDelta * (int64_t)4000000) / 1024;
+
+                // Spawn the bomb slightly in front of the player
+                ray->ps.bombId++;
+                rayCreateBullet(ray, OBJ_BULLET_BOMB, ray->p.posX + (ray->p.dirX / 2), ray->p.posY + (ray->p.dirY / 2),
+                                0, 0, 0, 0, fuseUs, true);
+            }
         }
         else if (ray->p.i.haveBoomerang)
         {

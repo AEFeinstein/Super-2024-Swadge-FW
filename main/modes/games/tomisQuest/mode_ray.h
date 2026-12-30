@@ -676,6 +676,7 @@ typedef struct
     int16_t spriteRotation;    ///< Degrees rotation
     paletteColor_t solidColor; ///< A solid color to draw the sprite as, or cTransparent to ignore
     uint8_t swordSwingId;      ///< The ID of the last sword swing to hit this object
+    uint8_t bombId;            ///< The ID of the last bomb to hit this object
 } rayObjCommon_t;
 
 /**
@@ -786,6 +787,7 @@ typedef struct
     int32_t swordTimerUs;
     bool swordActive;
     uint8_t swordSwingId; ///< An ID to not double-hit stuff when swinging
+    uint8_t bombId;       ///< An ID to not double-hit stuff when bombing
 
     int32_t shieldZone;
     int32_t shieldTimerUs;
