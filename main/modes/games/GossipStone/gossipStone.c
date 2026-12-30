@@ -961,10 +961,12 @@ void gs_submodeStateEnter(gs_submode_t submode)
                 curNode = curNode->next;
             }
             gs_loadAsset(SUN_WSG, 1, &gameData->assets[GS_SUN_ASSET]);
-            gs_createEntityBefore(gameData->entityManager.gossipStoneNode, &gameData->entityManager, 1, GS_LOOPING_ANIMATION, true, GS_SUN_ASSET, 1,
-                            (vec_t){(128 * 64 - TILE_FIELD_WIDTH * 32) * (1 << DECIMAL_BITS),
-                                    (125 * 64 + 32 - TILE_FIELD_HEIGHT * 32) * (1 << DECIMAL_BITS)},
-                            gameData);
+            gs_entity_t* sun = gs_createEntityBefore(gameData->entityManager.gossipStoneNode, &gameData->entityManager, 1,
+                                  GS_LOOPING_ANIMATION, true, GS_SUN_ASSET, 1,
+                                  (vec_t){(128 * 64 - TILE_FIELD_WIDTH * 32) * (1 << DECIMAL_BITS),
+                                          (125 * 64 + 32 - TILE_FIELD_HEIGHT * 32) * (1 << DECIMAL_BITS)},
+                                  gameData);
+            sun->drawFunction = gs_drawAssetZoomable;
             // temp
             //((gs_gossipStone_t*)gameData->entityManager.gossipStone->data)->gravity = 100;
             break;

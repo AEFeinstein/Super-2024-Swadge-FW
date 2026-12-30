@@ -64,6 +64,19 @@ void gs_drawAsset(gs_entity_t* self)
     }
 }
 
+void gs_drawAssetZoomable(gs_entity_t* self){
+    int8_t zoomShift = DECIMAL_BITS - self->gameData->entityManager.zoom;
+    int32_t originX = ((int32_t)self->gameData->assets[self->assetIndex].originX << DECIMAL_BITS) >> zoomShift;
+    int32_t originY = ((int32_t)self->gameData->assets[self->assetIndex].originY << DECIMAL_BITS) >> zoomShift;
+    int32_t x = ((self->pos.x - self->gameData->entityManager.camera.pos.x)
+                 >> zoomShift)
+                + (TFT_WIDTH >> 1) - originX;
+    int32_t y = ((self->pos.y - self->gameData->entityManager.camera.pos.y)
+                 >> zoomShift)
+                + (TFT_HEIGHT >> 1) - originY;
+    drawWsgSimpleScaled(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y, self->gameData->entityManager.zoom, self->gameData->entityManager.zoom);
+}
+
 void gs_drawNothing(gs_entity_t* self)
 {
 }
@@ -263,10 +276,10 @@ void gs_recordProgress(gs_entity_t* self)
         writeNvs32(nvsKey, self->gameData->gossipProgress[NVSgroup]);
 
         // update the trophy
-        trophyUpdate(&(*self->gameData->trophyData)[THE_PROPHECY_TROPH],
-                     trophyGetSavedValue(&(*self->gameData->trophyData)[THE_PROPHECY_TROPH]) + 1, true);
+        int32_t trophyVal = trophyGetSavedValue(&(*self->gameData->trophyData)[THE_PROPHECY_TROPH]) + 1;
+        trophyUpdate(&(*self->gameData->trophyData)[THE_PROPHECY_TROPH], trophyVal, true);
 
-        if (trophyGetSavedValue(&(*self->gameData->trophyData)[THE_PROPHECY_TROPH]) == GOSSIP_COUNT - 1)
+        if (trophyVal == GOSSIP_COUNT - 1)
         {
             self->gameData->attendeesMisery++;
             self->gameData->attendeesMisery *= -1; // set the negative bit

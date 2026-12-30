@@ -194,6 +194,7 @@ void gs_setData(gs_entity_t* self, void* data, gs_dataType_t dataType);
 void* gs_findLastNodeOfType(gs_entity_t* self, gs_dataType_t type);
 gs_entity_t* gs_findLastEntityOfType(gs_entity_t* self, gs_dataType_t type);
 void gs_drawAsset(gs_entity_t* self);
+void gs_drawAssetZoomable(gs_entity_t* self);
 void gs_drawNothing(gs_entity_t* self);
 // GS entities
 void gs_drawSkyGradient(gs_entity_t* self);
