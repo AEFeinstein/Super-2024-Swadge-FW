@@ -197,50 +197,30 @@ static const jukeboxTrack_t beanCatch[] = {
 };
 
 static const jukeboxTrack_t tomisQuest[] = {
-    // Forest
+    JUKEBOX_TRACK(TQM_ADVENTURE_AWAITS_MID, "Adventure Awaits"),
     JUKEBOX_TRACK(TQM_OVERTURE_MID, "Overture"),
     JUKEBOX_TRACK(TQM_FAIRY_GLEN_MID, "Fairy Glen"),
     JUKEBOX_TRACK(TQM_GREAT_DEJAY_TREE_MID, "The Great DeJay Tree"),
-    JUKEBOX_TRACK(TQM_SECLUDED_FOREST_MID, "Secluded Forest"),
     JUKEBOX_TRACK(TQM_HYUT_ENCOUNTER_MID, "Hyut Encounter"),
-
-    // Field
-    JUKEBOX_TRACK(TQM_ADVENTURE_AWAITS_MID, "Adventure Awaits"),
+    JUKEBOX_TRACK(TQM_SECLUDED_FOREST_MID, "Secluded Forest"),
     JUKEBOX_TRACK(TQM_LOOT_MID, "Loot's Theme"),
-    JUKEBOX_TRACK(TQM_DORIAS_THEME_MID, "Doria's Theme"),
-
-    // Town
     JUKEBOX_TRACK(TQM_GAYLORDIA_MID, "Gaylordia Town"),
-    JUKEBOX_TRACK(TQM_FREDWARD_MID, "Fredward's Theme"),
     JUKEBOX_TRACK(TQM_MAYORS_HOUSE_MID, "Mayor's House"),
-
-    // Dungeons
+    JUKEBOX_TRACK(TQM_FREDWARD_MID, "Fredward's Theme"),
+    JUKEBOX_TRACK(TQM_DORIAS_THEME_MID, "Doria's Theme"),
     JUKEBOX_TRACK(TQM_DUNGEON_INTRO_MID, "Dungeon Intro"),
     JUKEBOX_TRACK(TQM_DUNGEON_LOOP_1_MID, "Dungeon 1 Loop"),
     JUKEBOX_TRACK(TQM_DUNGEON_LOOP_2_MID, "Dungeon 2 Loop"),
     JUKEBOX_TRACK(TQM_DUNGEON_LOOP_3_MID, "Dungeon 3 Loop"),
     JUKEBOX_TRACK(TQM_CRYPT_MID, "The Crypt"),
     JUKEBOX_TRACK(TQM_COMBAT_MID, "Combat"),
-
-    // Shrine
-    JUKEBOX_TRACK(TQM_HANK_WADDLEDORF_MID, "Hank Waddledorf"),
+    JUKEBOX_TRACK(TQM_DORIAS_LULLABY_REPRISE_MID, "Doria's Lullaby (Reprise)"),
     JUKEBOX_TRACK(TQM_GREAT_FAIRIES_MID, "Great Fairies"),
+    JUKEBOX_TRACK(TQM_HANK_WADDLEDORF_MID, "Hank Waddledorf"),
     JUKEBOX_TRACK(TQM_DREAM_DENIED_MID, "Dream Denied"),
     JUKEBOX_TRACK(TQM_DREAM_1_MID, "Dream 1"),
     JUKEBOX_TRACK(TQM_DREAM_2_MID, "Dream 2"),
     JUKEBOX_TRACK(TQM_DREAM_3_MID, "Dream 3"),
-
-    // Tomi's Songs
-    JUKEBOX_TRACK(TQM_DORIAS_LULLABY_FIRST_MID, "Doria's Lullaby (Long)"),
-    JUKEBOX_TRACK(TQM_DORIAS_LULLABY_SHORT_MID, "Doria's Lullaby (Short)"),
-    JUKEBOX_TRACK(TQM_DORIAS_LULLABY_REPRISE_MID, "Doria's Lullaby (Reprise)"),
-    JUKEBOX_TRACK(TQM_34518_MID, "34518"),
-    JUKEBOX_TRACK(TQM_FLINTSTONES_MID, "Flintstones"),
-    JUKEBOX_TRACK(TQM_HOT_CROSS_BUNS_MID, "Hot Cross Buns"),
-    JUKEBOX_TRACK(TQM_RING_AROUND_THE_ROSIE_MID, "Ring Around the Rosie"),
-    JUKEBOX_TRACK(TQM_SAINTS_MID, "When the Saints Go Marching"),
-    JUKEBOX_TRACK(TQM_SHAVE_AND_A_HAIRCUT_MID, "Shave and a Haircut"),
-    JUKEBOX_TRACK(TQM_ZELDAS_LULLABY_MID, "Zelda's Lullaby"),
 
     // SFX
     JUKEBOX_TRACK(TQM_DOOR_OPEN_MID, "Door Open"),
@@ -253,6 +233,15 @@ static const jukeboxTrack_t tomisQuest[] = {
     JUKEBOX_TRACK(R_E_DEAD_MID, "Enemy Dead"),
     JUKEBOX_TRACK(R_P_DAMAGE_MID, "Player Damaged"),
     JUKEBOX_TRACK(R_GAME_OVER_MID, "Game Over"),
+    JUKEBOX_TRACK(TQM_DORIAS_LULLABY_FIRST_MID, "Doria's Lullaby (Long)"),
+    JUKEBOX_TRACK(TQM_DORIAS_LULLABY_SHORT_MID, "Doria's Lullaby (Short)"),
+    JUKEBOX_TRACK(TQM_34518_MID, "34518"),
+    JUKEBOX_TRACK(TQM_FLINTSTONES_MID, "Flintstones"),
+    JUKEBOX_TRACK(TQM_HOT_CROSS_BUNS_MID, "Hot Cross Buns"),
+    JUKEBOX_TRACK(TQM_RING_AROUND_THE_ROSIE_MID, "Ring Around the Rosie"),
+    JUKEBOX_TRACK(TQM_SAINTS_MID, "When the Saints Go Marching"),
+    JUKEBOX_TRACK(TQM_SHAVE_AND_A_HAIRCUT_MID, "Shave and a Haircut"),
+    JUKEBOX_TRACK(TQM_ZELDAS_LULLABY_MID, "Zelda's Lullaby"),
 };
 
 static const jukeboxTrack_t talkyRocky[] = {
@@ -536,7 +525,7 @@ static const jukeboxMode_t modes[] = {
         .numTracks   = ARRAY_SIZE(tomisQuest),
         .hasMusic    = true,
         .hasSfx      = true,
-        .sfxStartIdx = 33,
+        .sfxStartIdx = 24,
     },
     {
         .name        = "Bean Catch",
