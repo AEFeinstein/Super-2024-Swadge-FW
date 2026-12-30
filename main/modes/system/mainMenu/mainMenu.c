@@ -219,6 +219,15 @@ const trophyData_t mainMenuTrophies[] = {
         .identifier  = &heyListenMode,
     },
     {
+        .title       = "Give it up for Huey!",
+        .description = "Open Charity Mode for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &secretCharityMode,
+    },
+    {
         .title       = "...Was once not enough?",
         .description = "Open the intro again for some reason",
         .image       = NO_IMAGE_SET,
