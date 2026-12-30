@@ -190,6 +190,8 @@ static const led_t chordColors[CHORDS_PER_SET] = {{.r = 0xFF, .g = 0xFF, .b = 0x
                                                   {.r = 0x00, .g = 0xFF, .b = 0x00},
                                                   {.r = 0x00, .g = 0x00, .b = 0xFF}};
 
+static const uint8_t stringLedIndices[NUM_STRINGS] = {4, 3, 5, 2, 0, 1};
+
 //==============================================================================
 // Function Prototypes
 //==============================================================================
@@ -347,7 +349,7 @@ static void ksMainLoop(int64_t elapsedUs)
                     initKsString(&ks->strings[sIdx], ks->chordSet->chords[ks->chordIdx].notes[sIdx]);
                     ks->strings[sIdx].color = c555;
 
-                    ks->leds[sIdx] = chordColors[ks->chordIdx];
+                    ks->leds[stringLedIndices[sIdx]] = chordColors[ks->chordIdx];
                 }
             }
         }
