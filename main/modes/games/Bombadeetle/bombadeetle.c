@@ -449,7 +449,6 @@ static void bombadeetleEnterMode()
 
     ESP_LOGI(TAG, "MAX LEVEL %d", bombadeetle->levelIndex);
     loadFont(IBM_VGA_8_FONT, &bombadeetle->menuFont, true);
-    loadMidiFile(BOMB_MENU_MID, &bombadeetle->music[MUSIC_MENU], true);
 
  
     
@@ -459,11 +458,6 @@ static void bombadeetleEnterMode()
 
 void bombadeetleGameEnter(void)
 {
-    bombadeetle->readInstructions[0] = true;
-    for (int i = 1; i < ARRAY_SIZE(bombadeetle->readInstructions); i++)
-    {
-        bombadeetle->readInstructions[i] = false;
-    }
 
     bombadeetle->gameStarted = true;
     bombadeetle->cursorTime           = 0;
@@ -564,7 +558,6 @@ void bombadeetleGameEnter(void)
     bombadeetle->walls = heap_caps_calloc(ARRAY_SIZE(bombadeetleWall), sizeof(wsg_t), MALLOC_CAP_8BIT);
     for (int idx = 0; idx < BORDER_SIZE; idx++)
     {
-        ESP_LOGI(TAG, "%d %d",bombadeetle->wallType, idx + (bombadeetle->wallType * BORDER_SIZE));
         loadWsg(bombadeetleWall[idx + (bombadeetle->wallType * BORDER_SIZE)], &bombadeetle->walls[idx], true);
     }
 /*for (int idx = 0; idx < TILESET_SIZE; idx++)
@@ -597,7 +590,7 @@ void bombadeetleGameEnter(void)
     }
 
     loadFont(BOMB_BOMBADEETLE_FONT, &bombadeetle->mainFont, true);
-
+    loadMidiFile(BOMB_MENU_MID, &bombadeetle->music[MUSIC_MENU], true);
     loadMidiFile(BOMB_PLACE_IT_MID, &bombadeetle->music[MUSIC_PLACE_IT], true);
     loadMidiFile(BOMB_GO_MID, &bombadeetle->music[MUSIC_GO], true);
     loadMidiFile(BOMB_WIN_MID, &bombadeetle->music[STINGER_WIN], true);
@@ -882,7 +875,9 @@ static void bombadeetleCheckBombadeetles(bool update)
                 {
                     bombadeetle->bombadeetles[idx].tileX = ((checkTile + ndx) % 108) % GRIDWIDTH;
                     bombadeetle->bombadeetles[idx].tileY = ((checkTile + ndx) % 108) / GRIDWIDTH;
-                    ESP_LOGI(TAG, "TELEPORT FOUND! %d %d", checkTile, (checkTile + ndx) % 108);
+                    
+                    bombadeetle->bombadeetles[idx].locX = (bombadeetle->bombadeetles[idx].tileX * TILESIZE);
+                    bombadeetle->bombadeetles[idx].locY = (bombadeetle->bombadeetles[idx].tileY * TILESIZE);
 
                     break;
                 }
@@ -1010,7 +1005,9 @@ static void bombadeetleCheckShloogs(bool update)
                 {
                     bombadeetle->shloogs[idx].tileX = ((checkTile + ndx) % 108) % GRIDWIDTH;
                     bombadeetle->shloogs[idx].tileY = ((checkTile + ndx) % 108) / GRIDWIDTH;
-                    ESP_LOGI(TAG, "TELEPORT FOUND! %d %d", checkTile, (checkTile + ndx) % 108);
+
+                    bombadeetle->shloogs[idx].locX = (bombadeetle->shloogs[idx].tileX * TILESIZE);
+                    bombadeetle->shloogs[idx].locY = (bombadeetle->shloogs[idx].tileY * TILESIZE) + SHLOOG_HEIGHT_OFFSET;
 
                     break;
                 }
@@ -1072,6 +1069,7 @@ static void bombadeetleCheckShloogs(bool update)
                 && ABS(bombadeetle->bombadeetles[ndx].locY - (bombadeetle->shloogs[idx].locY - SHLOOG_HEIGHT_OFFSET))
                        < COLLISION_RANGE)
             {
+
                 bombadeetleOnCollision();
 
                 bombadeetle->collisionX
@@ -1688,6 +1686,10 @@ static void bombadeetleStageSelectLoop(int64_t elapsedUs)
                 {
                     bombadeetle->stageSelectIndex += 15;
                     bombadeetle->stageSelectPageIndex--;
+                    if (bombadeetle->stageSelectPageIndex < 0) 
+                    {
+                        bombadeetle->stageSelectPageIndex = 0;
+                    }
                 }
                 else
                 {
@@ -1918,7 +1920,6 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
 
         if (bombadeetle->ledTimer < 0) 
         {
-            ESP_LOGI(TAG, "Done!");
             bombadeetle->ledTimer = 0;    
         }
     }
@@ -3024,6 +3025,7 @@ static void bombadeetleExitMode()
     else {
         bombadeetleSwadgeMenuUnload();    
     }
-        heap_caps_free(bombadeetle);
+
+    heap_caps_free(bombadeetle);
 }
     
