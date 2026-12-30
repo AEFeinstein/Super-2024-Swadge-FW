@@ -921,6 +921,8 @@ void checkRayCollisions(ray_t* ray)
                             // Node was removed by script
                             currentNode = NULL;
                             scenery     = NULL;
+                            // Stop checking bullets against removed scenery
+                            break;
                         }
                     }
                 }
