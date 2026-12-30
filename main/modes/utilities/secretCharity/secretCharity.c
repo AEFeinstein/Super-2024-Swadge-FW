@@ -1,7 +1,8 @@
 #include "secretCharity.h"
 
-#define FPS         16
-#define MAX_DOLLAHS 1000
+#define FPS 16
+#define MAX_DOLLAHS \
+    1000 // this is just for max dollahs on screen, you can give as much as you want, you know. its for the kids
 
 const char charityModeName[] = "Charity Mode";
 
@@ -48,6 +49,22 @@ const trophyData_t scmTrophies[] = {
         .maxVal      = 1,
     },
     {
+        .title       = "10 dollar mystery prize",
+        .description = "Give 10 dollars",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "Aaaand... Nice.",
+        .description = "Give 69 dollars",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+    },
+    {
         .title       = "One badge, please",
         .description = "Give 145 dollars",
         .image       = NO_IMAGE_SET,
@@ -58,6 +75,14 @@ const trophyData_t scmTrophies[] = {
     {
         .title       = "John MAGFest",
         .description = "Give 500 dollars",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "Big Cheese",
+        .description = "Give 750 dollars",
         .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_EASY,
@@ -78,6 +103,14 @@ const trophyData_t scmTrophies[] = {
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 1,
+    },
+    {
+        .title       = "One year of donations",
+        .description = "It's for the kids, man!",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_PROGRESS,
+        .difficulty  = TROPHY_DIFF_HARD,
+        .maxVal      = 100000,
     },
 };
 
@@ -119,6 +152,9 @@ typedef struct
     int dollahCookie[MAX_DOLLAHS];
     int numDollahs;
     int dudeTick;
+
+    font_t font;
+    char dollahText[32];
 
 } secretCharityData_t;
 secretCharityData_t* scd;
@@ -179,10 +215,13 @@ static void secretCharityEnterMode()
     {
         loadWsg(miscImgs[i], &scd->miscWsgs[i], true);
     }
+
+    loadFont(MINISHCAP_FONT, &scd->font, true);
 }
 
 static void secretCharityExitMode()
 {
+    trophyUpdate(&scmTrophies[7], scd->numDollahs, true);
     for (int i = 0; i < ARRAY_SIZE(secretCharityDudes); i++)
     {
         freeWsg(&scd->dudeWsgs[i]);
@@ -195,7 +234,7 @@ static void secretCharityExitMode()
     {
         freeWsg(&scd->miscWsgs[i]);
     }
-
+    freeFont(&scd->font);
     heap_caps_free(scd->dudeWsgs);
     heap_caps_free(scd->textWsgs);
     heap_caps_free(scd->miscWsgs);
@@ -211,21 +250,16 @@ static void secretCharityMainLoop(int64_t elapsedUs)
         {
             if (evt.button & PB_A)
             {
-                if (scd->numDollahs < MAX_DOLLAHS)
-                {
-                    scd->dollahX[scd->numDollahs]      = -280 + (esp_random() % (540 - (-280) + 1));
-                    scd->dollahY[scd->numDollahs]      = -(esp_random() % (TFT_HEIGHT));
-                    scd->dollahCookie[scd->numDollahs] = esp_random() % 100;
-                    scd->numDollahs++;
-                    ESP_LOGI("SCM", "Dollahs %d", scd->numDollahs);
-                    scmTrophyUpdate();
-                }
+                scd->dollahX[scd->numDollahs]      = -20 + (esp_random() % 300);
+                scd->dollahY[scd->numDollahs]      = -(esp_random() % 30);
+                scd->dollahCookie[scd->numDollahs] = esp_random() % 100;
+                scd->numDollahs++;
+                scmTrophyUpdate();
             }
         }
     }
 
-    // Only advance the dude animation state every 4th tick, so it plays at the
-    // same speed as it did when FPS was 4 (16 / 4 == 4)
+    // Only advance the dude animation state every 4th tick
     scd->dudeTick++;
     if (scd->dudeTick >= (FPS / 4))
     {
@@ -242,7 +276,6 @@ static void secretCharityMainLoop(int64_t elapsedUs)
             else
             {
                 scd->duder = esp_random() % 100;
-                ESP_LOGI("Secret Charity", "Duder: %d", scd->duder);
 
                 dude_t prevDude = scd->dude;
 
@@ -309,15 +342,26 @@ static void secretCharityMainLoop(int64_t elapsedUs)
         }
 
         scd->animFrame++;
-        ESP_LOGI("SCM", "Secret Charity Anim Frame: %d", scd->animFrame);
-        ESP_LOGI("SCM", "Repeat? %d", (int)scd->repeat);
         if (scd->animFrame > scd->animFrames)
         {
             scd->animFrame = 0;
         }
     }
+    if (scd->numDollahs > MAX_DOLLAHS / 2)
+    {
+        setFrameRateUs(1000000 / FPS * 2);
+        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c400); // sport mode
+    }
+    else if (scd->numDollahs > MAX_DOLLAHS * 3 / 4)
+    {
+        setFrameRateUs(1000000 / FPS * 3);
+        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c500); // ludicrous mode
+    }
+    else
+    {
+        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c200);
+    }
 
-    fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c200);
     drawDollah();
     drawWsgSimple(&scd->dudeWsgs[scd->animIndex + scd->animFrame], 0, 0);
     ESP_LOGI("SCM", "Dude: %d", scd->dude);
@@ -329,6 +373,11 @@ static void secretCharityMainLoop(int64_t elapsedUs)
     {
         drawWsgSimple(&scd->textWsgs[3], 0, 0);
     }
+
+    sprintf(scd->dollahText, "Amount: $%d", scd->numDollahs);
+    drawRectFilled(15, 15, 100, 40, c555);
+    drawText(&scd->font, c000, scd->dollahText, 20, 20);
+    // DRAW_FPS_COUNTER(scd->font);
 }
 
 void dudeWave(int dude)
@@ -408,24 +457,24 @@ void hueyWords(void)
 void drawDollah(void)
 {
     int dollahs = 0;
-    if (scd->numDollahs < 150)
+    if (scd->numDollahs < MAX_DOLLAHS)
     {
         dollahs = scd->numDollahs;
     }
     else
     {
-        dollahs = 150; // hardware got really mad at me after 150 dollahs on the screen
+        dollahs = MAX_DOLLAHS;
     }
 
     for (int i = 0; i < dollahs; i++)
     {
         scd->dollahY[i] += 4; // move the dollah down by 4 pixels each frame
 
-        if (scd->dollahY[i] >= TFT_HEIGHT)
+        if (scd->dollahY[i] >= TFT_HEIGHT) // reset the dollah position
+
         {
-            scd->dollahX[i]
-                = -20 + (esp_random() % (300)); // i want the dollahs to be off screen sometimes to be a bit more random
-            scd->dollahY[i]      = -(esp_random() % (TFT_HEIGHT));
+            scd->dollahX[i]      = -25 + (esp_random() % 300);
+            scd->dollahY[i]      = -(esp_random() % 30);
             scd->dollahCookie[i] = esp_random() % 100; // 0-99, 69 is the cookie, 42 is the donut
         }
         if (scd->dollahCookie[i] == 69) // occasionally draw a cookie instead of a dollar
@@ -453,17 +502,26 @@ void scmTrophyUpdate(void)
         case 5:
             trophyUpdate(&scmTrophies[1], 1, true);
             break;
-        case 145:
+        case 10:
             trophyUpdate(&scmTrophies[2], 1, true);
             break;
-        case 500:
+        case 69:
             trophyUpdate(&scmTrophies[3], 1, true);
             break;
-        case 925:
+        case 145:
             trophyUpdate(&scmTrophies[4], 1, true);
             break;
-        case 1000:
+        case 500:
             trophyUpdate(&scmTrophies[5], 1, true);
+            break;
+        case 750:
+            trophyUpdate(&scmTrophies[6], 1, true);
+            break;
+        case 925:
+            trophyUpdate(&scmTrophies[7], 1, true);
+            break;
+        case 1000:
+            trophyUpdate(&scmTrophies[8], 1, true);
             break;
     }
 }
