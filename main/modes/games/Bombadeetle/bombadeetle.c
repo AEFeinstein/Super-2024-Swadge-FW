@@ -289,6 +289,7 @@ const trophyData_t bombadeetleTrophies[] ={
         .image          = NO_IMAGE_SET,
         .type           = TROPHY_TYPE_CHECKLIST,
         .difficulty     = TROPHY_DIFF_EASY,
+        .hidden         = true,
         .maxVal         = 15, // 4 instructions, binary 1, 2, 4, and 8
     },{
         .title          = "I guess these are extras",
@@ -716,7 +717,10 @@ void bombadeetleUpdateLevelTrophy(void)
 void bombadeetleUpdateInstructionsTrophy(void)
 {
     //TODO check if the trophy is won this time, if so then show
-    trophySetChecklistTask(&bombadeetleTrophies[BT_INSTRUCTIONS], bombadeetle->instructionsPage, true, false);
+    uint32_t bit = trophyGetSavedValue(&bombadeetleTrophies[BT_INSTRUCTIONS]);
+    bool drawUpdate = (bit + (1 << bombadeetle->instructionsPage)) == bombadeetleTrophies[BT_INSTRUCTIONS].maxVal;
+    
+    trophySetChecklistTask(&bombadeetleTrophies[BT_INSTRUCTIONS], bombadeetle->instructionsPage, true, drawUpdate);
 }
 
 static void bombadeetleSwadgeMenuInit(void)
