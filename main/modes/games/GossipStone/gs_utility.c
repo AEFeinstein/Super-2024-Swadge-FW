@@ -45,5 +45,32 @@ int gs_randomInt(int lowerBound, int upperBound)
 // Use pos 0 to check if the rightmost bit is 1.
 bool gs_checkBit(uint32_t var, uint8_t pos)
 {
-    return (var) & (1 << pos);
+    return (var) & (1UL << pos);
+}
+
+uint32_t integerSquareRoot(uint32_t value)
+{
+    uint32_t result = 0;
+    uint32_t bit    = 1UL << 30;
+
+    while (bit > value)
+    {
+        bit >>= 2;
+    }
+
+    while (bit)
+    {
+        if (value >= result + bit)
+        {
+            value -= result + bit;
+            result = (result >> 1) + bit;
+        }
+        else
+        {
+            result >>= 1;
+        }
+        bit >>= 2;
+    }
+
+    return result;
 }

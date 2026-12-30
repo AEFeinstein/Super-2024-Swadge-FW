@@ -10,25 +10,41 @@
 #include "gs_gossip.h"
 #include "gs_utility.h"
 #include "hdw-tft.h"
+#include "settingsManager.h"
+#include "nameList.h"
+#include "hdw-nvs.h"
 
 //==============================================================================
 // Defines
 //==============================================================================
-char gs_key_attendeesMisery[] = "attendeesMisery";
-char gs_key_gossipProgress[]  = "gossipProgress";
+
+#define GS_ATTENDEE_MISERY_HS_NAMESPACE "TalkyRockyHS"
+#define GS_ATTENDEE_MISERY_HS_KEY       "misery"
+#define GS_ENLIGHTENED_ATTENDEES_HS_KEY "enlightened"
+#define FRAMERATE_GS                    18
+#define FRAMERATE_MOON                  30
+
+const char gs_key_attendeesMisery[] = "attendeesMisery";
+const char gs_key_gossipProgress[]  = "gossipProgress";
+const char gs_key_AMA_timeStamp[]   = "AMATimeStamp";
+const char gs_key_buff_timeStamp[]  = "buffTimeStamp";
 //==============================================================================
 // Consts
 //==============================================================================
 
 // It's good practice to declare immutable strings as const so they get placed in ROM, not RAM
-const char gs_ModeName[]                = "Talky Rocky";
-const char gs_trophyNVS[]               = "OreatorTroph";
-static const char gs_GossipStr[]        = "Gossip";
-static const char gs_AskMeAnythingStr[] = "Fortune";
-static const char gs_CrystalBallStr[]   = "Crystal Ball";
-static const char gs_ProphecyStr[]      = "The Prophecy";
-static const char gs_MoonStr[]          = "The Moon";
-static const char gs_ExitStr[]          = "Exit";
+const char gs_ModeName[]                       = "Talky Rocky";
+const char gs_trophyNVS[]                      = "OreatorTroph";
+static const char gs_GossipStr[]               = "Gossip";
+static const char gs_AttendeeMiseryStr[]       = "Attendee's Misery";
+static const char gs_EnlightenedAttendeesStr[] = "Enlightened Attendees";
+static const char gs_AskMeAnythingStr[]        = "Fortune";
+static const char gs_tipsStr[]                 = "You've met with a terrible fate, haven't you?";
+static const char gs_dlcStr[]                  = "DLC";
+static const char gs_CrystalBallStr[]          = "Crystal Ball";
+static const char gs_ProphecyStr[]             = "The Prophecy";
+static const char gs_MoonStr[]                 = "The Moon";
+static const char gs_ExitStr[]                 = "Exit";
 
 //==============================================================================
 // Function Prototypes
@@ -46,6 +62,16 @@ bool gs_menuCb(const char* label, bool selected, uint32_t value, menu_t* menu);
 void gs_switchState(gs_submode_t submode);
 void gs_submodeStateExit(void);
 void gs_submodeStateEnter(gs_submode_t submode);
+void gs_initAttendeeMiseryHighScores(const swadgeMode_t* mode);
+void gs_enterAttendeeMiserySubmode(void);
+static void gs_addAttendeeMiseryToSwadgePass(swadgePassPacket_t* packet);
+static bool gs_updatePositiveAttendeeScore(int32_t score, int32_t packedName);
+static bool gs_updateNegativeAttendeeScore(int32_t score, int32_t packedName);
+static bool gs_removeAttendeeScore(gs_attendeeMiseryScore_t scores[], int32_t packedName);
+static bool gs_hasEnlightenedAttendeeName(int32_t packedName);
+static void gs_rememberEnlightenedAttendeeName(int32_t packedName);
+
+static void gs_saveAttendeeMiseryHighScores(bool savePositive, bool saveNegative);
 
 //==============================================================================
 // Variables
@@ -85,8 +111,8 @@ swadgeMode_t gossipStoneMode = {.modeName = gs_ModeName, // Assign the name we c
                                                      // so disable it if you're not going to use it.
                                 .overrideUsb = false, // Overrides the default USB behavior. This is helpful for the
                                                       // game controller mode but unlikely to be useful for your game.
-                                .usesAccelerometer = false, // If we're using motion controls
-                                .usesThermometer   = false, // If we're using the internal thermometer
+                                .usesAccelerometer = true,  // If we're using motion controls
+                                .usesThermometer   = true,  // Snow records readings from the internal thermometer
                                 .overrideSelectBtn = false, // The select/Menu button has a default behavior. If you
                                                             // want to override it, you can set this to true but you'll
                                                             // need to re-implement the 'return to main menu' behavior.
@@ -97,6 +123,7 @@ swadgeMode_t gossipStoneMode = {.modeName = gs_ModeName, // Assign the name we c
                                 .fnBackgroundDrawCallback = gs_BackgroundDrawCallback, // Draws a section of the display
                                 .fnEspNowRecvCb           = NULL, // If using Wifi, add the receive function here
                                 .fnEspNowSendCb           = NULL, // If using Wifi, add the send function here
+                                .fnAddToSwadgePassPacket  = gs_addAttendeeMiseryToSwadgePass,
                                 .fnAdvancedUSB            = NULL, // If using advanced USB things_.
                                 .trophyData               = &trophyData};
 
@@ -111,9 +138,27 @@ gs_gameData_t* gameData;
 
 static void gs_enterMode(void)
 {
-    setFrameRateUs(16666);
+    setFrameRateUs(1000000 / FRAMERATE_GS); // 60fps 16666 30fps 3333 24 fps 41666
 
-    gameData             = (gs_gameData_t*)heap_caps_calloc(1, sizeof(gs_gameData_t), MALLOC_CAP_8BIT);
+    gameData = (gs_gameData_t*)heap_caps_calloc(1, sizeof(gs_gameData_t), MALLOC_CAP_8BIT);
+
+    gs_initAttendeeMiseryHighScores(&gossipStoneMode);
+
+    loadMidiFile(TR_MYSTICAL_GOSSIP_MID, &gameData->midis[0], true);
+    loadMidiFile(TR_ROCK_TALK_MID, &gameData->midis[1], true);
+    loadMidiFile(TR_OVERTURE_OBSIDIAN_MID, &gameData->midis[2], true);
+    loadMidiFile(TR_TURKEY_MID, &gameData->midis[3], true);
+    loadMidiFile(TR_ROMANCE_OF_MINE_MID, &gameData->midis[4], true);
+    loadMidiFile(TR_MOON_BOUNCE_MID, &gameData->midis[5], true);
+    loadMidiFile(TR_MOON_ROCK_MID, &gameData->midis[6], true);
+
+    gameData->curTrack = gs_randomInt(0, 2);
+    globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
+
+    wsgPaletteReset(&gameData->snowPal);
+    wsgPaletteSet(&gameData->snowPal, c231, c555);
+    wsgPaletteSet(&gameData->snowPal, c010, c345);
+    wsgPaletteSet(&gameData->snowPal, c351, c321);
     gameData->trophyData = &gs_trophies;
 
     gs_initializeEntityManager(&gameData->entityManager, gameData);
@@ -125,9 +170,9 @@ static void gs_enterMode(void)
     // 99328 is 1024 * 97
     gs_decodeSpace
         = heap_caps_malloc_tag(99328, MALLOC_CAP_SPIRAM, "decodeSpace"); // TODO change the size to the largest sprite
-    loadFont(IBM_VGA_8_FONT, &gameData->font_gossip, true);
-    makeOutlineFont(&gameData->font_gossip, &gameData->font_outline, true);
+    loadFont(MINISHCAP_FONT, &gameData->font_gossip, true);
     loadFont(OXANIUM_FONT, &gameData->font_big, true);
+    makeOutlineFont(&gameData->font_big, &gameData->font_big_outline, true);
 
     // read NVS
     gameData->gossipProgress = heap_caps_calloc((GOSSIP_COUNT / 32) + 1, sizeof(int32_t), MALLOC_CAP_SPIRAM);
@@ -137,7 +182,10 @@ static void gs_enterMode(void)
         sprintf(nvsKey, "%s%d", gs_key_gossipProgress, i);
         readNvs32(nvsKey, &gameData->gossipProgress[i]);
     }
-    readNvs32(gs_key_attendeesMisery, &gameData->attendeesMisery);
+    size_t amaTimeStampSize = sizeof(gameData->amaTimeStamp);
+    readNvsBlob(gs_key_AMA_timeStamp, &gameData->amaTimeStamp, &amaTimeStampSize);
+    size_t buffTimeStampSize = sizeof(gameData->buffTimeStamp);
+    readNvsBlob(gs_key_buff_timeStamp, &gameData->buffTimeStamp, &buffTimeStampSize);
 
     // Initialize a menu renderer
     gameData->menuRenderer = initMenuZorldoRenderer(NULL, NULL);
@@ -154,6 +202,31 @@ static void gs_enterMode(void)
     gs_loadAssets();
 
     gs_initializeGame();
+}
+
+void midiDoneCb(void)
+{
+    if (gameData->curTrack < 3)
+    {
+        gameData->curTrack++;
+        if (gameData->curTrack == 3)
+        {
+            gameData->curTrack = 0;
+        }
+    }
+    // Set rain on or off.
+    node_t* cur = gameData->entityManager.entities->first;
+    while (cur)
+    {
+        if (((gs_entity_t*)cur->val)->assetIndex == GS_RAIN_ASSET)
+        {
+            ((gs_entity_t*)cur->val)->drawFunction
+                = (gameData->curTrack == 2 && !gameData->snowing) ? gs_drawRain : NULL;
+            break;
+        }
+        cur = cur->next;
+    }
+    globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
 }
 
 void gs_populateMenu(void)
@@ -175,6 +248,21 @@ void gs_populateMenu(void)
     addSingleItemToMenu(gameData->menu, gs_AskMeAnythingStr);
     // Crystal Ball
     addSingleItemToMenu(gameData->menu, gs_CrystalBallStr);
+    // Tips
+    int denominator = GOSSIP_COUNT - 1;
+    float numerator = (float)(denominator - trophyGetSavedValue(&(*gameData->trophyData)[THE_PROPHECY_TROPH]));
+    int chance      = (int)(100 * numerator / denominator);
+    if (chance < 33)
+    {
+        addSingleItemToMenu(gameData->menu, gs_tipsStr);
+    }
+    // DLC
+    if (getTalkyDlcSetting())
+    {
+        addSingleItemToMenu(gameData->menu, gs_dlcStr);
+    }
+    addSingleItemToMenu(gameData->menu, gs_AttendeeMiseryStr);
+    addSingleItemToMenu(gameData->menu, gs_EnlightenedAttendeesStr);
     // Exit
     addSingleItemToMenu(gameData->menu, gs_ExitStr);
 }
@@ -185,52 +273,39 @@ void gs_setAssetMetaData(void)
 
 static void gs_exitMode(void)
 {
+    heap_caps_free(gameData->gossipProgress);
     gs_freeAssets();
+    for (int i = 0; i < sizeof(gameData->midis) / sizeof(gameData->midis[0]); i++)
+    {
+        unloadMidiFile(&gameData->midis[i]);
+    }
     gs_freeEntityManager(&gameData->entityManager);
     // Free the fonts
     freeFont(&gameData->font_gossip);
+    freeFont(&gameData->font_big_outline);
     freeFont(&gameData->font_big);
     // unloadMidiFile(&gameData->songMidi);
+    heap_caps_free(gs_decodeSpace);
     heap_caps_free(gameData);
 }
 
 static void gs_mainLoop(int64_t elapsedUs)
 {
+    gameData->elapsedUs = elapsedUs;
     // Handle inputs
     gameData->btnDownState = 0;
     buttonEvt_t evt        = {0};
     while (checkButtonQueueWrapper(&evt))
     {
         gameData->btnState = evt.state;
-        switch (gameData->submode)
+        gameData->btnDownState |= evt.down * evt.button;
+        if (gameData->submode == GS_MENU_SUBMODE)
         {
-            case GS_MENU_SUBMODE:
-            {
-                gameData->menu = menuButton(gameData->menu, evt);
-                break;
-            }
-            case GS_GOSSIP_SUBMODE:
-            case GS_AMA_SUBMODE:
-            case GS_PROPHECY_SUBMODE:
-            case GS_MOON_SUBMODE:
-            case GS_CRYSTAL_SUBMODE:
-            {
-                if (evt.down)
-                {
-                    // store the down presses for this frame
-                    gameData->btnDownState += evt.button;
-                }
-                break;
-            }
-            default:
-            {
-                break;
-            }
+            gameData->menu = menuButton(gameData->menu, evt);
         }
     }
 
-    getTouchLinear(gameData->touchState, ARRAY_SIZE(gameData->touchState));
-
+    getTouchLinear(gameData->touchState, sizeof(gameData->touchState) / sizeof(gameData->touchState[0]));
     if (gameData->submode == GS_MOON_SUBMODE)
     {
         if ((gameData->btnDownState & PB_UP) && gameData->entityManager.zoom < 1)
@@ -243,7 +318,35 @@ static void gs_mainLoop(int64_t elapsedUs)
         }
     }
 
-    // Update and Draw depending on the submode
+    // Update depending on the submode
+    switch (gameData->submode)
+    {
+        case GS_GOSSIP_SUBMODE:
+        case GS_AMA_SUBMODE:
+        case GS_TIPS_SUBMODE:
+        case GS_DLC_SUBMODE:
+        case GS_PROPHECY_SUBMODE:
+        case GS_MOON_SUBMODE:
+        case GS_CRYSTAL_SUBMODE:
+        case GS_ATTENDEE_MISERY_SUBMODE:
+        case GS_ENLIGHTENED_ATTENDEES_SUBMODE:
+        {
+            gameData->clock += elapsedUs >> 14;
+            if (gameData->btnDownState & PB_B)
+            {
+                gameData->newSubmode = GS_MENU_SUBMODE;
+            }
+            // update the whole engine via entity management
+            gs_updateEntities(&gameData->entityManager);
+            break;
+        }
+        default:
+        {
+            break;
+        }
+    }
+
+    // draw depending on the submode
     switch (gameData->submode)
     {
         case GS_MENU_SUBMODE:
@@ -253,18 +356,14 @@ static void gs_mainLoop(int64_t elapsedUs)
         }
         case GS_GOSSIP_SUBMODE:
         case GS_AMA_SUBMODE:
+        case GS_TIPS_SUBMODE:
+        case GS_DLC_SUBMODE:
         case GS_PROPHECY_SUBMODE:
         case GS_MOON_SUBMODE:
         case GS_CRYSTAL_SUBMODE:
+        case GS_ATTENDEE_MISERY_SUBMODE:
+        case GS_ENLIGHTENED_ATTENDEES_SUBMODE:
         {
-            gameData->elapsedUs = elapsedUs;
-            gameData->clock += elapsedUs >> 14;
-            if (gameData->btnDownState & PB_B)
-            {
-                gameData->newSubmode = GS_MENU_SUBMODE;
-            }
-            // update the whole engine via entity management
-            gs_updateEntities(&gameData->entityManager);
             gs_drawEntities(&gameData->entityManager);
             gs_updateLEDs();
             if (gameData->submode != gameData->newSubmode)
@@ -279,6 +378,7 @@ static void gs_mainLoop(int64_t elapsedUs)
             break;
         }
     }
+    DRAW_FPS_COUNTER(gameData->font_gossip);
 }
 
 static void gs_loadAssets(void)
@@ -298,6 +398,8 @@ static void gs_loadAssets(void)
     gs_loadAsset(FLAME_DOUBLE_0_WSG, 6, &gameData->assets[GS_FLAME_DOUBLE_ASSET]);
     gs_loadAsset(MOON_TILE_0_WSG, 15, &gameData->assets[GS_MOON_TILE_ASSET]);
     gs_loadAsset(STAR_0_WSG, 14, &gameData->assets[GS_STAR_ASSET]); // anim sequences 0-5, 6, 7-12, 13, 10
+    gs_loadAsset(SNOW_0_WSG, 10, &gameData->assets[GS_SNOW_ASSET]);
+    gs_loadAsset(RAIN_0_WSG, 10, &gameData->assets[GS_RAIN_ASSET]);
 }
 
 static void gs_initializeGame(void)
@@ -329,7 +431,7 @@ static void gs_initializeGame(void)
 
     // Position is in 2 places. :(
     gs_entity_t* gossipStone
-        = gs_createEntity(&gameData->entityManager, 3, GS_LOOPING_ANIMATION, false, GS_GOSSIP_STONE_ASSET, 5,
+        = gs_createEntity(&gameData->entityManager, 3, GS_LOOPING_ANIMATION, false, GS_GOSSIP_STONE_ASSET, 2,
                           (vec_t){0xFFFF, 0xFFFF + (90 << DECIMAL_BITS)}, gameData);
     gameData->entityManager.gossipStone = gossipStone;
     gossipStone->data                   = heap_caps_calloc(1, sizeof(gs_gossipStone_t), MALLOC_CAP_SPIRAM);
@@ -337,7 +439,7 @@ static void gs_initializeGame(void)
     gs_gossipStone_t* gsData            = (gs_gossipStone_t*)gossipStone->data;
     gsData->grounded                    = true;
     gsData->gravity                     = 100;
-    gsData->bounceNumerator             = 3;
+    gsData->bounceNumerator             = 2;
     gsData->bounceDenominator           = 4;
     gossipStone->colliderType           = GS_CIRCLE;
     gossipStone->collider.circle.radius = 20 << DECIMAL_BITS;
@@ -405,7 +507,7 @@ static void gs_updateLEDs(void)
 {
     if (gameData->ledValue > -130)
     {
-        gameData->ledValue -= 2;
+        gameData->ledValue -= 7;
         for (uint8_t i = 0; i < CONFIG_NUM_LEDS; i++)
         {
             uint32_t rgb        = paletteToRGB((paletteColor_t)CLAMP((gameData->ledValue / 10) + i, 0, 216));
@@ -437,6 +539,14 @@ bool gs_menuCb(const char* label, bool selected, uint32_t value, menu_t* menu)
         {
             gs_submodeStateEnter(GS_AMA_SUBMODE);
         }
+        else if (label == gs_tipsStr)
+        {
+            gs_submodeStateEnter(GS_TIPS_SUBMODE);
+        }
+        else if (label == gs_dlcStr)
+        {
+            gs_submodeStateEnter(GS_DLC_SUBMODE);
+        }
         else if (label == gs_CrystalBallStr)
         {
             gs_submodeStateEnter(GS_CRYSTAL_SUBMODE);
@@ -448,6 +558,14 @@ bool gs_menuCb(const char* label, bool selected, uint32_t value, menu_t* menu)
         else if (label == gs_MoonStr)
         {
             gs_submodeStateEnter(GS_MOON_SUBMODE);
+        }
+        else if (label == gs_AttendeeMiseryStr)
+        {
+            gs_submodeStateEnter(GS_ATTENDEE_MISERY_SUBMODE);
+        }
+        else if (label == gs_EnlightenedAttendeesStr)
+        {
+            gs_submodeStateEnter(GS_ENLIGHTENED_ATTENDEES_SUBMODE);
         }
         else if (label == gs_ExitStr)
         {
@@ -466,41 +584,61 @@ void gs_switchState(gs_submode_t submode)
 // Frees up any entities that are specific to the current submode
 void gs_submodeStateExit(void)
 {
+    setFrameRateUs(1000000 / FRAMERATE_GS); // 60fps 16666 30fps 3333 24 fps 41666
     gs_populateMenu();
     // the default scene state INCLUDES stars, gossip, gossip stone, flame, tilemap
     node_t* curNode = (node_t*)gameData->entityManager.entities->last;
     while (curNode)
     {
-        node_t* prev = curNode->prev;
-        switch (((gs_entity_t*)curNode->val)->assetIndex)
+        node_t* prev           = curNode->prev;
+        bool remove            = false;
+        gs_entity_t* curEntity = ((gs_entity_t*)curNode->val);
+        switch (curEntity->assetIndex)
         {
             case GS_SKY_GRADIENT_ASSET:
             case GS_SPACE_GRADIENT_ASSET:
             case GS_HILL_ASSET:
             case GS_MOON_ASSET:
             case GS_HI_RES_MOON_ASSET:
+            case GS_BLUE_MOON_ASSET:
             case GS_LANDING_ASSET:
             case GS_CRYSTAL_ASSET:
             case GS_WAVE_ASSET:
             case GS_GRASS_A_ASSET:
             case GS_GRASS_B_ASSET:
             case GS_GRASS_C_ASSET:
-                gs_freeData(curNode->val);
-                gs_freeAsset(&gameData->assets[((gs_entity_t*)curNode->val)->assetIndex]);
-                removeEntry(gameData->entityManager.entities, curNode);
+            case GS_SNOW_ASSET:
+            case GS_RAIN_ASSET:
+            {
+                gs_freeAsset(&gameData->assets[curEntity->assetIndex]);
+                remove = true;
                 break;
+            }
             default:
-                switch (((gs_entity_t*)curNode->val)->dataType)
+            {
+                switch (curEntity->dataType)
                 {
                     case GS_OCEAN_DATA:
                     case GS_PARTICLE_DATA:
-                        gs_freeData(curNode->val);
-                        removeEntry(gameData->entityManager.entities, curNode);
+                    {
+                        remove = true;
                         break;
+                    }
                     default:
                         break;
                 }
+
+                if (!remove && curEntity->drawFunction == gs_drawScorePage)
+                {
+                    remove = true;
+                }
                 break;
+            }
+        }
+        if (remove)
+        {
+            gs_freeData(curNode->val);
+            removeEntry(gameData->entityManager.entities, curNode);
         }
         curNode = prev;
     }
@@ -531,6 +669,7 @@ void gs_submodeStateExit(void)
 // Sets up entities for a new submode
 void gs_submodeStateEnter(gs_submode_t submode)
 {
+    gameData->snowing    = false;
     gameData->submode    = submode;
     gameData->newSubmode = submode;
     gs_gossip_t* gData   = (gs_gossip_t*)gameData->entityManager.gossip->data;
@@ -538,6 +677,15 @@ void gs_submodeStateEnter(gs_submode_t submode)
     gData->index            = 0;
     gData->progress         = 0;
     gData->dialogueFinished = false;
+    if (submode == GS_AMA_SUBMODE)
+    {
+        time_t now     = time(NULL);
+        gData->amaDiff = (int)difftime(now, gameData->amaTimeStamp);
+        if (gData->amaDiff < 1800)
+        {
+            gData->talkySnooze = true;
+        }
+    }
 
     gameData->entityManager.camera.pos = (vec_t){0xFFFF, 0xFFFF};
     node_t* curNode                    = gameData->entityManager.entities->first;
@@ -553,12 +701,22 @@ void gs_submodeStateEnter(gs_submode_t submode)
         curNode = curNode->next;
     }
 
+    for (uint8_t i = 0; i < CONFIG_NUM_LEDS; i++)
+    {
+        gameData->leds[i].r = 0;
+        gameData->leds[i].g = 0;
+        gameData->leds[i].b = 0;
+    }
+    setLeds(gameData->leds, CONFIG_NUM_LEDS);
+
     // shared steps
     switch (submode)
     {
         case GS_GOSSIP_SUBMODE:
         case GS_AMA_SUBMODE:
         case GS_PROPHECY_SUBMODE:
+        case GS_TIPS_SUBMODE:
+        case GS_DLC_SUBMODE:
         case GS_CRYSTAL_SUBMODE:
         {
             gs_loadAsset(SKY_GRADIENT_WSG, 1, &gameData->assets[GS_SKY_GRADIENT_ASSET]);
@@ -569,6 +727,8 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gs_loadAsset(GRASS_A0_WSG, 4, &gameData->assets[GS_GRASS_A_ASSET]);
             gs_loadAsset(GRASS_B0_WSG, 4, &gameData->assets[GS_GRASS_B_ASSET]);
             gs_loadAsset(GRASS_C0_WSG, 4, &gameData->assets[GS_GRASS_C_ASSET]);
+            gs_loadAsset(SNOW_0_WSG, 10, &gameData->assets[GS_SNOW_ASSET]);
+            gs_loadAsset(RAIN_0_WSG, 10, &gameData->assets[GS_RAIN_ASSET]);
 
             node_t* gossipStoneNode = gs_findLastNodeOfType(gameData->entityManager.gossipStone, GS_GOSSIP_STONE_DATA);
             gs_entity_t* skyGradient
@@ -597,13 +757,27 @@ void gs_submodeStateEnter(gs_submode_t submode)
             hill->drawFunction = gs_drawHill;
             hill->dataType     = GS_HILL_DATA;
 
+            if (submode != GS_CRYSTAL_SUBMODE)
+            {
+                gs_entity_t* rain
+                    = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION,
+                                            false, GS_RAIN_ASSET, 1, (vec_t){0xFFFF, 0xFFFF}, gameData);
+                rain->drawFunction = (gameData->curTrack == 2 && !gameData->snowing) ? gs_drawRain : NULL;
+
+                gs_entity_t* snow
+                    = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION,
+                                            false, GS_SNOW_ASSET, 8, (vec_t){0xFFFF, 0xFFFF}, gameData);
+                snow->updateFunction = gs_updateSnow;
+                snow->drawFunction   = gs_drawSnow;
+            }
+
             gs_gossipStone_t* gsData = (gs_gossipStone_t*)gameData->entityManager.gossipStone->data;
             gsData->vel              = (vec_t){0, 0};
             gsData->angVel           = 0;
             gsData->rotateDeg        = (360 - 45) << DECIMAL_BITS;
             gsData->grounded         = true;
 
-            for (int i = 0; i < MIN(-gameData->attendeesMisery, 500); i++)
+            for (int i = 0; i < MIN(abs(gameData->attendeesMisery), 300); i++)
             {
                 gs_spawnOneGrass((gs_entity_t*)gameData->entityManager.entities->first->val);
             }
@@ -629,13 +803,6 @@ void gs_submodeStateEnter(gs_submode_t submode)
     {
         case GS_GOSSIP_SUBMODE:
         {
-            for (uint8_t i = 0; i < CONFIG_NUM_LEDS; i++)
-            {
-                gameData->leds[i].r = 0;
-                gameData->leds[i].g = 0;
-                gameData->leds[i].b = 0;
-            }
-            setLeds(gameData->leds, CONFIG_NUM_LEDS);
             gData->messageList = gossipList;
             gData->arr_size    = GOSSIP_COUNT;
             break;
@@ -644,6 +811,18 @@ void gs_submodeStateEnter(gs_submode_t submode)
         {
             gData->messageList = AMAList;
             gData->arr_size    = AMA_COUNT;
+            break;
+        }
+        case GS_TIPS_SUBMODE:
+        {
+            gData->messageList = tipsList;
+            gData->arr_size    = TIPS_COUNT;
+            break;
+        }
+        case GS_DLC_SUBMODE:
+        {
+            gData->messageList = dlcList;
+            gData->arr_size    = DLC_COUNT;
             break;
         }
         case GS_CRYSTAL_SUBMODE:
@@ -656,8 +835,8 @@ void gs_submodeStateEnter(gs_submode_t submode)
                 gs_entity_t* curEntity = (gs_entity_t*)curNode->val;
                 if (curEntity->assetIndex == GS_STAR_ASSET)
                 {
-                    curEntity->pos = (vec_t){gs_randomInt(-(TFT_WIDTH >> 1), TFT_WIDTH >> 1) << DECIMAL_BITS,
-                                             gs_randomInt(-(TFT_HEIGHT >> 1), 2) << DECIMAL_BITS};
+                    curEntity->pos = (vec_t){gs_randomInt(-(TFT_WIDTH >> 1), TFT_WIDTH >> 1) * 16,
+                                             gs_randomInt(-(TFT_HEIGHT >> 1), 2) * 16};
                 }
                 curNode = curNode->next;
             }
@@ -672,17 +851,18 @@ void gs_submodeStateEnter(gs_submode_t submode)
             crystalBall->drawFunction = gs_drawCrystalBall;
             if (gameData->attendeesMisery >= 0)
             {
-                cbData->colorScaling = 102;
-                sprintf(cbData->dynamicText, "%.1f%%\n",
-                        (float)100
-                            * (float)((GOSSIP_COUNT - 1)
-                                      - trophyGetSavedValue(&(*gameData->trophyData)[THE_PROPHECY_TROPH]))
-                            / (float)(GOSSIP_COUNT - 1));
+                float numerator
+                    = (float)((GOSSIP_COUNT - 1) - trophyGetSavedValue(&(*gameData->trophyData)[THE_PROPHECY_TROPH]));
+                int denominator      = GOSSIP_COUNT - 1;
+                cbData->colorScaling = (int)(cTransparent * numerator / denominator);
+                cbData->radiusShift  = 6;
+                sprintf(cbData->dynamicText, "%.1f%%\n", 100 * numerator / denominator);
                 crystalBall->updateFunction = NULL;
             }
             else
             {
                 cbData->colorScaling = 27;
+                cbData->radiusShift  = 6;
                 sprintf(cbData->dynamicText, "After %d shakes, a new item appeared in the menu.\n",
                         (int)(gameData->attendeesMisery * -1));
                 crystalBall->updateFunction = gs_updateCrystalBall;
@@ -691,9 +871,13 @@ void gs_submodeStateEnter(gs_submode_t submode)
         }
         case GS_PROPHECY_SUBMODE:
         {
+            setFrameRateUs(1000000 / FRAMERATE_MOON); // 60fps 16666 30fps 3333 24 fps 41666
             gData->messageList        = prophecyList;
             gData->arr_size           = PROPHECY_COUNT;
             gData->onDialogueFinished = gs_enableFlightControls;
+
+            gameData->curTrack = 4; // romance of mine
+            globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
 
             node_t* before = gs_findLastNodeOfType(gameData->entityManager.gossipStone, GS_OCEAN_DATA);
 
@@ -730,6 +914,9 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gs_loadAsset(HI_RES_MOON_WSG, 1, &gameData->assets[GS_HI_RES_MOON_ASSET]);
             gameData->assets[GS_HI_RES_MOON_ASSET].originX = 180;
             gameData->assets[GS_HI_RES_MOON_ASSET].originY = 127;
+            gs_loadAsset(BLUE_MOON_WSG, 1, &gameData->assets[GS_BLUE_MOON_ASSET]);
+            gameData->assets[GS_BLUE_MOON_ASSET].originX = 145;
+            //  gameData->assets[GS_BLUE_MOON_ASSET].originY = 127;
             gs_loadAsset(LANDING_WSG, 1, &gameData->assets[GS_LANDING_ASSET]);
 
             for (int i = 0; i < 200; i++)
@@ -744,8 +931,12 @@ void gs_submodeStateEnter(gs_submode_t submode)
         }
         case GS_MOON_SUBMODE:
         {
+            setFrameRateUs(1000000 / FRAMERATE_MOON); // 60fps 16666 30fps 3333 24 fps 41666
             gData->messageList = moonList;
             gData->arr_size    = MOON_COUNT;
+
+            gameData->curTrack = 5; // moonBounce
+            globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
             // gameData->entityManager.gossipStone->pos = (vec_t){0, 0};
             // spawn above the top center of the tilemap
             gameData->entityManager.gossipStone->pos = (vec_t){0, -((118 * 64) << DECIMAL_BITS)};
@@ -770,6 +961,16 @@ void gs_submodeStateEnter(gs_submode_t submode)
             ((gs_gossipStone_t*)gameData->entityManager.gossipStone->data)->gravity = 100;
             break;
         }
+        case GS_ATTENDEE_MISERY_SUBMODE:
+        case GS_ENLIGHTENED_ATTENDEES_SUBMODE:
+        {
+            gameData->entityManager.camera.pos = (vec_t){0, 0};
+            gs_enterAttendeeMiserySubmode();
+            gs_entity_t* scorePage  = gs_createEntity(&gameData->entityManager, 0, GS_NO_ANIMATION, false, GS_NO_ASSET,
+                                                      0, (vec_t){0xFFFF, 0xFFFF}, gameData);
+            scorePage->drawFunction = gs_drawScorePage;
+            break;
+        }
         default:
         {
             break;
@@ -785,4 +986,248 @@ void gs_submodeStateEnter(gs_submode_t submode)
         curNode = curNode->next;
     }
     printf("\n");
+}
+
+void gs_initAttendeeMiseryHighScores(const swadgeMode_t* mode)
+{
+    readNvs32(gs_key_attendeesMisery, &gameData->attendeesMisery);
+
+    size_t nvsLength = sizeof(gameData->attendeeMiseryHighScores);
+    readNamespaceNvsBlob(GS_ATTENDEE_MISERY_HS_NAMESPACE, GS_ATTENDEE_MISERY_HS_KEY, gameData->attendeeMiseryHighScores,
+                         &nvsLength);
+    nvsLength = sizeof(gameData->enlightenedAttendeesHighScores);
+    readNamespaceNvsBlob(GS_ATTENDEE_MISERY_HS_NAMESPACE, GS_ENLIGHTENED_ATTENDEES_HS_KEY,
+                         gameData->enlightenedAttendeesHighScores, &nvsLength);
+
+    list_t swadgePasses = {0};
+    getSwadgePasses(&swadgePasses, mode, true);
+    bool savePositive = false;
+    bool saveNegative = false;
+
+    for (node_t* node = swadgePasses.first; node; node = node->next)
+    {
+        swadgePassData_t* pass = node->val;
+        int32_t score          = pass->data.packet.gossipStone.attendeeMisery;
+        if (score < 0)
+        {
+            int32_t packedName = pass->data.packet.username;
+            gs_rememberEnlightenedAttendeeName(packedName);
+            bool removedPositive = gs_removeAttendeeScore(gameData->attendeeMiseryHighScores, packedName);
+            savePositive |= removedPositive;
+            saveNegative |= gs_updateNegativeAttendeeScore(score, packedName);
+        }
+    }
+
+    nameData_t username = *getSystemUsername();
+    int32_t localName   = GET_PACKED_USERNAME(username);
+    if (gameData->attendeesMisery < 0)
+    {
+        gs_rememberEnlightenedAttendeeName(localName);
+        savePositive |= gs_removeAttendeeScore(gameData->attendeeMiseryHighScores, localName);
+        saveNegative |= gs_updateNegativeAttendeeScore(gameData->attendeesMisery, localName);
+    }
+
+    for (node_t* node = swadgePasses.first; node; node = node->next)
+    {
+        swadgePassData_t* pass = node->val;
+        int32_t score          = pass->data.packet.gossipStone.attendeeMisery;
+        int32_t packedName     = pass->data.packet.username;
+        if (score > 0)
+        {
+            if (!gs_hasEnlightenedAttendeeName(packedName))
+            {
+                savePositive |= gs_updatePositiveAttendeeScore(score, packedName);
+            }
+        }
+    }
+
+    if (gameData->attendeesMisery > 0 && !gs_hasEnlightenedAttendeeName(localName))
+    {
+        savePositive |= gs_updatePositiveAttendeeScore(gameData->attendeesMisery, localName);
+    }
+
+    if (savePositive || saveNegative || swadgePasses.length > 0)
+    {
+        switchToSpeaker();
+        dacStop();
+        gs_saveAttendeeMiseryHighScores(savePositive, saveNegative);
+        for (node_t* node = swadgePasses.first; node; node = node->next)
+        {
+            setPacketUsedByMode(node->val, mode, true);
+        }
+        dacStart();
+    }
+    freeSwadgePasses(&swadgePasses);
+}
+
+void gs_enterAttendeeMiserySubmode(void)
+{
+    nameData_t username = *getSystemUsername();
+    int32_t packedName  = GET_PACKED_USERNAME(username);
+    bool savePositive   = false;
+    bool saveNegative   = false;
+
+    if (gameData->attendeesMisery < 0)
+    {
+        savePositive = gs_removeAttendeeScore(gameData->attendeeMiseryHighScores, packedName);
+        saveNegative = gs_updateNegativeAttendeeScore(gameData->attendeesMisery, packedName);
+    }
+    else if (gameData->attendeesMisery > 0 && !gs_hasEnlightenedAttendeeName(packedName))
+    {
+        savePositive = gs_updatePositiveAttendeeScore(gameData->attendeesMisery, packedName);
+    }
+
+    if (savePositive || saveNegative)
+    {
+        gs_saveAttendeeMiseryHighScores(savePositive, saveNegative);
+    }
+}
+
+static void gs_addAttendeeMiseryToSwadgePass(swadgePassPacket_t* packet)
+{
+    int32_t attendeesMisery = 0;
+    readNvs32(gs_key_attendeesMisery, &attendeesMisery);
+    packet->gossipStone.attendeeMisery = attendeesMisery;
+}
+
+static bool gs_updatePositiveAttendeeScore(int32_t score, int32_t packedName)
+{
+    if (score <= 0 || gs_hasEnlightenedAttendeeName(packedName))
+    {
+        return false;
+    }
+
+    gs_attendeeMiseryScore_t* scores = gameData->attendeeMiseryHighScores;
+    int existingIdx                  = -1;
+    for (int i = 0; i < GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT; i++)
+    {
+        if (scores[i].score > 0 && scores[i].packedName == packedName)
+        {
+            existingIdx = i;
+            break;
+        }
+    }
+    if (existingIdx >= 0)
+    {
+        if (score <= scores[existingIdx].score)
+        {
+            return false;
+        }
+        gs_removeAttendeeScore(scores, packedName);
+    }
+
+    int insertIdx = 0;
+    while (insertIdx < GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT && scores[insertIdx].score > score)
+    {
+        insertIdx++;
+    }
+    if (insertIdx == GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT)
+    {
+        return false;
+    }
+    for (int i = GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT - 1; i > insertIdx; i--)
+    {
+        scores[i] = scores[i - 1];
+    }
+    scores[insertIdx] = (gs_attendeeMiseryScore_t){.score = score, .packedName = packedName};
+    return true;
+}
+
+static bool gs_updateNegativeAttendeeScore(int32_t score, int32_t packedName)
+{
+    if (score >= 0)
+    {
+        return false;
+    }
+    gs_rememberEnlightenedAttendeeName(packedName);
+
+    gs_attendeeMiseryScore_t* scores = gameData->enlightenedAttendeesHighScores;
+    int existingIdx                  = -1;
+    for (int i = 0; i < GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT; i++)
+    {
+        if (scores[i].score < 0 && scores[i].packedName == packedName)
+        {
+            existingIdx = i;
+            break;
+        }
+    }
+    if (existingIdx >= 0)
+    {
+        if (score >= scores[existingIdx].score)
+        {
+            return false;
+        }
+        gs_removeAttendeeScore(scores, packedName);
+    }
+
+    int insertIdx = 0;
+    while (insertIdx < GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT && scores[insertIdx].score < 0
+           && scores[insertIdx].score <= score)
+    {
+        insertIdx++;
+    }
+    if (insertIdx == GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT)
+    {
+        return false;
+    }
+    for (int i = GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT - 1; i > insertIdx; i--)
+    {
+        scores[i] = scores[i - 1];
+    }
+    scores[insertIdx] = (gs_attendeeMiseryScore_t){.score = score, .packedName = packedName};
+    return true;
+}
+
+static bool gs_removeAttendeeScore(gs_attendeeMiseryScore_t scores[], int32_t packedName)
+{
+    for (int i = 0; i < GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT; i++)
+    {
+        if (scores[i].score != 0 && scores[i].packedName == packedName)
+        {
+            for (int j = i; j < GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT - 1; j++)
+            {
+                scores[j] = scores[j + 1];
+            }
+            memset(&scores[GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT - 1], 0, sizeof(scores[0]));
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool gs_hasEnlightenedAttendeeName(int32_t packedName)
+{
+    for (uint8_t i = 0; i < gameData->enlightenedAttendeeNameCount; i++)
+    {
+        if (gameData->enlightenedAttendeeNames[i] == packedName)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void gs_rememberEnlightenedAttendeeName(int32_t packedName)
+{
+    if (gs_hasEnlightenedAttendeeName(packedName)
+        || gameData->enlightenedAttendeeNameCount >= GS_MAX_ENLIGHTENED_ATTENDEES)
+    {
+        return;
+    }
+    gameData->enlightenedAttendeeNames[gameData->enlightenedAttendeeNameCount++] = packedName;
+}
+
+static void gs_saveAttendeeMiseryHighScores(bool savePositive, bool saveNegative)
+{
+    if (savePositive)
+    {
+        writeNamespaceNvsBlob(GS_ATTENDEE_MISERY_HS_NAMESPACE, GS_ATTENDEE_MISERY_HS_KEY,
+                              gameData->attendeeMiseryHighScores, sizeof(gameData->attendeeMiseryHighScores));
+    }
+    if (saveNegative)
+    {
+        writeNamespaceNvsBlob(GS_ATTENDEE_MISERY_HS_NAMESPACE, GS_ENLIGHTENED_ATTENDEES_HS_KEY,
+                              gameData->enlightenedAttendeesHighScores,
+                              sizeof(gameData->enlightenedAttendeesHighScores));
+    }
 }

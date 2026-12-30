@@ -72,7 +72,11 @@ typedef struct
     int32_t pageArrowTimer;       ///< The timer for blinking page up/down arrows
     node_t* currentItem;          ///< The currently selected menu item, resets ::selectedMarqueeTimer when changed
 
+    bool nightMode;              ///< Calculated at start based on time of day
     menuZorldoCloud_t clouds[4]; ///< Clouds to drift behind the menu
+    vec_t stars[6];              ///< Points for stars when in night mode
+    uint32_t starTimer;          ///< Timer for star twinkling
+    int8_t starTwinkle;          ///< Whether odds or evens are drawn as an X or a +
     float tomiYPos;              ///< Tomi's Y position
     float tomiYTarget;           ///< Y position Tomi is moving towards. Will match the selected menu item.
     float tomiXDegrees;          ///< Sine degrees for Tomi's x offset
