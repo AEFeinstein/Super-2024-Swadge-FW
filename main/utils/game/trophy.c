@@ -386,10 +386,7 @@ bool trophyUpdate(const trophyData_t* t, int newVal, bool drawUpdate)
     // - Unless it's a checklist
     if (tw->trophyData.type == TROPHY_TYPE_CHECKLIST)
     {
-        // If check removed, don't draw
-        drawUpdate = tw->currentVal < newVal;
-
-        // If the newValue has exceeded currVal, Save value
+        // Always set currentVal since trophy conditions can be lost
         tw->currentVal = newVal;
         _save(tw, newVal);
 
@@ -515,7 +512,7 @@ bool trophySetChecklistTask(const trophyData_t* t, int32_t flag, bool set, bool 
     setBitFlag(&newVal, flag, set);
 
     // Run Update
-    bool ret = trophyUpdate(t, newVal, drawUpdate);
+    bool ret = trophyUpdate(t, newVal, set && drawUpdate);
 
     heap_caps_free(tw);
 
