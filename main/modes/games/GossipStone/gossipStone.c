@@ -21,7 +21,7 @@
 #define GS_ATTENDEE_MISERY_HS_NAMESPACE "TalkyRockyHS"
 #define GS_ATTENDEE_MISERY_HS_KEY       "misery"
 #define GS_ENLIGHTENED_ATTENDEES_HS_KEY "enlightened"
-#define FRAMERATE_GS                    60  
+#define FRAMERATE_GS                    60
 #define FRAMERATE_MOON                  60
 
 const char gs_key_attendeesMisery[] = "attendeesMisery";
@@ -305,6 +305,8 @@ static void gs_mainLoop(int64_t elapsedUs)
         }
     }
 
+    gameData->previousTouchState[0] = gameData->touchState[0];
+    gameData->previousTouchState[1] = gameData->touchState[1];
     getTouchLinear(gameData->touchState, sizeof(gameData->touchState) / sizeof(gameData->touchState[0]));
     if (gameData->submode == GS_MOON_SUBMODE)
     {

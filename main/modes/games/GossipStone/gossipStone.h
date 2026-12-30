@@ -54,6 +54,7 @@ typedef struct gs_gameData_t
     uint16_t btnDownState;
     // The state of two linear touchpads.
     linearTouch_t touchState[2];
+    linearTouch_t previousTouchState[2];
     // IMU Variables
     vec3d_t lastOrientation;
     list_t shakeHistory;
