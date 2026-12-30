@@ -273,13 +273,20 @@ bool lineLineIntersection(line_t line1, line_t line2)
     int32_t l2_x_diff = line2.p2.x - line2.p1.x;
     int32_t l2_y_diff = line2.p2.y - line2.p1.y;
 
+    int32_t uD = ((l2_y_diff) * (l1_x_diff) - (l2_x_diff) * (l1_y_diff));
+
+    // Division by zero means no intersection
+    if (uD == 0)
+    {
+        return false;
+    }
+
     int32_t lines_x_diff = line1.p1.x - line2.p1.x;
     int32_t lines_y_diff = line1.p1.y - line2.p1.y;
 
     // To check if two lines are touching, we have to calculate the distance to the point of intersection:
     int32_t uAn = ((l2_x_diff) * (lines_y_diff) - (l2_y_diff) * (lines_x_diff));
     int32_t uBn = ((l1_x_diff) * (lines_y_diff) - (l1_y_diff) * (lines_x_diff));
-    int32_t uD  = ((l2_y_diff) * (l1_x_diff) - (l2_x_diff) * (l1_y_diff));
 
     // If there is a collision, uA and uB should both be in the range of 0-1.
     // Make sure sign bits match

@@ -396,7 +396,7 @@ static bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oTyp
     rayMapCell_t* cell = &ray->map.tiles[vCell.x][vCell.y];
 
     // If this is a sword
-    if (OBJ_ITEM_EWI == oType || OBJ_BULLET_GHOST_SWORD == oType)
+    if (OBJ_BULLET_SWORD == oType || OBJ_BULLET_GHOST_SWORD == oType)
     {
         // Check if this cell was hit by this swing ID before
         if (cell->swordSwingId != ray->ps.swordSwingId)

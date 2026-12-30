@@ -576,7 +576,9 @@ void rayPlayerRunTimers(ray_t* ray, uint32_t elapsedUs)
             ray->ps.swordAngle -= 360;
         }
     }
-    else
+
+    // Check if the sword swing is finished
+    if (ray->ps.swordTimerUs <= 0)
     {
         // Sword timer elapsed, sword is not active
         ray->ps.swordActive = false;
