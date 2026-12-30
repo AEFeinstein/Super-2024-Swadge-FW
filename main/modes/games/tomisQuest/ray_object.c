@@ -418,7 +418,7 @@ static bool checkBgCollision(ray_t* ray, q24_8 x, q24_8 y, rayMapCellType_t oTyp
         if (1 == oId)
         {
             // If it hit a wall
-            if (CELL_IS_TYPE(cell->type, BG | WALL) && OBJ_BULLET_ARROW == oType)
+            if (CELL_IS_TYPE(cell->type, BG | WALL))
             {
                 // Check wall scripts
                 checkScriptShootWall(ray, vCell.x, vCell.y);
@@ -857,6 +857,8 @@ void checkRayCollisions(ray_t* ray)
                 // A player's bullet
                 if (circleRectIntersection(rayGetObjCirc(&bullet->c), sceneryBB, NULL))
                 {
+                    // Save bullet type
+                    rayMapCellType_t bType = bullet->c.type;
                     // De-allocate the bullet
                     memset(bullet, 0, sizeof(rayBullet_t));
                     bullet->c.id = -1;
@@ -865,6 +867,11 @@ void checkRayCollisions(ray_t* ray)
                     if (OBJ_SCENERY_CRYSTAL == scenery->type)
                     {
                         globalMidiPlayerPlaySong(&ray->sfx_gem_hit, MIDI_SFX);
+                    }
+                    else if ((OBJ_SCENERY_STATUE == scenery->type) && (OBJ_BULLET_ARROW != bType))
+                    {
+                        // Statue must be hit by an arrow
+                        continue;
                     }
 
                     // Scenery was shot
@@ -892,26 +899,28 @@ void checkRayCollisions(ray_t* ray)
                     // Check if the sword touches scenery
                     if (rectLineIntersection(rayGetObjBB(scenery), sword, NULL))
                     {
+                        // Save the ID to not double-hit
+                        scenery->swordSwingId = ray->ps.swordSwingId;
+
                         // Hitting a crystal gets a jingle
                         if (OBJ_SCENERY_CRYSTAL == scenery->type)
                         {
                             globalMidiPlayerPlaySong(&ray->sfx_gem_hit, MIDI_SFX);
                         }
 
-                        // Check scripts
-                        checkScriptShootObjs(ray, scenery->id, scenery->sprite);
+                        // Swords don't affect statues
+                        if (OBJ_SCENERY_STATUE != scenery->type)
+                        {
+                            // Check scripts
+                            checkScriptShootObjs(ray, scenery->id, scenery->sprite);
 
-                        // Check if the current node was removed
-                        if (!nodeInList(&ray->scenery, currentNode))
-                        {
-                            // Node was removed by script
-                            currentNode = NULL;
-                            scenery     = NULL;
-                        }
-                        else
-                        {
-                            // Save the ID to not double-hit
-                            scenery->swordSwingId = ray->ps.swordSwingId;
+                            // Check if the current node was removed
+                            if (!nodeInList(&ray->scenery, currentNode))
+                            {
+                                // Node was removed by script
+                                currentNode = NULL;
+                                scenery     = NULL;
+                            }
                         }
                     }
                 }
