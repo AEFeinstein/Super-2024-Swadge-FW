@@ -96,7 +96,7 @@ void gs_updateGossip(gs_entity_t* self)
     }
     if (data->progress < target)
     {
-        data->progress ++;
+        data->progress++;
         if (data->progress >= target)
         {
             data->progress                           = target;
@@ -514,9 +514,11 @@ void gs_generateMoonTilemap(gs_entity_t* self)
             vec_t pos;
             do
             {
-                pos.x = gs_randomInt(2, TILE_FIELD_WIDTH - 2);
-                pos.y = gs_randomInt(2, TILE_FIELD_HEIGHT - 2);
-            } while (tData->tiles[pos.x][pos.y].framePlus1 >= GS_NO_TILE_VIP);
+                pos.x = gs_randomInt(2, TILE_FIELD_WIDTH - 3);
+                pos.y = gs_randomInt(2, TILE_FIELD_HEIGHT - 3);
+            } while (tData->tiles[pos.x][pos.y].framePlus1 >= GS_NO_TILE_VIP
+                     || (pos.x > 118 && pos.x < 149 && (pos.y == 125 || pos.y == 126))
+                     || (pos.y > 122 && pos.y < 128 && ((pos.x > 142 && pos.x < 154) || (pos.x > 112 && pos.x < 124))));
             astroPosits[month] = pos;
         }
         for (int i = 0; i < sizeof(astroPosits) / sizeof(astroPosits[0]); i++)
@@ -753,74 +755,13 @@ void gs_generateMoonTilemap(gs_entity_t* self)
         }
     }
 
-    // carve out the path
-    // vec_t miner = astroPosits[0];
-    // for (int i = 0; i < sizeof(minEdges) / sizeof(minEdges[0]); i++)
-    // {
-    //     if (i > 0)
-    //     {
-    //         miner = astroPosits[minEdges[i - 1]];
-    //     }
-    //     vec_t target = astroPosits[minEdges[i]];
-    //     miner.y--;
-    //     target.y--;
-    //     while (miner.x != target.x || miner.y != target.y)
-    //     {
-    //         if (tData->tiles[miner.x][miner.y].framePlus1 < GS_NO_TILE_VIP)
-    //         {
-    //             tData->tiles[miner.x][miner.y].framePlus1 = GS_WALL_BACK;
-    //         }
-    //         bool stepFound = false;
-    //         while (!stepFound)
-    //         {
-    //             switch (gs_randomInt(0, 3))
-    //             {
-    //                 case 0:
-    //                 {
-    //                     if (target.y < miner.y)
-    //                     {
-    //                         miner.y--;
-    //                         stepFound = true;
-    //                     }
-    //                     break;
-    //                 }
-    //                 case 1:
-    //                 {
-    //                     if (target.x > miner.x)
-    //                     {
-    //                         miner.x++;
-    //                         stepFound = true;
-    //                     }
-    //                     break;
-    //                 }
-    //                 case 2:
-    //                 {
-    //                     if (target.y > miner.y)
-    //                     {
-    //                         miner.y++;
-    //                         stepFound = true;
-    //                     }
-    //                     break;
-    //                 }
-    //                 default:
-    //                 {
-    //                     if (target.x < miner.x)
-    //                     {
-    //                         miner.x--;
-    //                         stepFound = true;
-    //                     }
-    //                     break;
-    //                 }
-    //             }
-    //         }
-    //     }
-    // }
-
-    // TO DO make sure astros werene't in these areas....
+    // horizontal hallway
     for (int x = 119; x < 149; x++)
     {
-        tData->tiles[x][127].framePlus1 = GS_WALL_BACK;
+        tData->tiles[x][125].framePlus1 = GS_WALL_BACK;
+        tData->tiles[x][126].framePlus1 = GS_WALL_BACK;
     }
+    // left room
     for (int x = 113; x < 124; x++)
     {
         for (int y = 123; y < 128; y++)
@@ -828,6 +769,7 @@ void gs_generateMoonTilemap(gs_entity_t* self)
             tData->tiles[x][y].framePlus1 = GS_WALL_BACK;
         }
     }
+    // right room
     for (int x = 143; x < 154; x++)
     {
         for (int y = 123; y < 128; y++)
@@ -842,6 +784,43 @@ void gs_generateMoonTilemap(gs_entity_t* self)
         for (int y = 0; y < TILE_FIELD_HEIGHT; y++)
         {
             tData->tiles[x][y].framePlus1 %= GS_NO_TILE_VIP; // The last enum before VIP enums.
+        }
+    }
+
+    // drop astro tiles down to the ground
+    for (int x = 0; x < TILE_FIELD_WIDTH; x++)
+    {
+        for (int y = 0; y < TILE_FIELD_HEIGHT; y++)
+        {
+            tData->tiles[x][y].framePlus1 %= GS_NO_TILE_VIP; // The last enum before VIP enums.
+            gs_tileType_t tileType = tData->tiles[x][y].framePlus1;
+            if (tileType >= GS_ASTRO_1 && tileType <= GS_ASTRO_12)
+            {
+                vec_t pos = (vec_t){x, y};
+                // No connection to ground in 4 cardinal checks
+                while ((tData->tiles[pos.x - 1][pos.y].framePlus1 == GS_NO_TILE
+                        || tData->tiles[pos.x - 1][pos.y].framePlus1 == GS_WALL_BACK)
+                       && (tData->tiles[pos.x][pos.y - 1].framePlus1 == GS_NO_TILE
+                           || tData->tiles[pos.x][pos.y - 1].framePlus1 == GS_WALL_BACK)
+                       && (tData->tiles[pos.x + 1][pos.y].framePlus1 == GS_NO_TILE
+                           || tData->tiles[pos.x + 1][pos.y].framePlus1 == GS_WALL_BACK)
+                       && (tData->tiles[pos.x][pos.y + 1].framePlus1 == GS_NO_TILE
+                           || tData->tiles[pos.x][pos.y + 1].framePlus1 == GS_WALL_BACK))
+                {
+                    pos.y++;
+                }
+                tData->tiles[x][y].framePlus1         = GS_WALL_BACK;
+                tData->tiles[pos.x][pos.y].framePlus1 = tileType;
+            }
+            else if (tileType == GS_WALL_FORE)
+            {
+                if (y > 0
+                    && (tData->tiles[x][y - 1].framePlus1 == GS_NO_TILE
+                        || tData->tiles[x][y - 1].framePlus1 == GS_WALL_BACK))
+                {
+                    tData->tiles[x][y].framePlus1 = GS_WALL_FORE_GROUND;
+                }
+            }
         }
     }
 }
@@ -994,11 +973,10 @@ void gs_updateGossipStone(gs_entity_t* self)
 {
     gs_gossipStone_t* gsData = (gs_gossipStone_t*)self->data;
     // angular physics
-    if (self->gameData->touchState[0].touched && gsData->rcsEnabled)
+    if (self->gameData->touchState[0].touched && self->gameData->previousTouchState[0].touched && gsData->rcsEnabled)
     {
-        // printf("elapsedUs: %d\n", self->gameData->touchState[0].position - 511);
-        // printf("tmp %d\n", (self->gameData->touchState[0].position - 511) * self->gameData->elapsedUs >> 14);
-        gsData->angVel -= (self->gameData->touchState[0].position - 511) * self->gameData->elapsedUs >> 14;
+        int32_t touchScroll = self->gameData->previousTouchState[0].position - self->gameData->touchState[0].position;
+        gsData->angVel += (touchScroll * self->gameData->elapsedUs) >> 10;
     }
     // angular drag per frame
     gsData->angVel = gsData->angVel * 39 / 40;
