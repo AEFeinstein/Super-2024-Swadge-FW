@@ -88,6 +88,8 @@ typedef struct
 
     // For TFT drawing
     paletteColor_t color;
+    int16_t vibrationAngle;
+    int16_t vibrationMagnitude;
 } ks_string;
 
 typedef struct
@@ -111,6 +113,7 @@ typedef struct
     linearTouch_t chordTouch;
     linearTouch_t strumTouch;
     bool strummedSinceTouchStart;
+    int32_t stringVibrationTimer;
     int32_t stringColorTimer;
 
     const guitarChordSet_t* chordSet;
@@ -509,16 +512,27 @@ static void ksMainLoop(int64_t elapsedUs)
     }
 
     // Draw Strings
-    paletteColor_t* fb = getPxTftFramebuffer();
-    int16_t gap        = TFT_HEIGHT / (1 + ARRAY_SIZE(ks->strings));
-    int16_t yIdx       = gap;
+    int16_t gap  = TFT_HEIGHT / (1 + ARRAY_SIZE(ks->strings));
+    int16_t yIdx = gap;
     for (int sIdx = 0; sIdx < ARRAY_SIZE(ks->strings); sIdx++)
     {
-        memset(&fb[TFT_WIDTH * yIdx], ks->strings[sIdx].color, TFT_WIDTH);
+        int16_t vibrationY = getSin1024(ks->strings[sIdx].vibrationAngle) * ks->strings[sIdx].vibrationMagnitude / 1024;
+        drawQuadBezier(0, yIdx, TFT_WIDTH / 2, yIdx + vibrationY, TFT_WIDTH, yIdx, ks->strings[sIdx].color);
         yIdx += gap;
     }
 
-    // Run a timer to decay string color
+    // Run a timer to animate string vibration
+    RUN_TIMER_EVERY(ks->stringVibrationTimer, 1000000 / 100000, elapsedUs, {
+        for (int sIdx = 0; sIdx < ARRAY_SIZE(ks->strings); sIdx++)
+        {
+            if (ks->strings[sIdx].vibrationMagnitude > 0)
+            {
+                ks->strings[sIdx].vibrationAngle = (ks->strings[sIdx].vibrationAngle + 1) % 360;
+            }
+        }
+    });
+
+    // Run a timer to decay string color and vibration magnitude
     RUN_TIMER_EVERY(ks->stringColorTimer, 1000000 / 6, elapsedUs, {
         for (int sIdx = 0; sIdx < ARRAY_SIZE(ks->strings); sIdx++)
         {
@@ -526,6 +540,10 @@ static void ksMainLoop(int64_t elapsedUs)
             {
                 // Math to go c555 -> c444, etc.
                 ks->strings[sIdx].color -= (1 + 6 + 36);
+            }
+            if (ks->strings[sIdx].vibrationMagnitude > 0)
+            {
+                ks->strings[sIdx].vibrationMagnitude--;
             }
         }
     });
@@ -630,7 +648,10 @@ static void playStringInChord(uint8_t stringIdx)
     }
     deinitKsString(&ks->strings[stringIdx]);
     initKsString(&ks->strings[stringIdx], ks->chordSet->chords[ks->chordIdx].notes[stringIdx]);
-    ks->strings[stringIdx].color = c555;
+    ks->strings[stringIdx].color          = c555;
+    ks->strings[stringIdx].vibrationAngle = 0;
+    // Vibrate longer for lower strings
+    ks->strings[stringIdx].vibrationMagnitude = 17 - stringIdx * 2;
 
     ks->leds[stringLedIndices[stringIdx]] = chordColors[ks->chordIdx];
 
