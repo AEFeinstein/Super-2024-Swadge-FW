@@ -158,8 +158,10 @@ typedef struct
     char dollahText[32];
 
     led_t leds[CONFIG_NUM_LEDS];
+    int ledChaser;
 
     midiFile_t bgm;
+    midiFile_t sfx;
 
 } secretCharityData_t;
 secretCharityData_t* scd;
@@ -228,6 +230,12 @@ static void secretCharityEnterMode()
     midiGmOn(player);
     globalMidiPlayerPlaySong(&scd->bgm, MIDI_BGM);
 
+    // SFX
+    loadMidiFile(LEGACY_PLATFORMER_SOUNDS_SND_COIN_MID, &scd->sfx, true);
+    midiPlayer_t* sfxPlayer = globalMidiPlayerGet(MIDI_SFX);
+    sfxPlayer->loop         = false;
+    midiGmOn(sfxPlayer);
+
     scd->mode_toggle = 0; // normal mode
     loadFont(MINISHCAP_FONT, &scd->font, true);
 
@@ -273,6 +281,7 @@ static void secretCharityMainLoop(int64_t elapsedUs)
                 scd->dollahCookie[scd->numDollahs] = esp_random() % 100;
                 scd->numDollahs++;
                 scmTrophyUpdate();
+                globalMidiPlayerPlaySong(&scd->sfx, MIDI_SFX);
             }
         }
     }
@@ -339,7 +348,7 @@ static void secretCharityMainLoop(int64_t elapsedUs)
                         {
                             hueyThumbs();
                         }
-                        if (picker >= 40) // 40% chance to wave
+                        if (picker >= 40) // 60% chance to wave
                         {
                             dudeWave(HUEY);
                         }
@@ -555,6 +564,16 @@ void updateLeds(void)
         scd->leds[i].r = (255 * ((i + 0) % CONFIG_NUM_LEDS)) / (CONFIG_NUM_LEDS - 1);
         scd->leds[i].g = (255 * ((i + 3) % CONFIG_NUM_LEDS)) / (CONFIG_NUM_LEDS - 1);
         scd->leds[i].b = (255 * ((i + 6) % CONFIG_NUM_LEDS)) / (CONFIG_NUM_LEDS - 1);
+    }
+    scd->leds[scd->ledChaser].r = 255;
+    scd->leds[scd->ledChaser].g = 255;
+    scd->leds[scd->ledChaser].b = 255;
+
+    scd->ledChaser++;
+
+    if (scd->ledChaser >= CONFIG_NUM_LEDS)
+    {
+        scd->ledChaser = 0;
     }
     setLeds(scd->leds, CONFIG_NUM_LEDS);
 }
