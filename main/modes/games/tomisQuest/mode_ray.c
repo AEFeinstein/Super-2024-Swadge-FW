@@ -204,7 +204,7 @@ const trophyData_t tqTrophies[] = {
     },
     {
         .title       = "You did it!",
-        .description = "Completed the Great Fairy Trials",
+        .description = "Complete the Great Fairy Trials",
         .image       = WINGED_TROPHY_WSG,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_EXTREME,
