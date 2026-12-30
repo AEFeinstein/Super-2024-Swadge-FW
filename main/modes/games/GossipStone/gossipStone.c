@@ -611,7 +611,7 @@ void gs_submodeStateExit(void)
             case GS_GRASS_C_ASSET:
             case GS_SNOW_ASSET:
             case GS_RAIN_ASSET:
-            case GS_DOOR_ASSET:
+            case GS_SUN_ASSET:
             {
                 gs_freeAsset(&gameData->assets[curEntity->assetIndex]);
                 remove = true;
@@ -960,8 +960,8 @@ void gs_submodeStateEnter(gs_submode_t submode)
                 }
                 curNode = curNode->next;
             }
-            gs_loadAsset(DOOR_0_WSG, 2, &gameData->assets[GS_DOOR_ASSET]);
-            gs_createEntityBefore(gameData->entityManager.gossipStoneNode, &gameData->entityManager, 2, GS_LOOPING_ANIMATION, true, GS_DOOR_ASSET, 1,
+            gs_loadAsset(SUN_WSG, 1, &gameData->assets[GS_SUN_ASSET]);
+            gs_createEntityBefore(gameData->entityManager.gossipStoneNode, &gameData->entityManager, 1, GS_LOOPING_ANIMATION, true, GS_SUN_ASSET, 1,
                             (vec_t){(128 * 64 - TILE_FIELD_WIDTH * 32) * (1 << DECIMAL_BITS),
                                     (125 * 64 + 32 - TILE_FIELD_HEIGHT * 32) * (1 << DECIMAL_BITS)},
                             gameData);
