@@ -69,6 +69,8 @@ typedef enum
     E6  = 337539,
 } q24_8_freq;
 
+#define LONGEST_DELAY_LINE ((TO_FX(DAC_SAMPLE_RATE_HZ) + (E2 / 2)) / E2)
+
 //==============================================================================
 // Structs
 //==============================================================================
@@ -76,7 +78,7 @@ typedef enum
 typedef struct
 {
     // Delay line for synthesis
-    int32_t* delayLine;
+    int32_t delayLine[LONGEST_DELAY_LINE];
     uint32_t delayLineLen;
     uint32_t delayLineIdx;
 
@@ -442,7 +444,7 @@ static void ksDacCallback(int16_t* samples, int16_t len)
     // For each string
     for (int sIdx = 0; sIdx < ARRAY_SIZE(ks->strings); sIdx++)
     {
-        if (ks->strings[sIdx].delayLine)
+        if (ks->strings[sIdx].delayLineLen)
         {
             // Generate samples
             uint8_t tmpBuf[len];
@@ -471,12 +473,11 @@ static void ksDacCallback(int16_t* samples, int16_t len)
  */
 static void initKsString(ks_string* string, q24_8 frequency)
 {
-    if (!string->delayLine)
+    if (!string->delayLineLen)
     {
         // Calculate the delay line length, then allocate it and fill it with random numbers
         // With the division the q24_8 math comes out to a normal integer
         string->delayLineLen = (TO_FX(DAC_SAMPLE_RATE_HZ) + (frequency / 2)) / frequency;
-        string->delayLine    = heap_caps_calloc(string->delayLineLen, sizeof(int32_t), MALLOC_CAP_8BIT);
         esp_fill_random(string->delayLine, string->delayLineLen * sizeof(int32_t));
 
         for (int i = 0; i < string->delayLineLen; i++)
@@ -496,10 +497,10 @@ static void initKsString(ks_string* string, q24_8 frequency)
  */
 static void deinitKsString(ks_string* string)
 {
-    if (string->delayLine)
+    if (string->delayLineLen)
     {
-        // Free the delay line
-        heap_caps_free(string->delayLine);
+        // Clear delay line len
+        string->delayLineLen = 0;
 
         // Clear everything else, but preserve yCrossing
         int16_t yc = string->yCrossing;
