@@ -104,6 +104,9 @@ typedef struct
 
 typedef struct
 {
+    int32_t tutorialSeen;
+    bool tutorialShowing;
+
     ks_string strings[NUM_STRINGS];
     linearTouch_t chordTouch;
     linearTouch_t strumTouch;
@@ -118,6 +121,8 @@ typedef struct
     led_t leds[CONFIG_NUM_LEDS];
     int32_t ledTimer;
 
+    font_t font;
+
     uint8_t chordsPlayed; ///< Bitfield of chords (1-5) played since changing the chord set
     int32_t totalStrums;
     int32_t totalPlucks;
@@ -128,6 +133,17 @@ typedef struct
 //==============================================================================
 
 static const char karplusStrongName[] = "Loot's Lute";
+
+static const char* ksTutorialText[] = {"Loot's Lute",
+                                       "",
+                                       "D-pad L/R: Select chord set",
+                                       "Left touch strip: Change chord",
+                                       "Right touch strip: Strum or pluck strings",
+                                       "",
+                                       "Strum to begin!"};
+
+static const char ksNvsNamespace[]       = "karplus_strong";
+static const char ksNvsKeyTutorialSeen[] = "tutorial_seen";
 
 typedef enum
 {
@@ -180,6 +196,10 @@ static const trophyDataList_t ksTrophyData = {
     .list     = ksTrophies,
     .length   = ARRAY_SIZE(ksTrophies),
 };
+
+/// Single open chord for the tutorial
+static const guitarChordSet_t tutorialChordSet
+    = {.name = "", .chords = {{.name = "", .notes = {E2, A2, D3, G3, B3, E4}}}};
 
 static const guitarChordSet_t gChordSets[]
     = {{.name   = "Chords Of Awesome",
@@ -242,6 +262,7 @@ static void ksMainLoop(int64_t elapsedUs);
 static void ksBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
 static void ksDacCallback(int16_t* samples, int16_t len);
 
+static void ksShowTutorial();
 static void playStringInChord(uint8_t stringIdx);
 static void initKsString(ks_string* string, q24_8 frequency);
 static void deinitKsString(ks_string* string);
@@ -286,6 +307,9 @@ static void ksEnterMode(void)
     ks->chordSet = &gChordSets[ks->chordSetIdx];
     ks->chordStr = ks->chordSet->name;
 
+    loadFont(MINISHCAP_FONT, &ks->font, false);
+    setGlobalCharSpacing(2);
+
     // Set pluck crossings (touchpad is 0->1024)
     int16_t gap = 1024 / (1 + ARRAY_SIZE(ks->strings));
     int16_t yc  = 1024 - gap;
@@ -301,6 +325,13 @@ static void ksEnterMode(void)
     // Trophy stuff
     ks->totalStrums = trophyGetSavedValue(&ksTrophies[KST_STRUM_100]);
     ks->totalPlucks = trophyGetSavedValue(&ksTrophies[KST_PLUCK_100]);
+
+    // First-launch newbie help
+    readNamespaceNvs32(ksNvsNamespace, ksNvsKeyTutorialSeen, &ks->tutorialSeen);
+    if (!ks->tutorialSeen)
+    {
+        ksShowTutorial();
+    }
 }
 
 /**
@@ -313,6 +344,9 @@ static void ksExitMode(void)
     {
         deinitKsString(&ks->strings[sIdx]);
     }
+
+    freeFont(&ks->font);
+    setGlobalCharSpacing(1);
 
     // Free memory
     heap_caps_free(ks);
@@ -330,21 +364,29 @@ static void ksMainLoop(int64_t elapsedUs)
     buttonEvt_t evt = {0};
     while (checkButtonQueueWrapper(&evt))
     {
-        int8_t change = 0;
-        if (evt.down && evt.button == PB_LEFT)
+        if (!ks->tutorialShowing)
         {
-            change = -1;
-        }
-        else if (evt.down && evt.button == PB_RIGHT)
-        {
-            change = 1;
-        }
-        if (change != 0)
-        {
-            ks->chordSetIdx  = (ks->chordSetIdx + change + ARRAY_SIZE(gChordSets)) % ARRAY_SIZE(gChordSets);
-            ks->chordSet     = &gChordSets[ks->chordSetIdx];
-            ks->chordStr     = ks->chordSet->name;
-            ks->chordsPlayed = 0;
+            if (evt.down && evt.button == PB_START)
+            {
+                ksShowTutorial();
+            }
+
+            int8_t change = 0;
+            if (evt.down && evt.button == PB_LEFT)
+            {
+                change = -1;
+            }
+            else if (evt.down && evt.button == PB_RIGHT)
+            {
+                change = 1;
+            }
+            if (change != 0)
+            {
+                ks->chordSetIdx  = (ks->chordSetIdx + change + ARRAY_SIZE(gChordSets)) % ARRAY_SIZE(gChordSets);
+                ks->chordSet     = &gChordSets[ks->chordSetIdx];
+                ks->chordStr     = ks->chordSet->name;
+                ks->chordsPlayed = 0;
+            }
         }
     }
 
@@ -423,21 +465,47 @@ static void ksMainLoop(int64_t elapsedUs)
         {
             ks->totalStrums++;
             trophyUpdateMilestone(&ksTrophies[KST_STRUM_100], ks->totalStrums, 20);
+
+            if (ks->tutorialShowing)
+            {
+                if (!ks->tutorialSeen)
+                {
+                    ks->tutorialSeen = true;
+                    writeNamespaceNvs32(ksNvsNamespace, ksNvsKeyTutorialSeen, true);
+                }
+
+                ks->chordSet        = &gChordSets[ks->chordSetIdx];
+                ks->chordStr        = ks->chordSet->name;
+                ks->tutorialShowing = false;
+            }
         }
         ks->strummedSinceTouchStart = false;
     }
 
-    // Don't overwrite the chord set name until the user starts poking at things
-    if (ks->chordTouch.touched || ks->strumTouch.touched)
+    if (!ks->tutorialShowing)
     {
-        ks->chordStr = ks->chordSet->chords[ks->chordIdx].name;
-    }
+        // Don't overwrite the chord set name until the user starts poking at things
+        if (ks->chordTouch.touched || ks->strumTouch.touched)
+        {
+            ks->chordStr = ks->chordSet->chords[ks->chordIdx].name;
+        }
 
-    // Draw chord name
-    if (ks->chordStr)
+        // Draw chord name
+        if (ks->chordStr)
+        {
+            drawText(&ks->font, c555, ks->chordStr, (TFT_WIDTH - textWidth(&ks->font, ks->chordStr)) / 2,
+                     (TFT_HEIGHT - ks->font.height) / 2);
+        }
+    }
+    else
     {
-        font_t* f = getSysFont();
-        drawText(f, c555, ks->chordStr, (TFT_WIDTH - textWidth(f, ks->chordStr)) / 2, (TFT_HEIGHT - f->height) / 2);
+        int16_t yOffset = (TFT_HEIGHT / (NUM_STRINGS + 1)) / 2 - ks->font.height / 2;
+        for (int i = 0; i < NUM_STRINGS + 1; i++)
+        {
+            const char* textLine = ksTutorialText[i];
+            drawText(&ks->font, c555, textLine, (TFT_WIDTH - textWidth(&ks->font, textLine)) / 2,
+                     TFT_HEIGHT / (NUM_STRINGS + 1) * i + yOffset);
+        }
     }
 
     // Draw Strings
@@ -535,6 +603,17 @@ static void ksDacCallback(int16_t* samples, int16_t len)
     {
         samples[i] = sumBuf[i] / NUM_STRINGS * 128;
     }
+}
+
+/**
+ * @brief Display the tutorial shown on first launch
+ */
+static void ksShowTutorial()
+{
+    ks->tutorialShowing = true;
+    ks->chordSet        = &tutorialChordSet;
+    ks->chordIdx        = 0;
+    ks->chordStr        = NULL;
 }
 
 /**
