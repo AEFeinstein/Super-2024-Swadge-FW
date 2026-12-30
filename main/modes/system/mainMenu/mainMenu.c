@@ -174,6 +174,15 @@ const trophyData_t mainMenuTrophies[] = {
         .identifier  = &jukeboxMode,
     },
     {
+        .title       = "Legendary lute",
+        .description = "Open Loot's Lute for the first time",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .identifier  = &karplusStrongMode,
+    },
+    {
         .title       = "Who needs a tuning fork?",
         .description = "Open Tunernome for the first time",
         .image       = NO_IMAGE_SET,

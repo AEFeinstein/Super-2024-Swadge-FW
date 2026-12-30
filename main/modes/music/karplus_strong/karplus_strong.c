@@ -9,7 +9,8 @@
 // Defines
 //==============================================================================
 
-#define NUM_STRINGS 6
+#define NUM_STRINGS    6
+#define CHORDS_PER_SET 5
 
 //==============================================================================
 // Enums
@@ -93,17 +94,25 @@ typedef struct
 {
     q24_8 notes[NUM_STRINGS];
     const char* name;
-    led_t color;
 } guitarChord_t;
 
 typedef struct
 {
-    ks_string strings[NUM_STRINGS];
-    linearTouch_t touch;
-    int32_t stringColorTimer;
-    const char* chordStr;
+    const char* name;
+    guitarChord_t chords[CHORDS_PER_SET];
+} guitarChordSet_t;
 
-    uint16_t btnState;
+typedef struct
+{
+    ks_string strings[NUM_STRINGS];
+    linearTouch_t chordTouch;
+    linearTouch_t strumTouch;
+    int32_t stringColorTimer;
+
+    const guitarChordSet_t* chordSet;
+    uint8_t chordSetIdx;
+    uint8_t chordIdx;
+    const char* chordStr;
 
     led_t leds[CONFIG_NUM_LEDS];
     int32_t ledTimer;
@@ -113,7 +122,7 @@ typedef struct
 // Const data
 //==============================================================================
 
-static const char karplusStrongName[] = "Karplus Strong";
+static const char karplusStrongName[] = "Loot's Lute";
 
 const trophyData_t ksTrophies[] = {
 
@@ -132,104 +141,54 @@ const trophyDataList_t ksTrophyData = {
     .length   = ARRAY_SIZE(ksTrophies),
 };
 
-static const guitarChord_t gChords[] = {
-    // Open
-    {
-        .name  = "Open",
-        .notes = {E2, A2, D3, G3, B3, E4},
-        .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF},
-    },
-    // PB_UP
-    {
-        .name  = "D Major",
-        .notes = {0, 0, D3, A3, D4, Fs4},
-        .color = {.r = 0xFF, .g = 0x00, .b = 0x00},
-    },
-    // PB_DOWN
-    {
-        .name  = "E Minor",
-        .notes = {E2, B2, E3, G3, B3, E4},
-        .color = {.r = 0xFF, .g = 0x00, .b = 0xFF},
-    },
-    // PB_DOWN | PB_UP
-    {
-        .name  = "None",
-        .notes = {0, 0, 0, 0, 0, 0},
-        .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF},
-    },
-    // PB_LEFT
-    {
-        .name  = "G Major",
-        .notes = {G2, B2, D3, G3, B3, G4},
-        .color = {.r = 0x00, .g = 0xFF, .b = 0x00},
-    },
-    // PB_LEFT | PB_UP
-    {
-        .name  = "None",
-        .notes = {0, 0, 0, 0, 0, 0},
-        .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF},
-    },
-    // PB_LEFT | PB_DOWN
-    {
-        .name  = "None",
-        .notes = {0, 0, 0, 0, 0, 0},
-        .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF},
-    },
-    // PB_LEFT | PB_DOWN | PB_UP
-    {
-        .name  = "None",
-        .notes = {0, 0, 0, 0, 0, 0},
-        .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF},
-    },
-    // PB_RIGHT
-    {
-        .name  = "C Major",
-        .notes = {0, C3, E3, G3, C4, E4},
-        .color = {.r = 0x00, .g = 0x00, .b = 0xFF},
-    },
-    // PB_RIGHT | PB_UP
-    {
-        .name  = "None",
-        .notes = {0, 0, 0, 0, 0, 0},
-        .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF},
-    },
-    // PB_RIGHT | PB_DOWN
-    {
-        .name  = "None",
-        .notes = {0, 0, 0, 0, 0, 0},
-        .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF},
-    },
-    // PB_RIGHT | PB_DOWN | PB_UP
-    {
-        .name  = "None",
-        .notes = {0, 0, 0, 0, 0, 0},
-        .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF},
-    },
-    // PB_RIGHT | PB_LEFT
-    {
-        .name  = "None",
-        .notes = {0, 0, 0, 0, 0, 0},
-        .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF},
-    },
-    // PB_RIGHT | PB_LEFT | PB_UP
-    {
-        .name  = "None",
-        .notes = {0, 0, 0, 0, 0, 0},
-        .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF},
-    },
-    // PB_RIGHT | PB_LEFT | PB_DOWN
-    {
-        .name  = "None",
-        .notes = {0, 0, 0, 0, 0, 0},
-        .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF},
-    },
-    // PB_RIGHT | PB_LEFT | PB_DOWN | PB_UP
-    {
-        .name  = "None",
-        .notes = {0, 0, 0, 0, 0, 0},
-        .color = {.r = 0xFF, .g = 0xFF, .b = 0xFF},
-    },
-};
+static const guitarChordSet_t gChordSets[]
+    = {{.name   = "Chords Of Awesome",
+        .chords = {{.name = "E Major", .notes = {E2, B2, E3, Gs3, B3, E4}},
+                   {.name = "B Major", .notes = {0, B2, Fs3, B3, Ds4, Fs4}},
+                   {.name = "C Sharp Minor", .notes = {0, Cs3, Gs3, Cs4, E4, Gs4}},
+                   {.name = "A Major", .notes = {0, A2, E3, A3, Cs4, E4}},
+                   {.name = "F Sharp Minor", .notes = {Fs2, Cs3, Fs3, A3, Cs4, Fs4}}}},
+
+       {.name   = "Twelve Bar Blues",
+        .chords = {{.name = "G Major", .notes = {G2, B2, D3, G3, D4, G4}},
+                   {.name = "G7", .notes = {G2, B2, D3, G3, B3, F4}},
+                   {.name = "C over G", .notes = {G2, C3, E3, G3, C4, E4}},
+                   {.name = "D Major", .notes = {0, 0, D3, A3, D4, Fs4}},
+                   {.name = "D7", .notes = {Fs2, A2, D3, A3, C4, Fs4}}}},
+
+       {.name   = "Jazz Standards",
+        .chords = {{.name = "C6", .notes = {C3, 0, A3, E4, G4, 0}},
+                   {.name = "D7 Sharp 11", .notes = {D3, 0, C4, Fs4, Gs4, 0}},
+                   {.name = "D Minor 7", .notes = {D3, 0, C4, F4, A4, 0}},
+                   {.name = "G9", .notes = {0, G3, B3, F4, A4, 0}},
+                   {.name = "F Major 7", .notes = {0, F3, C4, E4, A4, 0}}}},
+
+       {.name   = "Andalusian",
+        .chords = {{.name = "A Minor", .notes = {0, A2, E3, A3, C4, E4}},
+                   {.name = "G Major", .notes = {G2, B2, D3, G3, B3, G4}},
+                   {.name = "F Major", .notes = {F2, C3, F3, A3, C4, F4}},
+                   {.name = "E Major", .notes = {E2, B2, E3, Gs3, B3, E4}},
+                   {.name = "C Major", .notes = {0, C3, E3, G3, C4, E4}}}},
+
+       {.name   = "Country Folk",
+        .chords = {{.name = "G Major", .notes = {G2, B2, D3, G3, D4, G4}},
+                   {.name = "E Minor 7", .notes = {E2, B2, D3, G3, D4, G4}},
+                   {.name = "D Major", .notes = {0, A2, D3, A3, D4, Fs4}},
+                   {.name = "Cadd9", .notes = {0, C3, E3, G3, D4, G4}},
+                   {.name = "F Major 7", .notes = {F2, C3, F3, A3, C4, E4}}}},
+
+       {.name   = "Lilith Fair",
+        .chords = {{.name = "C over G", .notes = {G2, C3, E3, G3, C4, E4}},
+                   {.name = "G Major", .notes = {G2, B2, D3, G3, D4, G4}},
+                   {.name = "A Minor", .notes = {0, A2, E3, A3, C4, E4}},
+                   {.name = "F Major 7", .notes = {F2, C3, F3, A3, C4, E4}},
+                   {.name = "D7", .notes = {Fs2, A2, D3, A3, C4, Fs4}}}}};
+
+static const led_t chordColors[CHORDS_PER_SET] = {{.r = 0xFF, .g = 0xFF, .b = 0xFF},
+                                                  {.r = 0xFF, .g = 0x00, .b = 0x00},
+                                                  {.r = 0xFF, .g = 0x00, .b = 0xFF},
+                                                  {.r = 0x00, .g = 0xFF, .b = 0x00},
+                                                  {.r = 0x00, .g = 0x00, .b = 0xFF}};
 
 //==============================================================================
 // Function Prototypes
@@ -281,6 +240,9 @@ static void ksEnterMode(void)
     // Initialize mode
     ks = heap_caps_calloc(1, sizeof(karplusStrong_t), MALLOC_CAP_8BIT);
 
+    ks->chordSet = &gChordSets[ks->chordSetIdx];
+    ks->chordStr = ks->chordSet->name;
+
     // Set pluck crossings (touchpad is 0->1024)
     int16_t gap = 1024 / (1 + ARRAY_SIZE(ks->strings));
     int16_t yc  = 1024 - gap;
@@ -321,25 +283,60 @@ static void ksMainLoop(int64_t elapsedUs)
     buttonEvt_t evt = {0};
     while (checkButtonQueueWrapper(&evt))
     {
-        // Save state and name
-        ks->btnState = evt.state & (PB_UP | PB_DOWN | PB_LEFT | PB_RIGHT);
-        ks->chordStr = gChords[ks->btnState].name;
+        int8_t change = 0;
+        if (evt.down && evt.button == PB_LEFT)
+        {
+            change = -1;
+        }
+        else if (evt.down && evt.button == PB_RIGHT)
+        {
+            change = 1;
+        }
+        if (change != 0)
+        {
+            ks->chordSetIdx = (ks->chordSetIdx + change + ARRAY_SIZE(gChordSets)) % ARRAY_SIZE(gChordSets);
+            ks->chordSet    = &gChordSets[ks->chordSetIdx];
+            ks->chordStr    = ks->chordSet->name;
+        }
     }
 
     linearTouch_t touches[2] = {0};
     getTouchLinear(touches, ARRAY_SIZE(touches));
-    // Save last touchpad location
-    linearTouch_t lastTouch = ks->touch;
-    int32_t lastPosition    = CLAMP(1023 - lastTouch.position, 0, 1023);
-    ks->touch               = touches[1];
-    if (lastTouch.touched && ks->touch.touched)
+
+    ks->chordTouch = touches[0];
+    if (!ks->chordTouch.touched)
     {
-        int32_t position = CLAMP(1023 - ks->touch.position, 0, 1023);
+        ks->chordIdx = 0;
+    }
+    else if (ks->chordTouch.position < 256)
+    {
+        ks->chordIdx = 1;
+    }
+    else if (ks->chordTouch.position < 512)
+    {
+        ks->chordIdx = 2;
+    }
+    else if (ks->chordTouch.position < 768)
+    {
+        ks->chordIdx = 3;
+    }
+    else
+    {
+        ks->chordIdx = 4;
+    }
+
+    // Save last touchpad location
+    linearTouch_t lastTouch = ks->strumTouch;
+    int32_t lastPosition    = CLAMP(1023 - lastTouch.position, 0, 1023);
+    ks->strumTouch          = touches[1];
+    if (lastTouch.touched && ks->strumTouch.touched)
+    {
+        int32_t position = CLAMP(1023 - ks->strumTouch.position, 0, 1023);
         // For each string
         for (int sIdx = 0; sIdx < ARRAY_SIZE(ks->strings); sIdx++)
         {
             // If there is a note here
-            if (gChords[ks->btnState].notes[sIdx])
+            if (ks->chordSet->chords[ks->chordIdx].notes[sIdx])
             {
                 // Check if a vertical crossing occurred
                 int16_t yc = ks->strings[sIdx].yCrossing;
@@ -347,17 +344,20 @@ static void ksMainLoop(int64_t elapsedUs)
                 {
                     // Pluck the string
                     deinitKsString(&ks->strings[sIdx]);
-                    initKsString(&ks->strings[sIdx], gChords[ks->btnState].notes[sIdx]);
+                    initKsString(&ks->strings[sIdx], ks->chordSet->chords[ks->chordIdx].notes[sIdx]);
                     ks->strings[sIdx].color = c555;
 
-                    ks->leds[sIdx] = gChords[ks->btnState].color;
+                    ks->leds[sIdx] = chordColors[ks->chordIdx];
                 }
             }
         }
     }
 
-    // Draw FPS
-    DRAW_FPS_COUNTER((*getSysFont()));
+    // Don't overwrite the chord set name until the user starts poking at things
+    if (ks->chordTouch.touched || ks->strumTouch.touched)
+    {
+        ks->chordStr = ks->chordSet->chords[ks->chordIdx].name;
+    }
 
     // Draw chord name
     if (ks->chordStr)
@@ -408,8 +408,6 @@ static void ksMainLoop(int64_t elapsedUs)
     });
 
     setLeds(ks->leds, CONFIG_NUM_LEDS);
-
-    DRAW_FPS_COUNTER((*getSysFont()));
 }
 
 /**
