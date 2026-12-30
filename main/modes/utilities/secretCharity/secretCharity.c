@@ -152,6 +152,7 @@ typedef struct
     int dollahCookie[MAX_DOLLAHS];
     int numDollahs;
     int dudeTick;
+    int mode_toggle;
 
     font_t font;
     char dollahText[32];
@@ -196,7 +197,6 @@ swadgeMode_t secretCharityMode = {
 static void secretCharityEnterMode()
 {
     setFrameRateUs(1000000 / FPS);
-
     scd = (secretCharityData_t*)heap_caps_calloc(1, sizeof(secretCharityData_t), MALLOC_CAP_8BIT);
 
     scd->dudeWsgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(secretCharityDudes), sizeof(wsg_t), MALLOC_CAP_8BIT);
@@ -215,7 +215,7 @@ static void secretCharityEnterMode()
     {
         loadWsg(miscImgs[i], &scd->miscWsgs[i], true);
     }
-
+    scd->mode_toggle = 0; // normal mode
     loadFont(MINISHCAP_FONT, &scd->font, true);
 }
 
@@ -347,15 +347,17 @@ static void secretCharityMainLoop(int64_t elapsedUs)
             scd->animFrame = 0;
         }
     }
-    if (scd->numDollahs > MAX_DOLLAHS / 2)
+    if (scd->numDollahs > MAX_DOLLAHS / 2 && scd->mode_toggle == 0)
     {
         setFrameRateUs(1000000 / FPS * 2);
         fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c400); // sport mode
+        scd->mode_toggle = 1;
     }
-    else if (scd->numDollahs > MAX_DOLLAHS * 3 / 4)
+    else if (scd->numDollahs > MAX_DOLLAHS * 3 / 4 && scd->mode_toggle == 1)
     {
         setFrameRateUs(1000000 / FPS * 3);
         fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c500); // ludicrous mode
+        scd->mode_toggle = 2;
     }
     else
     {
@@ -468,7 +470,8 @@ void drawDollah(void)
 
     for (int i = 0; i < dollahs; i++)
     {
-        scd->dollahY[i] += 4; // move the dollah down by 4 pixels each frame
+        scd->dollahY[i] += (4 + scd->mode_toggle * 2); // move the dollah down by 4 pixels each frame in normal mode, 6
+                                                       // in sport mode, and 8 in ludicrous mode
 
         if (scd->dollahY[i] >= TFT_HEIGHT) // reset the dollah position
 
