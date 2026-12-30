@@ -21,8 +21,8 @@
 #define GS_ATTENDEE_MISERY_HS_NAMESPACE "TalkyRockyHS"
 #define GS_ATTENDEE_MISERY_HS_KEY       "misery"
 #define GS_ENLIGHTENED_ATTENDEES_HS_KEY "enlightened"
-#define FRAMERATE_GS                    18
-#define FRAMERATE_MOON                  30
+#define FRAMERATE_GS                    60  
+#define FRAMERATE_MOON                  60
 
 const char gs_key_attendeesMisery[] = "attendeesMisery";
 const char gs_key_gossipProgress[]  = "gossipProgress";
@@ -431,7 +431,7 @@ static void gs_initializeGame(void)
 
     // Position is in 2 places. :(
     gs_entity_t* gossipStone
-        = gs_createEntity(&gameData->entityManager, 3, GS_LOOPING_ANIMATION, false, GS_GOSSIP_STONE_ASSET, 2,
+        = gs_createEntity(&gameData->entityManager, 3, GS_LOOPING_ANIMATION, false, GS_GOSSIP_STONE_ASSET, 5,
                           (vec_t){0xFFFF, 0xFFFF + (90 << DECIMAL_BITS)}, gameData);
     gameData->entityManager.gossipStone = gossipStone;
     gossipStone->data                   = heap_caps_calloc(1, sizeof(gs_gossipStone_t), MALLOC_CAP_SPIRAM);
@@ -507,7 +507,7 @@ static void gs_updateLEDs(void)
 {
     if (gameData->ledValue > -130)
     {
-        gameData->ledValue -= 7;
+        gameData->ledValue -= 3;
         for (uint8_t i = 0; i < CONFIG_NUM_LEDS; i++)
         {
             uint32_t rgb        = paletteToRGB((paletteColor_t)CLAMP((gameData->ledValue / 10) + i, 0, 216));
@@ -761,7 +761,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
             {
                 gs_entity_t* rain
                     = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION,
-                                            false, GS_RAIN_ASSET, 1, (vec_t){0xFFFF, 0xFFFF}, gameData);
+                                            false, GS_RAIN_ASSET, 3, (vec_t){0xFFFF, 0xFFFF}, gameData);
                 rain->drawFunction = (gameData->curTrack == 2 && !gameData->snowing) ? gs_drawRain : NULL;
 
                 gs_entity_t* snow

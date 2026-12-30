@@ -96,7 +96,7 @@ void gs_updateGossip(gs_entity_t* self)
     }
     if (data->progress < target)
     {
-        data->progress += 3;
+        data->progress ++;
         if (data->progress >= target)
         {
             data->progress                           = target;
