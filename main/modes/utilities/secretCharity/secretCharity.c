@@ -216,7 +216,7 @@ static void secretCharityMainLoop(int64_t elapsedUs)
                     scd->dollahX[scd->numDollahs]      = -280 + (esp_random() % (540 - (-280) + 1));
                     scd->dollahY[scd->numDollahs]      = -(esp_random() % (TFT_HEIGHT));
                     scd->dollahCookie[scd->numDollahs] = esp_random() % 100;
-                    scd->numDollahs                    = 0;
+                    scd->numDollahs++;
                     ESP_LOGI("SCM", "Dollahs %d", scd->numDollahs);
                     scmTrophyUpdate();
                 }
@@ -407,16 +407,24 @@ void hueyWords(void)
 
 void drawDollah(void)
 {
-    for (int i = 0; i < scd->numDollahs; i++)
+    int dollahs = 0;
+    if (scd->numDollahs < 150)
+    {
+        dollahs = scd->numDollahs;
+    }
+    else
+    {
+        dollahs = 150; // hardware got really mad at me after 150 dollahs on the screen
+    }
+
+    for (int i = 0; i < dollahs; i++)
     {
         scd->dollahY[i] += 4; // move the dollah down by 4 pixels each frame
 
         if (scd->dollahY[i] >= TFT_HEIGHT)
         {
             scd->dollahX[i]
-                = -280
-                  + (esp_random()
-                     % (540 - (-280) + 1)); // i want the dollahs to be off screen sometimes to be a bit more random
+                = -20 + (esp_random() % (300)); // i want the dollahs to be off screen sometimes to be a bit more random
             scd->dollahY[i]      = -(esp_random() % (TFT_HEIGHT));
             scd->dollahCookie[i] = esp_random() % 100; // 0-99, 69 is the cookie, 42 is the donut
         }
