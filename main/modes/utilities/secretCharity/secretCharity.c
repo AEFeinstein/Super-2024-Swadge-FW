@@ -166,9 +166,9 @@ typedef struct
 } secretCharityData_t;
 secretCharityData_t* scd;
 
-static void secretCharityEnterMode();
-static void secretCharityExitMode();
-static void secretCharityMainLoop();
+static void secretCharityEnterMode(void);
+static void secretCharityExitMode(void);
+static void secretCharityMainLoop(int64_t elapsedUs);
 void dudeWave(int dude);
 void hueyDance(void);
 void hueyGlasses(void);
@@ -201,7 +201,7 @@ swadgeMode_t secretCharityMode = {
     .trophyData               = &scmTrophyData,
 };
 
-static void secretCharityEnterMode()
+static void secretCharityEnterMode(void)
 {
     setFrameRateUs(1000000 / FPS);
     scd = (secretCharityData_t*)heap_caps_calloc(1, sizeof(secretCharityData_t), MALLOC_CAP_8BIT);
@@ -242,7 +242,7 @@ static void secretCharityEnterMode()
     trophyUpdate(&scmTrophies[9], scd->numDollahs, true); // calling this now to just show the user their progress
 }
 
-static void secretCharityExitMode()
+static void secretCharityExitMode(void)
 {
     trophyUpdate(&scmTrophies[9], scd->numDollahs, true);
     for (int i = 0; i < ARRAY_SIZE(secretCharityDudes); i++)
