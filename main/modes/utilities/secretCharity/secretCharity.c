@@ -249,6 +249,9 @@ static void secretCharityExitMode()
     {
         freeWsg(&scd->miscWsgs[i]);
     }
+    globalMidiPlayerStop(MIDI_BGM);
+    unloadMidiFile(&scd->bgm);
+
     freeFont(&scd->font);
     heap_caps_free(scd->dudeWsgs);
     heap_caps_free(scd->textWsgs);
