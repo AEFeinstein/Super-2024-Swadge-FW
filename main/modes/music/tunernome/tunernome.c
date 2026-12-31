@@ -779,9 +779,10 @@ void tunernomeMainLoop(int64_t elapsedUs)
     }
 
     // Check for touch events
-    int32_t phi, r, intensity;
-    bool touched = getTouchJoystick(&phi, &r, &intensity);
-    if (!tunernome->isTouched && touched)
+    linearTouch_t tous[2];
+    getTouchLinear(tous, ARRAY_SIZE(tous));
+
+    if (!tunernome->isTouched && (tous[0].touched || tous[1].touched))
     {
         switch (tunernome->mode)
         {
@@ -804,7 +805,7 @@ void tunernomeMainLoop(int64_t elapsedUs)
             }
         }
     }
-    tunernome->isTouched = touched;
+    tunernome->isTouched = (tous[0].touched || tous[1].touched);
 
     switch (tunernome->mode)
     {
@@ -1142,7 +1143,7 @@ void tunernomeMainLoop(int64_t elapsedUs)
                 }
                 else
                 {
-                    const uint8_t offBeatLeds[] = {2, 3};
+                    const uint8_t offBeatLeds[] = {0, 1, 2, 3, 4, 5};
                     tunernome->midiNote         = 69; // A4
                     for (int i = 0; i < ARRAY_SIZE(offBeatLeds); i++)
                     {
