@@ -9,7 +9,7 @@
 //==============================================================================
 
 const char* const nvsStrs[] = {
-    "fairy-col", "user-fairy", "user-card", "spp-saved", "spp-nextIdx", "fc-bg",
+    "fairy-col", "user-fairy", "user-card", "spp-saved", "spp-nextIdx",
 };
 
 // User facing Text

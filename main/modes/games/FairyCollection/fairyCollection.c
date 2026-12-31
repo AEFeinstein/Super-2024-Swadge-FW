@@ -25,33 +25,14 @@ const char fcTrophyNamespace[] = "fcTrophies";
 static const char* const fcMenuText[] = {
     "Create-a-fairy",
     "Collection",
-    "Background: ",
     "Main Menu",
-};
-static const char* const fcBGOptions[] = {
-    "Greenhouse",
-    "Forest",
-    "Bookcase",
-    "Lab",
-};
-static const int32_t fcBGOptionVals[] = {
-    FC_BG_GREENHOUSE,
-    FC_BG_FOREST,
-    FC_BG_BOOKSHELF,
-    FC_BG_LAB,
-};
-const settingParam_t opts = {
-    .min = 0,
-    .max = ARRAY_SIZE(fcBGOptionVals),
-    .def = 0,
-    .key = "fc-bg-key",
 };
 
 const trophyData_t fcTrophies[] = {
     {
         .title       = "Do they need air holes?",
         .description = "Create your fairy",
-        .image       = FC_TROPHY_CREATE_WSG, 
+        .image       = FC_TROPHY_CREATE_WSG,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 1,
@@ -59,7 +40,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "Welcome to MAGFest",
         .description = "Meet someone who's attending for the first time",
-        .image       = FC_TROPHY_FIRST_WSG, 
+        .image       = FC_TROPHY_FIRST_WSG,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 1,
@@ -67,7 +48,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "You've been here how long?",
         .description = "Meet someone who's attended for 15+ years",
-        .image       = FC_TROPHY_15_WSG, 
+        .image       = FC_TROPHY_15_WSG,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_HARD,
         .maxVal      = 1,
@@ -75,7 +56,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "Rainbow of people",
         .description = "Meet one of each type of attendee",
-        .image       = FC_TROPHY_RAINBOW_WSG, 
+        .image       = FC_TROPHY_RAINBOW_WSG,
         .type        = TROPHY_TYPE_CHECKLIST,
         .difficulty  = TROPHY_DIFF_EXTREME,
         .maxVal      = 0xFFFF, // 16 options
@@ -83,7 +64,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "Full page",
         .description = "Meet 20 fairies",
-        .image       = FC_TROPHY_PAGE_WSG, 
+        .image       = FC_TROPHY_PAGE_WSG,
         .type        = TROPHY_TYPE_ADDITIVE,
         .difficulty  = TROPHY_DIFF_EASY,
         .maxVal      = 20,
@@ -91,7 +72,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "Full book",
         .description = "Meet 60 fairies",
-        .image       = FC_TROPHY_BOOK_WSG, 
+        .image       = FC_TROPHY_BOOK_WSG,
         .type        = TROPHY_TYPE_ADDITIVE,
         .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 60,
@@ -99,7 +80,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "A lot of fairies",
         .description = "Meet 600 fairies",
-        .image       = FC_TROPHY_600_WSG, 
+        .image       = FC_TROPHY_600_WSG,
         .type        = TROPHY_TYPE_ADDITIVE,
         .difficulty  = TROPHY_DIFF_HARD,
         .maxVal      = 600,
@@ -115,7 +96,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "A new coat of paint",
         .description = "Meet someone more than once",
-        .image       = FC_TROPHY_MEET_WSG, 
+        .image       = FC_TROPHY_MEET_WSG,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_MEDIUM,
         .maxVal      = 1,
@@ -206,7 +187,6 @@ typedef struct
     // Menu
     menu_t* menu;
     menuZorldoRenderer_t* zr;
-    int32_t background;
 
     // State
     fcState_t state;
@@ -275,14 +255,11 @@ static void fcEnterMode(void)
     loadFromSwadgePass();
     loadMidiFile(FREDWARD_2_MID, &fcd->bgmDay, true);
     loadMidiFile(NIGHTTIME_FREDWARD_MID, &fcd->bgmNight, true);
-    readNamespaceNvs32(nvsStrs[FC_NAMESPACE], nvsStrs[FC_BG], &fcd->background);
 
     // Init menu
     fcd->menu = initMenu(fcModeName, fcMenuCb);
     addSingleItemToMenu(fcd->menu, fcMenuText[0]);
     addSingleItemToMenu(fcd->menu, fcMenuText[1]);
-    addSettingsOptionsItemToMenu(fcd->menu, fcMenuText[2], fcBGOptions, fcBGOptionVals, ARRAY_SIZE(fcBGOptions), &opts,
-                                 fcd->background);
     addSingleItemToMenu(fcd->menu, fcMenuText[3]);
     fcd->zr = initMenuZorldoRenderer(NULL, NULL);
 
@@ -569,11 +546,6 @@ static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu
             switchToSwadgeMode(&mainMenuMode);
         }
     }
-    if (label == fcMenuText[2])
-    {
-        fcd->background = settingVal;
-        writeNamespaceNvs32(nvsStrs[FC_NAMESPACE], nvsStrs[FC_BG], fcd->background);
-    }
     return false;
 }
 
@@ -642,46 +614,9 @@ static void updateLEDs(int64_t elapsedUs)
                 }
                 else
                 {
-                    switch (fcd->background)
-                    {
-                        case FC_BG_GREENHOUSE:
-                        {
-                            fcd->leds[idx].r = 64;
-                            fcd->leds[idx].g = 128;
-                            fcd->leds[idx].b = 64;
-                            break;
-                        }
-                        case FC_BG_FOREST:
-                        {
-                            fcd->leds[idx].r = 64;
-                            fcd->leds[idx].g = 128;
-                            fcd->leds[idx].b = 0;
-                            break;
-                        }
-                        case FC_BG_BOOKSHELF:
-                        {
-                            /* if (!fcd->fcspf->flicker)
-                            { // Flickers teh LEDs with the lanterns. Doesn't look that good in my opinion
-                                fcd->leds[idx].r = 96;
-                                fcd->leds[idx].g = 96;
-                                fcd->leds[idx].b = 0;
-                            }
-                            else
-                            { */
-                            fcd->leds[idx].r = 128;
-                            fcd->leds[idx].g = 128;
-                            fcd->leds[idx].b = 0;
-                            //}
-                            break;
-                        }
-                        case FC_BG_LAB:
-                        {
-                            fcd->leds[idx].r = 0;
-                            fcd->leds[idx].g = 64;
-                            fcd->leds[idx].b = 128;
-                            break;
-                        }
-                    }
+                    fcd->leds[idx].r = 128;
+                    fcd->leds[idx].g = 128;
+                    fcd->leds[idx].b = 0;
                 }
             }
             break;

@@ -103,43 +103,35 @@ void fcInitSPField(fcspField_t* fcspf, savedProfile_t sps[], int settingVal, boo
     }
     fcspf->bgImgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(shelfDay), sizeof(wsg_t), MALLOC_CAP_8BIT);
     fcspf->fgImgs = (wsg_t*)heap_caps_calloc(ARRAY_SIZE(shelfForeground) * 2, sizeof(wsg_t), MALLOC_CAP_8BIT);
-    switch (settingVal)
+    wsgPaletteReset(&fcspf->pal);
+    if (night)
     {
-        case FC_BG_BOOKSHELF:
-        default:
+        for (int idx = 0; idx < 217; idx++)
         {
-            wsgPaletteReset(&fcspf->pal);
-            if (night)
+            paletteColor_t col = idx;
+            if (idx == c505 || idx == c550)
             {
-                for (int idx = 0; idx < 217; idx++)
-                {
-                    paletteColor_t col = idx;
-                    if (idx == c505 || idx == c550)
-                    {
-                        // Don't modify the light values
-                        continue;
-                    }
-                    else if (col < DIM_CONSTANT)
-                    {
-                        col = c000;
-                    }
-                    else
-                    {
-                        col -= DIM_CONSTANT;
-                    }
-                    wsgPaletteSet(&fcspf->pal, idx, col);
-                }
+                // Don't modify the light values
+                continue;
             }
-            for (int idx = 0; idx < ARRAY_SIZE(shelfMiddle); idx++)
+            else if (col < DIM_CONSTANT)
             {
-                canvasBlankInit(&fcspf->bgImgs[idx], 140, 120, cTransparent, true);
-                canvasDrawSimplePal(&fcspf->bgImgs[idx], shelfDay[idx], 0, 0, &fcspf->pal);
-                canvasDrawSimple(&fcspf->bgImgs[idx], shelfMiddle[idx], 0, 0);
-                loadWsg(shelfForeground[idx], &fcspf->fgImgs[idx], true);
-                loadWsg(shelfForegroundBright[idx], &fcspf->fgImgs[idx + ARRAY_SIZE(shelfForeground)], true);
+                col = c000;
             }
-            break;
+            else
+            {
+                col -= DIM_CONSTANT;
+            }
+            wsgPaletteSet(&fcspf->pal, idx, col);
         }
+    }
+    for (int idx = 0; idx < ARRAY_SIZE(shelfMiddle); idx++)
+    {
+        canvasBlankInit(&fcspf->bgImgs[idx], 140, 120, cTransparent, true);
+        canvasDrawSimplePal(&fcspf->bgImgs[idx], shelfDay[idx], 0, 0, &fcspf->pal);
+        canvasDrawSimple(&fcspf->bgImgs[idx], shelfMiddle[idx], 0, 0);
+        loadWsg(shelfForeground[idx], &fcspf->fgImgs[idx], true);
+        loadWsg(shelfForegroundBright[idx], &fcspf->fgImgs[idx + ARRAY_SIZE(shelfForeground)], true);
     }
     loadWsg(FC_HAND_OPEN_WSG, &fcspf->cursor, true);
     for (int idx = 0; idx < ARRAY_SIZE(uiArrows); idx++)

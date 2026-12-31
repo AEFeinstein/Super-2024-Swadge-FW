@@ -29,7 +29,6 @@ typedef enum
     FC_USER_CARD,
     FC_SPP_SAVED,
     FC_SPP_NEXT_IDX,
-    FC_BG,
 } fcNvsKeys_t;
 
 typedef enum
@@ -48,14 +47,6 @@ typedef enum
     FC_OPT_TEAM,
     FC_OPT_COUNT
 } fcOptionTypes_t;
-
-typedef enum
-{
-    FC_BG_GREENHOUSE,
-    FC_BG_FOREST,
-    FC_BG_BOOKSHELF,
-    FC_BG_LAB,
-} fcBGOptionsEnum;
 
 typedef enum
 {
