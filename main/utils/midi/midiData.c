@@ -1000,7 +1000,7 @@ const midiTimbre_t z3HarpTimbre = {
 const noteSampleMap_t z3PercussionSampleMap[] = {
     {
         .noteStart = 38,
-        .noteEnd = 38,
+        .noteEnd = 48,
         .sample = {
             .baseNote = FREQ_D1,
             .tune = 0,
