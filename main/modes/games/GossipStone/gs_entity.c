@@ -799,7 +799,7 @@ void gs_generateMoonTilemap(gs_entity_t* self)
     // drop astro tiles down to the ground
     for (int x = 0; x < TILE_FIELD_WIDTH; x++)
     {
-        for (int y = 0; y < TILE_FIELD_HEIGHT; y++)
+        for (int y = TILE_FIELD_HEIGHT-1; y >= 0; y--)
         {
             tData->tiles[x][y].framePlus1 %= GS_NO_TILE_VIP; // The last enum before VIP enums.
             gs_tileType_t tileType = tData->tiles[x][y].framePlus1;
@@ -820,6 +820,15 @@ void gs_generateMoonTilemap(gs_entity_t* self)
                 }
                 tData->tiles[x][y].framePlus1         = GS_WALL_BACK;
                 tData->tiles[pos.x][pos.y].framePlus1 = tileType;
+
+                //create the pulpit
+                gs_entity_t* pulpit
+                    = gs_createEntityBefore(self->gameData->entityManager.gossipStoneNode, &self->gameData->entityManager, 1,
+                                            GS_NO_ANIMATION, true, GS_PULPIT_ASSET, 1,
+                                            (vec_t){(pos.x * 64 + 32 - TILE_FIELD_WIDTH * 32) * (1 << DECIMAL_BITS),
+                                                    ((pos.y-1) * 64 + 35 - TILE_FIELD_HEIGHT * 32) * (1 << DECIMAL_BITS)},
+                                            self->gameData);
+                pulpit->drawFunction = gs_drawAssetZoomable;
             }
             else if (tileType == GS_WALL_FORE)
             {
