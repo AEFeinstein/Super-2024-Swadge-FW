@@ -21,7 +21,8 @@ static const cnfsFileIdx_t secretCharityText[] = {
     SCM_AUCTION_WSG,
 };
 
-static const cnfsFileIdx_t miscImgs[] = {SCM_DOLLAH_WSG, SCM_COOKIE_WSG, SCM_DONUT_WSG};
+static const cnfsFileIdx_t miscImgs[]
+    = {SCM_DOLLAH_WSG, SCM_REDDOLLAH_WSG, SCM_GOLDDOLLAH_WSG, SCM_COOKIE_WSG, SCM_DONUT_WSG};
 
 // display frames for each text option
 static const int secretCharityTextFrames[] = {
@@ -110,7 +111,7 @@ const trophyData_t scmTrophies[] = {
         .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_PROGRESS,
         .difficulty  = TROPHY_DIFF_HARD,
-        .maxVal      = 100000,
+        .maxVal      = 123000,
     },
 };
 
@@ -140,7 +141,6 @@ typedef struct
     wsg_t* textWsgs;
     wsg_t* miscWsgs;
     dude_t dude;
-    int dudeIndex;
     int animIndex;
     int animFrames;
     int animFrame;
@@ -151,6 +151,9 @@ typedef struct
     int dollahX[MAX_DOLLAHS];
     int dollahCookie[MAX_DOLLAHS];
     int numDollahs;
+    bool clearDollahs;
+    int drawDollahs;
+
     int dudeTick;
     int mode_toggle;
 
@@ -277,12 +280,21 @@ static void secretCharityMainLoop(int64_t elapsedUs)
         {
             if (evt.button & PB_A)
             {
-                scd->dollahX[scd->numDollahs]      = -20 + (esp_random() % 300);
-                scd->dollahY[scd->numDollahs]      = -(esp_random() % 30);
-                scd->dollahCookie[scd->numDollahs] = esp_random() % 100;
+                if (scd->numDollahs < MAX_DOLLAHS)
+                {
+                    // kick off another dollah
+                    scd->dollahX[scd->numDollahs]      = -20 + (esp_random() % 300);
+                    scd->dollahY[scd->numDollahs]      = -(esp_random() % 30);
+                    scd->dollahCookie[scd->numDollahs] = esp_random() % 100;
+                }
                 scd->numDollahs++;
+                scd->drawDollahs++;
                 scmTrophyUpdate();
                 globalMidiPlayerPlaySong(&scd->sfx, MIDI_SFX);
+            }
+            if (evt.button & PB_B)
+            {
+                scd->clearDollahs = true;
             }
         }
     }
@@ -375,20 +387,6 @@ static void secretCharityMainLoop(int64_t elapsedUs)
             scd->animFrame = 0;
         }
     }
-    if (scd->numDollahs > MAX_DOLLAHS / 2)
-    {
-        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c300); // sport mode
-        scd->mode_toggle = 1;
-    }
-    else if (scd->numDollahs > MAX_DOLLAHS * 3 / 4)
-    {
-        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c500); // ludicrous mode
-        scd->mode_toggle = 2;
-    }
-    else
-    {
-        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c100);
-    }
 
     drawDollah();
     drawWsgSimple(&scd->dudeWsgs[scd->animIndex + scd->animFrame], 0, 0);
@@ -402,13 +400,14 @@ static void secretCharityMainLoop(int64_t elapsedUs)
         drawWsgSimple(&scd->textWsgs[3], 0, 0);
     }
 
-    sprintf(scd->dollahText, "Amount: $%d", scd->numDollahs);
+    sprintf(scd->dollahText, "Amount: $%d", scd->drawDollahs);
     drawRectFilled(15, 15, 100, 40, c555);
     drawRect(14, 14, 101, 41, c000);
     drawRect(13, 13, 102, 42, c000);
     drawText(&scd->font, c000, scd->dollahText, 20, 20);
     updateLeds();
-    // DRAW_FPS_COUNTER(scd->font);
+    ESP_LOGI("SCM", "Mode %d", scd->mode_toggle);
+    DRAW_FPS_COUNTER(scd->font);
 }
 
 void dudeWave(int dude)
@@ -488,6 +487,20 @@ void hueyWords(void)
 void drawDollah(void)
 {
     int dollahs = 0;
+
+    if (scd->clearDollahs)
+    {
+        for (int j = 0; j < MAX_DOLLAHS; j++)
+        {
+            scd->dollahY[j]      = 0;
+            scd->dollahX[j]      = 0;
+            scd->dollahCookie[j] = 0;
+        }
+        scd->mode_toggle  = 0; // reset back to normal mode
+        scd->numDollahs   = 0; // redefine dollahs if we want to clear the screen
+        scd->clearDollahs = false;
+    }
+
     if (scd->numDollahs < MAX_DOLLAHS)
     {
         dollahs = scd->numDollahs;
@@ -495,6 +508,21 @@ void drawDollah(void)
     else
     {
         dollahs = MAX_DOLLAHS;
+    }
+
+    if (dollahs > 500 && dollahs < 800)
+    {
+        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c200); // sport mode
+        scd->mode_toggle = 1;
+    }
+    else if (dollahs >= 800)
+    {
+        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c500); // ludicrous mode
+        scd->mode_toggle = 2;
+    }
+    else
+    {
+        fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c100);
     }
 
     for (int i = 0; i < dollahs; i++)
@@ -511,15 +539,15 @@ void drawDollah(void)
         }
         if (scd->dollahCookie[i] == 69) // occasionally draw a cookie instead of a dollar
         {
-            drawWsgSimple(&scd->miscWsgs[1], scd->dollahX[i] + esp_random() % 3, scd->dollahY[i]);
+            drawWsgSimple(&scd->miscWsgs[3], scd->dollahX[i] + esp_random() % 3, scd->dollahY[i]);
         }
         else if (scd->dollahCookie[i] == 42)
         {
-            drawWsgSimple(&scd->miscWsgs[2], scd->dollahX[i] + esp_random() % 3, scd->dollahY[i]);
+            drawWsgSimple(&scd->miscWsgs[4], scd->dollahX[i] + esp_random() % 3, scd->dollahY[i]);
         }
         else
         {
-            drawWsgSimple(&scd->miscWsgs[0], scd->dollahX[i] + esp_random() % 3, scd->dollahY[i]);
+            drawWsgSimple(&scd->miscWsgs[scd->mode_toggle], scd->dollahX[i] + esp_random() % 3, scd->dollahY[i]);
         }
     }
 }
