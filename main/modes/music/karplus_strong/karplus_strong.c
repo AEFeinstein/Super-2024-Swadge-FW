@@ -266,7 +266,7 @@ static void ksMainLoop(int64_t elapsedUs);
 static void ksBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum);
 static void ksDacCallback(int16_t* samples, int16_t len);
 
-static void ksShowTutorial();
+static void ksShowTutorial(void);
 static void playStringInChord(uint8_t stringIdx);
 static void initKsString(ks_string* string, q24_8 frequency);
 static void deinitKsString(ks_string* string);
