@@ -191,6 +191,11 @@ typedef struct __attribute__((packed)) swadgePassPacket
     {
         uint16_t highScore;
     } roboRunner;
+
+    struct
+    {
+        int32_t attendeeMisery;
+    } gossipStone;
 } swadgePassPacket_t;
 
 /**

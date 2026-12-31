@@ -20,6 +20,13 @@
 // Uncomment for detailed debug logs without changing all log levels
 // #define MIDI_DEBUG 1
 
+// If set to 1, this causes the seek, reset, song-end-callback, and change song actions
+// to be deferred until the start of the next midiPlayerStep() call. This should prevent
+// attempts to read freed data when midiPlayerStep() is called from a different thread
+// than midiSeek()/midiPlayerReset()/midiSetFile()/etc.
+// If set to 0, the original behavior is maintained and all data is change immediately.
+#define MIDI_THREADING 1
+
 #ifdef MIDI_DEBUG
     #define MIDI_DBG(...) ESP_LOGI("MIDI", __VA_ARGS__)
 #else
@@ -100,6 +107,11 @@ static const uint8_t oscDither[] = {
 // Represents that no voice has been allocated to the instrument, within the special states bitmap
 #define VOICE_FREE (0x3F)
 
+#define MIDI_FLAG_CHANGE_SONG 0x1
+#define MIDI_FLAG_END_CB      0x2
+#define MIDI_FLAG_RESET       0x4
+#define MIDI_FLAG_SEEK        0x8
+
 static midiPlayer_t* globalPlayers = NULL;
 
 #ifdef MIDI_DEBUG
@@ -128,6 +140,9 @@ static void handleMidiEvent(midiPlayer_t* player, const midiStatusEvent_t* event
 static void handleSysexEvent(midiPlayer_t* player, const midiSysexEvent_t* sysex);
 static void handleMetaEvent(midiPlayer_t* player, const midiMetaEvent_t* event);
 static void handleEvent(midiPlayer_t* player, const midiEvent_t* event);
+static void midiDoSeek(midiPlayer_t* player, uint32_t ticks);
+static void midiDoSetFile(midiPlayer_t* player, const midiFile_t* song);
+static void midiCheckInterruptFlags(midiPlayer_t* player);
 static void midiSongEnd(midiPlayer_t* player);
 
 // Check for the first unused note, then try to steal one in order of less to more bad, and return INT32_MAX if none are
@@ -1465,7 +1480,12 @@ static void midiSongEnd(midiPlayer_t* player)
 
     if (player->songFinishedCallback)
     {
+#if MIDI_THREADING
+        player->flags |= MIDI_FLAG_END_CB;
+        MIDI_DBG("Setting flag END_CB (0x2)");
+#else
         player->songFinishedCallback();
+#endif
     }
 }
 
@@ -1514,7 +1534,12 @@ void midiPlayerReset(midiPlayer_t* player)
     player->volume         = UINT14_MAX;
     player->headroom       = MIDI_MIX_DEFAULT;
 
+#if MIDI_THREADING
+    MIDI_DBG("Setting flag RESET (0x20)");
+    player->flags |= MIDI_FLAG_RESET;
+#else
     deinitMidiParser(&player->reader);
+#endif
     player->paused     = true;
     player->songEnding = false;
 }
@@ -1535,6 +1560,14 @@ void midiPlayerResetNewSong(midiPlayer_t* player)
 
 int32_t midiPlayerStep(midiPlayer_t* player)
 {
+#if MIDI_THREADING
+    if (player->flags)
+    {
+        MIDI_DBG("Flags are set: 0x%" PRIx32, player->flags);
+        midiCheckInterruptFlags(player);
+    }
+#endif
+
     if (player->paused)
     {
         return 0;
@@ -2928,6 +2961,17 @@ void midiSetTempo(midiPlayer_t* player, uint32_t tempo)
 
 void midiSetFile(midiPlayer_t* player, const midiFile_t* song)
 {
+#if MIDI_THREADING
+    player->flagData.nextSong = song;
+    player->flags |= MIDI_FLAG_CHANGE_SONG;
+    MIDI_DBG("Setting flag CHANGE_SONG (0x1)");
+#else
+    midiDoSetFile(player, song);
+#endif
+}
+
+static void midiDoSetFile(midiPlayer_t* player, const midiFile_t* song)
+{
     player->mode = MIDI_FILE;
     if (player->reader.states == NULL)
     {
@@ -2944,6 +2988,56 @@ void midiSetFile(midiPlayer_t* player, const midiFile_t* song)
     {
         midiParserSetFile(&player->reader, song);
     }
+    player->sampleCount      = 0;
+    player->tick             = 0;
+    player->eventAvailable   = false;
+    player->forceCheckEvents = true;
+    player->songEnding       = false;
+    player->paused           = false;
+}
+
+static void midiCheckInterruptFlags(midiPlayer_t* player)
+{
+    while (player->flags)
+    {
+        if (player->flags & MIDI_FLAG_SEEK)
+        {
+            midiDoSeek(player, player->flagData.seekPosition);
+            player->flags &= ~MIDI_FLAG_SEEK;
+            continue;
+        }
+
+        if (player->flags & MIDI_FLAG_RESET)
+        {
+            midiPlayerReset(player);
+            deinitMidiParser(&player->reader);
+            player->flags &= ~MIDI_FLAG_RESET;
+            continue;
+        }
+
+        if (player->flags & MIDI_FLAG_END_CB)
+        {
+            songFinishedCbFn cb = player->songFinishedCallback;
+            if (cb)
+            {
+                cb();
+            }
+            player->flags &= ~MIDI_FLAG_END_CB;
+            continue;
+        }
+
+        if (player->flags & MIDI_FLAG_CHANGE_SONG)
+        {
+            const midiFile_t* nextSong = player->flagData.nextSong;
+
+            if (nextSong)
+            {
+                midiDoSetFile(player, nextSong);
+            }
+            player->flags &= ~MIDI_FLAG_CHANGE_SONG;
+            continue;
+        }
+    }
 }
 
 void midiPause(midiPlayer_t* player, bool pause)
@@ -2952,6 +3046,17 @@ void midiPause(midiPlayer_t* player, bool pause)
 }
 
 void midiSeek(midiPlayer_t* player, uint32_t ticks)
+{
+#if MIDI_THREADING
+    player->flagData.seekPosition = ticks;
+    player->flags |= MIDI_FLAG_SEEK;
+    MIDI_DBG("Setting flag SEEK (0x4)");
+#else
+    midiDoSeek(player, ticks);
+#endif
+}
+
+static void midiDoSeek(midiPlayer_t* player, uint32_t ticks)
 {
     bool paused  = player->paused;
     bool stopped = false;
@@ -2969,7 +3074,7 @@ void midiSeek(midiPlayer_t* player, uint32_t ticks)
         {
             // We have to go back
             midiPlayerReset(player);
-            midiSetFile(player, loadedFile);
+            midiDoSetFile(player, loadedFile);
         }
 
         // Set the seeking flag so that the DAC won't get any output

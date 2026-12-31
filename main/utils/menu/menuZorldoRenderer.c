@@ -13,8 +13,10 @@
 
 #include "esp_log.h"
 #include "esp_random.h"
-#include "fill.h"
 #include "shapes.h"
+
+#include <time.h>
+#include <sys/time.h>
 
 //==============================================================================
 // Defines
@@ -40,6 +42,7 @@
 #define CLOUD_MIN_Y_VISIBLE        5 // Minimum amount of a cloud peeking from offscreen vertically
 #define CLOUD_MIN_SPEED_PX_PER_SEC 4
 #define CLOUD_MAX_SPEED_PX_PER_SEC 25
+#define STAR_COUNT                 6
 
 #define BATTERY_TOP_INSET         3
 #define BATTERY_SIDE_BOTTOM_INSET 2
@@ -129,9 +132,36 @@ menuZorldoRenderer_t* initMenuZorldoRenderer(font_t* titleFont, font_t* menuFont
         renderer->menuFontAllocated = false;
     }
 
+    struct timeval tv = {0};
+    gettimeofday(&tv, NULL);
+    time_t epochSec     = tv.tv_sec;
+    struct tm* tm       = localtime(&epochSec);
+    renderer->nightMode = tm->tm_hour < 7 || tm->tm_hour > 17;
+
+    if (renderer->nightMode)
+    {
+        for (int i = 0; i < STAR_COUNT; i++)
+        {
+            renderer->stars[i].x = esp_random() % TFT_WIDTH;
+            renderer->stars[i].y = esp_random() % TFT_HEIGHT;
+        }
+    }
+
     for (uint8_t i = 0; i < CLOUD_COUNT; i++)
     {
         initCloud(&renderer->clouds[i], false);
+
+        if (renderer->nightMode)
+        {
+            // Darken all clouds by 1 level
+            for (int p = 0; p < renderer->clouds[i].wsg.w * renderer->clouds[i].wsg.h; p++)
+            {
+                if (renderer->clouds[i].wsg.px[p] != cTransparent)
+                {
+                    renderer->clouds[i].wsg.px[p] -= 43;
+                }
+            }
+        }
     }
 
     // Initialize LEDs
@@ -347,8 +377,43 @@ void drawMenuZorldoBody(uint16_t topLeftX, uint16_t topLeftY, menuZorldoRenderer
     uint16_t bottomRightX = TFT_WIDTH - topLeftX;
     uint16_t bottomRightY = TFT_HEIGHT - 14;
 
-    // Sky "translucent" background and clouds
-    drawRectFilled(topLeftX + 6, topLeftY + 6, bottomRightX - 6, bottomRightY - 6, c011);
+    // Sky "translucent" background, stars, and clouds
+    paletteColor_t textBgColor = renderer->nightMode ? c001 : c011;
+    drawRectFilled(topLeftX + 6, topLeftY + 6, bottomRightX - 6, bottomRightY - 6, textBgColor);
+
+    if (renderer->nightMode)
+    {
+        RUN_TIMER_EVERY(renderer->starTimer, 400000, elapsedUs,
+                        { renderer->starTwinkle = (renderer->starTwinkle + 1) % 2; });
+
+        for (int i = 0; i < STAR_COUNT; i++)
+        {
+            vec_t star = renderer->stars[i];
+            paletteColor_t starColor;
+            if (star.x < topLeftX + 3 || star.y < topLeftY + 3 || star.x >= bottomRightX - 3
+                || star.y >= bottomRightY - 3)
+            {
+                starColor = c554;
+            }
+            else
+            {
+                starColor = c332;
+            }
+
+            if (i % 2 == renderer->starTwinkle)
+            {
+                drawLine(star.x - 1, star.y - 1, star.x + 1, star.y + 1, starColor, 0);
+                drawLine(star.x + 1, star.y - 1, star.x - 1, star.y + 1, starColor, 0);
+            }
+            else
+            {
+                drawLine(star.x - 1, star.y, star.x + 1, star.y, starColor, 0);
+                drawLine(star.x, star.y - 2, star.x, star.y + 2, starColor, 0);
+            }
+        }
+    }
+
+    int16_t cloudColorOffset = renderer->nightMode ? -43 : 0;
     for (int i = 0; i < CLOUD_COUNT; i++)
     {
         menuZorldoCloud_t* cloud = &renderer->clouds[i];
@@ -374,24 +439,24 @@ void drawMenuZorldoBody(uint16_t topLeftX, uint16_t topLeftY, menuZorldoRenderer
                     if (localX + (int16_t)cloud->x < topLeftX + 6 || y + cloud->y < topLeftY + 6
                         || localX + (int16_t)cloud->x >= bottomRightX - 6 || y + cloud->y >= bottomRightY - 6)
                     {
-                        if (*pixel == CLOUD_DARK_COLOR_1)
+                        if (*pixel == CLOUD_DARK_COLOR_1 + cloudColorOffset)
                         {
-                            *pixel = CLOUD_LIGHT_COLOR_1;
+                            *pixel = CLOUD_LIGHT_COLOR_1 + cloudColorOffset;
                         }
-                        else if (*pixel == CLOUD_DARK_COLOR_2)
+                        else if (*pixel == CLOUD_DARK_COLOR_2 + cloudColorOffset)
                         {
-                            *pixel = CLOUD_LIGHT_COLOR_2;
+                            *pixel = CLOUD_LIGHT_COLOR_2 + cloudColorOffset;
                         }
                     }
                     else
                     {
-                        if (*pixel == CLOUD_LIGHT_COLOR_1)
+                        if (*pixel == CLOUD_LIGHT_COLOR_1 + cloudColorOffset)
                         {
-                            *pixel = CLOUD_DARK_COLOR_1;
+                            *pixel = CLOUD_DARK_COLOR_1 + cloudColorOffset;
                         }
-                        else if (*pixel == CLOUD_LIGHT_COLOR_2)
+                        else if (*pixel == CLOUD_LIGHT_COLOR_2 + cloudColorOffset)
                         {
-                            *pixel = CLOUD_DARK_COLOR_2;
+                            *pixel = CLOUD_DARK_COLOR_2 + cloudColorOffset;
                         }
                     }
                 }
@@ -506,8 +571,9 @@ void drawMenuZorldo(menu_t* menu, menuZorldoRenderer_t* renderer, int64_t elapse
     }
 
     // Clear the background
-    paletteColor_t* fb = getPxTftFramebuffer();
-    memset(fb, c344, sizeof(paletteColor_t) * TFT_HEIGHT * TFT_WIDTH);
+    paletteColor_t skyColor = renderer->nightMode ? c012 : c344;
+    paletteColor_t* fb      = getPxTftFramebuffer();
+    memset(fb, skyColor, sizeof(paletteColor_t) * TFT_HEIGHT * TFT_WIDTH);
 
     // Find the start of the 'page'
     node_t* pageStart = menu->items->first;

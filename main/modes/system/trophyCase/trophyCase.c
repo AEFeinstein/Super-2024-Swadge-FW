@@ -148,7 +148,8 @@ static void enterTCase(void)
     for (int idx = 0; idx < modeListGetCount(); idx++)
     {
         if (allSwadgeModes[idx]->trophyData != NULL
-            && strcmp(allSwadgeModes[idx]->modeName, trophyTestMode.modeName) != 0)
+            && strcmp(allSwadgeModes[idx]->modeName, trophyTestMode.modeName) != 0
+            && strcmp(allSwadgeModes[idx]->modeName, roboRunnerMode.modeName) != 0)
         {
             addSingleItemToMenu(tc->menu, allSwadgeModes[idx]->modeName);
         }

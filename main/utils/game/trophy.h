@@ -388,11 +388,11 @@ int32_t trophyGetSavedValue(const trophyData_t* t);
  *
  * @param t Trophy to set
  * @param flag Task that was just completed
- * @param unset If we're unsetting the bit
+ * @param set If we're setting the bit
  * @param drawUpdate If this update should be drawn
  * @return true if a notification is being drawn, false otherwise
  */
-bool trophySetChecklistTask(const trophyData_t* t, int32_t flag, bool unset, bool drawUpdate);
+bool trophySetChecklistTask(const trophyData_t* t, int32_t flag, bool set, bool drawUpdate);
 
 /**
  * @brief Erases completion data from swadge. Only use in extreme circumstances.

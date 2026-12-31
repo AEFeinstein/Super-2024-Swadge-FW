@@ -595,7 +595,10 @@ void getNvsKeys(const char* namespace, list_t* list)
 {
     // Get an iterator
     nvs_iterator_t it = NULL;
-    ESP_ERROR_CHECK(nvs_entry_find(NVS_DEFAULT_PART_NAME, namespace, NVS_TYPE_ANY, &it));
+    if (ESP_OK != nvs_entry_find(NVS_DEFAULT_PART_NAME, namespace, NVS_TYPE_ANY, &it))
+    {
+        return;
+    }
 
     esp_err_t res = ESP_OK;
     while (res == ESP_OK)

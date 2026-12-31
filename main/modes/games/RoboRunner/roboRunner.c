@@ -74,7 +74,7 @@ static const char* const strings[] = {
     "Game over! Press Start to play again.",
     "Press A to play",
     "Press B to show how-it's-made tutorial QR",
-    "Links to the 'how to make a swadge game' tutorial where this game was built!",
+    "Links to the 'How to Make a Swadge Mode' tutorial where this game was built!",
     "Hold 'Menu' to go back",
 };
 
