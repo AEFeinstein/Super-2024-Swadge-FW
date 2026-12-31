@@ -233,7 +233,7 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd, int64_t elaps
     paletteColor_t textCol = c555;
     if (f->fsp->pCard.cardBG == FC_CARD_BIG_BUG || f->fsp->pCard.cardBG == FC_CARD_ZELDAMAP
         || f->fsp->pCard.cardBG == FC_CARD_URINAL || f->fsp->pCard.cardBG == FC_CARD_BEAN_CATCH
-        || f->fsp->pCard.cardBG == FC_CARD_BOMBADEETLE)
+        || f->fsp->pCard.cardBG == FC_CARD_BOMBADEETLE || f->fsp->pCard.cardBG == FC_CARD_GAYLORD)
     {
         textCol = c000;
     }
