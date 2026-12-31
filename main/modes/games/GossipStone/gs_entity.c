@@ -438,7 +438,7 @@ bool gs_updatePhysicsObject(gs_entity_t* self)
             return false;
         }
         bool landed = hitInfo.normal.y < 0 && pData->vel.y >= 0;
-        self->pos = mulVec2d(hitInfo.normal, self->collider.circle.radius);
+        self->pos   = mulVec2d(hitInfo.normal, self->collider.circle.radius);
         self->pos.x /= 256;
         self->pos.y /= 256;
         self->pos = addVec2d(hitInfo.pos, self->pos);
@@ -810,7 +810,7 @@ void gs_generateMoonTilemap(gs_entity_t* self)
     // drop astro tiles down to the ground
     for (int x = 0; x < TILE_FIELD_WIDTH; x++)
     {
-        for (int y = TILE_FIELD_HEIGHT-1; y >= 0; y--)
+        for (int y = TILE_FIELD_HEIGHT - 1; y >= 0; y--)
         {
             tData->tiles[x][y].framePlus1 %= GS_NO_TILE_VIP; // The last enum before VIP enums.
             gs_tileType_t tileType = tData->tiles[x][y].framePlus1;
@@ -832,13 +832,13 @@ void gs_generateMoonTilemap(gs_entity_t* self)
                 tData->tiles[x][y].framePlus1         = GS_WALL_BACK;
                 tData->tiles[pos.x][pos.y].framePlus1 = tileType;
 
-                //create the pulpit
-                gs_entity_t* pulpit
-                    = gs_createEntityBefore(self->gameData->entityManager.gossipStoneNode, &self->gameData->entityManager, 1,
-                                            GS_NO_ANIMATION, true, GS_PULPIT_ASSET, 1,
-                                            (vec_t){(pos.x * 64 + 32 - TILE_FIELD_WIDTH * 32) * (1 << DECIMAL_BITS),
-                                                    ((pos.y-1) * 64 + 35 - TILE_FIELD_HEIGHT * 32) * (1 << DECIMAL_BITS)},
-                                            self->gameData);
+                // create the pulpit
+                gs_entity_t* pulpit = gs_createEntityBefore(
+                    self->gameData->entityManager.gossipStoneNode, &self->gameData->entityManager, 1, GS_NO_ANIMATION,
+                    true, GS_PULPIT_ASSET, 1,
+                    (vec_t){(pos.x * 64 + 32 - TILE_FIELD_WIDTH * 32) * (1 << DECIMAL_BITS),
+                            ((pos.y - 1) * 64 + 35 - TILE_FIELD_HEIGHT * 32) * (1 << DECIMAL_BITS)},
+                    self->gameData);
                 if (pulpit == NULL)
                 {
                     return;
@@ -850,8 +850,8 @@ void gs_generateMoonTilemap(gs_entity_t* self)
                     switchToSwadgeMode(&mainMenuMode);
                     return;
                 }
-                pulpit->dataType      = GS_PULPIT_DATA;
-                pulpit->drawFunction  = gs_drawAssetZoomable;
+                pulpit->dataType       = GS_PULPIT_DATA;
+                pulpit->drawFunction   = gs_drawAssetZoomable;
                 pulpit->updateFunction = gs_updatePulpit;
             }
             else if (tileType == GS_WALL_FORE)
@@ -1067,7 +1067,7 @@ static void gs_updateFuelLeds(const gs_gossipStone_t* gsData, uint32_t clock)
         }
     }
 
-    if ((clock / 30) % 2 == 0)
+    if (fuel < 5000 && fuel > 0 && (clock / 30) % 2 == 0)
     {
         for (uint8_t i = 6; i < 14; i++)
         {
@@ -1090,9 +1090,8 @@ static gs_entity_t* gs_createBean(gs_entity_t* pulpit)
             + ((int32_t)beanAsset->originY << DECIMAL_BITS),
     };
 
-    gs_entity_t* bean = gs_createEntityBefore(gameData->entityManager.gossipStoneNode->next,
-                                               &gameData->entityManager, 1, GS_NO_ANIMATION, true, GS_BEAN_ASSET, 1,
-                                               beanPos, gameData);
+    gs_entity_t* bean = gs_createEntityBefore(gameData->entityManager.gossipStoneNode->next, &gameData->entityManager,
+                                              1, GS_NO_ANIMATION, true, GS_BEAN_ASSET, 1, beanPos, gameData);
     if (bean == NULL)
     {
         return NULL;
@@ -1106,22 +1105,22 @@ static gs_entity_t* gs_createBean(gs_entity_t* pulpit)
         return NULL;
     }
 
-    beanData->physics.vel               = rotateVec2d((vec_t){0, 10000}, gs_randomInt(0,180));
+    beanData->physics.vel               = rotateVec2d((vec_t){0, 10000}, gs_randomInt(0, 180));
     beanData->physics.bounceNumerator   = 1;
     beanData->physics.bounceDenominator = 1;
-    beanData->physics.gravity          = 0;
+    beanData->physics.gravity           = 0;
     bean->data                          = beanData;
     bean->dataType                      = GS_BEAN_DATA;
     bean->updateFunction                = gs_updateBean;
     bean->drawFunction                  = gs_drawAssetZoomable;
     bean->colliderType                  = GS_CIRCLE;
-    bean->collider.circle.radius = 14 << DECIMAL_BITS;
+    bean->collider.circle.radius        = 14 << DECIMAL_BITS;
     return bean;
 }
 
 static void gs_updateBean(gs_entity_t* self)
 {
-    gs_bean_t* beanData = (gs_bean_t*)self->data;
+    gs_bean_t* beanData     = (gs_bean_t*)self->data;
     beanData->physics.vel.x = beanData->physics.vel.x * 39 / 40;
     beanData->physics.vel.y = beanData->physics.vel.y * 39 / 40;
     gs_updatePhysicsObject(self);
@@ -1163,8 +1162,8 @@ static void gs_updatePulpit(gs_entity_t* self)
 
 static void gs_awardPulpitOnLanding(gs_entity_t* gossipStone)
 {
-    const int64_t proximity   = (int64_t)64 << DECIMAL_BITS;
-    const int64_t proximitySq = proximity * proximity;
+    const int64_t proximity    = (int64_t)64 << DECIMAL_BITS;
+    const int64_t proximitySq  = proximity * proximity;
     gs_entity_t* nearestPulpit = NULL;
     int64_t nearestDistanceSq  = proximitySq + 1;
     node_t* curNode            = gossipStone->gameData->entityManager.entities->first;
@@ -1173,9 +1172,9 @@ static void gs_awardPulpitOnLanding(gs_entity_t* gossipStone)
         gs_entity_t* pulpit = (gs_entity_t*)curNode->val;
         if (pulpit->assetIndex == GS_PULPIT_ASSET)
         {
-            vec_t center = gs_getAssetCenter(pulpit);
-            int64_t dx   = (int64_t)gossipStone->pos.x - center.x;
-            int64_t dy   = (int64_t)gossipStone->pos.y - center.y;
+            vec_t center       = gs_getAssetCenter(pulpit);
+            int64_t dx         = (int64_t)gossipStone->pos.x - center.x;
+            int64_t dy         = (int64_t)gossipStone->pos.y - center.y;
             int64_t distanceSq = dx * dx + dy * dy;
             if (distanceSq < nearestDistanceSq)
             {
@@ -1233,18 +1232,17 @@ void gs_updateGossipStone(gs_entity_t* self)
 
     // translational physics
     int32_t thrust = 1024 - self->gameData->touchState[1].position;
-    fData->flameOn
-        = self->gameData->touchState[1].touched && gsData->throttleEnabled && gsData->fuel > 0;
+    fData->flameOn = self->gameData->touchState[1].touched && gsData->throttleEnabled && gsData->fuel > 0;
     if (fData->flameOn)
     {
         vec_t rocketForce = rotateVec2d((vec_t){0, 1 << DECIMAL_BITS}, (gsData->rotateDeg >> DECIMAL_BITS) + 180);
-        rocketForce = mulVec2d(rocketForce, thrust * self->gameData->elapsedUs);
-        gsData->vel = addVec2d(gsData->vel, divVec2d(rocketForce, 10000000));
+        rocketForce       = mulVec2d(rocketForce, thrust * self->gameData->elapsedUs);
+        gsData->vel       = addVec2d(gsData->vel, divVec2d(rocketForce, 10000000));
 
-        uint64_t fuelUsed = (uint64_t)thrust * self->gameData->elapsedUs + gsData->fuelUseRemainder;
+        uint64_t fuelUsed        = (uint64_t)thrust * self->gameData->elapsedUs + gsData->fuelUseRemainder;
         gsData->fuelUseRemainder = fuelUsed % 3000000;
         int32_t fuelToUse        = (int32_t)(fuelUsed / 3000000);
-        gsData->fuel = fuelToUse >= gsData->fuel ? 0 : (int16_t)(gsData->fuel - fuelToUse);
+        gsData->fuel             = fuelToUse >= gsData->fuel ? 0 : (int16_t)(gsData->fuel - fuelToUse);
     }
 
     if (gs_updatePhysicsObject(self))

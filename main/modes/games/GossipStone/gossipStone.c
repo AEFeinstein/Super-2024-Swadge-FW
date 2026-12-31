@@ -664,6 +664,8 @@ void gs_submodeStateExit(void)
     gsData->rcsEnabled                                  = false;
     gsData->throttleEnabled                             = false;
     gsData->gravity                                     = 100;
+    gsData->fuel                                        = 30000;
+    gsData->fuelUseRemainder                            = 0;
     // Position is in 3 places. :(
     gameData->entityManager.gossipStone->pos = (vec_t){0xFFFF, 0xFFFF + (90 << DECIMAL_BITS)};
     gameData->entityManager.camera.pos       = (vec_t){0xFFFF, 0xFFFF};
@@ -950,7 +952,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
             ((gs_gossipStone_t*)gameData->entityManager.gossipStone->data)->vel = (vec_t){0, 10000};
             gameData->entityManager.gossipStone->updateFunction                 = gs_updateGossipStone;
             gs_enableFlightControls(gameData->entityManager.gossip);
-            
+
             gs_loadAsset(PULPIT_WSG, 1, &gameData->assets[GS_PULPIT_ASSET]);
             gs_generateMoonTilemap(gameData->entityManager.tilemap);
             curNode = gameData->entityManager.entities->first;
@@ -966,7 +968,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
                 curNode = curNode->next;
             }
             gs_loadAsset(SUN_WSG, 1, &gameData->assets[GS_SUN_ASSET]);
-            //create the sun
+            // create the sun
             gs_entity_t* sun
                 = gs_createEntityBefore(gameData->entityManager.gossipStoneNode, &gameData->entityManager, 1,
                                         GS_LOOPING_ANIMATION, true, GS_SUN_ASSET, 1,
