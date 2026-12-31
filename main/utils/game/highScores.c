@@ -180,7 +180,7 @@ void initDisplayHighScores(highScores_t* hs, displayScore_t ds[])
                 memcpy(&fairy, &hs->highScores[i].fairy, sizeof(fairy_t));
             }
 
-            fcGenerateFairyImage(&fairy, &ds[i].image, false);
+            fcGenerateFairyImage(&fairy, &ds[i].image);
         }
     }
 }
