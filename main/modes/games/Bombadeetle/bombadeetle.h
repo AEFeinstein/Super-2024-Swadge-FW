@@ -55,7 +55,6 @@ typedef struct
 
 } bombadeetleEntity_t;
 
-
 typedef struct
 {
     bombState_t state;
@@ -166,7 +165,7 @@ typedef struct
 
     menu_t* menu;
     menuZorldoRenderer_t* renderer;
-    
+
     midiFile_t music[6];
 
     bool paused;
@@ -186,8 +185,6 @@ typedef enum
     BT_SHLOOGINHOLE,
 } bombadeetleTrophyType;
 
-
 extern const trophyData_t bombadeetleTrophies[];
-
 
 extern swadgeMode_t bombadeetleMode;
