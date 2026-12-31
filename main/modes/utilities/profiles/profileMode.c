@@ -44,8 +44,7 @@ static const profile_t profileList[] = {
         .modes     = {"Fairy Collection", "Gotta Go!", "Profiles"},
         .modeRoles = {"Primary Dev", "Dev, Artist", "Dev"},
         .hobbies   = {"Writing", "Cosplay", "Game Dev", "Cars"},
-        .desc   = "A very not humble man who has way too many hobbies and can't stop making fun little games for the "
-                  "swadge when he really should be working on his own game, or his book, or his car, or-",
+        .desc   = "The man with too many plans for swadge that are all just slightly too insane",
         .quote  = "'Two possibilities exist: either we are alone in the Universe or we are not. Both are equally "
                   "terrifying.' - Arthur C. Clark",
         .song   = "I Sat By the Ocean - Queens of the Stone Age",
@@ -99,7 +98,7 @@ static const profile_t profileList[] = {
         .name          = "Joe Newman",
         .username      = "Newmajoe",
         .modes         = {"Tomi's Quest", "Talky Rocky", "Tutorial"},
-        .modeRoles     = {"Sound Design","Sound Design","Sound Design"},
+        .modeRoles     = {"Sound Design", "Sound Design", "Sound Design"},
         .hobbies       = {},
         .desc          = "Go see Joe play with the Goronsemble, Powerglove Orchestra, Neostalgics and Carington Swing!",
         .quote         = NULL,
@@ -148,7 +147,25 @@ static const profile_t profileList[] = {
         .img[1]        = JARETT_PROFILE_2_WSG,
         .img[2]        = JARETT_PROFILE_3_WSG,
         .img[3]        = JARETT_PROFILE_PET_WSG,
-    }
+    },
+    {
+        .name          = "Jarett Millard",
+        .username      = NULL,
+        .modes         = {"Hardware and Firmware"},
+        .modeRoles     = {"Dev"},
+        .hobbies       = {},
+        .desc          = "Overworked Hardware Minion",
+        .quote         = NULL,
+        .song          = NULL,
+        .sMedia        = NULL,
+        .bgCol         = c531,
+        .textCol       = c153,
+        .textHighlight = c315,
+        .img[0]        = NICK_HPROFILE_WSG,
+        .img[1]        = NO_IMG_SET,
+        .img[2]        = NO_IMG_SET,
+        .img[3]        = NO_IMG_SET,
+    },
 };
 
 //==============================================================================
@@ -214,10 +231,6 @@ static void pmEnterMode(void)
             if (profileList[idx].img[i] != NO_IMG_SET)
             {
                 loadWsg(profileList[idx].img[i], &pmd->imgs[idx * PM_NUM_IMAGES + i], true);
-                if (pmd->imgs[idx * PM_NUM_IMAGES + i].h != 64 && pmd->imgs[idx * PM_NUM_IMAGES + i].w != 64)
-                {
-                    ESP_LOGE("PM", "Image %d is not sized correctly", idx * PM_NUM_IMAGES + i);
-                }
             }
         }
     }
