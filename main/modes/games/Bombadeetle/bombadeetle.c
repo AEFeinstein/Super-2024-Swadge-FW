@@ -3,15 +3,21 @@
 //==============================================================================
 #include "bombadeetle.h"
 #include "cnfs_image.h"
+#include "esp_heap_caps.h"
 #include "font.h"
 #include "fs_font.h"
 #include "fs_wsg.h"
 #include "hdw-btn.h"
+#include "hdw-nvs.h"
 #include "hdw-tft.h"
 #include "mainMenu.h"
+#include "menu.h"
+#include "midiFileParser.h"
+#include "mode_ray.h"
 #include "palette.h"
 #include "shapes.h"
 #include "swadge.h"
+#include "trophy.h"
 #include "wsg.h"
 #include <ctype.h>
 #include <stdbool.h>
@@ -66,8 +72,11 @@
 #define COLLISION_RANGE 12
 
 #define COLOR_BOMBLUE c225
+#define COLOR_SHADOW  c013
+#define COLOR_TEXT    c445
 
 #define TIMING_SUCCESS 500
+#define TIMING_DELAY   1500
 
 #define NOMORE_X_OFFSET  13
 #define NOMORE_Y_OFFSET  55
@@ -77,23 +86,84 @@
 #define MINHELD_DURATION 500
 #define HELD_SPEED       65
 
-const char bombadeetleModeName[]        = "Bombadeetle";
-const char bombadeetleNVSNamespaceKey[] = "bombadeetle";
-const char bombadeetleNVSLevelMaxKey[]  = "levelMax";
+#define MUSIC_PLACE_IT 0
+#define MUSIC_GO       1
+#define STINGER_WIN    2
+#define STINGER_LOSE   3
+#define MUSIC_MENU     4
+#define MUSIC_WON      5
 
-typedef enum
-{
-    STATE_MENU,
-    STATE_STAGESELECT,
-    STATE_INSTRUCTIONS,
-    STATE_PLACING,
-    STATE_RUNNING,
-    STATE_COLLISION,
-    STATE_WIN,
+#define GOAL_TEXT_HALFWIDTH 24
+#define GOAL_IDLE           0
+#define GOAL_WINFR          6
 
-} bombState_t;
+#define SUCCESS_TIME_OFFSET    200
+#define UNSUCCESS_TIME_OFFSET  190
+#define SUCCESS_POPUP_X        33
+#define SUCCESS_POPUP_Y        61
+#define SUCCESS_POPUP_TITLE_Y  76
+#define SUCCESS_POPUP_TITLE1_X 54
+#define SUCCESS_POPUP_TITLE2_X 50
 
-static const cnfsFileIdx_t bombadeetleTiles[] = {BOMB_TILE_001_WSG, BOMB_TILE_002_WSG};
+#define BORDER_SIZE              2
+#define TILESET_SIZE             2
+#define TILESET_COUNT            2
+#define SWADGEMENU_TILE_X        100
+#define SWADGEMENU_TILE_Y        94
+#define SWADGEMENU_TILE_WIDTH    16
+#define SWADGEMENU_TILE_HEIGHT   16
+#define SWADGEMENU_TILE_H_OFFSET SWADGEMENU_TILE_WIDTH + 2
+
+#define TEXT_FINAL_OFFSETY 40
+#define INSTRUCTIONS_COUNT 4
+
+#define SFX_HOLE_VOLUME   0x3F
+#define SFX_SELECT_VOLUME 0x3f
+
+#define LED_DURATION_GOAL 250
+#define LED_DURATION_BAD  500
+#define LED_DURATION_WIN  2000
+#define FADE_SPEED        2
+
+#define LED_OFF   0
+#define LED_GREEN 1
+#define LED_RED   2
+#define LED_BLUE  3
+
+#ifndef M_PIf
+    #define M_PIf ((float)M_PI)
+#endif
+
+static const char bombadeetleModeName[]              = "Bombadeetle";
+static const char bombadeetleNVSNamespaceKey[]       = "bombadeetle";
+static const char bombadeetleTrophyNVSNamespaceKey[] = "bombTroph";
+static const char bombadeetleNVSLevelMaxKey[]        = "levelMax";
+static const char bombadeetleNVSTileKey[]            = "bTileSet";
+static const char bombadeetleNVSBackgroundKey[]      = "bMovingBackground";
+static const char bombadeetleNVSWallKey[]            = "bUsingWalls";
+
+static const char bombadeetleMenuStr[]                  = "Bombadeetle Bitesize Bowling";
+static const char bombadeetlePlayStr[]                  = "Play";
+static const char bombadeetleResetStr[]                 = "Reset";
+static const char bombadeetleSettingStr[]               = "Settings";
+static const char bombadeetleConfirmStr[]               = "Really Reset Data";
+static const char bombadeetleTileStr[]                  = "Tile Set";
+static const char bombadeetleMovingBGStr[]              = "Background:";
+static const char bombadeetleBordersStr[]               = "Borders:";
+static const char bombadeetleExitStr[]                  = "Exit";
+static const char* const bombadeetleBackgroundOptions[] = {"Still", "Moving"};
+static const char* const bombadeetleWallOptions[]       = {"Walls", "Gates", "Borders"};
+static const int32_t bombadeetleBGSettings[]            = {0, 1};
+static const int32_t bombadeetleWallSettings[]          = {0, 1, 2};
+
+// static const int8_t bombadeetleGoalGreen[]            = {102, 153, 0};
+static const int8_t bombadeetleGoalBlue[] = {153, 204, 255};
+static const int8_t bombadeetleGoalRed[]  = {255, 0, 0};
+
+static const led_t bombadeetleGoalGreenLed = {.r = 102, .g = 153, .b = 0};
+
+static const cnfsFileIdx_t bombadeetleTiles[]
+    = {BOMB_TILE_001_WSG, BOMB_TILE_002_WSG, BOMB_TILE_003_WSG, BOMB_TILE_004_WSG};
 
 static const cnfsFileIdx_t bombadeetleArrows[] = {
     BOMB_ARROW_LEFT_WSG,
@@ -113,7 +183,8 @@ static const cnfsFileIdx_t bombadeetleActiveCursor[] = {
     BOMB_ABOX_003_WSG,
 };
 
-static const cnfsFileIdx_t bombadeetleWall[] = {BOMB_WALL_V_WSG, BOMB_WALL_H_WSG};
+static const cnfsFileIdx_t bombadeetleWall[]
+    = {BOMB_WALL_V_WSG, BOMB_WALL_H_WSG, BOMB_WALL_OV_WSG, BOMB_WALL_OH_WSG, BOMB_WALL_BV_WSG, BOMB_WALL_BH_WSG};
 
 static const cnfsFileIdx_t bombadeetleBombadeetleSprite[] = {
     BOMB_BEETLETES_101_WSG, BOMB_BEETLETES_102_WSG, BOMB_BEETLETES_103_WSG,
@@ -126,46 +197,51 @@ static const cnfsFileIdx_t bombadeetleShloogSprite[] = {
     BOMB_SHLOOG_203_WSG, BOMB_SHLOOG_301_WSG, BOMB_SHLOOG_302_WSG, BOMB_SHLOOG_303_WSG,
 };
 
-static const cnfsFileIdx_t bombadeetleInstructions[] = {
-    BOMB_INSTRUCTIONS_1_WSG,
-    BOMB_INSTRUCTIONS_2_WSG,
-    BOMB_INSTRUCTIONS_3_WSG,
-
-};
-
 static const cnfsFileIdx_t bombadeetleGoal[] = {
-    BOMB_GOAL_001_WSG, BOMB_GOAL_002_WSG, BOMB_GOAL_003_WSG, BOMB_GOAL_004_WSG, BOMB_GOAL_005_WSG, BOMB_GOAL_006_WSG,
+    BOMB_GOAL_001_WSG, BOMB_GOAL_002_WSG, BOMB_GOAL_003_WSG, BOMB_GOAL_004_WSG,
+    BOMB_GOAL_005_WSG, BOMB_GOAL_006_WSG, BOMB_GOAL_007_WSG,
 };
+
+static const cnfsFileIdx_t bombadeetleGoalText[] = {
+    BOMB_TEXT_H_WSG,
+    BOMB_TEXT_O_WSG,
+    BOMB_TEXT_M_WSG,
+    BOMB_TEXT_E_WSG,
+};
+
+static const int bombadeetleGoalTextOffset[] = {0, 14, 29, 46};
 
 static const cnfsFileIdx_t bombadeetleLevels[] = {
     BOMB_LVL_ONE_BIN,
     BOMB_LVL_HELLO_BIN,
-    BOMB_LVL_RIDEIT_BIN,
+    BOMB_LVL_MOREGOALS_BIN,
     BOMB_LVL_NOHOLES_BIN,
-    BOMB_LVL_GONOHOLE_BIN,
     BOMB_LVL_SHLOOG_BIN,
     BOMB_LVL_SPYRL_BIN,
     BOMB_LVL_NARROW_BIN,
+    BOMB_LVL_RIDEIT_BIN,
+    BOMB_LVL_GONOHOLE_BIN,
     BOMB_LVL_MAG_1_BIN,
-    BOMB_LVL_MOTRAINING_BIN,
     BOMB_LVL_CREPUSCULAR_BIN,
-    BOMB_LVL_JERO_BIN,
+    BOMB_LVL_MOTRAINING_BIN,
     BOMB_LVL_TRISKAIDEKAPHOBIA_BIN,
     BOMB_LVL_DOOBLY_BIN,
     BOMB_LVL_MOWWOW_BIN,
-    BOMB_LVL_MELLOR_BIN,
     BOMB_LVL_DELEPORTER_BIN,
-    BOMB_LVL_ROGER_BIN,
-    BOMB_LVL_UNDERDEFEAT_BIN,
-    BOMB_LVL_LERNDELEPORT_BIN,
-    BOMB_LVL_DODGENIT_BIN,
-    BOMB_LVL_MAG_2_BIN,
-    BOMB_LVL_DIPDIPDIP_BIN,
     BOMB_LVL_WOOBLY_BIN,
-    BOMB_LVL_TRAP_BIN,
-    BOMB_LVL_TRISKAIDEKAPHOBIA_2_BIN,
     BOMB_LVL_RABBIT_BIN,
     BOMB_LVL_ASTLE_BIN,
+    BOMB_LVL_MANIMIES_BIN,
+    BOMB_LVL_MELLOR_BIN,
+    BOMB_LVL_JERO_BIN,
+    BOMB_LVL_DIPDIPDIP_BIN,
+    BOMB_LVL_UNDERDEFEAT_BIN,
+    BOMB_LVL_ROGER_BIN,
+    BOMB_LVL_TRISKAIDEKAPHOBIA_2_BIN,
+    BOMB_LVL_LERNDELEPORT_BIN, // Rename and move to bottom
+    BOMB_LVL_DODGENIT_BIN,     // One of the final levels
+    BOMB_LVL_MAG_2_BIN,
+    BOMB_LVL_TRAP_BIN,
 };
 
 static const cnfsFileIdx_t bombadeetleTeleporter[] = {
@@ -186,13 +262,71 @@ static const int bombadeetleBeetleFrames[] = {
     1,
 };
 
-static const int bombadeetleGoalAnimation[] = {
-    0, 1, 2, 3, 4, 5, 4, 3,
+static const int bombadeetleGoalAnimation[] = {0, 1, 2, 3, 4, 5, 4, 3, 0};
+
+static const int bombadeetleTitleXLocations[] = {110, 75, 110};
+
+static const int colorSetA[] = {c454, c243};
+static const int colorSetB[] = {c530, c310};
+
+const trophyData_t bombadeetleTrophies[] = {
+    {
+        .title       = "Read instructions",
+        .description = "No one usually does that",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_CHECKLIST,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .hidden      = true,
+        .maxVal      = 15, // 4 instructions, binary 1, 2, 4, and 8
+    },
+    {
+        .title       = "I guess these are extras",
+        .description = "Complete a stage without using all arrows",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "Goal is win",
+        .description = "Complete all stages",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_PROGRESS,
+        .difficulty  = TROPHY_DIFF_EXTREME,
+        .maxVal      = ARRAY_SIZE(bombadeetleLevels) - 1,
+    },
+    {
+        .title       = "Thank you for listening",
+        .description = "Listen to the entire \"Go!\" track",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "Fine then!",
+        .description = "Don't use my teleporters",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
+        .maxVal      = 1,
+    },
+    {
+        .title       = "Yes holes",
+        .description = "Send a Shloog into a hole",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
+        .maxVal      = 1,
+        .hidden      = true,
+    },
 };
 
-static const int bombadeetleTitleXLocations[] = {110, 75, 115};
-
 static void bombadeetleEnterMode(void);
+static void bombadeetleSwadgeMenuInit(void);
+static void bombadeetleSwadgeMenuLoop(int16_t elapsedUs);
+static void bombadeetleSwadgeMenuUnload(void);
+
 static void bombadeetleExitMode(void);
 static void bombadeetleMainLoop(int64_t elapsedUs);
 static void bombadeetleLoadMap();
@@ -208,21 +342,46 @@ static void bombadeetleDrawGame(void);
 static void bombadeetleDrawSelect(void);
 static void bombadeetleDrawMenu(void);
 static void bombadeetleDrawPause(void);
+static void bombadeetleDrawFinalWin(void);
 
 static void bombadeetleGameLoop(int64_t elapsedUs);
 static void bombadeetleMenuLoop(int64_t elapsedUs);
 static void bombadeetleStageSelectLoop(int64_t elapsedUs);
+static void bombadeetleFinalWinLoop(int64_t elapsedUs);
 static void bombadeetleInstructionsLoop(int64_t elapsedUs);
 static void bombadeetleBackgroundUpdate(int64_t elapsedUs);
 static void bombadeetlePauseMenu(int64_t elapsedUs);
 
+static void drawShadowText(paletteColor_t tColor, paletteColor_t bColor, const char* text, int16_t xOff, int16_t yOff);
+
+static bool bombadeetleMainMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu);
+
 static void bombadeetleOnCollision(void);
+
+void bombadeetleGameEnter(void);
 
 bool bombadeetleLoadLevelMax(void);
 bool bombadeetleSaveLevelMax(void);
+void bombadeetleUpdateLevelTrophy(void);
+void bombadeetleUpdateInstructionsTrophy(void);
+static void bombadeetleAdditionalSettings(void);
 
 static uint16_t bombadeetleGetTitleWidth(const font_t* font, const char* text, int max);
+static void bombadeetleLEDGoal(int8_t color);
 static void bombadeetleGetLevelData(uint8_t index);
+
+const trophySettings_t bombadeetleTrophySettings = {
+    .drawFromBottom   = true,
+    .staticDurationUs = DRAW_STATIC_US * 6,
+    .slideDurationUs  = DRAW_SLIDE_US,
+    .namespaceKey     = bombadeetleTrophyNVSNamespaceKey,
+};
+
+const trophyDataList_t bombadeetleTrophyData = {
+    .settings = &bombadeetleTrophySettings,
+    .list     = bombadeetleTrophies,
+    .length   = ARRAY_SIZE(bombadeetleTrophies),
+};
 
 swadgeMode_t bombadeetleMode = {
     .modeName = bombadeetleModeName,
@@ -240,143 +399,38 @@ swadgeMode_t bombadeetleMode = {
     .fnEspNowRecvCb           = NULL,
     .fnEspNowSendCb           = NULL,
     .fnAdvancedUSB            = NULL,
+    .fnDacCb                  = NULL,
+    .fnAddToSwadgePassPacket  = NULL,
+    .trophyData               = &bombadeetleTrophyData,
 };
 
-typedef struct
-{
-    wsg_t* tiles;
-
-} bombadeetleBackground_t;
-
-typedef struct
-{
-    char name[17];
-    int8_t map[GRIDWIDTH * GRIDHEIGHT];
-    int8_t bombadeetleSpawn[GRIDWIDTH * GRIDHEIGHT];
-    int8_t shloogSpawn[GRIDWIDTH * GRIDHEIGHT];
-    int8_t left;
-    int8_t up;
-    int8_t down;
-    int8_t right;
-    uint8_t nameWidthOffset;
-
-} bombadeetleCurrentLevel_t;
-
-typedef struct
-{
-    int8_t direction;
-    int8_t tileX;
-    int8_t tileY;
-    int8_t frame;
-
-    int16_t locX;
-    int16_t locY;
-
-    bool goal;
-    bool doomed;
-
-} bombadeetleEntity_t;
-
-typedef struct
-{
-    bombState_t state;
-    bombState_t lastState;
-
-    bombadeetleCurrentLevel_t mapFile;
-
-    wsg_t* arrows;
-    wsg_t* cursor;
-    wsg_t* acursor;
-    wsg_t* walls;
-    wsg_t* bombadeetleSprites;
-    wsg_t* shloogSprites;
-    wsg_t* teleporterSprites;
-    wsg_t* instructionsPages;
-    wsg_t* goal;
-    wsg_t backgroundTile;
-    wsg_t success;
-    wsg_t unsuccessful;
-    wsg_t genericBackground;
-    wsg_t mainTitle;
-    wsg_t mainSelect;
-    wsg_t mainOptions;
-    wsg_t stageSelect;
-    wsg_t stageSelectButton;
-    wsg_t stageActiveSelectButton;
-    wsg_t pausedBackground;
-    wsg_t levelNameBackground;
-    wsg_t tools;
-    wsg_t collisionSprite;
-    wsg_t holeSprite;
-    wsg_t noMoreIcon;
-
-    bool building;
-    bool goalAnimating;
-    bool losePrompt;
-
-    bombadeetleBackground_t background;
-    int8_t cursorFrame;
-    int16_t cursorTime;
-    int8_t cursorX;
-    int8_t cursorY;
-
-    int8_t goalFrame;
-    int16_t goalTime;
-    int8_t goalCount;
-
-    int16_t animationTime;
-
-    int8_t teleporterFrame;
-
-    int8_t levelIndex;
-    int8_t levelMax;
-
-    int8_t backgroundOffset;
-    int8_t backgroundSpeed;
-
-    int8_t holdingDir;
-    int32_t timeHeldDireciton;
-
-    int16_t successTime;
-
-    int16_t collisionX;
-    int16_t collisionY;
-
-    int8_t mainSelectIndex;
-
-    int8_t stageSelectIndex;
-    int8_t stageSelectPageIndex;
-
-    int8_t instructionsPage;
-
-    int8_t bombadeetleMoveAmount;
-    int8_t shloogMoveAmount;
-    font_t mainFont;
-
-    int16_t menuTimer;
-    int32_t dontHaveArrowTimer[4];
-
-    int16_t cursorMoveTime;
-    int16_t gameMoveTime;
-    int16_t gameMoveTick;
-    int8_t gameSpeed;
-
-    int8_t grid[GRIDHEIGHT * GRIDWIDTH]; // I don't like this.
-    int8_t map[GRIDHEIGHT * GRIDWIDTH];
-
-    bombadeetleEntity_t* bombadeetles;
-    bombadeetleEntity_t* shloogs;
-
-    bool paused;
-
-} bombadeetleData_t;
-
 bombadeetleData_t* bombadeetle;
+
+// Post con figure out a better way to do this
+settingParam_t bombadeetleTileBounds = {.def = 0, .min = 0, .max = TILESET_COUNT - 1};
+
+settingParam_t bombadeetleYesNoBounds = {.def = 1, .min = 0, .max = 1};
 
 static void bombadeetleEnterMode()
 {
     bombadeetle = (bombadeetleData_t*)heap_caps_calloc(1, sizeof(bombadeetleData_t), MALLOC_CAP_8BIT);
 
+    // Load current level max from NVS
+    if (!bombadeetleLoadLevelMax())
+    {
+        bombadeetle->levelMax = 0;
+    }
+    bombadeetleAdditionalSettings();
+
+    ESP_LOGI(TAG, "MAX LEVEL %d", bombadeetle->levelIndex);
+    loadFont(IBM_VGA_8_FONT, &bombadeetle->menuFont, true);
+
+    bombadeetleSwadgeMenuInit();
+}
+
+void bombadeetleGameEnter(void)
+{
+    bombadeetle->gameStarted          = true;
     bombadeetle->cursorTime           = 0;
     bombadeetle->cursorX              = 0;
     bombadeetle->cursorY              = 0;
@@ -393,10 +447,16 @@ static void bombadeetleEnterMode()
     bombadeetle->mainSelectIndex      = 0;
     bombadeetle->stageSelectPageIndex = 0;
     bombadeetle->instructionsPage     = 0;
+    bombadeetle->ledTimer             = 0;
 
     bombadeetle->gameSpeed      = DEFAULT_MOVE_AMOUNT;
     bombadeetle->cursorMoveTime = 0;
 
+    if (bombadeetle->state != STATE_STAGESELECT && bombadeetle->state != STATE_INSTRUCTIONS)
+    {
+        globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_MENU], MIDI_BGM);
+        globalMidiPlayerGet(MIDI_BGM)->loop = true;
+    }
     bombadeetle->state     = STATE_MENU;
     bombadeetle->lastState = STATE_MENU;
 
@@ -407,19 +467,20 @@ static void bombadeetleEnterMode()
 
     bombadeetleGetLevelData(0);
 
-    // Load current level max from NVS
-    if (!bombadeetleLoadLevelMax())
-    {
-        bombadeetle->levelMax = 0;
-    }
+    // Set up SFX (see sfxPlayer)
+    midiGmOn(globalMidiPlayerGet(MIDI_SFX));
+    globalMidiPlayerSetVolume(MIDI_SFX, 128);
+    midiPause(globalMidiPlayerGet(MIDI_SFX), false);
 
     bombadeetle->levelIndex = 0;
-
-    loadWsg(BOMB_SUCCESS_WSG, &bombadeetle->success, true);
+    loadWsg(BOMB_POPUP_BACKGROUND_WSG, &bombadeetle->popupBackground, true);
+    loadWsg(BOMB_TITLE_SUCCESS_WSG, &bombadeetle->successTitle, true);
+    loadWsg(BOMB_TITLE_FINAL_WIN_WSG, &bombadeetle->finalTitle, true);
+    loadWsg(BOMB_TITLE_COMPLETE_WSG, &bombadeetle->completeTitle, true);
+    loadWsg(BOMB_TITLE_STAGE_SELECT_WSG, &bombadeetle->stageSelect, true);
     loadWsg(BOMB_TRYAGAIN_WSG, &bombadeetle->unsuccessful, true);
     loadWsg(BOMB_UI_POPUP_WSG, &bombadeetle->genericBackground, true);
     loadWsg(BOMB_MAIN_TITLE_WSG, &bombadeetle->mainTitle, true);
-    loadWsg(BOMB_STAGE_SELECT_TITLE_WSG, &bombadeetle->stageSelect, true);
     loadWsg(BOMB_STAGE_SELECT_INDEX_BUTTON_WSG, &bombadeetle->stageSelectButton, true);
     loadWsg(BOMB_STAGE_SELECT_INDEX_ACTIVE_BUTTON_WSG, &bombadeetle->stageActiveSelectButton, true);
     loadWsg(BOMB_MAIN_SELECT_WSG, &bombadeetle->mainSelect, true);
@@ -434,9 +495,10 @@ static void bombadeetleEnterMode()
     loadWsg(BOMB_HOLE_WSG, &bombadeetle->holeSprite, true);
     loadWsg(BOMB_BACKGROUND_WSG, &bombadeetle->backgroundTile, true);
     bombadeetle->background.tiles = heap_caps_calloc(ARRAY_SIZE(bombadeetleTiles), sizeof(wsg_t), MALLOC_CAP_8BIT);
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleTiles); idx++)
+    for (int idx = 0; idx < TILESET_SIZE; idx++)
     {
-        loadWsg(bombadeetleTiles[idx], &bombadeetle->background.tiles[idx], true);
+        loadWsg(bombadeetleTiles[idx + (bombadeetle->tileSet * TILESET_SIZE)], &bombadeetle->background.tiles[idx],
+                true);
     }
 
     bombadeetle->arrows = heap_caps_calloc(ARRAY_SIZE(bombadeetleArrows), sizeof(wsg_t), MALLOC_CAP_8BIT);
@@ -452,13 +514,6 @@ static void bombadeetleEnterMode()
         loadWsg(bombadeetleTeleporter[idx], &bombadeetle->teleporterSprites[idx], true);
     }
 
-    bombadeetle->instructionsPages
-        = heap_caps_calloc(ARRAY_SIZE(bombadeetleInstructions), sizeof(wsg_t), MALLOC_CAP_8BIT);
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleInstructions); idx++)
-    {
-        loadWsg(bombadeetleInstructions[idx], &bombadeetle->instructionsPages[idx], true);
-    }
-
     bombadeetle->cursor = heap_caps_calloc(ARRAY_SIZE(bombadeetleCursor), sizeof(wsg_t), MALLOC_CAP_8BIT);
     for (int idx = 0; idx < ARRAY_SIZE(bombadeetleCursor); idx++)
     {
@@ -472,11 +527,15 @@ static void bombadeetleEnterMode()
     }
 
     bombadeetle->walls = heap_caps_calloc(ARRAY_SIZE(bombadeetleWall), sizeof(wsg_t), MALLOC_CAP_8BIT);
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleWall); idx++)
+    for (int idx = 0; idx < BORDER_SIZE; idx++)
     {
-        loadWsg(bombadeetleWall[idx], &bombadeetle->walls[idx], true);
+        loadWsg(bombadeetleWall[idx + (bombadeetle->wallType * BORDER_SIZE)], &bombadeetle->walls[idx], true);
     }
-
+    /*for (int idx = 0; idx < TILESET_SIZE; idx++)
+        {
+            loadWsg(bombadeetleTiles[idx + (bombadeetle->tileSet * TILESET_SIZE)], &bombadeetle->background.tiles[idx],
+       true);
+        }*/
     bombadeetle->bombadeetleSprites
         = heap_caps_calloc(ARRAY_SIZE(bombadeetleBombadeetleSprite), sizeof(wsg_t), MALLOC_CAP_8BIT);
     for (int idx = 0; idx < ARRAY_SIZE(bombadeetleBombadeetleSprite); idx++)
@@ -495,7 +554,20 @@ static void bombadeetleEnterMode()
     {
         loadWsg(bombadeetleGoal[idx], &bombadeetle->goal[idx], true);
     }
+
+    bombadeetle->goalSmallText = heap_caps_calloc((ARRAY_SIZE(bombadeetleGoalText)), sizeof(wsg_t), MALLOC_CAP_8BIT);
+    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleGoalText); idx++)
+    {
+        loadWsg(bombadeetleGoalText[idx], &bombadeetle->goalSmallText[idx], true);
+    }
+
     loadFont(BOMB_BOMBADEETLE_FONT, &bombadeetle->mainFont, true);
+    loadMidiFile(BOMB_MENU_MID, &bombadeetle->music[MUSIC_MENU], true);
+    loadMidiFile(BOMB_PLACE_IT_MID, &bombadeetle->music[MUSIC_PLACE_IT], true);
+    loadMidiFile(BOMB_GO_MID, &bombadeetle->music[MUSIC_GO], true);
+    loadMidiFile(BOMB_WIN_MID, &bombadeetle->music[STINGER_WIN], true);
+    loadMidiFile(BOMB_LOSE_MID, &bombadeetle->music[STINGER_LOSE], true);
+    loadMidiFile(BOMB_YOU_FINALLY_WON_MID, &bombadeetle->music[MUSIC_WON], true);
 
     for (int idx = 0; idx < GRIDHEIGHT * GRIDWIDTH; idx++)
     {
@@ -542,6 +614,44 @@ bool bombadeetleLoadLevelMax(void)
     return success;
 }
 
+static void bombadeetleAdditionalSettings(void)
+{
+    int32_t tileSet          = 0;
+    int32_t movingBackground = 1;
+    int32_t wallType         = 1;
+
+    bool success = readNamespaceNvs32(bombadeetleNVSNamespaceKey, bombadeetleNVSBackgroundKey, &movingBackground);
+
+    if (!success)
+    {
+        bombadeetle->backgroundMoving = false;
+    }
+    else
+    {
+        bombadeetle->backgroundMoving = (movingBackground == 1);
+    }
+
+    success = readNamespaceNvs32(bombadeetleNVSNamespaceKey, bombadeetleNVSTileKey, &tileSet);
+    if (!success)
+    {
+        bombadeetle->tileSet = 0;
+    }
+    else
+    {
+        bombadeetle->tileSet = tileSet;
+    }
+
+    success = readNamespaceNvs32(bombadeetleNVSNamespaceKey, bombadeetleNVSWallKey, &wallType);
+    if (!success)
+    {
+        bombadeetle->wallType = 0;
+    }
+    else
+    {
+        bombadeetle->wallType = wallType;
+    }
+}
+
 void bombadeetleGetLevelData(uint8_t index)
 {
     size_t levelSize;
@@ -562,6 +672,92 @@ void bombadeetleGetLevelData(uint8_t index)
 bool bombadeetleSaveLevelMax(void)
 {
     return writeNamespaceNvs32(bombadeetleNVSNamespaceKey, bombadeetleNVSLevelMaxKey, bombadeetle->levelMax);
+}
+
+void bombadeetleUpdateLevelTrophy(void)
+{
+    bool drawTrophyUpdate
+        = bombadeetle->levelMax % 5 == 0 || bombadeetle->levelMax == ARRAY_SIZE(bombadeetleLevels) - 1;
+    if (drawTrophyUpdate)
+    {
+        ESP_LOGI(TAG, "Show completion achievement");
+    }
+    trophyUpdate(&bombadeetleTrophies[BT_COMPLETE], bombadeetle->levelMax, drawTrophyUpdate);
+}
+
+void bombadeetleUpdateInstructionsTrophy(void)
+{
+    // TODO check if the trophy is won this time, if so then show
+    uint32_t bit    = trophyGetSavedValue(&bombadeetleTrophies[BT_INSTRUCTIONS]);
+    bool drawUpdate = (bit + (1 << bombadeetle->instructionsPage)) == bombadeetleTrophies[BT_INSTRUCTIONS].maxVal;
+
+    trophySetChecklistTask(&bombadeetleTrophies[BT_INSTRUCTIONS], bombadeetle->instructionsPage, true, drawUpdate);
+}
+
+static void bombadeetleSwadgeMenuInit(void)
+{
+    bombadeetle->menu = initMenu(bombadeetleMenuStr, bombadeetleMainMenuCb);
+
+    addSingleItemToMenu(bombadeetle->menu, bombadeetlePlayStr);
+
+    bombadeetle->menu = startSubMenu(bombadeetle->menu, bombadeetleSettingStr);
+    addSettingsOptionsItemToMenu(bombadeetle->menu, bombadeetleMovingBGStr, bombadeetleBackgroundOptions,
+                                 bombadeetleBGSettings, ARRAY_SIZE(bombadeetleBackgroundOptions),
+                                 &bombadeetleYesNoBounds, (bombadeetle->backgroundMoving ? 1 : 0));
+
+    addSettingsItemToMenu(bombadeetle->menu, bombadeetleTileStr, &bombadeetleTileBounds, bombadeetle->tileSet);
+    addSettingsOptionsItemToMenu(bombadeetle->menu, bombadeetleBordersStr, bombadeetleWallOptions,
+                                 bombadeetleWallSettings, ARRAY_SIZE(bombadeetleWallOptions), &bombadeetleYesNoBounds,
+                                 bombadeetle->wallType);
+
+    bombadeetle->menu = startSubMenu(bombadeetle->menu, bombadeetleResetStr);
+    addSingleItemToMenu(bombadeetle->menu, bombadeetleConfirmStr);
+    bombadeetle->menu = endSubMenu(bombadeetle->menu);
+    bombadeetle->menu = endSubMenu(bombadeetle->menu);
+    addSingleItemToMenu(bombadeetle->menu, bombadeetleExitStr);
+    bombadeetle->renderer = initMenuZorldoRenderer(NULL, NULL);
+}
+
+static bool bombadeetleMainMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu)
+{
+    if (selected)
+    {
+        if (label == bombadeetlePlayStr)
+        {
+            bombadeetleSwadgeMenuUnload();
+            bombadeetleGameEnter();
+        }
+        else if (label == bombadeetleConfirmStr)
+        {
+            eraseNvsKey(bombadeetleNVSLevelMaxKey);
+            ESP_LOGI(TAG, "Levels erased");
+            bombadeetle->menu     = bombadeetle->menu->parentMenu;
+            bombadeetle->levelMax = 0;
+        }
+        else if (label == bombadeetleExitStr)
+        {
+            switchToSwadgeMode(&mainMenuMode);
+        }
+    }
+    else
+    {
+        if (label == bombadeetleTileStr)
+        {
+            bombadeetle->tileSet = settingVal;
+            writeNamespaceNvs32(bombadeetleNVSNamespaceKey, bombadeetleNVSTileKey, bombadeetle->tileSet);
+        }
+        if (label == bombadeetleMovingBGStr)
+        {
+            bombadeetle->backgroundMoving = (settingVal == 1);
+            writeNamespaceNvs32(bombadeetleNVSNamespaceKey, bombadeetleNVSBackgroundKey, settingVal);
+        }
+        if (label == bombadeetleBordersStr)
+        {
+            bombadeetle->wallType = settingVal;
+            writeNamespaceNvs32(bombadeetleNVSNamespaceKey, bombadeetleNVSWallKey, bombadeetle->wallType);
+        }
+    }
+    return false;
 }
 
 static void bombadeetleCheckBombadeetles(bool update)
@@ -634,6 +830,8 @@ static void bombadeetleCheckBombadeetles(bool update)
         if (bombadeetle->map[checkTile] & HOLE)
         {
             ESP_LOGI(TAG, "OMG! HOLE!");
+            midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, VIBRASLAP, 0x7F);
+
             bombadeetleOnCollision();
 
             bombadeetle->collisionX                  = bombadeetle->bombadeetles[idx].locX;
@@ -645,13 +843,18 @@ static void bombadeetleCheckBombadeetles(bool update)
         if (bombadeetle->map[checkTile] & TELEPORT && update)
         {
             ESP_LOGI(TAG, "OMG! TELEPORT!");
+            midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, OPEN_CUICA, 0x1F);
+
+            bombadeetle->teleporterUse = true;
             for (int ndx = 1; ndx < 108; ndx++)
             {
                 if (bombadeetle->map[(checkTile + ndx) % 108] & TELEPORT)
                 {
                     bombadeetle->bombadeetles[idx].tileX = ((checkTile + ndx) % 108) % GRIDWIDTH;
                     bombadeetle->bombadeetles[idx].tileY = ((checkTile + ndx) % 108) / GRIDWIDTH;
-                    ESP_LOGI(TAG, "TELEPORT FOUND! %d %d", checkTile, (checkTile + ndx) % 108);
+
+                    bombadeetle->bombadeetles[idx].locX = (bombadeetle->bombadeetles[idx].tileX * TILESIZE);
+                    bombadeetle->bombadeetles[idx].locY = (bombadeetle->bombadeetles[idx].tileY * TILESIZE);
 
                     break;
                 }
@@ -664,13 +867,19 @@ static void bombadeetleCheckBombadeetles(bool update)
                    ->map[(bombadeetle->bombadeetles[idx].tileX) + (bombadeetle->bombadeetles[idx].tileY * GRIDWIDTH)];
         if (tile & GOAL)
         {
+            bombadeetle->goalX = OFFSETMAP_X + (TILESIZE * bombadeetle->bombadeetles[idx].tileX) - GOAL_TEXT_HALFWIDTH;
+            bombadeetle->goalY = OFFSETMAP_Y + (TILESIZE * (bombadeetle->bombadeetles[idx].tileY));
+
             bombadeetle->bombadeetles[idx].direction = GOAL;
             bombadeetle->bombadeetles[idx].goal      = true;
             bombadeetle->goalAnimating               = true;
             bombadeetle->goalFrame                   = 0;
             bombadeetle->goalTime                    = 0;
 
-            ESP_LOGI(TAG, "GOAL!");
+            midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, HIGH_TOM, 0x7F);
+            bombadeetleLEDGoal(LED_BLUE);
+
+            ESP_LOGI(TAG, "GOAL");
         }
 
         if (bombadeetleMove(tile, bombadeetle->bombadeetles[idx].direction))
@@ -764,13 +973,18 @@ static void bombadeetleCheckShloogs(bool update)
         if (bombadeetle->map[checkTile] & TELEPORT && update)
         {
             ESP_LOGI(TAG, "SHLOOG TELEPORT!");
+            midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, OPEN_CUICA, 0x1F);
+
             for (int ndx = 1; ndx < 108; ndx++)
             {
                 if (bombadeetle->map[(checkTile + ndx) % 108] & TELEPORT)
                 {
                     bombadeetle->shloogs[idx].tileX = ((checkTile + ndx) % 108) % GRIDWIDTH;
                     bombadeetle->shloogs[idx].tileY = ((checkTile + ndx) % 108) / GRIDWIDTH;
-                    ESP_LOGI(TAG, "TELEPORT FOUND! %d %d", checkTile, (checkTile + ndx) % 108);
+
+                    bombadeetle->shloogs[idx].locX = (bombadeetle->shloogs[idx].tileX * TILESIZE);
+                    bombadeetle->shloogs[idx].locY
+                        = (bombadeetle->shloogs[idx].tileY * TILESIZE) + SHLOOG_HEIGHT_OFFSET;
 
                     break;
                 }
@@ -781,17 +995,21 @@ static void bombadeetleCheckShloogs(bool update)
         if (bombadeetle->map[checkTile] & HOLE)
         {
             ESP_LOGI(TAG, "SHLOOG IN HOLE!");
+            midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, VIBRASLAP, SFX_HOLE_VOLUME);
 
             bombadeetle->collisionX             = bombadeetle->shloogs[idx].locX;
             bombadeetle->collisionY             = bombadeetle->shloogs[idx].locY;
             bombadeetle->shloogs[idx].direction = DIRECTION_NONE;
             bombadeetle->shloogs[idx].doomed    = true;
+
+            trophyUpdate(&bombadeetleTrophies[BT_SHLOOGINHOLE], true, true);
         }
 
-        if (tile & GOAL)
+        if (bombadeetle->map[checkTile] & GOAL)
         {
             ESP_LOGI(TAG, "BAD GOAL :(!");
             bombadeetleOnCollision();
+            bombadeetleLEDGoal(LED_RED);
 
             bombadeetle->collisionX = (bombadeetle->shloogs[idx].locX - 8);
             bombadeetle->collisionY = (bombadeetle->shloogs[idx].locY - SHLOOG_HEIGHT_OFFSET - 8);
@@ -810,14 +1028,10 @@ static void bombadeetleCheckShloogs(bool update)
         }
         else if (bombadeetleMove(tile, bombadeetleLeft(bombadeetle->shloogs[idx].direction)))
         {
-            ESP_LOGI(TAG, "Turn left");
-
             bombadeetle->shloogs[idx].direction = bombadeetleLeft(bombadeetle->shloogs[idx].direction);
         }
         else
         {
-            ESP_LOGI(TAG, "Turn around");
-
             bombadeetle->shloogs[idx].direction = bombadeetleTurnAround(bombadeetle->shloogs[idx].direction);
         }
 
@@ -855,9 +1069,69 @@ static void bombadeetleCheckShloogs(bool update)
     }
 }
 
+static void bombadeetleLEDGoal(int8_t color)
+{
+    // TODO: Ask how to fix this
+    //  I can't get this to work
+    //  if (false == bombadeetle->renderer->ledsOn)
+    //  {
+    //      ESP_LOGI(TAG, "NO LEDS!");
+    //      return;
+    //  }
+
+    led_t newColor;
+    switch (color)
+    {
+        case LED_BLUE:
+            bombadeetle->ledTimer = LED_DURATION_GOAL;
+            newColor.r            = bombadeetleGoalBlue[0];
+            newColor.g            = bombadeetleGoalBlue[1];
+            newColor.b            = bombadeetleGoalBlue[2];
+            break;
+        case LED_RED:
+            bombadeetle->ledTimer = LED_DURATION_BAD;
+            newColor.r            = bombadeetleGoalRed[0];
+            newColor.g            = bombadeetleGoalRed[1];
+            newColor.b            = bombadeetleGoalRed[2];
+            break;
+        case LED_GREEN:
+            bombadeetle->ledTimer = LED_DURATION_WIN;
+            newColor              = bombadeetleGoalGreenLed;
+            // newColor.r = bombadeetleGoalGreen[0];
+            // newColor.g = bombadeetleGoalGreen[1];
+            // newColor.b = bombadeetleGoalGreen[2];
+            ESP_LOGI(TAG, "Here?");
+            break;
+
+        default:
+        case LED_OFF:
+            newColor.r = 0;
+            newColor.g = 0;
+            newColor.b = 0;
+            break;
+    }
+    bombadeetle->ledColor    = newColor;
+    bombadeetle->ledDuration = bombadeetle->ledTimer;
+
+    for (int i = 0; i < CONFIG_NUM_LEDS; i++)
+    {
+        bombadeetle->renderer->leds[i].r = newColor.r;
+        bombadeetle->renderer->leds[i].g = newColor.g;
+        bombadeetle->renderer->leds[i].b = newColor.b;
+    }
+    // // Set LEDs
+    // setLedsFromBg(bombadeetle->renderer, elapsedUs);
+    setLeds(bombadeetle->renderer->leds, CONFIG_NUM_LEDS);
+}
+
 static void bombadeetleOnCollision()
 {
-    ESP_LOGI(TAG, "COLLISION! %d", bombadeetle->gameMoveTick);
+    if (bombadeetle->state != STATE_COLLISION)
+    {
+        globalMidiPlayerPlaySong(&bombadeetle->music[STINGER_LOSE], MIDI_BGM);
+        globalMidiPlayerGet(MIDI_BGM)->loop = false;
+    }
+
     bombadeetle->state       = STATE_COLLISION;
     bombadeetle->menuTimer   = 3000;
     bombadeetle->successTime = 0;
@@ -1075,6 +1349,9 @@ static void bombadeetleMainLoop(int64_t elapsedUs)
     bombadeetleBackgroundUpdate(elapsedUs);
     switch (bombadeetle->state)
     {
+        case STATE_SWADGEMENU:
+            bombadeetleSwadgeMenuLoop(elapsedUs);
+            break;
         case STATE_MENU:
             bombadeetleMenuLoop(elapsedUs);
             break;
@@ -1084,9 +1361,38 @@ static void bombadeetleMainLoop(int64_t elapsedUs)
         case STATE_STAGESELECT:
             bombadeetleStageSelectLoop(elapsedUs);
             break;
+        case STATE_FINAL:
+            bombadeetleFinalWinLoop(elapsedUs);
+            break;
         default:
             bombadeetleGameLoop(elapsedUs);
             break;
+    }
+}
+
+static void bombadeetleSwadgeMenuLoop(int16_t elapsedUs)
+{
+    buttonEvt_t evt = {0};
+    while (checkButtonQueueWrapper(&evt))
+    {
+        if (evt.down)
+        {
+            bombadeetle->menu = menuButton(bombadeetle->menu, evt);
+        }
+    }
+
+    // When exiting the menu, this still gets called one last time.
+    if (!bombadeetle->gameStarted)
+    {
+        drawMenuZorldo(bombadeetle->menu, bombadeetle->renderer, elapsedUs);
+        if (bombadeetle->menu->title == bombadeetleSettingStr)
+        {
+            drawRectFilled(SWADGEMENU_TILE_X, SWADGEMENU_TILE_Y, SWADGEMENU_TILE_X + SWADGEMENU_TILE_WIDTH,
+                           SWADGEMENU_TILE_Y + SWADGEMENU_TILE_HEIGHT, colorSetA[bombadeetle->tileSet]);
+            drawRectFilled(SWADGEMENU_TILE_X + SWADGEMENU_TILE_H_OFFSET, SWADGEMENU_TILE_Y,
+                           SWADGEMENU_TILE_X + SWADGEMENU_TILE_WIDTH + SWADGEMENU_TILE_H_OFFSET,
+                           SWADGEMENU_TILE_Y + SWADGEMENU_TILE_HEIGHT, colorSetB[bombadeetle->tileSet]);
+        }
     }
 }
 
@@ -1094,12 +1400,26 @@ static void bombadeetleMenuLoop(int64_t elapsedUs)
 {
     buttonEvt_t evt;
 
+    if (bombadeetle->renderer->ledsOn)
+    {
+        for (int i = 0; i < CONFIG_NUM_LEDS; i++)
+        {
+            bombadeetle->renderer->leds[i].r = 0;
+            bombadeetle->renderer->leds[i].g = 0;
+            bombadeetle->renderer->leds[i].b = 0;
+        }
+
+        // // Set LEDs
+        setLeds(bombadeetle->renderer->leds, CONFIG_NUM_LEDS);
+    }
+
     while (checkButtonQueueWrapper(&evt))
     {
         if (evt.down)
         {
             if (evt.button & PB_DOWN)
             {
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
                 bombadeetle->mainSelectIndex++;
 
                 if (bombadeetle->mainSelectIndex > 2)
@@ -1108,9 +1428,11 @@ static void bombadeetleMenuLoop(int64_t elapsedUs)
                 }
             }
 
+            // HIGH_TOM
             if (evt.button & PB_UP)
             {
                 bombadeetle->mainSelectIndex--;
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
 
                 if (bombadeetle->mainSelectIndex < 0)
                 {
@@ -1128,6 +1450,8 @@ static void bombadeetleMenuLoop(int64_t elapsedUs)
                         break;
                     case 1:
                         bombadeetle->state = STATE_INSTRUCTIONS;
+                        bombadeetleUpdateInstructionsTrophy();
+
                         break;
                     default:
                         switchToSwadgeMode(&mainMenuMode);
@@ -1149,8 +1473,11 @@ static void bombadeetleBackgroundUpdate(int64_t elapsedUs)
     {
         bombadeetle->animationTime -= ANIMATIONSPEED;
 
-        bombadeetle->backgroundOffset += bombadeetle->backgroundSpeed;
-        bombadeetle->backgroundOffset %= 16;
+        if (bombadeetle->backgroundMoving)
+        {
+            bombadeetle->backgroundOffset += bombadeetle->backgroundSpeed;
+            bombadeetle->backgroundOffset %= 16;
+        }
     }
 
     // TODO: Fix this so you're not doing it in three different places.
@@ -1201,24 +1528,92 @@ static void bombadeetleInstructionsLoop(int64_t elapsedUs)
 
             if (evt.button & PB_LEFT)
             {
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
                 bombadeetle->instructionsPage--;
                 if (bombadeetle->instructionsPage < 0)
                 {
-                    bombadeetle->instructionsPage = ARRAY_SIZE(bombadeetleInstructions) - 1;
+                    bombadeetle->instructionsPage = INSTRUCTIONS_COUNT - 1;
                 }
+
+                bombadeetleUpdateInstructionsTrophy();
             }
 
             if (evt.button & PB_RIGHT || evt.button & PB_A)
             {
                 bombadeetle->instructionsPage++;
-                bombadeetle->instructionsPage %= ARRAY_SIZE(bombadeetleInstructions);
+                bombadeetle->instructionsPage %= INSTRUCTIONS_COUNT;
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
+
+                bombadeetleUpdateInstructionsTrophy();
             }
         }
     }
 
     bombadeetleDrawBackground();
 
-    drawWsgSimple(&bombadeetle->instructionsPages[bombadeetle->instructionsPage], 15, 15);
+    drawWsgSimple(&bombadeetle->genericBackground, BG_POPUP_X, BG_POPUP_Y);
+    switch (bombadeetle->instructionsPage)
+    {
+        case 0:
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Bombadeetles move straight", 35, 0 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Bombadeetles turn on walls", 37, 50 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Bombadeetles turn on arrows", 35, 100 + TEXT_FINAL_OFFSETY);
+
+            drawWsgSimple(&bombadeetle->bombadeetleSprites[0], 120, 25 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->bombadeetleSprites[1], 145, 25 + TEXT_FINAL_OFFSETY);
+
+            drawWsgSimple(&bombadeetle->walls[0], 125, 75 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->walls[1], 145, 85 + TEXT_FINAL_OFFSETY);
+
+            drawWsgSimple(&bombadeetle->bombadeetleSprites[1], 120, 125 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->arrows[1], 155, 125 + TEXT_FINAL_OFFSETY);
+
+            break;
+        case 1:
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Press 'A' and Dpad for arrows", 30, 0 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Press 'A' to remove arrow", 40, 50 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Press 'B' to start and", 65, 100 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "reset bombadeetles run", 60, 120 + TEXT_FINAL_OFFSETY);
+
+            drawWsgSimple(&bombadeetle->arrows[0], 85, TEXT_FINAL_OFFSETY + 25);
+            drawWsgSimple(&bombadeetle->arrows[1], 115, TEXT_FINAL_OFFSETY + 25);
+            drawWsgSimple(&bombadeetle->arrows[2], 145, TEXT_FINAL_OFFSETY + 25);
+            drawWsgSimple(&bombadeetle->arrows[3], 175, TEXT_FINAL_OFFSETY + 25);
+            drawWsgSimple(&bombadeetle->cursor[0], 135, TEXT_FINAL_OFFSETY + 75);
+            break;
+        case 2:
+
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Bombadeetles fall in holes", 40, 0 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Shloogs eat bombadeetles", 40, 50 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Teleporters teleport things", 40, 100 + TEXT_FINAL_OFFSETY);
+
+            drawWsgSimple(&bombadeetle->bombadeetleSprites[0], 120, 25 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->holeSprite, 145, 25 + TEXT_FINAL_OFFSETY);
+
+            drawWsgSimple(&bombadeetle->bombadeetleSprites[0], 145, 75 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->shloogSprites[0], 125, 70 + TEXT_FINAL_OFFSETY);
+
+            drawWsgSimple(&bombadeetle->teleporterSprites[0], 135, 125 + TEXT_FINAL_OFFSETY);
+
+            break;
+        default:
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Send Bombadeetles home", 45, 0 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Avoid the shloogs and holes", 40, 50 + TEXT_FINAL_OFFSETY);
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "Get all Bombadeetles home", 40, 100 + TEXT_FINAL_OFFSETY);
+
+            drawWsgSimple(&bombadeetle->bombadeetleSprites[1], 120, 25 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->goal[0], 145, 25 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->holeSprite, 145, 75 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->shloogSprites[7], 125, 70 + TEXT_FINAL_OFFSETY);
+            drawWsgSimple(&bombadeetle->goal[GOAL_WINFR], 135, 125 + TEXT_FINAL_OFFSETY);
+            break;
+    }
+
+    char buffer[16];
+    sprintf(buffer, "  / %d", 4);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, buffer, 128, 155 + TEXT_FINAL_OFFSETY);
+    sprintf(buffer, "%d", ((int)bombadeetle->instructionsPage + 1));
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, buffer, 128, 155 + TEXT_FINAL_OFFSETY);
 }
 
 static void bombadeetleStageSelectLoop(int64_t elapsedUs)
@@ -1231,25 +1626,53 @@ static void bombadeetleStageSelectLoop(int64_t elapsedUs)
         {
             if (evt.button & PB_DOWN)
             {
-                bombadeetle->stageSelectIndex += 5;
-                if (bombadeetle->stageSelectIndex >= 20)
+                if ((int)(bombadeetle->stageSelectIndex / 5) == 3)
                 {
-                    bombadeetle->stageSelectIndex %= 20;
+                    if (bombadeetle->levelMax > 19)
+                    {
+                        ESP_LOGI(TAG, "DOWN ON ROW 5");
+                        bombadeetle->stageSelectIndex %= 5;
+                        bombadeetle->stageSelectPageIndex++;
+                    }
+                }
+                else
+                {
+                    bombadeetle->stageSelectIndex += 5;
+                    midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
+
+                    if (bombadeetle->stageSelectIndex >= 20)
+                    {
+                        bombadeetle->stageSelectIndex %= 20;
+                    }
                 }
             }
 
             if (evt.button & PB_UP)
             {
-                bombadeetle->stageSelectIndex -= 5;
-
-                if (bombadeetle->stageSelectIndex < 0)
+                if (bombadeetle->stageSelectIndex < 5)
                 {
-                    bombadeetle->stageSelectIndex += 20;
+                    bombadeetle->stageSelectIndex += 15;
+                    bombadeetle->stageSelectPageIndex--;
+                    if (bombadeetle->stageSelectPageIndex < 0)
+                    {
+                        bombadeetle->stageSelectPageIndex = 0;
+                    }
+                }
+                else
+                {
+                    bombadeetle->stageSelectIndex -= 5;
+                    midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
+
+                    if (bombadeetle->stageSelectIndex < 0)
+                    {
+                        bombadeetle->stageSelectIndex += 20;
+                    }
                 }
             }
 
             if (evt.button & PB_LEFT)
             {
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
                 if (bombadeetle->stageSelectIndex == 0 && bombadeetle->stageSelectPageIndex > 0)
                 {
                     bombadeetle->stageSelectPageIndex--;
@@ -1267,7 +1690,7 @@ static void bombadeetleStageSelectLoop(int64_t elapsedUs)
 
             if (evt.button & PB_RIGHT)
             {
-                // if (bombadeetle->stageSelectIndex )
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
 
                 if (bombadeetle->stageSelectIndex == 19
                     && (bombadeetle->stageSelectPageIndex * 20) < bombadeetle->levelMax)
@@ -1289,6 +1712,9 @@ static void bombadeetleStageSelectLoop(int64_t elapsedUs)
             {
                 bombadeetle->levelIndex = bombadeetle->stageSelectIndex + (bombadeetle->stageSelectPageIndex * 20);
                 bombadeetle->state      = STATE_PLACING;
+
+                globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_PLACE_IT], MIDI_BGM);
+                globalMidiPlayerGet(MIDI_BGM)->loop = true;
 
                 bombadeetleImportMap(bombadeetle->levelIndex);
                 bombadeetleLoadMap();
@@ -1321,6 +1747,27 @@ static void bombadeetleStageSelectLoop(int64_t elapsedUs)
     bombadeetleDrawSelect();
 }
 
+static void bombadeetleFinalWinLoop(int64_t elapsedUs)
+{
+    buttonEvt_t evt;
+    bombadeetleBackgroundUpdate(elapsedUs);
+
+    while (checkButtonQueueWrapper(&evt))
+    {
+        if (evt.down)
+        {
+            if (evt.button & PB_START || evt.button & PB_B || evt.button & PB_A)
+            {
+                bombadeetle->state = STATE_MENU;
+                globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_MENU], MIDI_BGM);
+                globalMidiPlayerGet(MIDI_BGM)->loop = true;
+            }
+        }
+    }
+
+    bombadeetleDrawFinalWin();
+}
+
 static void bombadeetlePauseMenu(int64_t elapsedUs)
 {
     buttonEvt_t evt;
@@ -1337,6 +1784,8 @@ static void bombadeetlePauseMenu(int64_t elapsedUs)
 
             if (evt.button & PB_UP)
             {
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
+
                 bombadeetle->mainSelectIndex--;
                 if (bombadeetle->mainSelectIndex < 0)
                     bombadeetle->mainSelectIndex = 0;
@@ -1344,6 +1793,8 @@ static void bombadeetlePauseMenu(int64_t elapsedUs)
 
             if (evt.button & PB_DOWN)
             {
+                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, CLAVES, SFX_SELECT_VOLUME);
+
                 bombadeetle->mainSelectIndex++;
                 if (bombadeetle->mainSelectIndex > 1)
                     bombadeetle->mainSelectIndex = 1;
@@ -1355,11 +1806,16 @@ static void bombadeetlePauseMenu(int64_t elapsedUs)
                 {
                     case 0:
                         bombadeetle->state = STATE_INSTRUCTIONS;
+                        bombadeetleUpdateInstructionsTrophy();
+
                         break;
                     case 1:
-                        bombadeetle->state     = STATE_STAGESELECT;
-                        bombadeetle->paused    = false;
-                        bombadeetle->gameSpeed = DEFAULT_MOVE_AMOUNT;
+
+                        globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_MENU], MIDI_BGM);
+                        globalMidiPlayerGet(MIDI_BGM)->loop = true;
+                        bombadeetle->state                  = STATE_STAGESELECT;
+                        bombadeetle->paused                 = false;
+                        bombadeetle->gameSpeed              = DEFAULT_MOVE_AMOUNT;
                         break;
                 }
             }
@@ -1392,13 +1848,57 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
         return;
     }
 
+    if (bombadeetle->renderer->ledsOn && bombadeetle->ledTimer > 0)
+    {
+        // ESP_LOGI(TAG, "%d", bombadeetle->ledTimer);
+        bombadeetle->ledTimer -= tick;
+
+        for (int i = 0; i < CONFIG_NUM_LEDS; i++)
+        {
+            if (bombadeetle->renderer->leds[i].r >= FADE_SPEED && (bombadeetle->ledTimer > 0))
+            {
+                bombadeetle->renderer->leds[i].r -= FADE_SPEED;
+            }
+            else
+            {
+                bombadeetle->renderer->leds[i].r = 0;
+            }
+
+            if (bombadeetle->renderer->leds[i].g >= FADE_SPEED && (bombadeetle->ledTimer > 0))
+            {
+                bombadeetle->renderer->leds[i].g -= FADE_SPEED;
+            }
+            else
+            {
+                bombadeetle->renderer->leds[i].g = 0;
+            }
+
+            if (bombadeetle->renderer->leds[i].b >= FADE_SPEED && (bombadeetle->ledTimer > 0))
+            {
+                bombadeetle->renderer->leds[i].b -= FADE_SPEED;
+            }
+            else
+            {
+                bombadeetle->renderer->leds[i].b = 0;
+            }
+        }
+
+        if (bombadeetle->ledTimer < 0)
+        {
+            bombadeetle->ledTimer = 0;
+        }
+    }
+
     bombadeetle->animationTime += tick;
     if (bombadeetle->animationTime > ANIMATIONSPEED)
     {
         bombadeetle->animationTime -= ANIMATIONSPEED;
 
-        bombadeetle->backgroundOffset += bombadeetle->backgroundSpeed;
-        bombadeetle->backgroundOffset %= 16;
+        if (bombadeetle->backgroundMoving)
+        {
+            bombadeetle->backgroundOffset += bombadeetle->backgroundSpeed;
+            bombadeetle->backgroundOffset %= 16;
+        }
 
         bombadeetle->teleporterFrame++;
         bombadeetle->teleporterFrame %= ARRAY_SIZE(bombadeetleTeleporter);
@@ -1444,21 +1944,24 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                 {
                     if (evt.button & PB_A)
                     {
-                        bombadeetle->levelIndex++;
-                        if (bombadeetle->levelIndex >= ARRAY_SIZE(bombadeetleLevels))
+                        ESP_LOGI(TAG, "currentLevel %d %d", bombadeetle->levelIndex,
+                                 (int)ARRAY_SIZE(bombadeetleLevels) - 1);
+                        if (bombadeetle->levelIndex > ARRAY_SIZE(bombadeetleLevels) - 1)
                         {
-                            bombadeetle->levelIndex = ARRAY_SIZE(bombadeetleLevels) - 1;
+                            bombadeetle->state     = STATE_FINAL;
+                            bombadeetle->paused    = false;
+                            bombadeetle->gameSpeed = DEFAULT_MOVE_AMOUNT;
+
+                            // TODO: Play final win music
+                            globalMidiPlayerStop(MIDI_BGM);
+                            globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_WON], MIDI_BGM);
+                            globalMidiPlayerGet(MIDI_BGM)->loop = true;
+
+                            return;
                         }
 
                         bombadeetle->stageSelectPageIndex = bombadeetle->levelIndex / 20;
                         bombadeetle->stageSelectIndex     = bombadeetle->levelIndex % 20;
-
-                        if (bombadeetle->levelIndex > bombadeetle->levelMax)
-                        {
-                            bombadeetle->levelMax = bombadeetle->levelIndex;
-                            // Save max level
-                            bombadeetleSaveLevelMax();
-                        }
 
                         if (bombadeetle->successTime < TIMING_SUCCESS)
                         {
@@ -1467,6 +1970,9 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                         else
                         {
                             // Next map
+
+                            globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_PLACE_IT], MIDI_BGM);
+                            globalMidiPlayerGet(MIDI_BGM)->loop = true;
                             bombadeetleImportMap(bombadeetle->levelIndex);
                             bombadeetleLoadMap();
                         }
@@ -1474,31 +1980,18 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
 
                     if (evt.button & PB_B)
                     {
-                        bombadeetle->levelIndex++;
-                        if (bombadeetle->levelIndex >= ARRAY_SIZE(bombadeetleLevels))
-                        {
-                            bombadeetle->levelIndex = ARRAY_SIZE(bombadeetleLevels) - 1;
-                        }
-
                         bombadeetle->stageSelectPageIndex = bombadeetle->levelIndex / 20;
                         bombadeetle->stageSelectIndex     = bombadeetle->levelIndex % 20;
 
-                        if (bombadeetle->levelIndex > bombadeetle->levelMax)
-                        {
-                            bombadeetle->levelMax = bombadeetle->levelIndex;
-                            // Save max level
-                            bombadeetleSaveLevelMax();
-                        }
                         // Reset map
-                        bombadeetle->state     = STATE_STAGESELECT;
-                        bombadeetle->paused    = false;
-                        bombadeetle->gameSpeed = DEFAULT_MOVE_AMOUNT;
+
+                        globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_MENU], MIDI_BGM);
+                        globalMidiPlayerGet(MIDI_BGM)->loop = true;
+                        bombadeetle->state                  = STATE_STAGESELECT;
+                        bombadeetle->paused                 = false;
+                        bombadeetle->gameSpeed              = DEFAULT_MOVE_AMOUNT;
                     }
 
-                    if (bombadeetle->levelIndex >= ARRAY_SIZE(bombadeetleLevels))
-                    {
-                        bombadeetle->levelIndex = ARRAY_SIZE(bombadeetleLevels) - 1;
-                    }
                     bombadeetleGetLevelData(bombadeetle->levelIndex);
                 }
             }
@@ -1510,6 +2003,10 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                     if (evt.button & PB_B)
                     {
                         // Reset map
+
+                        globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_PLACE_IT], MIDI_BGM);
+                        globalMidiPlayerGet(MIDI_BGM)->loop = true;
+
                         bombadeetleLoadMap();
                     }
 
@@ -1535,11 +2032,13 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                                 bombadeetle->mapFile.down--;
                                 bombadeetle->grid[gridIndex] = DIRECTION_S;
 
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, SFX_SELECT_VOLUME);
                                 bombadeetle->building = false;
                             }
                             else
                             {
                                 bombadeetle->dontHaveArrowTimer[2] = NOMORE_DURATION;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, COWBELL, 0x7F);
                                 // Play sfx ZIRO!
                             }
                         }
@@ -1550,11 +2049,14 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                                 bombadeetle->mapFile.up--;
                                 bombadeetle->grid[gridIndex] = DIRECTION_N;
 
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, SFX_SELECT_VOLUME);
                                 bombadeetle->building = false;
                             }
                             else
                             {
                                 bombadeetle->dontHaveArrowTimer[3] = NOMORE_DURATION;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, COWBELL, 0x7F);
+
                                 // Play sfx ZIRO!
                             }
                         }
@@ -1565,11 +2067,13 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                                 bombadeetle->grid[gridIndex] = DIRECTION_W;
                                 bombadeetle->mapFile.left--;
 
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, SFX_SELECT_VOLUME);
                                 bombadeetle->building = false;
                             }
                             else
                             {
                                 bombadeetle->dontHaveArrowTimer[1] = NOMORE_DURATION;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, COWBELL, 0x7F);
                                 // Play sfx ZIRO!
                             }
                         }
@@ -1580,11 +2084,13 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                                 bombadeetle->grid[gridIndex] = DIRECTION_E;
                                 bombadeetle->mapFile.right--;
 
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, SFX_SELECT_VOLUME);
                                 bombadeetle->building = false;
                             }
                             else
                             {
                                 bombadeetle->dontHaveArrowTimer[0] = NOMORE_DURATION;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, COWBELL, 0x7F);
                                 // Play sfx ZIRO!
                             }
                         }
@@ -1627,7 +2133,14 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
 
                     if (evt.button & PB_B && !bombadeetle->building)
                     {
-                        bombadeetle->state        = STATE_RUNNING;
+                        bombadeetle->state         = STATE_RUNNING;
+                        bombadeetle->timeRunning   = 0;
+                        bombadeetle->trackLoop     = false;
+                        bombadeetle->teleporterUse = false;
+
+                        globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_GO], MIDI_BGM);
+                        globalMidiPlayerGet(MIDI_BGM)->loop = true;
+
                         bombadeetle->gameMoveTick = 0;
                         bombadeetleCheckShloogs(false);
                         bombadeetleCheckBombadeetles(false);
@@ -1652,23 +2165,28 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                                 bombadeetle->mapFile.up++;
                                 bombadeetle->building        = false;
                                 bombadeetle->grid[gridIndex] = 0;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, 0x7F);
+
                                 break;
                             case DIRECTION_S:
                                 bombadeetle->mapFile.down++;
                                 bombadeetle->building        = false;
                                 bombadeetle->grid[gridIndex] = 0;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, 0x7F);
                                 break;
 
                             case DIRECTION_E:
                                 bombadeetle->mapFile.right++;
                                 bombadeetle->building        = false;
                                 bombadeetle->grid[gridIndex] = 0;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, 0x7F);
                                 break;
 
                             case DIRECTION_W:
                                 bombadeetle->mapFile.left++;
                                 bombadeetle->building        = false;
                                 bombadeetle->grid[gridIndex] = 0;
+                                midiNoteOn(globalMidiPlayerGet(MIDI_SFX), 9, TAMBOURINE, 0x7F);
                                 break;
                             default:
                                 bombadeetle->building = true;
@@ -1736,6 +2254,9 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                     if (evt.button & PB_B)
                     {
                         // Reset map
+
+                        globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_PLACE_IT], MIDI_BGM);
+                        globalMidiPlayerGet(MIDI_BGM)->loop = true;
                         bombadeetleLoadMap();
                     }
 
@@ -1744,13 +2265,19 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
                         if (evt.button & PB_A)
                         {
                             // Reset map
-                            bombadeetle->state     = STATE_STAGESELECT;
-                            bombadeetle->gameSpeed = DEFAULT_MOVE_AMOUNT;
+
+                            globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_MENU], MIDI_BGM);
+                            globalMidiPlayerGet(MIDI_BGM)->loop = true;
+                            bombadeetle->state                  = STATE_STAGESELECT;
+                            bombadeetle->gameSpeed              = DEFAULT_MOVE_AMOUNT;
                         }
                     }
 
                     if (evt.button & PB_START)
                     {
+                        globalMidiPlayerPlaySong(&bombadeetle->music[MUSIC_PLACE_IT], MIDI_BGM);
+                        globalMidiPlayerGet(MIDI_BGM)->loop = true;
+
                         bombadeetleImportMap(bombadeetle->levelIndex);
                         bombadeetleLoadMap();
                     }
@@ -1765,10 +2292,10 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
     if (bombadeetle->state == STATE_RUNNING)
     {
         bombadeetle->gameMoveTime += tick;
+        bombadeetle->timeRunning += tick;
 
         while (bombadeetle->gameMoveTime >= GAME_MOVE_TIME)
         {
-            // TODO: REmove this Troy it may break things
             bombadeetle->gameMoveTime -= GAME_MOVE_TIME;
 
             bombadeetle->gameMoveTick++;
@@ -1835,15 +2362,74 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
             ESP_LOGI(TAG, "WIN!");
             bombadeetle->state       = STATE_WIN;
             bombadeetle->successTime = 0;
+
+            bombadeetleLEDGoal(LED_GREEN);
+
+            bool hasTeleporter = false;
+            for (int i = 0; i < GRIDHEIGHT * GRIDWIDTH; i++)
+            {
+                if (bombadeetle->map[i] & TELEPORT)
+                {
+                    hasTeleporter = true;
+                    break;
+                }
+            }
+            if (hasTeleporter && bombadeetle->teleporterUse == false)
+            {
+                ESP_LOGI(TAG, "FINE! Don't use my teleporters.");
+                trophyUpdate(&bombadeetleTrophies[BT_NOTELEPORTS], true, true);
+            }
+
+            // Check if all arrows were used
+            if (bombadeetle->mapFile.up > 0 || bombadeetle->mapFile.down > 0 || bombadeetle->mapFile.left > 0
+                || bombadeetle->mapFile.right > 0)
+            {
+                ESP_LOGI(TAG, "I guess these are extras");
+                trophyUpdate(&bombadeetleTrophies[BT_MORE_OR_LESS], true, true);
+            }
+
+            globalMidiPlayerStop(MIDI_BGM);
+            globalMidiPlayerPlaySong(&bombadeetle->music[STINGER_WIN], MIDI_BGM);
+            globalMidiPlayerGet(MIDI_BGM)->loop = false;
+            bombadeetle->levelIndex             = MIN(bombadeetle->levelIndex + 1, ARRAY_SIZE(bombadeetleLevels));
+
+            bombadeetleUpdateLevelTrophy();
+
+            if (bombadeetle->levelIndex > bombadeetle->levelMax)
+            {
+                bombadeetle->levelMax = bombadeetle->levelIndex;
+                // Save max level
+                bombadeetleSaveLevelMax();
+            }
         }
     }
 
     if (bombadeetle->state == STATE_WIN || (bombadeetle->state == STATE_COLLISION && bombadeetle->losePrompt))
     {
         bombadeetle->successTime += tick;
-        if (bombadeetle->successTime > TIMING_SUCCESS)
+        if (bombadeetle->goalAnimating)
+        {
+            bombadeetle->goalTime += tick;
+            if (bombadeetle->goalTime >= 75)
+            {
+                bombadeetle->goalTime -= 75;
+                bombadeetle->goalFrame++;
+
+                if (bombadeetle->goalFrame >= ARRAY_SIZE(bombadeetleGoalAnimation))
+                {
+                    bombadeetle->goalFrame     = 0;
+                    bombadeetle->goalAnimating = false;
+                }
+            }
+        }
+
+        if (bombadeetle->state == STATE_COLLISION && bombadeetle->successTime > TIMING_SUCCESS)
         {
             bombadeetle->successTime = TIMING_SUCCESS;
+        }
+        else if (bombadeetle->successTime > TIMING_SUCCESS + TIMING_DELAY)
+        {
+            bombadeetle->successTime = TIMING_SUCCESS + TIMING_DELAY;
         }
     }
 
@@ -1864,12 +2450,18 @@ static void bombadeetleGameLoop(int64_t elapsedUs)
         bombadeetle->cursorX = GRIDWIDTH - 1;
     }
 
+    if (bombadeetle->trackLoop == false && bombadeetle->timeRunning > 27000)
+    {
+        bombadeetle->trackLoop = true;
+        // ESP_LOGI(TAG, "%d", bombadeetle->timeRunning);
+        trophyUpdate(&bombadeetleTrophies[BT_TRACKLOOP], true, true);
+    }
+
     bombadeetleDrawGame();
 }
 
 static void bombadeetleDrawBackground()
 {
-    // Drawing has to be the last thing in the stack
     for (int x = -1; x < 19; x++)
     {
         for (int y = -1; y < 17; y++)
@@ -1877,6 +2469,11 @@ static void bombadeetleDrawBackground()
             drawWsgSimple(&bombadeetle->backgroundTile, (x * 16) + bombadeetle->backgroundOffset,
                           (y * 16) + bombadeetle->backgroundOffset);
         }
+    }
+
+    if (bombadeetle->renderer->ledsOn)
+    {
+        setLeds(bombadeetle->renderer->leds, CONFIG_NUM_LEDS);
     }
 }
 
@@ -1930,10 +2527,37 @@ static void bombadeetleDrawSelect()
     {
         // ESP_LOGI(TAG,"%i", (int)sizeof(bombadeetle->mapFile.name));
         sprintf(buffer, "%s", bombadeetle->mapFile.name);
-        drawText(&bombadeetle->mainFont, c124, buffer, (TFT_WIDTH - bombadeetle->mapFile.nameWidthOffset) / 2, 200);
+        drawText(&bombadeetle->mainFont, COLOR_SHADOW, buffer, (TFT_WIDTH - bombadeetle->mapFile.nameWidthOffset) / 2,
+                 200);
     }
 
     // ESP_LOGI(TAG, "%d ", bombadeetle->mapFile.nameWidthOffset);
+}
+
+static void bombadeetleDrawFinalWin(void)
+{
+    bombadeetleDrawBackground();
+
+    drawWsgSimple(&bombadeetle->genericBackground, BG_POPUP_X, BG_POPUP_Y);
+    drawWsgSimple(&bombadeetle->finalTitle, 65, 35);
+
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "You saved all of the", 65, 50 + TEXT_FINAL_OFFSETY);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "bombadeetles. Thank you!", 50, 80 + TEXT_FINAL_OFFSETY);
+}
+
+static void drawShadowText(paletteColor_t tColor, paletteColor_t bColor, const char* text, int16_t xOff, int16_t yOff)
+{
+    drawText(&bombadeetle->mainFont, bColor, text, xOff, yOff - 1);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff + 1, yOff - 1);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff - 1, yOff - 1);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff + 1, yOff + 1);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff - 1, yOff + 1);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff, yOff + 1);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff, yOff + 2);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff, yOff + 3);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff - 1, yOff);
+    drawText(&bombadeetle->mainFont, bColor, text, xOff + 1, yOff);
+    drawText(&bombadeetle->mainFont, tColor, text, xOff, yOff);
 }
 
 // This is sloppy Troy, you need to be ashamed of yourself! >:(
@@ -1966,14 +2590,10 @@ static void bombadeetleDrawPause()
     bombadeetleDrawBackground();
 
     drawWsgSimple(&bombadeetle->pausedBackground, 15, 60);
-    if (bombadeetle->mainSelectIndex == 0)
-    {
-        drawWsgSimple(&bombadeetle->mainSelect, 55, 120);
-    }
-    else
-    {
-        drawWsgSimple(&bombadeetle->mainSelect, 55, 145);
-    }
+
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, ">", 65, (bombadeetle->mainSelectIndex == 0) ? 120 : 145);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "INSTRUCTIONS", 90, 120);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "STAGE SELECT", 90, 144);
 }
 
 static void bombadeetleDrawMenu()
@@ -1982,9 +2602,12 @@ static void bombadeetleDrawMenu()
 
     drawWsgSimple(&bombadeetle->genericBackground, BG_POPUP_X, BG_POPUP_Y);
     drawWsgSimple(&bombadeetle->mainTitle, 40, 37);
-    drawWsgSimple(&bombadeetle->mainOptions, 95, 110);
-    drawWsgSimple(&bombadeetle->mainSelect, bombadeetleTitleXLocations[bombadeetle->mainSelectIndex],
-                  110 + (bombadeetle->mainSelectIndex * 24));
+
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "PLAY", bombadeetleTitleXLocations[0] + 20, 110);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "INSTRUCTIONS", bombadeetleTitleXLocations[1] + 20, 134);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, "EXIT", bombadeetleTitleXLocations[2] + 20, 158);
+    drawShadowText(COLOR_TEXT, COLOR_SHADOW, ">", bombadeetleTitleXLocations[bombadeetle->mainSelectIndex],
+                   110 + (bombadeetle->mainSelectIndex * 24));
 }
 
 static void bombadeetleDrawGame()
@@ -2014,8 +2637,21 @@ static void bombadeetleDrawGame()
 
             if (bombadeetle->map[tileIndex] & GOAL)
             {
-                drawWsgSimple(&bombadeetle->goal[bombadeetleGoalAnimation[bombadeetle->goalFrame]],
-                              OFFSETMAP_X + (x * TILESIZE), OFFSETMAP_Y + (y * TILESIZE));
+                if (bombadeetle->goalAnimating)
+                {
+                    drawWsgSimple(&bombadeetle->goal[bombadeetleGoalAnimation[bombadeetle->goalFrame]],
+                                  OFFSETMAP_X + (x * TILESIZE), OFFSETMAP_Y + (y * TILESIZE));
+                }
+                else if (bombadeetle->state != STATE_WIN)
+                {
+                    drawWsgSimple(&bombadeetle->goal[GOAL_IDLE], OFFSETMAP_X + (x * TILESIZE),
+                                  OFFSETMAP_Y + (y * TILESIZE));
+                }
+                else
+                {
+                    drawWsgSimple(&bombadeetle->goal[GOAL_WINFR], OFFSETMAP_X + (x * TILESIZE),
+                                  OFFSETMAP_Y + (y * TILESIZE));
+                }
             }
 
             if (bombadeetle->map[tileIndex] & HOLE)
@@ -2054,17 +2690,12 @@ static void bombadeetleDrawGame()
             {
                 drawWsgSimple(&bombadeetle->walls[0], OFFSETMAP_X + ((x + 1) * TILESIZE) - 2,
                               OFFSETMAP_Y + (y * TILESIZE) - 2);
-                // drawRectFilled(OFFSETMAP_X + ((x+1) * TILESIZE) - 2, OFFSETMAP_Y + (y * TILESIZE), OFFSETMAP_X +
-                // ((x+1) * TILESIZE) + 2, OFFSETMAP_Y + ((y +1) * TILESIZE) + 2, c505);
             }
 
             if (bombadeetle->map[tileIndex] & WALL_S)
             {
                 drawWsgSimple(&bombadeetle->walls[1], OFFSETMAP_X + (x * TILESIZE) - 2,
                               OFFSETMAP_Y + ((y + 1) * TILESIZE) - 2);
-
-                // drawRectFilled(OFFSETMAP_X + (x * TILESIZE) , OFFSETMAP_Y + ((y+1) * TILESIZE) - 2, OFFSETMAP_X +
-                // ((x+1) * TILESIZE), OFFSETMAP_Y + ((y+1) * TILESIZE) + 2, c505);
             }
         }
     }
@@ -2102,10 +2733,6 @@ static void bombadeetleDrawGame()
                 break;
 
             case GOAL:
-                // drawRectFilled(OFFSETMAP_X + (bombadeetle->bombadeetles[idx].tileX * TILESIZE), OFFSETMAP_Y +
-                // (bombadeetle->bombadeetles[idx].tileY * TILESIZE), OFFSETMAP_X +
-                // (bombadeetle->bombadeetles[idx].tileX * TILESIZE) + 16, OFFSETMAP_Y +
-                // (bombadeetle->bombadeetles[idx].tileY * TILESIZE) + 16, c505);
                 break;
 
             default:
@@ -2172,7 +2799,8 @@ static void bombadeetleDrawGame()
 
     drawWsgSimple(&bombadeetle->levelNameBackground, BG_LEVELNAME_X, BG_LEVELNAME_Y);
 
-    sprintf(buffer, "%d %s", (bombadeetle->levelIndex + 1), bombadeetle->mapFile.name);
+    int levelIndex = bombadeetle->state != STATE_WIN ? (bombadeetle->levelIndex + 1) : (bombadeetle->levelIndex);
+    sprintf(buffer, "%d %s", levelIndex, bombadeetle->mapFile.name);
     drawText(&bombadeetle->mainFont, c225, buffer, BG_LEVELNAME_X + 10, BG_LEVELNAME_Y + 8);
 
     for (int i = 0; i < 4; i++)
@@ -2205,101 +2833,158 @@ static void bombadeetleDrawGame()
                       OFFSETMAP_Y + bombadeetle->collisionY);
 
         float successTime = 1 - ((float)bombadeetle->successTime / TIMING_SUCCESS);
-        drawWsgSimple(&bombadeetle->unsuccessful, 33, 56 + (200 * successTime));
+        drawWsgSimple(&bombadeetle->unsuccessful, 33, 56 + (UNSUCCESS_TIME_OFFSET * successTime));
+        drawShadowText(COLOR_TEXT, COLOR_SHADOW, "A - STAGE SELECT", 80, 115 + (UNSUCCESS_TIME_OFFSET * successTime));
+        drawShadowText(COLOR_TEXT, COLOR_SHADOW, "B - EDIT", 105, 135 + (UNSUCCESS_TIME_OFFSET * successTime));
+        drawShadowText(COLOR_TEXT, COLOR_SHADOW, "START - REPLAY", 85, 155 + (UNSUCCESS_TIME_OFFSET * successTime));
     }
 
     if (bombadeetle->state == STATE_WIN)
     {
-        float successTime = 1 - ((float)bombadeetle->successTime / TIMING_SUCCESS);
-        drawWsgSimple(&bombadeetle->success, 33, 61 + (200 * successTime));
+        if (bombadeetle->successTime > TIMING_DELAY)
+        {
+            float successTime = 1 - ((float)(bombadeetle->successTime - TIMING_DELAY) / TIMING_SUCCESS);
+            drawWsgSimple(&bombadeetle->popupBackground, SUCCESS_POPUP_X,
+                          SUCCESS_POPUP_Y + (SUCCESS_TIME_OFFSET * successTime));
+            // drawText(&bombadeetle->mainFont, c223, "A - NEXT", 100, 115 + (SUCCESS_TIME_OFFSET * successTime));
+            drawShadowText(COLOR_TEXT, COLOR_SHADOW, "A - NEXT", 100, 115 + (SUCCESS_TIME_OFFSET * successTime));
+
+            if (bombadeetle->levelIndex < ARRAY_SIZE(bombadeetleLevels))
+            {
+                drawWsgSimple(&bombadeetle->successTitle, SUCCESS_POPUP_TITLE1_X,
+                              SUCCESS_POPUP_TITLE_Y + (SUCCESS_TIME_OFFSET * successTime));
+                drawShadowText(COLOR_TEXT, COLOR_SHADOW, "B - STAGE SELECT", 70,
+                               132 + (SUCCESS_TIME_OFFSET * successTime));
+            }
+            else
+            {
+                drawWsgSimple(&bombadeetle->completeTitle, SUCCESS_POPUP_TITLE2_X,
+                              SUCCESS_POPUP_TITLE_Y + (SUCCESS_TIME_OFFSET * successTime));
+            }
+        }
+        else
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                int letterTime = (50 + ((i + 1) * 100));
+                if (bombadeetle->successTime > letterTime)
+                {
+                    float floatOffset = bombadeetle->successTime - letterTime < 250
+                                            ? (float)(bombadeetle->successTime - letterTime) / 250
+                                            : 0;
+                    drawWsgSimple(&bombadeetle->goalSmallText[i], bombadeetle->goalX + bombadeetleGoalTextOffset[i],
+                                  bombadeetle->goalY + (sin((floatOffset * M_PIf)) * -(TILESIZE / 2)));
+                }
+            }
+        }
     }
+}
+
+static void bombadeetleSwadgeMenuUnload(void)
+{
+    // Deinit menu
+    deinitMenu(bombadeetle->menu);
+
+    // Deinit renderer
+    deinitMenuZorldoRenderer(bombadeetle->renderer);
+    freeFont(&bombadeetle->menuFont);
 }
 
 static void bombadeetleExitMode()
 {
-    freeFont(&bombadeetle->mainFont);
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleShloogSprite); idx++)
+    if (bombadeetle->gameStarted)
     {
-        freeWsg(&bombadeetle->shloogSprites[idx]);
-    }
+        freeFont(&bombadeetle->mainFont);
+        for (int idx = 0; idx < ARRAY_SIZE(bombadeetleShloogSprite); idx++)
+        {
+            freeWsg(&bombadeetle->shloogSprites[idx]);
+        }
 
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleGoal); idx++)
+        for (int idx = 0; idx < ARRAY_SIZE(bombadeetleGoal); idx++)
+        {
+            freeWsg(&bombadeetle->goal[idx]);
+        }
+
+        for (int idx = 0; idx < ARRAY_SIZE(bombadeetleGoalText); idx++)
+        {
+            freeWsg(&bombadeetle->goalSmallText[idx]);
+        }
+
+        for (int idx = 0; idx < ARRAY_SIZE(bombadeetleBombadeetleSprite); idx++)
+        {
+            freeWsg(&bombadeetle->bombadeetleSprites[idx]);
+        }
+
+        for (int idx = 0; idx < (BORDER_SIZE); idx++)
+        {
+            freeWsg(&bombadeetle->walls[idx]);
+        }
+
+        for (int idx = 0; idx < ARRAY_SIZE(bombadeetleActiveCursor); idx++)
+        {
+            freeWsg(&bombadeetle->acursor[idx]);
+        }
+
+        for (int idx = 0; idx < ARRAY_SIZE(bombadeetleCursor); idx++)
+        {
+            freeWsg(&bombadeetle->cursor[idx]);
+        }
+
+        for (int idx = 0; idx < ARRAY_SIZE(bombadeetleTeleporter); idx++)
+        {
+            freeWsg(&bombadeetle->teleporterSprites[idx]);
+        }
+
+        for (int idx = 0; idx < ARRAY_SIZE(bombadeetleArrows); idx++)
+        {
+            freeWsg(&bombadeetle->arrows[idx]);
+        }
+
+        for (int idx = 0; idx < ARRAY_SIZE(bombadeetleTiles); idx++)
+        {
+            freeWsg(&bombadeetle->background.tiles[idx]);
+        }
+
+        freeWsg(bombadeetle->shloogSprites);
+        freeWsg(bombadeetle->goal);
+        freeWsg(bombadeetle->bombadeetleSprites);
+        freeWsg(bombadeetle->walls);
+        freeWsg(bombadeetle->acursor);
+        freeWsg(bombadeetle->cursor);
+        freeWsg(bombadeetle->teleporterSprites);
+        freeWsg(bombadeetle->arrows);
+        freeWsg(bombadeetle->background.tiles);
+        freeWsg(bombadeetle->goalSmallText);
+        freeWsg(&bombadeetle->pausedBackground);
+
+        freeWsg(&bombadeetle->noMoreIcon);
+
+        freeWsg(&bombadeetle->mainSelect);
+        freeWsg(&bombadeetle->backgroundTile);
+        freeWsg(&bombadeetle->mainTitle);
+        freeWsg(&bombadeetle->mainOptions);
+
+        freeWsg(&bombadeetle->stageSelect);
+        freeWsg(&bombadeetle->stageSelectButton);
+        freeWsg(&bombadeetle->stageActiveSelectButton);
+        freeWsg(&bombadeetle->genericBackground);
+        freeWsg(&bombadeetle->unsuccessful);
+        freeWsg(&bombadeetle->successTitle);
+        freeWsg(&bombadeetle->finalTitle);
+        freeWsg(&bombadeetle->completeTitle);
+        freeWsg(&bombadeetle->popupBackground);
+        freeWsg(&bombadeetle->levelNameBackground);
+        freeWsg(&bombadeetle->tools);
+        freeWsg(&bombadeetle->collisionSprite);
+        freeWsg(&bombadeetle->holeSprite);
+
+        heap_caps_free(bombadeetle->bombadeetles);
+        heap_caps_free(bombadeetle->shloogs);
+    }
+    else
     {
-        freeWsg(&bombadeetle->goal[idx]);
+        bombadeetleSwadgeMenuUnload();
     }
-
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleBombadeetleSprite); idx++)
-    {
-        freeWsg(&bombadeetle->bombadeetleSprites[idx]);
-    }
-
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleWall); idx++)
-    {
-        freeWsg(&bombadeetle->walls[idx]);
-    }
-
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleActiveCursor); idx++)
-    {
-        freeWsg(&bombadeetle->acursor[idx]);
-    }
-
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleCursor); idx++)
-    {
-        freeWsg(&bombadeetle->cursor[idx]);
-    }
-
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleTeleporter); idx++)
-    {
-        freeWsg(&bombadeetle->teleporterSprites[idx]);
-    }
-
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleArrows); idx++)
-    {
-        freeWsg(&bombadeetle->arrows[idx]);
-    }
-
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleTiles); idx++)
-    {
-        freeWsg(&bombadeetle->background.tiles[idx]);
-    }
-
-    for (int idx = 0; idx < ARRAY_SIZE(bombadeetleInstructions); idx++)
-    {
-        freeWsg(&bombadeetle->instructionsPages[idx]);
-    }
-
-    freeWsg(bombadeetle->shloogSprites);
-    freeWsg(bombadeetle->goal);
-    freeWsg(bombadeetle->bombadeetleSprites);
-    freeWsg(bombadeetle->walls);
-    freeWsg(bombadeetle->acursor);
-    freeWsg(bombadeetle->cursor);
-    freeWsg(bombadeetle->teleporterSprites);
-    freeWsg(bombadeetle->arrows);
-    freeWsg(bombadeetle->background.tiles);
-    freeWsg(bombadeetle->instructionsPages);
-    freeWsg(&bombadeetle->pausedBackground);
-
-    freeWsg(&bombadeetle->noMoreIcon);
-
-    freeWsg(&bombadeetle->mainSelect);
-    freeWsg(&bombadeetle->backgroundTile);
-    freeWsg(&bombadeetle->mainTitle);
-    freeWsg(&bombadeetle->mainOptions);
-
-    freeWsg(&bombadeetle->stageSelect);
-    freeWsg(&bombadeetle->stageSelectButton);
-    freeWsg(&bombadeetle->stageActiveSelectButton);
-    freeWsg(&bombadeetle->genericBackground);
-    freeWsg(&bombadeetle->unsuccessful);
-    freeWsg(&bombadeetle->success);
-    freeWsg(&bombadeetle->levelNameBackground);
-    freeWsg(&bombadeetle->tools);
-    freeWsg(&bombadeetle->collisionSprite);
-    freeWsg(&bombadeetle->holeSprite);
-
-    heap_caps_free(bombadeetle->bombadeetles);
-    heap_caps_free(bombadeetle->shloogs);
 
     heap_caps_free(bombadeetle);
 }
