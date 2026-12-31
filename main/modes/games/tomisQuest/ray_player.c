@@ -60,6 +60,7 @@ bool initializePlayer(ray_t* ray)
         // Set initial health
         ray->p.maxHealth = GAME_START_HEALTH;
         ray->p.health    = GAME_START_HEALTH;
+        enableLowHealthLeds(ray, false);
 
         // Uncomment to start with all items for testing
         // ray->p.i.haveEwiOfTime       = true;
@@ -990,6 +991,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
                         {
                             ray->p.maxHealth++;
                             ray->p.health = ray->p.maxHealth;
+                            enableLowHealthLeds(ray, false);
                             break;
                         }
                         default:

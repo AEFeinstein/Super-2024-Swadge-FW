@@ -184,7 +184,7 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
                 if (0 == ray->cutscene->lines.length)
                 {
                     // Zero lines indicates the cutscene name matched, but has already been viewed
-                    sceneStarted = true;
+                    sceneStarted      = true;
                     ray->cutsceneDone = true;
                     break;
                 }
