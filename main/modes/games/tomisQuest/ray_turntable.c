@@ -94,11 +94,11 @@ static void rayTurntableExit(ray_t* ray, bool success)
         ray->ts.bgmOriginalTempo = 0;
     }
 
+    raySwitchToScreen(RAY_GAME);
     if (success)
     {
         executeScriptEvent(ray, ray->ts.turntableScript, getTexByType(ray, OBJ_SCENERY_TURNTABLE));
     }
-    raySwitchToScreen(RAY_GAME);
 }
 
 /**

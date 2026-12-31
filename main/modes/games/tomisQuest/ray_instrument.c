@@ -525,9 +525,6 @@ static void songOver(void)
         trophyUpdate(&rayMode.trophyData->list[4], 1, true);
     }
 
-    // Check for scripts
-    checkScriptSong(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY), played, false, NULL);
-
     // If this is the tutorial
     if (ray->instrumentTutorial)
     {
@@ -539,6 +536,9 @@ static void songOver(void)
         // For non-tutorial, switch back to the game
         raySwitchToScreen(RAY_GAME);
     }
+
+    // Check for scripts. This may initiate a cutscene
+    checkScriptSong(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY), played, false, NULL);
 
     ray->instrumentSongPlaying = false;
 }
