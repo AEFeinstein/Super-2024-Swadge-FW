@@ -644,7 +644,7 @@ void checkRayCollisions(ray_t* ray)
                         dmg = 1;
 
                         // If the shield is active
-                        if (ray->ps.shieldTimerUs)
+                        if (ray->ps.shieldTimerUs > 0)
                         {
                             if (ray->ps.shieldZone == (bullet->c.type - OBJ_BULLET_SHIELD_0))
                             {
