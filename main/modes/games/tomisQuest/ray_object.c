@@ -745,7 +745,13 @@ void checkRayCollisions(ray_t* ray)
             // Touch the item
             rayPlayerTouchItem(ray, item, ray->p.mapId);
             // Check scripts
-            checkScriptGet(ray, item->id, item->sprite);
+            if (checkScriptGet(ray, item->id, item->sprite) && !nodeInList(&ray->items, currentNode))
+            {
+                // Script executed and the node was removed from the list
+                // It is no longer safe to iterate, and we don't have to worry about removing the node
+                // More checks can happen next frame
+                break;
+            }
 
             // Mark this item for removal
             toRemove = currentNode;
@@ -855,9 +861,6 @@ void checkRayCollisions(ray_t* ray)
     currentNode = ray->scenery.first;
     while (currentNode != NULL)
     {
-        // Save this now to allow list iteration if the node is removed by a script
-        node_t* nextNode = currentNode->next;
-
         // Get a pointer from the linked list
         rayObjCommon_t* scenery = ((rayObjCommon_t*)currentNode->val);
         rectangle_t sceneryBB   = rayGetObjBB(scenery);
@@ -865,7 +868,13 @@ void checkRayCollisions(ray_t* ray)
         // Check if the player touches scenery
         if (objectsIntersect(&player, scenery))
         {
-            checkScriptTouch(ray, scenery->id, scenery->sprite);
+            if (checkScriptTouch(ray, scenery->id, scenery->sprite) && !nodeInList(&ray->scenery, currentNode))
+            {
+                // Script executed and the node was removed from the list
+                // It is no longer safe to iterate
+                // More checks can happen next frame
+                return;
+            }
         }
 
         // Iterate through all bullets
@@ -913,63 +922,51 @@ void checkRayCollisions(ray_t* ray)
                         }
 
                         // Scenery was shot
-                        checkScriptShootObjs(ray, scenery->id, scenery->sprite);
-
-                        // Check if the current node was removed
-                        if (!nodeInList(&ray->scenery, currentNode))
+                        if (checkScriptShootObjs(ray, scenery->id, scenery->sprite)
+                            && !nodeInList(&ray->scenery, currentNode))
                         {
-                            // Node was removed by script
-                            currentNode = NULL;
-                            scenery     = NULL;
-                            // Stop checking bullets against removed scenery
-                            break;
+                            // Script executed and the node was removed from the list
+                            // It is no longer safe to iterate
+                            // More checks can happen next frame
+                            return;
                         }
                     }
                 }
             }
         }
 
-        if (NULL != scenery)
+        // If a sword is being swung
+        if ((ray->ps.swordActive > 0) &&
+            // and this scenery hasn't been hit with this slash yet
+            (scenery->swordSwingId != ray->ps.swordSwingId) &&
+            // and the sword touches scenery
+            (rectLineIntersection(rayGetObjBB(scenery), sword, NULL)))
         {
-            // If a sword is being swung
-            if (ray->ps.swordActive > 0)
+            // Save the ID to not double-hit
+            scenery->swordSwingId = ray->ps.swordSwingId;
+
+            // Hitting a crystal gets a jingle
+            if (OBJ_SCENERY_CRYSTAL == scenery->type)
             {
-                // If this scenery hasn't been hit with this slash yet
-                if (scenery->swordSwingId != ray->ps.swordSwingId)
+                globalMidiPlayerPlaySong(&ray->sfx_gem_hit, MIDI_SFX);
+            }
+
+            // Swords don't affect statues
+            if (OBJ_SCENERY_STATUE != scenery->type)
+            {
+                // Check scripts
+                if (checkScriptShootObjs(ray, scenery->id, scenery->sprite) && !nodeInList(&ray->scenery, currentNode))
                 {
-                    // Check if the sword touches scenery
-                    if (rectLineIntersection(rayGetObjBB(scenery), sword, NULL))
-                    {
-                        // Save the ID to not double-hit
-                        scenery->swordSwingId = ray->ps.swordSwingId;
-
-                        // Hitting a crystal gets a jingle
-                        if (OBJ_SCENERY_CRYSTAL == scenery->type)
-                        {
-                            globalMidiPlayerPlaySong(&ray->sfx_gem_hit, MIDI_SFX);
-                        }
-
-                        // Swords don't affect statues
-                        if (OBJ_SCENERY_STATUE != scenery->type)
-                        {
-                            // Check scripts
-                            checkScriptShootObjs(ray, scenery->id, scenery->sprite);
-
-                            // Check if the current node was removed
-                            if (!nodeInList(&ray->scenery, currentNode))
-                            {
-                                // Node was removed by script
-                                currentNode = NULL;
-                                scenery     = NULL;
-                            }
-                        }
-                    }
+                    // Script executed and the node was removed from the list
+                    // It is no longer safe to iterate
+                    // More checks can happen next frame
+                    return;
                 }
             }
         }
 
-        // Iterate to the next node safely
-        currentNode = nextNode;
+        // Iterate to the next node
+        currentNode = currentNode->next;
     }
 }
 
