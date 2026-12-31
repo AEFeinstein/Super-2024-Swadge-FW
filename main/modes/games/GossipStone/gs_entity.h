@@ -28,6 +28,8 @@ typedef enum
     GS_HILL_DATA,
     GS_WIND_DATA,
     GS_SNOW_DATA,
+    GS_PULPIT_DATA,
+    GS_BEAN_DATA,
 } gs_dataType_t;
 
 //==============================================================================
@@ -127,8 +129,22 @@ typedef struct // child class
     int32_t rotateDeg;
     int16_t angVel; // angular velocity
     gs_entity_t* flame;
-    int32_t fuel; // Remaining fuel.
+    int16_t fuel; // Remaining fuel.
+    uint32_t fuelUseRemainder;
 } gs_gossipStone_t;
+
+typedef struct
+{
+    bool activated;
+    bool secondBeanPending;
+    uint32_t secondBeanDelayUs;
+} gs_pulpit_t;
+
+typedef struct
+{
+    gs_physics_t physics;
+    bool leftGossipStone;
+} gs_bean_t;
 
 typedef struct
 {
@@ -202,7 +218,7 @@ void gs_updateGossip(gs_entity_t* self);
 void gs_recordProgress(gs_entity_t* self);
 void gs_drawGossip(gs_entity_t* self);
 void gs_drawFlame(gs_entity_t* self);
-void gs_updatePhysicsObject(gs_entity_t* self);
+bool gs_updatePhysicsObject(gs_entity_t* self);
 void gs_generateMoonTilemap(gs_entity_t* self);
 void gs_clearMoonTilemap(gs_entity_t* self);
 void gs_drawTileMap(gs_entity_t* self);

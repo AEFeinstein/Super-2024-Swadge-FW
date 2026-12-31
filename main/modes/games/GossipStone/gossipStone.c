@@ -443,6 +443,7 @@ static void gs_initializeGame(void)
     gsData->gravity                     = 100;
     gsData->bounceNumerator             = 2;
     gsData->bounceDenominator           = 4;
+    gsData->fuel                        = 30000;
     gossipStone->colliderType           = GS_CIRCLE;
     gossipStone->collider.circle.radius = 20 << DECIMAL_BITS;
 
@@ -613,6 +614,7 @@ void gs_submodeStateExit(void)
             case GS_RAIN_ASSET:
             case GS_SUN_ASSET:
             case GS_PULPIT_ASSET:
+            case GS_BEAN_ASSET:
             {
                 gs_freeAsset(&gameData->assets[curEntity->assetIndex]);
                 remove = true;
@@ -972,6 +974,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
                                                 (123 * 64 + 32 - TILE_FIELD_HEIGHT * 32) * (1 << DECIMAL_BITS)},
                                         gameData);
             sun->drawFunction = gs_drawAssetZoomable;
+            gs_loadAsset(BEAN_DITHERED_WSG, 1, &gameData->assets[GS_BEAN_ASSET]);
             // temp
             //((gs_gossipStone_t*)gameData->entityManager.gossipStone->data)->gravity = 100;
             break;
