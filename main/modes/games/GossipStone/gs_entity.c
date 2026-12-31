@@ -1,6 +1,7 @@
 #include "gs_entity.h"
 #include "gs_utility.h"
 #include "gs_gossip.h"
+#include "mainMenu.h"
 #include "shapes.h"
 #include <linked_list.h>
 #include <limits.h>
@@ -8,6 +9,13 @@
 #include "nameList.h"
 #include <time.h>
 #include <sys/time.h>
+
+static vec_t gs_getAssetCenter(const gs_entity_t* entity);
+static gs_entity_t* gs_createBean(gs_entity_t* pulpit);
+static void gs_updateBean(gs_entity_t* self);
+static void gs_updatePulpit(gs_entity_t* self);
+static void gs_awardPulpitOnLanding(gs_entity_t* gossipStone);
+static void gs_updateFuelLeds(const gs_gossipStone_t* gsData, uint32_t clock);
 
 static void gs_drawAttendeeMiseryScoreTable(const char* title, const gs_attendeeMiseryScore_t scores[], bool negative);
 
@@ -412,7 +420,7 @@ void gs_drawFlame(gs_entity_t* self)
         (1 + (self->currentAnimationFrame >> 1)) << self->gameData->entityManager.zoom, c554);
 }
 
-void gs_updatePhysicsObject(gs_entity_t* self)
+bool gs_updatePhysicsObject(gs_entity_t* self)
 {
     gs_physics_t* pData = (gs_physics_t*)self->data;
 
@@ -427,8 +435,9 @@ void gs_updatePhysicsObject(gs_entity_t* self)
         gs_collisionCheck(self->gameData->entityManager.tilemap, self, &hitInfo);
         if (hitInfo.hit == false)
         {
-            return;
+            return false;
         }
+        bool landed = hitInfo.normal.y < 0 && pData->vel.y >= 0;
         self->pos = mulVec2d(hitInfo.normal, self->collider.circle.radius);
         self->pos.x /= 256;
         self->pos.y /= 256;
@@ -441,7 +450,9 @@ void gs_updatePhysicsObject(gs_entity_t* self)
                                                                      16384)),
                                        pData->bounceNumerator),
                               pData->bounceDenominator);
+        return landed;
     }
+    return false;
 }
 
 void gs_generateMoonTilemap(gs_entity_t* self)
@@ -828,7 +839,20 @@ void gs_generateMoonTilemap(gs_entity_t* self)
                                             (vec_t){(pos.x * 64 + 32 - TILE_FIELD_WIDTH * 32) * (1 << DECIMAL_BITS),
                                                     ((pos.y-1) * 64 + 35 - TILE_FIELD_HEIGHT * 32) * (1 << DECIMAL_BITS)},
                                             self->gameData);
-                pulpit->drawFunction = gs_drawAssetZoomable;
+                if (pulpit == NULL)
+                {
+                    return;
+                }
+                pulpit->data = heap_caps_calloc(1, sizeof(gs_pulpit_t), MALLOC_CAP_SPIRAM);
+                if (pulpit->data == NULL)
+                {
+                    pulpit->destroyFlag = true;
+                    switchToSwadgeMode(&mainMenuMode);
+                    return;
+                }
+                pulpit->dataType      = GS_PULPIT_DATA;
+                pulpit->drawFunction  = gs_drawAssetZoomable;
+                pulpit->updateFunction = gs_updatePulpit;
             }
             else if (tileType == GS_WALL_FORE)
             {
@@ -987,6 +1011,201 @@ void gs_collisionCheck(gs_entity_t* tilemap, gs_entity_t* ent, gs_hitInfo_t* hit
     }
 }
 
+static vec_t gs_getAssetCenter(const gs_entity_t* entity)
+{
+    const gs_asset_t* asset = &entity->gameData->assets[entity->assetIndex];
+    const wsg_t* frame      = &asset->frames[entity->currentAnimationFrame];
+    return (vec_t){
+        entity->pos.x - ((int32_t)asset->originX << DECIMAL_BITS) + ((int32_t)frame->w << (DECIMAL_BITS - 1)),
+        entity->pos.y - ((int32_t)asset->originY << DECIMAL_BITS) + ((int32_t)frame->h << (DECIMAL_BITS - 1)),
+    };
+}
+
+static void gs_addFuel(gs_gossipStone_t* gsData, int32_t amount)
+{
+    int32_t fuel = gsData->fuel + amount;
+    gsData->fuel = (int16_t)MIN(fuel, 30000);
+}
+
+static void gs_updateFuelLeds(const gs_gossipStone_t* gsData, uint32_t clock)
+{
+    const int32_t ledChunk      = 10000;
+    int32_t fuel                = CLAMP(gsData->fuel, 0, 30000);
+    int32_t colorStyle          = MIN(fuel / 10000, 2);
+    int32_t stageFuel           = (fuel - colorStyle * 10000) * 6;
+    led_t leds[CONFIG_NUM_LEDS] = {0};
+
+    for (uint8_t i = 0; i < 6; i++)
+    {
+        int32_t ledFuel = stageFuel - i * ledChunk;
+        if (ledFuel >= ledChunk)
+        {
+            leds[i].r = colorStyle == 2 ? 0 : 255;
+            leds[i].g = colorStyle == 0 ? 0 : 255;
+        }
+        else if (ledFuel < 0)
+        {
+            leds[i].r = colorStyle == 0 ? 0 : 255;
+            leds[i].g = colorStyle == 2 ? 255 : 0;
+        }
+        else
+        {
+            switch (colorStyle)
+            {
+                case 0:
+                    leds[i].r = (ledFuel * 255) / ledChunk;
+                    break;
+                case 1:
+                    leds[i].r = 255;
+                    leds[i].g = (ledFuel * 255) / ledChunk;
+                    break;
+                default:
+                    leds[i].r = 255 - (ledFuel * 255) / ledChunk;
+                    leds[i].g = 255;
+                    break;
+            }
+        }
+    }
+
+    if ((clock / 30) % 2 == 0)
+    {
+        for (uint8_t i = 6; i < 14; i++)
+        {
+            leds[i].r = 255;
+        }
+    }
+
+    setLeds(leds, CONFIG_NUM_LEDS);
+}
+
+static gs_entity_t* gs_createBean(gs_entity_t* pulpit)
+{
+    gs_gameData_t* gameData = pulpit->gameData;
+    gs_asset_t* beanAsset   = &gameData->assets[GS_BEAN_ASSET];
+    const wsg_t* beanFrame  = &beanAsset->frames[0];
+    vec_t pulpitCenter      = gs_getAssetCenter(pulpit);
+    vec_t beanPos           = {
+        pulpitCenter.x - ((int32_t)beanFrame->w << (DECIMAL_BITS - 1)) + ((int32_t)beanAsset->originX << DECIMAL_BITS),
+        pulpitCenter.y - (32 << DECIMAL_BITS) - ((int32_t)beanFrame->h << (DECIMAL_BITS - 1))
+            + ((int32_t)beanAsset->originY << DECIMAL_BITS),
+    };
+
+    gs_entity_t* bean = gs_createEntityBefore(gameData->entityManager.gossipStoneNode->next,
+                                               &gameData->entityManager, 1, GS_NO_ANIMATION, true, GS_BEAN_ASSET, 1,
+                                               beanPos, gameData);
+    if (bean == NULL)
+    {
+        return NULL;
+    }
+
+    gs_bean_t* beanData = heap_caps_calloc(1, sizeof(gs_bean_t), MALLOC_CAP_SPIRAM);
+    if (beanData == NULL)
+    {
+        bean->destroyFlag = true;
+        switchToSwadgeMode(&mainMenuMode);
+        return NULL;
+    }
+
+    beanData->physics.vel               = rotateVec2d((vec_t){0, 10000}, gs_randomInt(0,180));
+    beanData->physics.bounceNumerator   = 1;
+    beanData->physics.bounceDenominator = 1;
+    beanData->physics.gravity          = 0;
+    bean->data                          = beanData;
+    bean->dataType                      = GS_BEAN_DATA;
+    bean->updateFunction                = gs_updateBean;
+    bean->drawFunction                  = gs_drawAssetZoomable;
+    bean->colliderType                  = GS_CIRCLE;
+    bean->collider.circle.radius = 14 << DECIMAL_BITS;
+    return bean;
+}
+
+static void gs_updateBean(gs_entity_t* self)
+{
+    gs_bean_t* beanData = (gs_bean_t*)self->data;
+    beanData->physics.vel.x = beanData->physics.vel.x * 39 / 40;
+    beanData->physics.vel.y = beanData->physics.vel.y * 39 / 40;
+    gs_updatePhysicsObject(self);
+
+    gs_entity_t* gossipStone = self->gameData->entityManager.gossipStone;
+    int64_t dx               = (int64_t)self->pos.x - gossipStone->pos.x;
+    int64_t dy               = (int64_t)self->pos.y - gossipStone->pos.y;
+    int64_t pickupRadius     = self->collider.circle.radius + gossipStone->collider.circle.radius;
+    bool overlapping         = dx * dx + dy * dy <= pickupRadius * pickupRadius;
+    if (!beanData->leftGossipStone)
+    {
+        beanData->leftGossipStone = !overlapping;
+    }
+    else if (overlapping)
+    {
+        gs_addFuel((gs_gossipStone_t*)gossipStone->data, 7500);
+        self->destroyFlag = true;
+    }
+}
+
+static void gs_updatePulpit(gs_entity_t* self)
+{
+    gs_pulpit_t* pulpitData = (gs_pulpit_t*)self->data;
+    if (!pulpitData->secondBeanPending)
+    {
+        return;
+    }
+
+    uint32_t elapsedUs = self->gameData->elapsedUs;
+    if (elapsedUs < pulpitData->secondBeanDelayUs)
+    {
+        pulpitData->secondBeanDelayUs -= elapsedUs;
+        return;
+    }
+
+    pulpitData->secondBeanPending = false;
+    gs_createBean(self);
+}
+
+static void gs_awardPulpitOnLanding(gs_entity_t* gossipStone)
+{
+    const int64_t proximity   = (int64_t)64 << DECIMAL_BITS;
+    const int64_t proximitySq = proximity * proximity;
+    gs_entity_t* nearestPulpit = NULL;
+    int64_t nearestDistanceSq  = proximitySq + 1;
+    node_t* curNode            = gossipStone->gameData->entityManager.entities->first;
+    while (curNode != NULL)
+    {
+        gs_entity_t* pulpit = (gs_entity_t*)curNode->val;
+        if (pulpit->assetIndex == GS_PULPIT_ASSET)
+        {
+            vec_t center = gs_getAssetCenter(pulpit);
+            int64_t dx   = (int64_t)gossipStone->pos.x - center.x;
+            int64_t dy   = (int64_t)gossipStone->pos.y - center.y;
+            int64_t distanceSq = dx * dx + dy * dy;
+            if (distanceSq < nearestDistanceSq)
+            {
+                nearestPulpit     = pulpit;
+                nearestDistanceSq = distanceSq;
+            }
+        }
+        curNode = curNode->next;
+    }
+
+    if (nearestPulpit == NULL || nearestDistanceSq > proximitySq)
+    {
+        return;
+    }
+
+    gs_pulpit_t* pulpitData = (gs_pulpit_t*)nearestPulpit->data;
+    if (pulpitData->activated)
+    {
+        return;
+    }
+
+    pulpitData->activated = true;
+    gs_addFuel((gs_gossipStone_t*)gossipStone->data, 15000);
+    if (gs_createBean(nearestPulpit) != NULL)
+    {
+        pulpitData->secondBeanPending = true;
+        pulpitData->secondBeanDelayUs = 250000;
+    }
+}
+
 void gs_updateGossipStone(gs_entity_t* self)
 {
     gs_gossipStone_t* gsData = (gs_gossipStone_t*)self->data;
@@ -1013,16 +1232,30 @@ void gs_updateGossipStone(gs_entity_t* self)
     fData->rotateDeg  = gsData->rotateDeg;
 
     // translational physics
-    fData->flameOn = self->gameData->touchState[1].touched && gsData->throttleEnabled;
+    int32_t thrust = 1024 - self->gameData->touchState[1].position;
+    fData->flameOn
+        = self->gameData->touchState[1].touched && gsData->throttleEnabled && gsData->fuel > 0;
     if (fData->flameOn)
     {
         vec_t rocketForce = rotateVec2d((vec_t){0, 1 << DECIMAL_BITS}, (gsData->rotateDeg >> DECIMAL_BITS) + 180);
-        rocketForce
-            = mulVec2d(rocketForce, (1024 - self->gameData->touchState[1].position) * self->gameData->elapsedUs);
+        rocketForce = mulVec2d(rocketForce, thrust * self->gameData->elapsedUs);
         gsData->vel = addVec2d(gsData->vel, divVec2d(rocketForce, 10000000));
+
+        uint64_t fuelUsed = (uint64_t)thrust * self->gameData->elapsedUs + gsData->fuelUseRemainder;
+        gsData->fuelUseRemainder = fuelUsed % 3000000;
+        int32_t fuelToUse        = (int32_t)(fuelUsed / 3000000);
+        gsData->fuel = fuelToUse >= gsData->fuel ? 0 : (int16_t)(gsData->fuel - fuelToUse);
     }
 
-    gs_updatePhysicsObject(self);
+    if (gs_updatePhysicsObject(self))
+    {
+        gs_awardPulpitOnLanding(self);
+    }
+
+    if (gsData->rcsEnabled)
+    {
+        gs_updateFuelLeds(gsData, self->gameData->clock);
+    }
 
     gsData->flame->pos = self->pos;
 

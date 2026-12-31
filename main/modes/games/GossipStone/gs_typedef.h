@@ -56,6 +56,7 @@ typedef enum __attribute__((packed))
     GS_RAIN_ASSET,
     GS_SUN_ASSET,
     GS_PULPIT_ASSET,
+    GS_BEAN_ASSET,
     GS_NO_ASSET, // Keep this one at the end of the enum. Used for entities with no wsgs.
 } gs_assetIdx_t;
 
