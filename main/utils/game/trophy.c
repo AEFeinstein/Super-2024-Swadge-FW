@@ -1389,7 +1389,7 @@ static void _genPlat(const char* modeName)
              platStrings[1]);
     snprintf(trophySystem.plat.description, sizeof(trophySystem.plat.description) - 1, "%s%s", platStrings[2],
              modeName);
-    trophySystem.plat.image      = MMX_TROPHY_WSG;
+    trophySystem.plat.image      = TRIHARD_TROPHY_WSG;
     trophySystem.plat.type       = TROPHY_TYPE_TRIGGER;
     trophySystem.plat.difficulty = TROPHY_DIFF_FINAL;
     trophySystem.plat.maxVal     = 1;
