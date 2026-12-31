@@ -22,7 +22,7 @@
 #define Y_OFFSET        30
 #define MARQUEE_Y       4
 #define DESC_BOX_MAX    96
-#define DESC_BOX_BORDER 2
+#define DESC_BOX_BORDER 5
 
 // Timers
 #define INPUT_DELAY  5000000
@@ -44,12 +44,12 @@ static const profile_t profileList[] = {
         .modes     = {"Fairy Collection", "Gotta Go!", "Profiles"},
         .modeRoles = {"Primary Dev", "Dev, Artist", "Dev"},
         .hobbies   = {"Writing", "Cosplay", "Game Dev", "Cars"},
-        .desc   = "The man with too many plans for swadge that are all just slightly too insane",
-        .quote  = "'Two possibilities exist: either we are alone in the Universe or we are not. Both are equally "
-                  "terrifying.' - Arthur C. Clark",
-        .song   = "I Sat By the Ocean - Queens of the Stone Age",
-        .sMedia = "Insta: @condenseroverflow",
-        .bgCol  = c121,
+        .desc      = "The man with too many plans for swadge that are all just slightly too insane",
+        .quote     = "'Two possibilities exist: either we are alone in the Universe or we are not. Both are equally "
+                     "terrifying.' - Arthur C. Clark",
+        .song      = "I Sat By the Ocean - Queens of the Stone Age",
+        .sMedia    = "Insta: @condenseroverflow",
+        .bgCol     = c121,
         .textHighlight = c433,
         .textCol       = c454,
         .img[0]        = J_STINTZCUM_PROFILE_1_WSG,
@@ -290,12 +290,12 @@ static void pmMainLoop(int64_t elapsedUs)
         drawTextWordWrap(getSysFont(), profileList[pmd->selection].textCol, profileList[pmd->selection].desc, &xStart,
                          &yStart, TFT_WIDTH - X_PADDING, yEnd);
         drawRect(X_PADDING - DESC_BOX_BORDER, height - DESC_BOX_BORDER, TFT_WIDTH - (X_PADDING - DESC_BOX_BORDER),
-                 yStart + DESC_BOX_BORDER + getSysFont()->height + 2, profileList[pmd->selection].textCol);
+                 yStart + DESC_BOX_BORDER + getSysFont()->height, profileList[pmd->selection].textCol);
         height = yStart + getSysFont()->height + Y_BUFFER;
     }
     height += Y_BUFFER;
 
-    // Modes Authored
+    // Work performed
     drawText(getSysFont(), profileList[pmd->selection].textHighlight, "Worked on:", X_PADDING, height);
     height += getSysFont()->height + Y_LINE_BUFFER;
     for (int i = 0; i < PM_NUM_MODES; i++)
@@ -377,17 +377,18 @@ static void pmMainLoop(int64_t elapsedUs)
     {
         drawWsgSimple(&pmd->imgs[pmd->selection * PM_NUM_IMAGES + PM_NUM_IMAGES - 1],
                       (TFT_WIDTH - pmd->imgs[pmd->selection * PM_NUM_IMAGES + PM_NUM_IMAGES - 1].w) / 2, height);
-        height += pmd->imgs[pmd->selection * PM_NUM_IMAGES + 3].h + Y_BUFFER;
     }
-    
-    // Additional padding
-    //height += TFT_HEIGHT / 2;
+
+    // Final buffer off the bottom
+    height += pmd->imgs[pmd->selection * PM_NUM_IMAGES + 3].h + Y_BUFFER * 2;
 
     // Marquee
     drawRectFilled(0, 0, TFT_WIDTH, getSysFont()->height + 2 * MARQUEE_Y, profileList[pmd->selection].bgCol);
     pmd->timer += elapsedUs;
     drawTextMarquee(getSysFont(), c000, marquee, -1, MARQUEE_Y - 1, TFT_WIDTH - 1, &pmd->timer);
     drawTextMarquee(getSysFont(), c555, marquee, 0, MARQUEE_Y, TFT_WIDTH, &pmd->timer);
+
+    int maxHeight = height + pmd->scroll;
 
     // Buttons
     buttonEvt_t evt;
@@ -424,10 +425,16 @@ static void pmMainLoop(int64_t elapsedUs)
             }
             else if (evt.button & PB_DOWN)
             {
-                pmd->scroll += SCROLL_AMOUNT;
-                if (pmd->scroll >= height)
+                if (maxHeight > TFT_HEIGHT)
                 {
-                    pmd->scroll = height;
+                    if (height - SCROLL_AMOUNT <= TFT_HEIGHT)
+                    {
+                        pmd->scroll += height - TFT_HEIGHT;
+                    }
+                    else
+                    {
+                        pmd->scroll += SCROLL_AMOUNT;
+                    }
                 }
             }
             else if (evt.button & PB_START || evt.button & PB_B || evt.button & PB_SELECT)
@@ -440,7 +447,7 @@ static void pmMainLoop(int64_t elapsedUs)
     // Auto Scroll
     if (pmd->timeSinceInput >= INPUT_DELAY)
     {
-        if (height < pmd->scroll)
+        if (height < TFT_HEIGHT)
         {
             if (pmd->timeSinceEnd >= END_DELAY)
             {
