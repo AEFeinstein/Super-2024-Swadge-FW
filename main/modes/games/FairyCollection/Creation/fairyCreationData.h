@@ -39,6 +39,7 @@ typedef struct
     wsg_t* cardImgs;
     wsg_t pointer;
     wsg_t arrows[2];
+    wsg_t background;
     int64_t timer;
     nameData_t* nd;
     bool drawArrows;

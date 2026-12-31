@@ -93,6 +93,7 @@ void fcInitCreation(fcCreationData_t* fcdd, savedProfile_t* sp)
     loadWsg(FC_HAND_OPEN_WSG, &fcdd->pointer, true);
     loadWsg(FC_ORNAMENTAL_ARROW_0_WSG, &fcdd->arrows[0], true);
     loadWsg(FC_ORNAMENTAL_ARROW_2_WSG, &fcdd->arrows[1], true);
+    loadWsg(BG_TEST_WSG, &fcdd->background, true);
 
     // Get system vars
     structToArray(fcdd);
@@ -113,6 +114,7 @@ void fcInitCreation(fcCreationData_t* fcdd, savedProfile_t* sp)
 
 void fcDeInitCreation(fcCreationData_t* fcdd)
 {
+    freeWsg(&fcdd->background);
     freeWsg(&fcdd->arrows[0]);
     freeWsg(&fcdd->arrows[1]);
     freeWsg(&fcdd->pointer);
@@ -507,7 +509,9 @@ static int menu2DNavigate(buttonEvt_t* evt, int selection, int colLim, int maxVa
 
 static void drawFairyCreator(fcCreationData_t* fcdd, font_t* font, int64_t elapsedUs)
 {
-    fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c223);
+    //fillDisplayArea(0, 0, TFT_WIDTH, TFT_HEIGHT, c223);
+    drawWsgSimple(&fcdd->background, 0, 0);
+    
     // Draw Left tabs
     for (int idx = 0; idx < FAIRY_JAR_OPTS; idx++)
     {
