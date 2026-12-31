@@ -131,6 +131,8 @@ typedef struct // child class
     gs_entity_t* flame;
     int16_t fuel; // Remaining fuel.
     uint32_t fuelUseRemainder;
+    int8_t shieldHealth;
+    gs_entity_t* shield;
 } gs_gossipStone_t;
 
 typedef struct
@@ -259,3 +261,4 @@ void gs_drawRain(gs_entity_t* self);
 void gs_updateSnow(gs_entity_t* self);
 void gs_drawSnow(gs_entity_t* self);
 void gs_drawScorePage(gs_entity_t* self);
+void gs_drawShield(gs_entity_t* self);
