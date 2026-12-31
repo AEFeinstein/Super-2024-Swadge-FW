@@ -39,6 +39,14 @@
 // Standard defines
 #define DEFAULT_MILESTONE 25
 
+// Colors. Theme depending on swadge theme
+#define BG_COLOR          c000
+#define TEXT_BOX_COLOR    c012
+#define PICTURE_BOX_COLOR c023
+#define DESC_TEXT_COLOR   c045
+#define TEXT_COLOR        c054
+#define CHECK_COLOR       c050
+
 // Visuals
 #define BANNER_HEIGHT           48
 #define BANNER_MAX_ICON_DIM     36
@@ -666,7 +674,7 @@ void trophyDrawListInit(trophyListDisplayMode_t mode)
     trophySystem.tdl.mode = mode;
 
     // Colors
-    trophyDrawListColors(c000, c012, c023, c045, c054, c050);
+    trophyDrawListColors(BG_COLOR, TEXT_BOX_COLOR, PICTURE_BOX_COLOR, DESC_TEXT_COLOR, TEXT_COLOR, CHECK_COLOR);
 
     // Load all the WSGs
     trophySystem.tdl.images = heap_caps_calloc(trophySystem.data->length, sizeof(wsg_t), MALLOC_CAP_8BIT);
@@ -762,16 +770,23 @@ void trophyDrawList(font_t* fnt, int yOffset)
         }
     }
 
+    int numHidden = 0;
+
     // All others
     for (int idx = 0; idx < trophySystem.data->length; idx++)
     {
+        trophyDataWrapper_t tw = {};
+        _load(&tw, &trophySystem.data->list[idx]);
+        if (trophySystem.data->list[idx].hidden && trophySystem.data->list[idx].maxVal > tw.currentVal)
+        {
+            // There's hidden trophies!
+            numHidden++;
+        }
         switch (tdl->mode)
         {
             case TROPHY_DISPLAY_ALL:
             {
                 // If hidden and not unlocked, skip
-                trophyDataWrapper_t tw = {};
-                _load(&tw, &trophySystem.data->list[idx]);
                 if (!trophySystem.data->list[idx].hidden || (trophySystem.data->list[idx].maxVal <= tw.currentVal))
                 {
                     _drawTrophyListItem(&trophySystem.data->list[idx], -yOffset + cumulativeHeight, tdl->heights[idx],
@@ -783,8 +798,6 @@ void trophyDrawList(font_t* fnt, int yOffset)
             case TROPHY_DISPLAY_UNLOCKED:
             {
                 // If hidden and not unlocked or just not unlocked, skip
-                trophyDataWrapper_t tw = {};
-                _load(&tw, &trophySystem.data->list[idx]);
                 if (trophySystem.data->list[idx].maxVal <= tw.currentVal)
                 {
                     _drawTrophyListItem(&trophySystem.data->list[idx], -yOffset + cumulativeHeight, tdl->heights[idx],
@@ -795,9 +808,7 @@ void trophyDrawList(font_t* fnt, int yOffset)
             }
             case TROPHY_DISPLAY_LOCKED:
             {
-                // If hidden and unlocked, skip
-                trophyDataWrapper_t tw = {};
-                _load(&tw, &trophySystem.data->list[idx]);
+                // If hidden or unlocked, skip
                 if (!trophySystem.data->list[idx].hidden && trophySystem.data->list[idx].maxVal > tw.currentVal)
                 {
                     _drawTrophyListItem(&trophySystem.data->list[idx], -yOffset + cumulativeHeight, tdl->heights[idx],
@@ -814,6 +825,15 @@ void trophyDrawList(font_t* fnt, int yOffset)
             }
             break;
         }
+    }
+
+    // If there's hidden trophies, notify the player
+    if (numHidden > 0)
+    {
+        char buffer[48];
+        snprintf(buffer, sizeof(buffer), "%d hidden trophies left!", numHidden);
+        drawText(fnt, trophySystem.tdl.colorList[4], buffer, (TFT_WIDTH - textWidth(fnt, buffer)) / 2,
+                 cumulativeHeight + 6 - yOffset);
     }
 }
 
