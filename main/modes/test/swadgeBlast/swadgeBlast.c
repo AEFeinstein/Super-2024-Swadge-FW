@@ -245,7 +245,6 @@ static void deleteSwadgePassData(void)
     {
         // Get the key and increment the count
         const char* key = (const char*)keyNode->val;
-        spCount++;
 
         eraseNamespaceNvsKey(NS_SP, key);
 

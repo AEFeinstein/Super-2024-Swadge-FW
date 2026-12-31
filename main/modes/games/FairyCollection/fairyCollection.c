@@ -103,24 +103,24 @@ const trophyData_t fcTrophies[] = {
     },
     {
         .title       = "Red Team's Score",
-        .description = "Shred the Competition",
-        .image       = NO_IMAGE_SET, // FIXME: Replace art
+        .description = "Quiet confidence!",
+        .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_PROGRESS,
         .difficulty  = TROPHY_DIFF_EXTREME,
         .maxVal      = 15000,
     },
     {
         .title       = "Blue Team's Score",
-        .description = "Rhythm Rules",
-        .image       = NO_IMAGE_SET, // FIXME: Replace art
+        .description = "Be afraid, but do it anyway!",
+        .image       = NO_IMAGE_SET, 
         .type        = TROPHY_TYPE_PROGRESS,
         .difficulty  = TROPHY_DIFF_EXTREME,
         .maxVal      = 15000,
     },
     {
-        .title       = "Yellow Team's Score",
-        .description = "Number One, as Expected",
-        .image       = NO_IMAGE_SET, // FIXME: Replace art
+        .title       = "Green Team's Score",
+        .description = "HYAAAA!! HYUP! HAAA!",
+        .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_PROGRESS,
         .difficulty  = TROPHY_DIFF_EXTREME,
         .maxVal      = 15000,
@@ -164,7 +164,7 @@ typedef enum
     FC_TR_SAME,
     FC_TR_RED,
     FC_TR_BLUE,
-    FC_TR_YELLOW,
+    FC_TR_GREEN,
 } fcTrEnum_t;
 
 //==============================================================================
@@ -260,7 +260,7 @@ static void fcEnterMode(void)
     fcd->menu = initMenu(fcModeName, fcMenuCb);
     addSingleItemToMenu(fcd->menu, fcMenuText[0]);
     addSingleItemToMenu(fcd->menu, fcMenuText[1]);
-    addSingleItemToMenu(fcd->menu, fcMenuText[3]);
+    addSingleItemToMenu(fcd->menu, fcMenuText[2]);
     fcd->zr = initMenuZorldoRenderer(NULL, NULL);
 
     // Init team
@@ -495,9 +495,9 @@ static void loadFromSwadgePass(void)
                     team = FC_TR_BLUE;
                     break;
                 }
-                case FC_YELLOW:
+                case FC_GREEN:
                 {
-                    team = FC_TR_YELLOW;
+                    team = FC_TR_GREEN;
                     break;
                 }
                 default:
@@ -540,7 +540,7 @@ static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu
             fcInitSPField(fcd->fcspf, fcd->sps, settingVal, fcd->night);
             fcd->state = FC_SP;
         }
-        else if (label == fcMenuText[3])
+        else if (label == fcMenuText[2])
         {
             // Load proper backgrounds
             switchToSwadgeMode(&mainMenuMode);
@@ -595,9 +595,9 @@ static void updateLEDs(int64_t elapsedUs)
                             fcd->leds[idx].b = 128;
                             break;
                         }
-                        case FC_YELLOW:
+                        case FC_GREEN:
                         {
-                            fcd->leds[idx].r = 128;
+                            fcd->leds[idx].r = 0;
                             fcd->leds[idx].g = 128;
                             fcd->leds[idx].b = 0;
                             break;
@@ -641,9 +641,9 @@ static void updateLEDs(int64_t elapsedUs)
                         fcd->leds[idx].b = 128;
                         break;
                     }
-                    case FC_YELLOW:
+                    case FC_GREEN:
                     {
-                        fcd->leds[idx].r = 128;
+                        fcd->leds[idx].r = 0;
                         fcd->leds[idx].g = 128;
                         fcd->leds[idx].b = 0;
                         break;

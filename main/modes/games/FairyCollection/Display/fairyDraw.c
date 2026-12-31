@@ -256,10 +256,10 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd, int64_t elaps
             set       = true;
             break;
         }
-        case FC_YELLOW:
+        case FC_GREEN:
         {
-            colorBG   = c330;
-            colorText = c554;
+            colorBG   = c030;
+            colorText = c454;
             set       = true;
             break;
         }
@@ -295,10 +295,10 @@ void fcDrawFairyCard(drawFairy_t* f, font_t* font, nameData_t* nd, int64_t elaps
                 snprintf(buffer, sizeof(buffer) - 1, "Red");
                 break;
             }
-            case FC_YELLOW:
+            case FC_GREEN:
             default:
             {
-                snprintf(buffer, sizeof(buffer) - 1, "Yellow");
+                snprintf(buffer, sizeof(buffer) - 1, "Green");
                 break;
             }
         }

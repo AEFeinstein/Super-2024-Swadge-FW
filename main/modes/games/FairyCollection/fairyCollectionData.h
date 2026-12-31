@@ -95,7 +95,7 @@ typedef enum
     FC_UNSET,
     FC_BLUE,
     FC_RED,
-    FC_YELLOW,
+    FC_GREEN,
     // FC_NONE // Count + unset
 } fcTeams_t;
 
