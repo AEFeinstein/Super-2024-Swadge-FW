@@ -381,14 +381,15 @@ typedef enum
 
 typedef enum
 {
-    LULLABY               = 0, ///< Doria's Lullaby
-    SAINTS                = 1, ///< When the Saints Go Marching In
-    _34518                = 2, ///< 34518
-    FLINTSTONES           = 3, ///< Meet the Flintstones
-    HOT_CROSS_BUNS        = 4, ///< Hot Cross Buns
-    RING_AROUND_THE_ROSIE = 5, ///< Ring Around the Rosie
-    SHAVE_AND_A_HAIRCUT   = 6, ///< Shave and a Haircut
-    ZELDAS_LULLABY        = 7, ///< Zelda's Lullaby
+    LULLABY               = 0,    ///< Doria's Lullaby
+    SAINTS                = 1,    ///< When the Saints Go Marching In
+    _34518                = 2,    ///< 34518
+    FLINTSTONES           = 3,    ///< Meet the Flintstones
+    HOT_CROSS_BUNS        = 4,    ///< Hot Cross Buns
+    RING_AROUND_THE_ROSIE = 5,    ///< Ring Around the Rosie
+    SHAVE_AND_A_HAIRCUT   = 6,    ///< Shave and a Haircut
+    ZELDAS_LULLABY        = 7,    ///< Zelda's Lullaby
+    NO_SONG               = 0xFF, ///< No song. Zero was taken...
 } songType_t;
 
 typedef enum
@@ -991,6 +992,7 @@ typedef struct rayGame
     uint32_t instrumentAutoPlayIdx;   ///< The index of the note in the song being auto-played
     rayInstrumentState_t is;          ///< The instrument state
     bool instrumentSongPlaying;       ///< True if a song is being played after instrument input
+    songType_t songEffect;            ///< A song to take effect
 
     synthOscillator_t lOsc;            ///< An oscillator for the left touchpad
     synthOscillator_t rOsc;            ///< An oscillator for the right touchpad

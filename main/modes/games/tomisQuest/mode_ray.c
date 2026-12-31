@@ -638,6 +638,8 @@ static void rayMainLoop(int64_t elapsedUs)
             update2dCamera(ray, elapsedUs);
             // Draw instrument UI on top of that
             rayInstrumentRender(ray, elapsedUs);
+            // Check for song effects
+            checkSongEffect(ray);
             break;
         }
         case RAY_TURNTABLE:
@@ -803,7 +805,7 @@ static bool rayMenuCb(const char* label, bool selected, uint32_t settingVal, men
 void rayStartGame(void)
 {
     // Stop the buzzer to not interfere with loading data
-    globalMidiPlayerStop(true);
+    globalMidiPlayerStop(false);
 
     // Clear all lists
     rayFreeCurrentState(ray);
@@ -889,7 +891,7 @@ void raySwitchToScreen(rayScreen_t newScreen)
     {
         case RAY_MENU:
         {
-            globalMidiPlayerStop(true);
+            globalMidiPlayerStop(false);
             // Reinit menu
             rayInitMenu();
             break;

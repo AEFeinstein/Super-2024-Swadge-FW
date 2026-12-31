@@ -103,7 +103,7 @@ void setWarpDestination(ray_t* ray, int32_t mapId, int16_t posX, int16_t posY)
 void warpToDestination(ray_t* ray)
 {
     // Stop BGM when manipulating data
-    globalMidiPlayerStop(true);
+    globalMidiPlayerStop(false);
 
     // Never save when warping to the Shrine of the Great Fairies, since there's no way out
     if (13 != ray->warpDestMapId)
@@ -119,7 +119,7 @@ void warpToDestination(ray_t* ray)
     q24_8 pStartX = 0, pStartY = 0;
     loadRayMap(ray->warpDestMapId, ray, &pStartX, &pStartY, true);
     // Stop again after loading the map starts
-    globalMidiPlayerStop(true);
+    globalMidiPlayerStop(false);
 
     // Set the player position after the map is loaded
     ray->p.posX = ray->warpDestPosX;

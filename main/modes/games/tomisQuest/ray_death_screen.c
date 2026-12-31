@@ -29,7 +29,7 @@ void rayShowDeathScreen(ray_t* ray)
     ray->btnLockoutUs = RAY_BUTTON_LOCKOUT_US;
     raySwitchToScreen(RAY_DEATH_SCREEN);
     // Stop BGM when dead
-    globalMidiPlayerStop(true);
+    globalMidiPlayerStop(false);
     globalMidiPlayerPlaySong(&ray->sfx_game_over, MIDI_SFX);
 
     // Pick random text to display

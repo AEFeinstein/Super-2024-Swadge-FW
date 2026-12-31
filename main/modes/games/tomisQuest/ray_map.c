@@ -367,11 +367,16 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
 /**
  * @brief Swap to the given MIDI BGM file
  *
+ * Warning, this is called on core 0 but messes with core 1, which may be dangerous
+ *
  * @param ray The entire game state
  * @param file The MIDI file to play
  */
 void raySwapMapBgm(ray_t* ray, cnfsFileIdx_t file)
 {
+    // Stop music first
+    globalMidiPlayerStop(false);
+
     // Unload previous music
     unloadMidiFile(&ray->map_bgm);
 
@@ -417,6 +422,8 @@ void rayPlayMapBgm(ray_t* ray)
 
 /**
  * @brief Switch BGM1 to BGM2
+ *
+ * This is called from core 1
  */
 static void switchToBgm2(void)
 {

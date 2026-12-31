@@ -146,6 +146,9 @@ bool initializePlayer(ray_t* ray)
     ray->ps.lastGoodCell.x = FROM_FX(ray->p.posX);
     ray->ps.lastGoodCell.y = FROM_FX(ray->p.posY);
 
+    // No song queued up
+    ray->songEffect = NO_SONG;
+
     return initFromScratch;
 }
 

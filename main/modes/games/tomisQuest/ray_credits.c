@@ -78,7 +78,7 @@ void rayShowCredits(ray_t* ray)
     raySwitchToScreen(RAY_CREDITS);
 
     // Stop music
-    globalMidiPlayerStop(true);
+    globalMidiPlayerStop(false);
 
     // Init credits, which starts music
     initCredits(&ray->credits, &ray->rodin, rayCreditEntries, ARRAY_SIZE(rayCreditEntries));
@@ -97,7 +97,7 @@ void rayCreditsRender(ray_t* ray, uint32_t elapsedUs)
     {
         if (creditsButtonCb(&ray->credits, &evt))
         {
-            globalMidiPlayerStop(true);
+            globalMidiPlayerStop(false);
             deinitCredits(&ray->credits);
 
             // Check if the game was beaten
