@@ -9,6 +9,9 @@
 #include "nameList.h"
 #include <time.h>
 #include <sys/time.h>
+#include <math.h>
+
+static const uint8_t LEDsLUT[] = {0, 1, 2, 3, 4, 5, 6, 13, 12, 11, 7, 8, 9, 10};
 
 static vec_t gs_getAssetCenter(const gs_entity_t* entity);
 static gs_entity_t* gs_createBean(gs_entity_t* pulpit);
@@ -446,11 +449,35 @@ bool gs_updatePhysicsObject(gs_entity_t* self)
 
         // Reflect the velocity vector along the normal
         // See http://www.sunshine2k.de/articles/coding/vectorreflection/vectorreflection.html
+        vec_t velocityBeforeBounce = pData->vel;
         pData->vel = divVec2d(mulVec2d(subVec2d(pData->vel, divVec2d(mulVec2d(divVec2d(hitInfo.normal, 2),
                                                                               dotVec2d(pData->vel, hitInfo.normal)),
                                                                      16384)),
                                        pData->bounceNumerator),
                               pData->bounceDenominator);
+        if (self->dataType == GS_GOSSIP_STONE_DATA)
+        {
+            gs_gossipStone_t* gsData = (gs_gossipStone_t*)self->data;
+
+            float velocityChange = hypotf((float)((int64_t)pData->vel.x - velocityBeforeBounce.x),
+                                          (float)((int64_t)pData->vel.y - velocityBeforeBounce.y));
+            float fuelCost       = velocityChange;//could multiply or divide here, but it seems balanced as is.
+            if (gsData->shieldHealth <= 0 && fuelCost > 600) // a bit of grace for light bumps
+            {
+                if (fuelCost >= gsData->fuel)
+                {
+                    gsData->fuel = 0;
+                }
+                else
+                {
+                    gsData->fuel -= (int16_t)fuelCost;
+                }
+            }
+            else if (fuelCost > 800) // a bit of extra grace for light bumps
+            {
+                gsData->shieldHealth = CLAMP(gsData->shieldHealth - 1, 0, 8);
+            }
+        }
         return landed;
     }
     return false;
@@ -851,49 +878,66 @@ void gs_generateMoonTilemap(gs_entity_t* self)
                     switchToSwadgeMode(&mainMenuMode);
                     return;
                 }
-                pulpit->dataType                      = GS_PULPIT_DATA;
-                pulpit->drawFunction                  = gs_drawAssetZoomable;
-                pulpit->updateFunction                = gs_updatePulpit;
-                switch(tileType)
+                pulpit->dataType       = GS_PULPIT_DATA;
+                pulpit->drawFunction   = gs_drawAssetZoomable;
+                pulpit->updateFunction = gs_updatePulpit;
+                switch (tileType)
                 {
                     case GS_ASTRO_1:
                     {
-                        ((gs_pulpit_t*)pulpit->data)->message = "Stuck the landing! Now use the d-pad to zoom the camera out or in and carefully plan your next trip. I'll stop yapping if you shake me.";
+                        ((gs_pulpit_t*)pulpit->data)->message
+                            = "Stuck the landing! Now use the d-pad to zoom the camera out or in and carefully plan "
+                              "your next trip. I'll stop yapping if you shake me.";
                         break;
                     }
                     case GS_ASTRO_2:
                     {
-                        ((gs_pulpit_t*)pulpit->data)->message = "So you've noticed the thruster drains the LED lights. So does extreme change in velocity from a bounce. Landing near a pulpit restores half the fuel. Each bean restores a quarter. No need to collect all the beans.";
+                        ((gs_pulpit_t*)pulpit->data)->message
+                            = "So you've noticed the thruster drains the LED lights. So does extreme change in "
+                              "velocity from a bounce. Landing near a pulpit restores half the fuel. Each bean "
+                              "restores a quarter. No need to collect all the beans.";
                         break;
                     }
                     case GS_ASTRO_3:
                     {
-                        ((gs_pulpit_t*)pulpit->data)->message = "The moon is procedurally generated. You can try a different level by backing out with 'B' and reentering.";
+                        ((gs_pulpit_t*)pulpit->data)->message
+                            = "The moon is procedurally generated. You can try a different level by backing out with "
+                              "'B' and reentering.";
                         break;
                     }
                     case GS_ASTRO_4:
                     {
-                        ((gs_pulpit_t*)pulpit->data)->message = "The windows to other star systems let the moon's gravity escape.";
+                        ((gs_pulpit_t*)pulpit->data)->message
+                            = "The windows to other star systems let the moon's gravity escape.";
                         break;
                     }
                     case GS_ASTRO_5:
                     {
-                        ((gs_pulpit_t*)pulpit->data)->message = "The LED light pattern is taken from the 2025 swadge game, Big Bug. And the timing of the red flashes is now improved to use the timer directly.";
+                        ((gs_pulpit_t*)pulpit->data)->message
+                            = "The LED light pattern is taken from the 2025 swadge game, Big Bug. And the timing of "
+                              "the red flashes is now improved to use the timer directly.";
                         break;
                     }
                     case GS_ASTRO_6:
                     {
-                        ((gs_pulpit_t*)pulpit->data)->message = "I've got a lot to say, yeah. Those beans can top off a secret bounce shield if you are already at max fuel! Bouncing with a shield won't cost any fuel.";
+                        ((gs_pulpit_t*)pulpit->data)->message
+                            = "I've got a lot to say, yeah. Those beans can top off a secret bounce shield if you are "
+                              "already at max fuel! Bouncing with a shield won't cost any fuel.";
                         break;
                     }
                     case GS_ASTRO_7:
                     {
-                        ((gs_pulpit_t*)pulpit->data)->message = "It is true that you could put a few of the Talky Rocky submodes into the freezer until the device drops below 66.2 degrees to make it snow in game. To stop the snow, exit and enter the game again.";
+                        ((gs_pulpit_t*)pulpit->data)->message
+                            = "It is true that you could put a few of the Talky Rocky submodes into the freezer until "
+                              "the device drops below 66.2 degrees to make it snow in game. To stop the snow, exit and "
+                              "enter the game again.";
                         break;
                     }
                     case GS_ASTRO_8:
                     {
-                        ((gs_pulpit_t*)pulpit->data)->message = "If you shake the device four times in the Talky Rocky menu, you will get runestones. Everybody has runestones specifically for them. So compare them with a friend.";
+                        ((gs_pulpit_t*)pulpit->data)->message
+                            = "If you shake the device four times in the Talky Rocky menu, you will get runestones. "
+                              "Everybody has runestones specifically for them. So compare them with a friend.";
                         break;
                     }
                     case GS_ASTRO_9:
@@ -908,12 +952,15 @@ void gs_generateMoonTilemap(gs_entity_t* self)
                     }
                     case GS_ASTRO_11:
                     {
-                        ((gs_pulpit_t*)pulpit->data)->message = "*loading pistol and getting back on the rocket-ship* moon's haunted";
+                        ((gs_pulpit_t*)pulpit->data)->message
+                            = "*loading pistol and getting back on the rocket-ship* moon's haunted";
                         break;
                     }
-                    default: //12
+                    default: // 12
                     {
-                        ((gs_pulpit_t*)pulpit->data)->message = "CONGLATURATION !!! YOU HAVE COMPLETED A GREAT GAME. AND PROOVED THE JUSTICE OF OUR CULTURE. NOW GO AND REST OUR HEROES !";
+                        ((gs_pulpit_t*)pulpit->data)->message
+                            = "CONGLATURATION !!! YOU HAVE COMPLETED A GREAT GAME. AND PROOVED THE JUSTICE OF OUR "
+                              "CULTURE. NOW GO AND REST OUR HEROES !";
                         break;
                     }
                 }
@@ -1091,6 +1138,12 @@ static void gs_addFuel(gs_gossipStone_t* gsData, int32_t amount)
     gsData->fuel = (int16_t)MIN(fuel, 30000);
 }
 
+static void gs_addShield(gs_gossipStone_t* gsData, int8_t amount)
+{
+    int8_t shield        = gsData->shieldHealth + amount;
+    gsData->shieldHealth = (int8_t)MIN(shield, 8);
+}
+
 static void gs_updateFuelLeds(const gs_gossipStone_t* gsData, uint32_t clock)
 {
     const int32_t ledChunk      = 10000;
@@ -1129,6 +1182,12 @@ static void gs_updateFuelLeds(const gs_gossipStone_t* gsData, uint32_t clock)
                     break;
             }
         }
+    }
+
+    for (uint8_t i = 6; i < 14; i++)
+    {
+        if (gsData->shieldHealth + 6 > i)
+            leds[LEDsLUT[i]].b = 255;
     }
 
     if (fuel < 5000 && fuel > 0 && (clock / 30) % 2 == 0)
@@ -1200,7 +1259,7 @@ static void gs_updateBean(gs_entity_t* self)
     }
     else if (overlapping)
     {
-        gs_addFuel((gs_gossipStone_t*)gossipStone->data, 7500);
+        gs_addShield((gs_gossipStone_t*)gossipStone->data, 4);
         self->destroyFlag = true;
     }
 }
@@ -1254,7 +1313,7 @@ static void gs_awardPulpitOnLanding(gs_entity_t* gossipStone)
         return;
     }
 
-    gs_pulpit_t* pulpitData        = (gs_pulpit_t*)nearestPulpit->data;
+    gs_pulpit_t* pulpitData = (gs_pulpit_t*)nearestPulpit->data;
 
     if (pulpitData->activated)
     {
@@ -1270,7 +1329,7 @@ static void gs_awardPulpitOnLanding(gs_entity_t* gossipStone)
     gossipData->onDialogueFinished = NULL;
 
     pulpitData->activated = true;
-    gs_addFuel((gs_gossipStone_t*)gossipStone->data, 15000);
+    gs_addFuel((gs_gossipStone_t*)gossipStone->data, 30000);
     if (gs_createBean(nearestPulpit) != NULL)
     {
         pulpitData->secondBeanPending = true;
@@ -1340,6 +1399,9 @@ void gs_updateGossipStone(gs_entity_t* self)
     self->gameData->entityManager.camera.pos.x = self->pos.x;
     self->gameData->entityManager.camera.vel
         = subVec2d(self->gameData->entityManager.camera.pos, self->gameData->entityManager.camera.vel);
+
+    // move the shield to follow this.
+    gsData->shield->pos = self->pos;
 }
 
 void gs_drawGossipStone(gs_entity_t* self)
@@ -2212,4 +2274,13 @@ static void gs_drawAttendeeMiseryScoreTable(const char* title, const gs_attendee
         drawText(getSysFont(), c355, scoreBuffer, TFT_WIDTH - scoreWidth - 18, yOff);
         yOff += getSysFont()->height + 15;
     }
+}
+
+void gs_drawShield(gs_entity_t* self)
+{
+    if (((gs_gossipStone_t*)self->gameData->entityManager.gossipStone->data)->shieldHealth < 1)
+    {
+        return;
+    }
+    gs_drawAssetZoomable(self);
 }

@@ -432,13 +432,13 @@ static void gs_initializeGame(void)
             = heap_caps_calloc_tag(TILE_FIELD_HEIGHT, sizeof(gs_tileInfo_t), MALLOC_CAP_SPIRAM, "Tile");
     }
 
-    // gs_entity_t* shield = gs_createEntity(&gameData->entityManager, 9, GS_LOOPING_ANIMATION, false, GS_SHIELD_ASSET, 5,
-    //                       (vec_t){0xFFFF, 0xFFFF + (90 << DECIMAL_BITS)}, gameData);
-
     // Position is in 2 places. :(
     gs_entity_t* gossipStone
         = gs_createEntity(&gameData->entityManager, 3, GS_LOOPING_ANIMATION, false, GS_GOSSIP_STONE_ASSET, 5,
                           (vec_t){0xFFFF, 0xFFFF + (90 << DECIMAL_BITS)}, gameData);
+    gs_entity_t* shield  = gs_createEntity(&gameData->entityManager, 9, GS_LOOPING_ANIMATION, false, GS_SHIELD_ASSET, 5,
+                                           (vec_t){0xFFFF, 0xFFFF + (90 << DECIMAL_BITS)}, gameData);
+    shield->drawFunction = gs_drawShield;
     gameData->entityManager.gossipStone = gossipStone;
     gossipStone->data                   = heap_caps_calloc(1, sizeof(gs_gossipStone_t), MALLOC_CAP_SPIRAM);
     gossipStone->dataType               = GS_GOSSIP_STONE_DATA;
@@ -448,6 +448,7 @@ static void gs_initializeGame(void)
     gsData->bounceNumerator             = 2;
     gsData->bounceDenominator           = 4;
     gsData->fuel                        = 30000;
+    gsData->shield                      = shield;
     gossipStone->colliderType           = GS_CIRCLE;
     gossipStone->collider.circle.radius = 20 << DECIMAL_BITS;
 
