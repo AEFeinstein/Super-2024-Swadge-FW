@@ -105,8 +105,12 @@ void warpToDestination(ray_t* ray)
     // Stop BGM when manipulating data
     globalMidiPlayerStop(true);
 
-    // Save the current map's visited tiles
-    raySaveGame(ray);
+    // Never save when warping to the Shrine of the Great Fairies, since there's no way out
+    if (13 != ray->warpDestMapId)
+    {
+        // Save the current map's visited tiles
+        raySaveGame(ray);
+    }
 
     // Free the scripts
     rayFreeCurrentState(ray);
