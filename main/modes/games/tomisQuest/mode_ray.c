@@ -408,14 +408,62 @@ void rayFreeCurrentState(ray_t* cRay)
 {
     // Zero and NULL the door timer
     ray->doorTimer = 0;
+
     // Dialog variables
     ray->dialogText     = NULL;
     ray->nextDialogText = NULL;
     ray->dialogPortrait = NULL;
-    ray->btnLockoutUs   = 0;
+
+    ray->btnLockoutUs = 0;
+
     // Pause menu variables
     ray->blinkTimer = 0;
     ray->blink      = false;
+
+    // Script variables
+    ray->scriptTimer       = 0;
+    ray->secondsSinceStart = 0;
+    ray->forceExecute      = false;
+    ray->spawnToExecute    = NULL;
+
+    // Instrument Variables
+    ray->instrumentTutorial         = false;
+    ray->instrumentTutorialAutoPlay = false;
+    ray->instrumentAutoPlayTimer    = 0;
+    ray->instrumentAutoPlayIdx      = 0;
+    memset(&ray->is, 0, sizeof(ray->is));
+    ray->is.lTouchZone         = -1;
+    ray->is.rTouchZone         = -1;
+    ray->instrumentSongPlaying = false;
+
+    // Shop variables
+    if (ray->shopDialog)
+    {
+        deinitDialogBox(ray->shopDialog);
+        ray->shopDialog = NULL;
+    }
+    ray->shopCost        = 0;
+    ray->shopObj         = EMPTY;
+    ray->shopDescription = NULL;
+
+    // Death text
+    ray->deathText = NULL;
+
+    // Cutscene
+    if (ray->cutscene)
+    {
+        deinitCutscene(ray->cutscene);
+        ray->cutscene = NULL;
+    }
+    ray->cutsceneBtnState = 0;
+    ray->cutsceneDone     = false;
+
+    // Turntable
+    memset(&ray->ts, 0, sizeof(ray->ts));
+
+    // Splash Screen
+    ray->splashScreenTimer = 0;
+    freeWsg(&ray->splashScreen);
 
     // Set invalid IDs for all bullets
     for (uint16_t objIdx = 0; objIdx < MAX_RAY_BULLETS; objIdx++)

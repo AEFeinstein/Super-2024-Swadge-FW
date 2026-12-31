@@ -179,6 +179,7 @@ void rayShopDialogCb(const char* label)
 
     // Option was selected, cleanup and return to game
     deinitDialogBox(ray->shopDialog);
+    ray->shopDialog = NULL;
     heap_caps_free(ray->shopDescription);
     ray->shopDialog = NULL;
     raySwitchToScreen(RAY_GAME);
