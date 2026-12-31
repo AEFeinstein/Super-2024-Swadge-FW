@@ -12,7 +12,12 @@ static void removeFairies(void)
     ray_t* ray = getRayState();
     while (ray->enemies.length)
     {
-        heap_caps_free(pop(&ray->enemies));
+        rayEnemy_t* enemy = pop(&ray->enemies);
+        if (enemy->state)
+        {
+            heap_caps_free(enemy->state);
+        }
+        heap_caps_free(enemy);
     }
 }
 

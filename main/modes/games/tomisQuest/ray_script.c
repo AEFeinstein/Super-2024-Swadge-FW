@@ -1394,7 +1394,12 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                         // Clear out the list
                         while (ray->enemies.length)
                         {
-                            heap_caps_free(pop(&ray->enemies));
+                            rayEnemy_t* enemy = pop(&ray->enemies);
+                            if (enemy->state)
+                            {
+                                heap_caps_free(enemy->state);
+                            }
+                            heap_caps_free(enemy);
                         }
                     }
                 }
@@ -1527,8 +1532,10 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                 list_t* lists[] = {&ray->enemies, &ray->items, &ray->scenery};
                 for (int32_t lIdx = 0; lIdx < ARRAY_SIZE(lists); lIdx++)
                 {
+                    list_t* list = lists[lIdx];
+
                     // Iterate over all nodes
-                    node_t* currentNode = lists[lIdx]->first;
+                    node_t* currentNode = list->first;
                     while (currentNode != NULL)
                     {
                         // If the ID matches
@@ -1539,8 +1546,16 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                             // Iterate to the next
                             currentNode = currentNode->next;
                             // Remove the node that was iterated past
+                            if (&ray->enemies == list)
+                            {
+                                rayEnemy_t* enemy = oldNode->val;
+                                if (enemy->state)
+                                {
+                                    heap_caps_free(enemy->state);
+                                }
+                            }
                             heap_caps_free(oldNode->val);
-                            removeEntry(lists[lIdx], oldNode);
+                            removeEntry(list, oldNode);
                         }
                         else
                         {

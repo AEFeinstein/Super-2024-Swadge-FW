@@ -354,7 +354,12 @@ void deleteDoria(void)
         // If this is Doria, delete her
         if (OBJ_ENEMY_NPC_DORIA == e->c.type)
         {
-            heap_caps_free(removeEntry(&ray->enemies, eNode));
+            rayEnemy_t* enemy = removeEntry(&ray->enemies, eNode);
+            if (enemy->state)
+            {
+                heap_caps_free(enemy->state);
+            }
+            heap_caps_free(enemy);
         }
 
         eNode = next;

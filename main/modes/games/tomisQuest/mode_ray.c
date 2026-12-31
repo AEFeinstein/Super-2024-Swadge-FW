@@ -427,6 +427,10 @@ void rayFreeCurrentState(ray_t* cRay)
     rayEnemy_t* poppedEnemy = NULL;
     while (NULL != (poppedEnemy = pop(&cRay->enemies)))
     {
+        if (poppedEnemy->state)
+        {
+            heap_caps_free(poppedEnemy->state);
+        }
         heap_caps_free(poppedEnemy);
     }
 

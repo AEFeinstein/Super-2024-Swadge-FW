@@ -97,6 +97,10 @@ bool initCutsceneFightComplete(ray_t* ray, cutscene_t* cutscene, const char* tit
                 case OBJ_ENEMY_TARGET:
                 case OBJ_ENEMY_TURTLE:
                 {
+                    if (enemy->state)
+                    {
+                        heap_caps_free(enemy->state);
+                    }
                     heap_caps_free(removeEntry(&ray->enemies, eNode));
                     break;
                 }
