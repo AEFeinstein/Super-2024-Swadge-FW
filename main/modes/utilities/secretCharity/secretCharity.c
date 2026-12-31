@@ -344,7 +344,7 @@ static void secretCharityMainLoop(int64_t elapsedUs)
                     case HUEY:
                     {
                         int picker = esp_random() % 100;
-                        ESP_LOGI("Secret Charity", "Picker: %d", picker);
+                        // ESP_LOGI("Secret Charity", "Picker: %d", picker);
                         if (picker >= 0 && picker < 10) // 10% chance to dance
                         {
                             hueyDance();
@@ -390,7 +390,7 @@ static void secretCharityMainLoop(int64_t elapsedUs)
 
     drawDollah();
     drawWsgSimple(&scd->dudeWsgs[scd->animIndex + scd->animFrame], 0, 0);
-    ESP_LOGI("SCM", "Dude: %d", scd->dude);
+    // ESP_LOGI("SCM", "Dude: %d", scd->dude);
     if (scd->dude == HUEY)
     {
         hueyWords();
@@ -400,14 +400,14 @@ static void secretCharityMainLoop(int64_t elapsedUs)
         drawWsgSimple(&scd->textWsgs[3], 0, 0);
     }
 
-    sprintf(scd->dollahText, "Amount: $%d", scd->drawDollahs);
+    snprintf(scd->dollahText, sizeof(scd->dollahText) - 1, "Amount: $%d", scd->drawDollahs);
     drawRectFilled(15, 15, 100, 40, c555);
     drawRect(14, 14, 101, 41, c000);
     drawRect(13, 13, 102, 42, c000);
     drawText(&scd->font, c000, scd->dollahText, 20, 20);
     updateLeds();
-    ESP_LOGI("SCM", "Mode %d", scd->mode_toggle);
-    DRAW_FPS_COUNTER(scd->font);
+    // ESP_LOGI("SCM", "Mode %d", scd->mode_toggle);
+    // DRAW_FPS_COUNTER(scd->font);
 }
 
 void dudeWave(int dude)
