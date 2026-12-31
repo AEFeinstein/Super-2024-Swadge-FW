@@ -40,12 +40,12 @@
 #define DEFAULT_MILESTONE 25
 
 // Colors. Theme depending on swadge theme
-#define BG_COLOR          c000
-#define TEXT_BOX_COLOR    c012
-#define PICTURE_BOX_COLOR c023
-#define DESC_TEXT_COLOR   c045
-#define TEXT_COLOR        c054
-#define CHECK_COLOR       c050
+#define BG_COLOR          c111
+#define TEXT_BOX_COLOR    c020
+#define PICTURE_BOX_COLOR c010
+#define DESC_TEXT_COLOR   c444
+#define TEXT_COLOR        c335
+#define CHECK_COLOR       c052
 
 // Visuals
 #define BANNER_HEIGHT           48
