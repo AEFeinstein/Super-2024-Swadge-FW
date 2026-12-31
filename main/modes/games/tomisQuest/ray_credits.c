@@ -34,6 +34,7 @@ static const creditsEntry_t rayCreditEntries[] = {
     {.name = "Art Ho\n",              .color = c450},
     {.name = "Joe \"Newmajoe\"",      .color = c252},
     {.name = "Newman\n",              .color = c252},
+    {.name = "Jarett Millard\n",      .color = c341},
     {.name = "Adam Feinstein\n",      .color = c230},
     {.name = "objet discret\n",       .color = c345},
     {.name = "Lanea Zimmerman",       .color = c532},
