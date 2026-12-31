@@ -247,8 +247,6 @@ static void makeFakeSwadgePass(void)
 // Modified prune routine from swadgePass.c
 static void deleteSwadgePassData(void)
 {
-    int32_t spCount = 0;
-
     // Get the NVS keys
     list_t keyList = {0};
     getNvsKeys(NS_SP, &keyList);
