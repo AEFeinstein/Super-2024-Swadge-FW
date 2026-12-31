@@ -149,9 +149,9 @@ static const profile_t profileList[] = {
         .img[3]        = JARETT_PROFILE_PET_WSG,
     },
     {
-        .name          = "Jarett Millard",
+        .name          = "Nick Harman",
         .username      = NULL,
-        .modes         = {"Hardware and Firmware"},
+        .modes         = {"Hardware & Firmware"},
         .modeRoles     = {"Dev"},
         .hobbies       = {},
         .desc          = "Overworked Hardware Minion",
@@ -293,6 +293,7 @@ static void pmMainLoop(int64_t elapsedUs)
                  yStart + DESC_BOX_BORDER + getSysFont()->height + 2, profileList[pmd->selection].textCol);
         height = yStart + getSysFont()->height + Y_BUFFER;
     }
+    height += Y_BUFFER;
 
     // Modes Authored
     drawText(getSysFont(), profileList[pmd->selection].textHighlight, "Worked on:", X_PADDING, height);
@@ -376,11 +377,11 @@ static void pmMainLoop(int64_t elapsedUs)
     {
         drawWsgSimple(&pmd->imgs[pmd->selection * PM_NUM_IMAGES + PM_NUM_IMAGES - 1],
                       (TFT_WIDTH - pmd->imgs[pmd->selection * PM_NUM_IMAGES + PM_NUM_IMAGES - 1].w) / 2, height);
+        height += pmd->imgs[pmd->selection * PM_NUM_IMAGES + 3].h + Y_BUFFER;
     }
-    height += pmd->imgs[pmd->selection * PM_NUM_IMAGES + 3].h + Y_BUFFER;
-
+    
     // Additional padding
-    height += TFT_HEIGHT / 2;
+    //height += TFT_HEIGHT / 2;
 
     // Marquee
     drawRectFilled(0, 0, TFT_WIDTH, getSysFont()->height + 2 * MARQUEE_Y, profileList[pmd->selection].bgCol);
