@@ -815,7 +815,7 @@ typedef struct
     vec_q24_8 vel;     ///< An extra player velocity, usually from getting bumped
     int32_t bumpTimer; ///< A timer to apply vel to the player
 
-    int32_t iFrameTimer; ///< A timer for invincibility frames
+    int32_t iFrameTimer; ///< A timer for invincibility frames, greater than 0 when invincible
 
     wsg_t* sprite;
     wsg_t* spritesTomi[4];

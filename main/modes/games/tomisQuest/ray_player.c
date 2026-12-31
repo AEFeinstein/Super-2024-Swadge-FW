@@ -1249,7 +1249,10 @@ bool rayPlayerIsJumping(ray_t* ray)
  */
 bool rayPlayerIsHittable(ray_t* ray)
 {
-    return !(ray->ps.jumpPos || ray->ps.jumpVel) || (ray->ps.iFrameTimer > 0);
+    return // Not Jumping
+        !(ray->ps.jumpPos || ray->ps.jumpVel)
+        // And not invincible
+        && (ray->ps.iFrameTimer <= 0);
 }
 
 /**
