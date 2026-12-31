@@ -216,7 +216,7 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
         else if (acceptInput)
         {
             // The B button jumps
-            if (PB_B == evt.button)
+            if (PB_B == evt.button && evt.down)
             {
                 // If not already jumping, add an impulse to jump
                 if (ray->p.i.haveJumpBoots && !rayPlayerIsJumping(ray))
