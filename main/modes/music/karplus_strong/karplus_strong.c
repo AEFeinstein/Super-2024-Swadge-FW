@@ -213,6 +213,13 @@ static const guitarChordSet_t gChordSets[]
                    {.name = "A Major", .notes = {0, A2, E3, A3, Cs4, E4}},
                    {.name = "F Sharp Minor", .notes = {Fs2, Cs3, Fs3, A3, Cs4, Fs4}}}},
 
+       {.name   = "Today Is Gonna Be The Day",
+        .chords = {{.name = "E Major", .notes = {E2, B2, E3, Gs3, B3, E4}},
+                   {.name = "G Major", .notes = {G2, B2, D3, G3, D4, G4}},
+                   {.name = "D Major", .notes = {0, 0, D3, A3, D4, Fs4}},
+                   {.name = "C Major", .notes = {0, C3, E3, G3, C4, E4}},
+                   {.name = "A Major", .notes = {0, A2, E3, A3, Cs4, E4}}}},
+
        {.name   = "Twelve Bar Blues",
         .chords = {{.name = "G Major", .notes = {G2, B2, D3, G3, D4, G4}},
                    {.name = "G7", .notes = {G2, B2, D3, G3, B3, F4}},
