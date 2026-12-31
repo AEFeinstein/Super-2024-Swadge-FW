@@ -792,19 +792,18 @@ void rayPlayerCheckTouch(ray_t* ray, uint32_t elapsedUs)
         {
             ts->settingBomb = false;
 
-            // Only allow one bomb at a time
-            bool bombSet = false;
+            // Only allow three bombs at a time
+            uint8_t bombCount = 0;
             for (int32_t idx = 0; idx < MAX_RAY_BULLETS; idx++)
             {
                 if (OBJ_BULLET_BOMB == ray->bullets[idx].c.type)
                 {
-                    // Found a bomb, don't set another
-                    bombSet = true;
-                    break;
+                    // Found a bomb
+                    bombCount++;
                 }
             }
 
-            if (!bombSet)
+            if (bombCount < 3)
             {
                 // 64 bit to prevent saturation
                 int32_t fuseUs = (touchDelta * (int64_t)4000000) / 1024;
