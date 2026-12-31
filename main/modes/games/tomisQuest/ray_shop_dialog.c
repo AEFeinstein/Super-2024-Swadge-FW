@@ -94,7 +94,7 @@ void rayShopDialogCheckButtons(ray_t* ray)
     buttonEvt_t evt;
     while (checkButtonQueueWrapper(&evt))
     {
-        if (0 == ray->btnLockoutUs)
+        if (0 == ray->btnLockoutUs && NULL != ray->shopDialog)
         {
             dialogBoxButton(ray->shopDialog, &evt);
         }
@@ -181,7 +181,6 @@ void rayShopDialogCb(const char* label)
     deinitDialogBox(ray->shopDialog);
     ray->shopDialog = NULL;
     heap_caps_free(ray->shopDescription);
-    ray->shopDialog = NULL;
     raySwitchToScreen(RAY_GAME);
 
     // Check scripts
