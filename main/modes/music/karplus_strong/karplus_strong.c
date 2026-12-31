@@ -124,6 +124,7 @@ typedef struct
     led_t leds[CONFIG_NUM_LEDS];
     int32_t ledTimer;
 
+    wsg_t background;
     font_t font;
 
     uint8_t chordsPlayed; ///< Bitfield of chords (1-5) played since changing the chord set
@@ -301,8 +302,8 @@ swadgeMode_t karplusStrongMode = {
  */
 static void ksEnterMode(void)
 {
-    // 60 FPS
-    setFrameRateUs(1000000 / 60);
+    // 45 FPS
+    setFrameRateUs(1000000 / 45);
 
     // Initialize mode
     ks = heap_caps_calloc(1, sizeof(karplusStrong_t), MALLOC_CAP_8BIT);
@@ -310,6 +311,7 @@ static void ksEnterMode(void)
     ks->chordSet = &gChordSets[ks->chordSetIdx];
     ks->chordStr = ks->chordSet->name;
 
+    loadWsg(KS_BACKGROUND_WSG, &ks->background, false);
     loadFont(MINISHCAP_FONT, &ks->font, false);
     setGlobalCharSpacing(2);
 
@@ -348,6 +350,7 @@ static void ksExitMode(void)
         deinitKsString(&ks->strings[sIdx]);
     }
 
+    freeWsg(&ks->background);
     freeFont(&ks->font);
     setGlobalCharSpacing(1);
 
@@ -496,8 +499,13 @@ static void ksMainLoop(int64_t elapsedUs)
         // Draw chord name
         if (ks->chordStr)
         {
-            drawText(&ks->font, c555, ks->chordStr, (TFT_WIDTH - textWidth(&ks->font, ks->chordStr)) / 2,
-                     (TFT_HEIGHT - ks->font.height) / 2);
+            int16_t x = (TFT_WIDTH - textWidth(&ks->font, ks->chordStr)) / 2;
+            int16_t y = (TFT_HEIGHT - ks->font.height) / 2;
+            drawText(&ks->font, c100, ks->chordStr, x - 1, y);
+            drawText(&ks->font, c100, ks->chordStr, x + 1, y);
+            drawText(&ks->font, c100, ks->chordStr, x, y - 1);
+            drawText(&ks->font, c100, ks->chordStr, x, y + 1);
+            drawText(&ks->font, c555, ks->chordStr, x, y);
         }
     }
     else
@@ -506,8 +514,13 @@ static void ksMainLoop(int64_t elapsedUs)
         for (int i = 0; i < NUM_STRINGS + 1; i++)
         {
             const char* textLine = ksTutorialText[i];
-            drawText(&ks->font, c555, textLine, (TFT_WIDTH - textWidth(&ks->font, textLine)) / 2,
-                     TFT_HEIGHT / (NUM_STRINGS + 1) * i + yOffset);
+            int16_t x            = (TFT_WIDTH - textWidth(&ks->font, textLine)) / 2;
+            int16_t y            = TFT_HEIGHT / (NUM_STRINGS + 1) * i + yOffset;
+            drawText(&ks->font, c100, textLine, x - 1, y);
+            drawText(&ks->font, c100, textLine, x + 1, y);
+            drawText(&ks->font, c100, textLine, x, y - 1);
+            drawText(&ks->font, c100, textLine, x, y + 1);
+            drawText(&ks->font, c555, textLine, x, y);
         }
     }
 
@@ -582,9 +595,9 @@ static void ksMainLoop(int64_t elapsedUs)
  */
 static void ksBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h, int16_t up, int16_t upNum)
 {
-    // Simple fill
+    // Fill background from wsg
     paletteColor_t* tftFb = getPxTftFramebuffer();
-    memset(&tftFb[y * TFT_WIDTH + x], c011, w * h);
+    memcpy(&tftFb[y * TFT_WIDTH + x], &ks->background.px[y * TFT_WIDTH + x], w * h);
 }
 
 /**
