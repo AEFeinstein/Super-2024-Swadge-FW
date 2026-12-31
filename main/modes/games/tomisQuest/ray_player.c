@@ -14,6 +14,7 @@
 #include "ray_enemy.h"
 #include "ray_dialog.h"
 #include "ray_tex_manager.h"
+#include "ray_leds.h"
 
 //==============================================================================
 // Defines
@@ -59,18 +60,20 @@ bool initializePlayer(ray_t* ray)
         // Set initial health
         ray->p.maxHealth = GAME_START_HEALTH;
         ray->p.health    = GAME_START_HEALTH;
+        enableLowHealthLeds(ray, false);
 
         // Uncomment to start with all items for testing
-        // ray->p.i.haveEwiOfTime     = true;
-        // ray->p.i.haveBombs         = true;
-        // ray->p.i.haveJumpBoots     = true;
-        // ray->p.i.haveShield        = true;
-        // ray->p.i.haveBow           = true;
-        // ray->p.i.haveBoomerang     = true;
-        // ray->p.i.haveTurntables    = true;
-        // ray->p.i.haveDoriasLullaby = true;
-        // ray->p.drawGame            = true;
-        // ray->p.cutsceneViewed      = 0xFFFFFFFF;
+        // ray->p.i.haveEwiOfTime       = true;
+        // ray->p.i.haveBombs           = true;
+        // ray->p.i.haveJumpBoots       = true;
+        // ray->p.i.haveShield          = true;
+        // ray->p.i.haveBow             = true;
+        // ray->p.i.haveBoomerang       = true;
+        // ray->p.i.haveTurntables      = true;
+        // ray->p.i.haveDoriasLullabyD1 = true;
+        // ray->p.i.haveDoriasLullabyD3 = true;
+        // ray->p.drawGame              = true;
+        // ray->p.cutsceneViewed        = 0xFFFFFFFF;
     }
     else
     {
@@ -130,6 +133,7 @@ bool initializePlayer(ray_t* ray)
 
     // Always reload with full health
     ray->p.health = ray->p.maxHealth;
+    enableLowHealthLeds(ray, false);
 
     // Initial touch state is negative
     ray->ps.ts.initialTouchPos = -1;
@@ -142,6 +146,9 @@ bool initializePlayer(ray_t* ray)
     ray->ps.lastGoodCell.x = FROM_FX(ray->p.posX);
     ray->ps.lastGoodCell.y = FROM_FX(ray->p.posY);
 
+    // No song queued up
+    ray->songEffect = NO_SONG;
+
     return initFromScratch;
 }
 
@@ -152,6 +159,12 @@ bool initializePlayer(ray_t* ray)
  */
 void raySaveGame(ray_t* ray)
 {
+    // Never save in the Shrine of the Great Fairies, since there's no way out
+    if (13 == ray->p.mapId)
+    {
+        return;
+    }
+
     // Never ever save a camera target that is out of bounds
     ray->p.cameraTarget.x = CLAMP(ray->camera.x, 0, (ray->map.w * CELL_SIZE) - TFT_WIDTH);
     ray->p.cameraTarget.y = CLAMP(ray->camera.y, 0, (ray->map.h * CELL_SIZE) - TFT_HEIGHT);
@@ -207,12 +220,13 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
         else if (acceptInput)
         {
             // The B button jumps
-            if (PB_B == evt.button)
+            if (PB_B == evt.button && evt.down)
             {
                 // If not already jumping, add an impulse to jump
                 if (ray->p.i.haveJumpBoots && !rayPlayerIsJumping(ray))
                 {
                     ray->ps.jumpVel = -TO_FX_FRAC(5, 8);
+                    raySetLedAnim(ray, TQ_LED_JUMP);
                 }
             }
             // The A button swings the sword, if there is one
@@ -228,6 +242,11 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
                         ray->ps.swordActive  = true;
                         // Increment swing ID to hit stuff again
                         ray->ps.swordSwingId++;
+
+                        if (ray->p.i.haveEwiOfTime)
+                        {
+                            raySetLedAnim(ray, TQ_LED_SWORD);
+                        }
 
                         // Cancel any shields
                         ray->ps.shieldTimerUs = 0;
@@ -561,7 +580,9 @@ void rayPlayerRunTimers(ray_t* ray, uint32_t elapsedUs)
             ray->ps.swordAngle -= 360;
         }
     }
-    else
+
+    // Check if the sword swing is finished
+    if (ray->ps.swordTimerUs <= 0)
     {
         // Sword timer elapsed, sword is not active
         ray->ps.swordActive = false;
@@ -702,7 +723,7 @@ void rayPlayerCheckTouch(ray_t* ray, uint32_t elapsedUs)
         {
             ray->ps.shieldTouched = true;
             ray->ps.shieldTimerUs = 500000;
-            ray->ps.shieldZone    = lPosition / 256;
+            ray->ps.shieldZone    = CLAMP(lPosition / 256, 0, 3);
 
             // Cancel any swords immediately
             ray->ps.swordAngle   = 0;
@@ -771,12 +792,27 @@ void rayPlayerCheckTouch(ray_t* ray, uint32_t elapsedUs)
         {
             ts->settingBomb = false;
 
-            // 64 bit to prevent saturation
-            int32_t fuseUs = (touchDelta * (int64_t)4000000) / 1024;
+            // Only allow three bombs at a time
+            uint8_t bombCount = 0;
+            for (int32_t idx = 0; idx < MAX_RAY_BULLETS; idx++)
+            {
+                if (OBJ_BULLET_BOMB == ray->bullets[idx].c.type)
+                {
+                    // Found a bomb
+                    bombCount++;
+                }
+            }
 
-            // Spawn the bomb slightly in front of the player
-            rayCreateBullet(ray, OBJ_BULLET_BOMB, ray->p.posX + (ray->p.dirX / 2), ray->p.posY + (ray->p.dirY / 2), 0,
-                            0, 0, 0, fuseUs, true);
+            if (bombCount < 3)
+            {
+                // 64 bit to prevent saturation
+                int32_t fuseUs = (touchDelta * (int64_t)4000000) / 1024;
+
+                // Spawn the bomb slightly in front of the player
+                ray->ps.bombId++;
+                rayCreateBullet(ray, OBJ_BULLET_BOMB, ray->p.posX + (ray->p.dirX / 2), ray->p.posY + (ray->p.dirY / 2),
+                                0, 0, 0, 0, fuseUs, true);
+            }
         }
         else if (ray->p.i.haveBoomerang)
         {
@@ -860,9 +896,14 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             inventory->haveTurntables = true;
             break;
         }
-        case OBJ_ITEM_LULLABY:
+        case OBJ_ITEM_LULLABY_D1:
         {
-            inventory->haveDoriasLullaby = true;
+            inventory->haveDoriasLullabyD1 = true;
+            break;
+        }
+        case OBJ_ITEM_LULLABY_D3:
+        {
+            inventory->haveDoriasLullabyD3 = true;
             break;
         }
         case OBJ_ITEM_HEART:
@@ -870,9 +911,11 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             if (ray->p.health < ray->p.maxHealth)
             {
                 ray->p.health++;
+                enableLowHealthLeds(ray, false);
             }
             // Don't save for each heart
             saveAfterObtain = false;
+            globalMidiPlayerPlaySong(&ray->sfx_heart, MIDI_SFX);
             break;
         }
         case OBJ_ITEM_MPOINT_1:
@@ -880,6 +923,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             ray->p.mpoints += 1;
             // Don't save for each mpoint
             saveAfterObtain = false;
+            globalMidiPlayerPlaySong(&ray->sfx_stupee, MIDI_SFX);
             break;
         }
         case OBJ_ITEM_MPOINT_5:
@@ -887,6 +931,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             ray->p.mpoints += 5;
             // Don't save for each mpoint
             saveAfterObtain = false;
+            globalMidiPlayerPlaySong(&ray->sfx_stupee, MIDI_SFX);
             break;
         }
         case OBJ_ITEM_MPOINT_10:
@@ -894,6 +939,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             ray->p.mpoints += 10;
             // Don't save for each mpoint
             saveAfterObtain = false;
+            globalMidiPlayerPlaySong(&ray->sfx_stupee, MIDI_SFX);
             break;
         }
         case OBJ_ITEM_MPOINT_20:
@@ -901,6 +947,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
             ray->p.mpoints += 20;
             // Don't save for each mpoint
             saveAfterObtain = false;
+            globalMidiPlayerPlaySong(&ray->sfx_stupee, MIDI_SFX);
             break;
         }
         case OBJ_ITEM_R_KEY:
@@ -946,6 +993,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
                         {
                             ray->p.maxHealth++;
                             ray->p.health = ray->p.maxHealth;
+                            enableLowHealthLeds(ray, false);
                             break;
                         }
                         default:
@@ -1003,11 +1051,13 @@ bool rayPlayerDecrementHealth(ray_t* ray, int32_t health)
         // Decrement health
         ray->p.health -= health;
 
+        if (1 == ray->p.health)
+        {
+            enableLowHealthLeds(ray, true);
+        }
+
         // Play SFX
         globalMidiPlayerPlaySong(&ray->sfx_p_damage, MIDI_SFX);
-
-        // Make LEDs red
-        ray->ledHue = 0;
     }
 
     // Check for death happens not in the middle of processing because
@@ -1201,7 +1251,10 @@ bool rayPlayerIsJumping(ray_t* ray)
  */
 bool rayPlayerIsHittable(ray_t* ray)
 {
-    return !(ray->ps.jumpPos || ray->ps.jumpVel) || (ray->ps.iFrameTimer > 0);
+    return // Not Jumping
+        !(ray->ps.jumpPos || ray->ps.jumpVel)
+        // And not invincible
+        && (ray->ps.iFrameTimer <= 0);
 }
 
 /**
@@ -1227,11 +1280,9 @@ int32_t rayPlayerIsShielding(ray_t* ray)
  */
 rectangle_t rayGetPlayerBB(ray_t* ray)
 {
-    // Hyut is 20x20, so ignore rotation
-
-    // Hardcode numbers to avoid math. TO_FX(1) is 20px
-    // Subtracting 13 is a hair more than 1px (12.8) and is necessary so Hyut can slide through 20px doors
-    static const int32_t sz = TO_FX(1) - 13;
+    // Hyut is 20x20 (one cell), so ignore rotation
+    // Make bounding box 7/8 rather than 1 to fit into one-cell-wide spaces
+    static const int32_t sz = TO_FX_FRAC(7, 8);
 
     rectangle_t bb;
     bb.width  = sz;

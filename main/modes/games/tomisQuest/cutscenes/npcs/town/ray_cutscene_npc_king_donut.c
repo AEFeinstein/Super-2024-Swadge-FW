@@ -46,7 +46,7 @@ void initNpcCutsceneKingDonut(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_KING_DONUT, "Welcome back, brave adventurers!", false, 0, NULL);
     }
     // After getting turntables, before getting lullaby
-    else if (!ray->p.i.haveDoriasLullaby)
+    else if (!ray->p.i.haveDoriasLullabyD3)
     {
         addCutsceneLine(cutscene, CS_STYLE_KING_DONUT, "Back again, brave Adventurers! Need to stock up on provisions?", false, 0, NULL);
     }

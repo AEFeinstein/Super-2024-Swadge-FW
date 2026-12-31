@@ -52,7 +52,7 @@ void initNpcCutsceneEmberDemon(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Something like that.", false, TOMI_EMBARRASSED, NULL);
     }
     // After getting turntables, before getting lullaby
-    else if (!ray->p.i.haveDoriasLullaby)
+    else if (!ray->p.i.haveDoriasLullabyD3)
     {
         addCutsceneLine(cutscene, CS_STYLE_EMBER, "Man, I could totally go for some EDM right now.", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "EDM? Like, dance music?", false, TOMI_SUSPICIOUS, NULL);

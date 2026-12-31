@@ -166,8 +166,8 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Huup haa!", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_GDJT, "...", false, 0, NULL);
     }
-    // After getting shield, before getting turntables
-    else if (!ray->p.i.haveTurntables)
+    // After getting shield, before getting boomerang
+    else if (!ray->p.i.haveBoomerang)
     {
         if(!(ray->p.cutsceneViewed & TQS_DJ_TREE_3))
         {
@@ -194,8 +194,8 @@ void initNpcCutsceneGreatDejayTree(ray_t* ray, cutscene_t* cutscene)
             addCutsceneLine(cutscene, CS_STYLE_TOMI, "On it, don't worry. Not stalling.", false, TOMI_EMBARRASSED, NULL);
         }
     }
-    // After getting turntables, before getting lullaby
-    else if (!ray->p.i.haveDoriasLullaby)
+    // After getting boomerang, before getting lullaby
+    else if (!ray->p.i.haveDoriasLullabyD3)
     {
         if(!(ray->p.cutsceneViewed & TQS_DJ_TREE_4))
         {

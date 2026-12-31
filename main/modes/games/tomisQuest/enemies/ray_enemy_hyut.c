@@ -146,7 +146,8 @@ bool rayEnemyHyutMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
     {
         // Swap song
         raySwapMapBgm(ray, TQM_SECLUDED_FOREST_MID);
-
+        // Open doors
+        hyutOpenDoors(ray);
         return true;
     }
     else
@@ -208,6 +209,27 @@ bool rayEnemyHyutMain(ray_t* ray, rayEnemy_t* enemy, uint32_t elapsedUs)
 
         // Not dead yet!
         return false;
+    }
+}
+
+/**
+ * @brief Open all doors in the map
+ *
+ * @param ray The entire game state
+ */
+void hyutOpenDoors(ray_t* ray)
+{
+    // Open all doors
+    for (int y = 0; y < ray->map.h; y++)
+    {
+        for (int x = 0; x < ray->map.w; x++)
+        {
+            rayMapCell_t* cell = &ray->map.tiles[x][y];
+            if (CELL_IS_TYPE(cell->type, BG | DOOR))
+            {
+                raySetDoorState(ray, x, y, true, true, false);
+            }
+        }
     }
 }
 

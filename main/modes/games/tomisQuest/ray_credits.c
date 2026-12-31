@@ -5,6 +5,7 @@
 #include "ray_credits.h"
 #include "credits_utils.h"
 #include "ray_pause.h"
+#include "ray_splash_screen.h"
 
 //==============================================================================
 // Variables
@@ -33,7 +34,11 @@ static const creditsEntry_t rayCreditEntries[] = {
     {.name = "Art Ho\n",              .color = c450},
     {.name = "Joe \"Newmajoe\"",      .color = c252},
     {.name = "Newman\n",              .color = c252},
+    {.name = "Jarett Millard\n",      .color = c341},
     {.name = "Adam Feinstein\n",      .color = c230},
+    {.name = "objet discret\n",       .color = c345},
+    {.name = "Lanea Zimmerman",       .color = c532},
+    {.name = "\"Sharm\"\n",           .color = c532},
     {.name = "",                      .color = c000},
     {.name = "~ Music ~\n",           .color = c503},
     {.name = "Joe \"Newmajoe\"",      .color = c252},
@@ -73,7 +78,7 @@ void rayShowCredits(ray_t* ray)
     raySwitchToScreen(RAY_CREDITS);
 
     // Stop music
-    globalMidiPlayerStop(true);
+    globalMidiPlayerStop(false);
 
     // Init credits, which starts music
     initCredits(&ray->credits, &ray->rodin, rayCreditEntries, ARRAY_SIZE(rayCreditEntries));
@@ -92,7 +97,7 @@ void rayCreditsRender(ray_t* ray, uint32_t elapsedUs)
     {
         if (creditsButtonCb(&ray->credits, &evt))
         {
-            globalMidiPlayerStop(true);
+            globalMidiPlayerStop(false);
             deinitCredits(&ray->credits);
 
             // Check if the game was beaten
@@ -108,7 +113,7 @@ void rayCreditsRender(ray_t* ray, uint32_t elapsedUs)
             // If the game was beaten, show a final pic
             if (valRead && gameBeaten)
             {
-                raySwitchToScreen(RAY_FINAL_PIC);
+                rayShowSplashScreen(ray, TQ_FINAL_PIC_WSG);
             }
             else
             {

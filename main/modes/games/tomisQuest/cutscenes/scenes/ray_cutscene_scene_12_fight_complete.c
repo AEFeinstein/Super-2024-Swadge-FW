@@ -26,7 +26,8 @@ static void endScene(void)
     ray->p.i.haveBow               = false;
     ray->p.i.haveBoomerang         = false;
     ray->p.i.haveTurntables        = false;
-    ray->p.i.haveDoriasLullaby     = false;
+    ray->p.i.haveDoriasLullabyD1   = false;
+    ray->p.i.haveDoriasLullabyD3   = false;
     ray->p.i.haveMayorHouseTrigger = false;
     ray->p.i.haveShopHeartHolder   = false;
 }
@@ -96,6 +97,10 @@ bool initCutsceneFightComplete(ray_t* ray, cutscene_t* cutscene, const char* tit
                 case OBJ_ENEMY_TARGET:
                 case OBJ_ENEMY_TURTLE:
                 {
+                    if (enemy->state)
+                    {
+                        heap_caps_free(enemy->state);
+                    }
                     heap_caps_free(removeEntry(&ray->enemies, eNode));
                     break;
                 }

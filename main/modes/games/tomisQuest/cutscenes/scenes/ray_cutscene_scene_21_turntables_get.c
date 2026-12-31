@@ -27,6 +27,9 @@ bool initCutsceneTurntablesGet(ray_t* ray, cutscene_t* cutscene, const char* tit
             return true;
         }
 
+        // Play SFX
+        globalMidiPlayerPlaySong(&ray->sfx_item_get, MIDI_SFX);
+
         // Initialize Styles
 
 #define CS_STYLE_NARRATOR CS_STYLE_HYUT + 1

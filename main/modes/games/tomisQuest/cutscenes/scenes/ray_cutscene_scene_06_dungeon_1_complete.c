@@ -24,7 +24,7 @@ static void startLullabyTutorial(void)
 static void getLullaby(void)
 {
     ray_t* ray             = getRayState();
-    rayObjCommon_t lullaby = {.type = OBJ_ITEM_LULLABY};
+    rayObjCommon_t lullaby = {.type = OBJ_ITEM_LULLABY_D1};
     rayPlayerTouchItem(ray, &lullaby, ray->p.mapId);
 }
 

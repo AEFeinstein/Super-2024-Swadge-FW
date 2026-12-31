@@ -49,6 +49,9 @@ typedef enum
     R_P_XRAY                      = 33,
     TQM_TREASURE_GET              = 34,
     R_GAME_OVER                   = 35,
+    TQM_STUPEE_GET                = 36,
+    TQM_HEART_GET                 = 37,
+    TQM_GEM_HIT                   = 38,
 } scriptBgm_t;
 
 static bool checkScriptId(ray_t* ray, list_t* scriptList, int32_t id, wsg_t* portrait);
@@ -505,6 +508,21 @@ void loadScripts(ray_t* ray, const uint8_t* fileData, uint32_t fileSize, uint32_
                     case R_GAME_OVER:
                     {
                         file = R_GAME_OVER_MID;
+                        break;
+                    }
+                    case TQM_STUPEE_GET:
+                    {
+                        file = TQM_STUPEE_GET_MID;
+                        break;
+                    }
+                    case TQM_HEART_GET:
+                    {
+                        file = TQM_HEART_GET_MID;
+                        break;
+                    }
+                    case TQM_GEM_HIT:
+                    {
+                        file = TQM_GEM_HIT_MID;
                         break;
                     }
                 }
@@ -1376,7 +1394,12 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                         // Clear out the list
                         while (ray->enemies.length)
                         {
-                            heap_caps_free(pop(&ray->enemies));
+                            rayEnemy_t* enemy = pop(&ray->enemies);
+                            if (enemy->state)
+                            {
+                                heap_caps_free(enemy->state);
+                            }
+                            heap_caps_free(enemy);
                         }
                     }
                 }
@@ -1440,14 +1463,15 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                     }
 
                     // Don't spawn permanent items if they're already in the inventory
-                    bool itemInInventory = ((type == OBJ_ITEM_EWI && ray->p.i.haveEwiOfTime) ||         //
-                                            (type == OBJ_ITEM_BOMB && ray->p.i.haveBombs) ||            //
-                                            (type == OBJ_ITEM_BOOTS && ray->p.i.haveJumpBoots) ||       //
-                                            (type == OBJ_ITEM_SHIELD && ray->p.i.haveShield) ||         //
-                                            (type == OBJ_ITEM_BOW && ray->p.i.haveBow) ||               //
-                                            (type == OBJ_ITEM_BOOMERANG && ray->p.i.haveBoomerang) ||   //
-                                            (type == OBJ_ITEM_TURNTABLES && ray->p.i.haveTurntables) || //
-                                            (type == OBJ_ITEM_LULLABY && ray->p.i.haveDoriasLullaby));
+                    bool itemInInventory = ((type == OBJ_ITEM_EWI && ray->p.i.haveEwiOfTime) ||              //
+                                            (type == OBJ_ITEM_BOMB && ray->p.i.haveBombs) ||                 //
+                                            (type == OBJ_ITEM_BOOTS && ray->p.i.haveJumpBoots) ||            //
+                                            (type == OBJ_ITEM_SHIELD && ray->p.i.haveShield) ||              //
+                                            (type == OBJ_ITEM_BOW && ray->p.i.haveBow) ||                    //
+                                            (type == OBJ_ITEM_BOOMERANG && ray->p.i.haveBoomerang) ||        //
+                                            (type == OBJ_ITEM_TURNTABLES && ray->p.i.haveTurntables) ||      //
+                                            (type == OBJ_ITEM_LULLABY_D1 && ray->p.i.haveDoriasLullabyD1) || //
+                                            (type == OBJ_ITEM_LULLABY_D3 && ray->p.i.haveDoriasLullabyD3));
 
                     // Check previous pickups too
                     for (int idx = 0; idx < ARRAY_SIZE(ray->p.i.items); idx++)
@@ -1508,8 +1532,10 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                 list_t* lists[] = {&ray->enemies, &ray->items, &ray->scenery};
                 for (int32_t lIdx = 0; lIdx < ARRAY_SIZE(lists); lIdx++)
                 {
+                    list_t* list = lists[lIdx];
+
                     // Iterate over all nodes
-                    node_t* currentNode = lists[lIdx]->first;
+                    node_t* currentNode = list->first;
                     while (currentNode != NULL)
                     {
                         // If the ID matches
@@ -1520,8 +1546,16 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                             // Iterate to the next
                             currentNode = currentNode->next;
                             // Remove the node that was iterated past
+                            if (&ray->enemies == list)
+                            {
+                                rayEnemy_t* enemy = oldNode->val;
+                                if (enemy->state)
+                                {
+                                    heap_caps_free(enemy->state);
+                                }
+                            }
                             heap_caps_free(oldNode->val);
-                            removeEntry(lists[lIdx], oldNode);
+                            removeEntry(list, oldNode);
                         }
                         else
                         {
@@ -1535,7 +1569,12 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
         }
         case DIALOG:
         {
-            rayShowCutscene(ray, EMPTY, script->thenArgs.text);
+            rayMapCellType_t type = EMPTY;
+            if (getTexByType(ray, OBJ_SCENERY_SIGNPOST) == portrait)
+            {
+                type = OBJ_SCENERY_SIGNPOST;
+            }
+            rayShowCutscene(ray, type, script->thenArgs.text);
             break;
         }
         case WARP:
@@ -1667,6 +1706,21 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                 case R_GAME_OVER_MID:
                 {
                     sfx = &ray->sfx_game_over;
+                    break;
+                }
+                case TQM_STUPEE_GET_MID:
+                {
+                    sfx = &ray->sfx_stupee;
+                    break;
+                }
+                case TQM_HEART_GET_MID:
+                {
+                    sfx = &ray->sfx_heart;
+                    break;
+                }
+                case TQM_GEM_HIT_MID:
+                {
+                    sfx = &ray->sfx_gem_hit;
                     break;
                 }
                 default:

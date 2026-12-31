@@ -45,7 +45,7 @@ void initNpcCutsceneTrashMan(ray_t* ray, cutscene_t* cutscene)
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Dude, NOT interested. Man, what a creep.", false, TOMI_BORED, NULL);
     }
     // After getting turntables, before getting lullaby
-    else if (!ray->p.i.haveDoriasLullaby)
+    else if (!ray->p.i.haveDoriasLullabyD3)
     {
         addCutsceneLine(cutscene, CS_STYLE_TRASH_MAN, "Brave adventurers! You will DEFINITELY not want to miss-", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "NO dude, leave us alone!", false, TOMI_ANGRY, NULL);

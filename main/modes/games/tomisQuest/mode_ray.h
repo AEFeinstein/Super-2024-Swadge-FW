@@ -80,12 +80,12 @@ typedef enum __attribute__((packed))
     BG_FLOOR_GRASS   = (BG | FLOOR | 1),
     BG_FLOOR_DUNGEON = (BG | FLOOR | 2),
     BG_FLOOR_TOWN    = (BG | FLOOR | 3),
-    BG_FLOOR_4       = (BG | FLOOR | 4),
-    BG_FLOOR_5       = (BG | FLOOR | 5),
-    BG_FLOOR_6       = (BG | FLOOR | 6),
-    BG_FLOOR_7       = (BG | FLOOR | 7),
-    BG_FLOOR_8       = (BG | FLOOR | 8),
-    BG_FLOOR_9       = (BG | FLOOR | 9),
+    BG_FLOOR_F1      = (BG | FLOOR | 4),
+    BG_FLOOR_F2      = (BG | FLOOR | 5),
+    BG_FLOOR_F3      = (BG | FLOOR | 6),
+    BG_FLOOR_F4      = (BG | FLOOR | 7),
+    BG_FLOOR_F5      = (BG | FLOOR | 8),
+    BG_FLOOR_F6      = (BG | FLOOR | 9),
     BG_FLOOR_10      = (BG | FLOOR | 10),
     BG_FLOOR_11      = (BG | FLOOR | 11),
     BG_FLOOR_12      = (BG | FLOOR | 12),
@@ -153,7 +153,7 @@ typedef enum __attribute__((packed))
     BG_DOOR_K_KEY_LOCKED  = (BG | DOOR | 8),
     BG_DOOR_DUNGEON       = (BG | DOOR | 9),
     BG_DOOR_TREES         = (BG | DOOR | 10),
-    BG_DOOR_11            = (BG | DOOR | 11),
+    BG_DOOR_ROCKS_DUNGEON = (BG | DOOR | 11),
     BG_DOOR_12            = (BG | DOOR | 12),
     BG_DOOR_13            = (BG | DOOR | 13),
     BG_DOOR_14            = (BG | DOOR | 14),
@@ -219,7 +219,7 @@ typedef enum __attribute__((packed))
     OBJ_ITEM_BOW             = (OBJ | ITEM | 4),
     OBJ_ITEM_BOOMERANG       = (OBJ | ITEM | 5),
     OBJ_ITEM_TURNTABLES      = (OBJ | ITEM | 6),
-    OBJ_ITEM_LULLABY         = (OBJ | ITEM | 7),
+    OBJ_ITEM_LULLABY_D1      = (OBJ | ITEM | 7),
     OBJ_ITEM_HEART           = (OBJ | ITEM | 8),
     OBJ_ITEM_MPOINT_1        = (OBJ | ITEM | 9),
     OBJ_ITEM_MPOINT_5        = (OBJ | ITEM | 10),
@@ -231,7 +231,7 @@ typedef enum __attribute__((packed))
     OBJ_ITEM_K_KEY           = (OBJ | ITEM | 16),
     OBJ_ITEM_HEART_CONTAINER = (OBJ | ITEM | 17),
     OBJ_ITEM_HEART_EMPTY     = (OBJ | ITEM | 18),
-    OBJ_ITEM_19              = (OBJ | ITEM | 19),
+    OBJ_ITEM_LULLABY_D3      = (OBJ | ITEM | 19),
     OBJ_ITEM_20              = (OBJ | ITEM | 20),
     OBJ_ITEM_21              = (OBJ | ITEM | 21),
     OBJ_ITEM_22              = (OBJ | ITEM | 22),
@@ -293,7 +293,7 @@ typedef enum __attribute__((packed))
     OBJ_SCENERY_STATUE               = (OBJ | SCENERY | 11),
     OBJ_SCENERY_CRYSTAL              = (OBJ | SCENERY | 12),
     OBJ_SCENERY_TOMBSTONE            = (OBJ | SCENERY | 13),
-    OBJ_SCENERY_FLOWER               = (OBJ | SCENERY | 14),
+    OBJ_SCENERY_SIGN                 = (OBJ | SCENERY | 14),
     OBJ_SCENERY_HOUSE                = (OBJ | SCENERY | 15),
     OBJ_SCENERY_GREAT_FAIRY          = (OBJ | SCENERY | 16),
     OBJ_SCENERY_GREAT_FAIRIES        = (OBJ | SCENERY | 17),
@@ -381,14 +381,15 @@ typedef enum
 
 typedef enum
 {
-    LULLABY               = 0, ///< Doria's Lullaby
-    SAINTS                = 1, ///< When the Saints Go Marching In
-    _34518                = 2, ///< 34518
-    FLINTSTONES           = 3, ///< Meet the Flintstones
-    HOT_CROSS_BUNS        = 4, ///< Hot Cross Buns
-    RING_AROUND_THE_ROSIE = 5, ///< Ring Around the Rosie
-    SHAVE_AND_A_HAIRCUT   = 6, ///< Shave and a Haircut
-    ZELDAS_LULLABY        = 7, ///< Zelda's Lullaby
+    LULLABY               = 0,    ///< Doria's Lullaby
+    SAINTS                = 1,    ///< When the Saints Go Marching In
+    _34518                = 2,    ///< 34518
+    FLINTSTONES           = 3,    ///< Meet the Flintstones
+    HOT_CROSS_BUNS        = 4,    ///< Hot Cross Buns
+    RING_AROUND_THE_ROSIE = 5,    ///< Ring Around the Rosie
+    SHAVE_AND_A_HAIRCUT   = 6,    ///< Shave and a Haircut
+    ZELDAS_LULLABY        = 7,    ///< Zelda's Lullaby
+    NO_SONG               = 0xFF, ///< No song. Zero was taken...
 } songType_t;
 
 typedef enum
@@ -408,18 +409,18 @@ typedef enum
  */
 typedef enum
 {
-    RAY_MENU,         ///< The main menu is being shown
-    RAY_GAME,         ///< The game loop is being shown
-    RAY_INSTRUMENT,   ///< An instrument is being played
-    RAY_TURNTABLE,    ///< The Turntable minigame
-    RAY_SHOP_DIALOG,  ///< A shop dialog is being shown
-    RAY_DIALOG,       ///< A dialog box is being shown
-    RAY_PAUSE,        ///< The pause menu is being shown
-    RAY_WARP_SCREEN,  ///< The warp screen animation is being shown
-    RAY_DEATH_SCREEN, ///< The player has died
-    RAY_CREDITS,      ///< Showing the credits for the game
-    RAY_CUTSCENE,     ///< A cutscene (similar to RAY_DIALOG)
-    RAY_FINAL_PIC,    ///< A picture shown after credits
+    RAY_MENU,          ///< The main menu is being shown
+    RAY_GAME,          ///< The game loop is being shown
+    RAY_INSTRUMENT,    ///< An instrument is being played
+    RAY_TURNTABLE,     ///< The Turntable minigame
+    RAY_SHOP_DIALOG,   ///< A shop dialog is being shown
+    RAY_DIALOG,        ///< A dialog box is being shown
+    RAY_PAUSE,         ///< The pause menu is being shown
+    RAY_WARP_SCREEN,   ///< The warp screen animation is being shown
+    RAY_DEATH_SCREEN,  ///< The player has died
+    RAY_CREDITS,       ///< Showing the credits for the game
+    RAY_CUTSCENE,      ///< A cutscene (similar to RAY_DIALOG)
+    RAY_SPLASH_SCREEN, ///< A picture shown after credits
 } rayScreen_t;
 
 /**
@@ -454,6 +455,16 @@ typedef enum
     MS_TOWN,
     MS_BUILDING,
 } mapStyle_t;
+
+typedef enum
+{
+    TQ_LED_NONE,
+    TQ_LED_SWORD,
+    TQ_LED_JUMP,
+    TQ_LED_BOMB,
+    TQ_LED_ARROW,
+    TQ_LED_BOOMERANG,
+} rayLedAnim_t;
 
 //==============================================================================
 // Structs
@@ -666,6 +677,7 @@ typedef struct
     int16_t spriteRotation;    ///< Degrees rotation
     paletteColor_t solidColor; ///< A solid color to draw the sprite as, or cTransparent to ignore
     uint8_t swordSwingId;      ///< The ID of the last sword swing to hit this object
+    uint8_t bombId;            ///< The ID of the last bomb to hit this object
 } rayObjCommon_t;
 
 /**
@@ -740,7 +752,8 @@ typedef struct
     bool haveBow;
     bool haveBoomerang;
     bool haveTurntables;
-    bool haveDoriasLullaby;
+    bool haveDoriasLullabyD1; // Get this after Dungeon 1 (how to play the song)
+    bool haveDoriasLullabyD3; // Get this after Dungeon 3 (know that it opens the fountain)
     bool haveMayorHouseTrigger;
     bool haveShopHeartHolder;
 } rayInventory_t;
@@ -775,6 +788,7 @@ typedef struct
     int32_t swordTimerUs;
     bool swordActive;
     uint8_t swordSwingId; ///< An ID to not double-hit stuff when swinging
+    uint8_t bombId;       ///< An ID to not double-hit stuff when bombing
 
     int32_t shieldZone;
     int32_t shieldTimerUs;
@@ -802,7 +816,7 @@ typedef struct
     vec_q24_8 vel;     ///< An extra player velocity, usually from getting bumped
     int32_t bumpTimer; ///< A timer to apply vel to the player
 
-    int32_t iFrameTimer; ///< A timer for invincibility frames
+    int32_t iFrameTimer; ///< A timer for invincibility frames, greater than 0 when invincible
 
     wsg_t* sprite;
     wsg_t* spritesTomi[4];
@@ -946,6 +960,9 @@ typedef struct rayGame
     midiFile_t sfx_p_boomerang; ///< SFX when a boomerang is thrown
     midiFile_t sfx_item_get;    ///< SFX when an item is obtained
     midiFile_t sfx_game_over;   ///< SFX when the game is over
+    midiFile_t sfx_stupee;      ///< SFX when you pick up a stupee
+    midiFile_t sfx_heart;       ///< SFX when you pick up a heart
+    midiFile_t sfx_gem_hit;     ///< SFX when hitting a gem
 
     midiFile_t song_lullaby_first;         ///<
     midiFile_t song_lullaby_short;         ///<
@@ -958,9 +975,12 @@ typedef struct rayGame
     midiFile_t song_shave_and_a_haircut;   ///<
     midiFile_t song_zeldas_lullaby;        ///<
 
-    int32_t ledTimer;     ///< A timer to change LED hue
-    int32_t ledHue;       ///< The current LED hue
-    int32_t targetLedHue; ///< The target LED hue
+    int32_t ledTimer;          ///< A timer to change LED hue
+    bool ledLowHealth;         ///< True to show low health pulse, false otherwise
+    int32_t ledLowHealthTimer; ///< A timer for low health pulse
+    uint16_t ledLowHealthVal;  ///< The value for the low health pulse
+    rayLedAnim_t ledAnim;      ///< The current LED animation
+    uint32_t ledVar;           ///< Random variable used by LED animations
 
     credits_t credits; ///< Credits shown when the game is won
 
@@ -971,6 +991,8 @@ typedef struct rayGame
     uint32_t instrumentAutoPlayTimer; ///< A timer to auto-play the song in the tutorial
     uint32_t instrumentAutoPlayIdx;   ///< The index of the note in the song being auto-played
     rayInstrumentState_t is;          ///< The instrument state
+    bool instrumentSongPlaying;       ///< True if a song is being played after instrument input
+    songType_t songEffect;            ///< A song to take effect
 
     synthOscillator_t lOsc;            ///< An oscillator for the left touchpad
     synthOscillator_t rOsc;            ///< An oscillator for the right touchpad
@@ -989,8 +1011,8 @@ typedef struct rayGame
 
     font_t rodin;
 
-    int32_t finalPicTimer;
-    wsg_t finalPic;
+    int32_t splashScreenTimer;
+    wsg_t splashScreen;
 } ray_t;
 
 //==============================================================================

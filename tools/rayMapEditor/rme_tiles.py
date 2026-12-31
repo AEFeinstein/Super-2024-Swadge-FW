@@ -26,12 +26,12 @@ class tileType(Enum):
     BG_FLOOR_GRASS = BG | FLOOR | 1
     BG_FLOOR_DUNGEON = BG | FLOOR | 2
     BG_FLOOR_TOWN = BG | FLOOR | 3
-    BG_FLOOR_4 = BG | FLOOR | 4
-    BG_FLOOR_5 = BG | FLOOR | 5
-    BG_FLOOR_6 = BG | FLOOR | 6
-    BG_FLOOR_7 = BG | FLOOR | 7
-    BG_FLOOR_8 = BG | FLOOR | 8
-    BG_FLOOR_9 = BG | FLOOR | 9
+    BG_FLOOR_F1 = BG | FLOOR | 4
+    BG_FLOOR_F2 = BG | FLOOR | 5
+    BG_FLOOR_F3 = BG | FLOOR | 6
+    BG_FLOOR_F4 = BG | FLOOR | 7
+    BG_FLOOR_F5 = BG | FLOOR | 8
+    BG_FLOOR_F6 = BG | FLOOR | 9
     BG_FLOOR_10 = BG | FLOOR | 10
     BG_FLOOR_11 = BG | FLOOR | 11
     BG_FLOOR_12 = BG | FLOOR | 12
@@ -99,7 +99,7 @@ class tileType(Enum):
     BG_DOOR_K_KEY_LOCKED = BG | DOOR | 8
     BG_DOOR_DUNGEON = BG | DOOR | 9
     BG_DOOR_TREES = BG | DOOR | 10
-    BG_DOOR_11 = BG | DOOR | 11
+    BG_DOOR_ROCKS_DUNGEON = BG | DOOR | 11
     BG_DOOR_12 = BG | DOOR | 12
     BG_DOOR_13 = BG | DOOR | 13
     BG_DOOR_14 = BG | DOOR | 14
@@ -165,7 +165,7 @@ class tileType(Enum):
     OBJ_ITEM_BOW = OBJ | ITEM | 4
     OBJ_ITEM_BOOMERANG = OBJ | ITEM | 5
     OBJ_ITEM_TURNTABLES = OBJ | ITEM | 6
-    OBJ_ITEM_LULLABY = OBJ | ITEM | 7
+    OBJ_ITEM_LULLABY_D1 = OBJ | ITEM | 7
     OBJ_ITEM_HEART = OBJ | ITEM | 8
     OBJ_ITEM_MPOINT_1 = OBJ | ITEM | 9
     OBJ_ITEM_MPOINT_5 = OBJ | ITEM | 10
@@ -177,7 +177,7 @@ class tileType(Enum):
     OBJ_ITEM_K_KEY = OBJ | ITEM | 16
     OBJ_ITEM_HEART_CONTAINER = OBJ | ITEM | 17
     OBJ_ITEM_HEART_EMPTY = OBJ | ITEM | 18
-    OBJ_ITEM_19 = OBJ | ITEM | 19
+    OBJ_ITEM_LULLABY_D3 = OBJ | ITEM | 19
     OBJ_ITEM_20 = OBJ | ITEM | 20
     OBJ_ITEM_21 = OBJ | ITEM | 21
     OBJ_ITEM_22 = OBJ | ITEM | 22
@@ -238,7 +238,7 @@ class tileType(Enum):
     OBJ_SCENERY_STATUE = OBJ | SCENERY | 11
     OBJ_SCENERY_CRYSTAL = OBJ | SCENERY | 12
     OBJ_SCENERY_TOMBSTONE = OBJ | SCENERY | 13
-    OBJ_SCENERY_FLOWER = OBJ | SCENERY | 14
+    OBJ_SCENERY_SIGN = OBJ | SCENERY | 14
     OBJ_SCENERY_HOUSE = OBJ | SCENERY | 15
     OBJ_SCENERY_GREAT_FAIRY = OBJ | SCENERY | 16
     OBJ_SCENERY_GREAT_FAIRIES = OBJ | SCENERY | 17
@@ -264,12 +264,12 @@ bgTiles: list[list[tileType]] = [
         tileType.BG_FLOOR_GRASS,
         tileType.BG_FLOOR_DUNGEON,
         tileType.BG_FLOOR_TOWN,
-        tileType.BG_FLOOR_4,
-        tileType.BG_FLOOR_5,
-        tileType.BG_FLOOR_6,
-        tileType.BG_FLOOR_7,
-        tileType.BG_FLOOR_8,
-        tileType.BG_FLOOR_9,
+        tileType.BG_FLOOR_F1,
+        tileType.BG_FLOOR_F2,
+        tileType.BG_FLOOR_F3,
+        tileType.BG_FLOOR_F4,
+        tileType.BG_FLOOR_F5,
+        tileType.BG_FLOOR_F6,
         tileType.BG_FLOOR_10,
         tileType.BG_FLOOR_11,
         tileType.BG_FLOOR_12,
@@ -330,6 +330,7 @@ bgTiles: list[list[tileType]] = [
     [
         tileType.BG_DOOR_BUSH,
         tileType.BG_DOOR_ROCKS,
+        tileType.BG_DOOR_ROCKS_DUNGEON,
         tileType.BG_DOOR_CRACK_H,
         tileType.BG_DOOR_CRACK_V,
         tileType.BG_DOOR_DUNGEON,
@@ -339,7 +340,6 @@ bgTiles: list[list[tileType]] = [
         tileType.BG_DOOR_K_KEY_LOCKED,
         tileType.BG_DOOR_SCRIPT_LOCKED,
         tileType.BG_DOOR_TREES,
-        tileType.BG_DOOR_11,
         tileType.BG_DOOR_12,
         tileType.BG_DOOR_13,
         tileType.BG_DOOR_14,
@@ -374,7 +374,8 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ITEM_BOW,
         tileType.OBJ_ITEM_BOOMERANG,
         tileType.OBJ_ITEM_TURNTABLES,
-        tileType.OBJ_ITEM_LULLABY,
+        tileType.OBJ_ITEM_LULLABY_D1,
+        tileType.OBJ_ITEM_LULLABY_D3,
         tileType.OBJ_ITEM_HEART,
         tileType.OBJ_ITEM_MPOINT_1,
         tileType.OBJ_ITEM_MPOINT_5,
@@ -386,7 +387,6 @@ objTiles: list[list[tileType]] = [
         tileType.OBJ_ITEM_K_KEY,
         tileType.OBJ_ITEM_HEART_CONTAINER,
         tileType.OBJ_ITEM_HEART_EMPTY,
-        tileType.OBJ_ITEM_19,
         tileType.OBJ_ITEM_20,
         tileType.OBJ_ITEM_21,
         tileType.OBJ_ITEM_22,
@@ -437,27 +437,27 @@ objTiles: list[list[tileType]] = [
     [
         tileType.DELETE,
         tileType.OBJ_SCENERY_SHOP_BOMB,
+        tileType.OBJ_SCENERY_SHOP_HEART_CONTAINER,
+        tileType.OBJ_SCENERY_SHOP_HEART,
         tileType.OBJ_SCENERY_CAVE,
+        tileType.OBJ_SCENERY_CAVE_2,
+        tileType.OBJ_SCENERY_CAVE_3,
         tileType.OBJ_SCENERY_STAIRS,
         tileType.OBJ_SCENERY_ITEM_SHOP,
         tileType.OBJ_SCENERY_MAYORS_HOUSE,
+        tileType.OBJ_SCENERY_HOUSE,
         tileType.OBJ_SCENERY_TURNTABLE,
         tileType.OBJ_SCENERY_SIGNPOST,
         tileType.OBJ_SCENERY_WARP_PAD,
         tileType.OBJ_SCENERY_FOUNTAIN,
-        tileType.OBJ_SCENERY_SHOP_HEART_CONTAINER,
-        tileType.OBJ_SCENERY_SHOP_HEART,
         tileType.OBJ_SCENERY_STATUE,
         tileType.OBJ_SCENERY_CRYSTAL,
         tileType.OBJ_SCENERY_TOMBSTONE,
-        tileType.OBJ_SCENERY_FLOWER,
-        tileType.OBJ_SCENERY_HOUSE,
         tileType.OBJ_SCENERY_GREAT_FAIRY,
         tileType.OBJ_SCENERY_GREAT_FAIRIES,
         tileType.OBJ_SCENERY_SM_FOUNTAIN_L,
         tileType.OBJ_SCENERY_SM_FOUNTAIN_R,
-        tileType.OBJ_SCENERY_CAVE_2,
-        tileType.OBJ_SCENERY_CAVE_3,
+        tileType.OBJ_SCENERY_SIGN,
         tileType.OBJ_SCENERY_22,
         tileType.OBJ_SCENERY_23,
         tileType.OBJ_SCENERY_24,

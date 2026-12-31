@@ -20,7 +20,8 @@
 #include "ray_shop_dialog.h"
 #include "ray_turntable.h"
 #include "ray_cutscene.h"
-#include "ray_final_pic.h"
+#include "ray_splash_screen.h"
+#include "ray_leds.h"
 
 //==============================================================================
 // Function Prototypes
@@ -304,6 +305,9 @@ static void rayEnterMode(void)
     loadMidiFile(R_P_XRAY_MID, &ray->sfx_p_boomerang, true);
     loadMidiFile(TQM_TREASURE_GET_MID, &ray->sfx_item_get, true);
     loadMidiFile(R_GAME_OVER_MID, &ray->sfx_game_over, true);
+    loadMidiFile(TQM_STUPEE_GET_MID, &ray->sfx_stupee, true);
+    loadMidiFile(TQM_HEART_GET_MID, &ray->sfx_heart, true);
+    loadMidiFile(TQM_GEM_HIT_MID, &ray->sfx_gem_hit, true);
 
     loadMidiFile(TQM_DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, true);
     loadMidiFile(TQM_DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, true);
@@ -319,7 +323,7 @@ static void rayEnterMode(void)
     loadFont(RODIN_EB_FONT, &ray->rodin, true);
 
     // Set the menu as the screen
-    raySwitchToScreen(RAY_MENU);
+    rayShowSplashScreen(ray, TQ_HEADPHONE_NOTICE_WSG);
 
     // Start a blink for dialog and pause and such
     ray->blinkTimer = BLINK_US;
@@ -374,6 +378,9 @@ static void rayExitMode(void)
     unloadMidiFile(&ray->sfx_p_boomerang);
     unloadMidiFile(&ray->sfx_item_get);
     unloadMidiFile(&ray->sfx_game_over);
+    unloadMidiFile(&ray->sfx_stupee);
+    unloadMidiFile(&ray->sfx_heart);
+    unloadMidiFile(&ray->sfx_gem_hit);
 
     unloadMidiFile(&ray->song_lullaby_first);
     unloadMidiFile(&ray->song_lullaby_short);
@@ -401,14 +408,62 @@ void rayFreeCurrentState(ray_t* cRay)
 {
     // Zero and NULL the door timer
     ray->doorTimer = 0;
+
     // Dialog variables
     ray->dialogText     = NULL;
     ray->nextDialogText = NULL;
     ray->dialogPortrait = NULL;
-    ray->btnLockoutUs   = 0;
+
+    ray->btnLockoutUs = 0;
+
     // Pause menu variables
     ray->blinkTimer = 0;
     ray->blink      = false;
+
+    // Script variables
+    ray->scriptTimer       = 0;
+    ray->secondsSinceStart = 0;
+    ray->forceExecute      = false;
+    ray->spawnToExecute    = NULL;
+
+    // Instrument Variables
+    ray->instrumentTutorial         = false;
+    ray->instrumentTutorialAutoPlay = false;
+    ray->instrumentAutoPlayTimer    = 0;
+    ray->instrumentAutoPlayIdx      = 0;
+    memset(&ray->is, 0, sizeof(ray->is));
+    ray->is.lTouchZone         = -1;
+    ray->is.rTouchZone         = -1;
+    ray->instrumentSongPlaying = false;
+
+    // Shop variables
+    if (ray->shopDialog)
+    {
+        deinitDialogBox(ray->shopDialog);
+        ray->shopDialog = NULL;
+    }
+    ray->shopCost        = 0;
+    ray->shopObj         = EMPTY;
+    ray->shopDescription = NULL;
+
+    // Death text
+    ray->deathText = NULL;
+
+    // Cutscene
+    if (ray->cutscene)
+    {
+        deinitCutscene(ray->cutscene);
+        ray->cutscene = NULL;
+    }
+    ray->cutsceneBtnState = 0;
+    ray->cutsceneDone     = false;
+
+    // Turntable
+    memset(&ray->ts, 0, sizeof(ray->ts));
+
+    // Splash Screen
+    ray->splashScreenTimer = 0;
+    freeWsg(&ray->splashScreen);
 
     // Set invalid IDs for all bullets
     for (uint16_t objIdx = 0; objIdx < MAX_RAY_BULLETS; objIdx++)
@@ -420,6 +475,10 @@ void rayFreeCurrentState(ray_t* cRay)
     rayEnemy_t* poppedEnemy = NULL;
     while (NULL != (poppedEnemy = pop(&cRay->enemies)))
     {
+        if (poppedEnemy->state)
+        {
+            heap_caps_free(poppedEnemy->state);
+        }
         heap_caps_free(poppedEnemy);
     }
 
@@ -469,60 +528,10 @@ static void rayMainLoop(int64_t elapsedUs)
         ray->blinkTimer += BLINK_US;
     }
 
-    // 0 is red
-    // 85 is green
-    // 170 is blue
-    // If the LED is not at the target hue
-    if (ray->ledHue != ray->targetLedHue)
+    if (RAY_MENU != ray->screen)
     {
-        ray->ledTimer -= elapsedUs;
-        while (0 >= ray->ledTimer)
-        {
-            ray->ledTimer += 7812;
-
-            // Find the decision point to either increment or decrement to the target
-            int32_t decisionPoint = (ray->targetLedHue + 128) % 256;
-            bool shouldIncrement  = false;
-            if (decisionPoint < ray->targetLedHue)
-            {
-                if ((decisionPoint < ray->ledHue) && (ray->ledHue < ray->targetLedHue))
-                {
-                    shouldIncrement = true;
-                }
-                else
-                {
-                    shouldIncrement = false;
-                }
-            }
-            else
-            {
-                if ((ray->targetLedHue < ray->ledHue) && (ray->ledHue < decisionPoint))
-                {
-                    shouldIncrement = false;
-                }
-                else
-                {
-                    shouldIncrement = true;
-                }
-            }
-
-            // Adjust the hue with wraparound
-            if (shouldIncrement)
-            {
-                ray->ledHue = (ray->ledHue + 1) % 255;
-            }
-            else
-            {
-                if (0 == ray->ledHue)
-                {
-                    ray->ledHue = 255;
-                }
-                else
-                {
-                    ray->ledHue--;
-                }
-            }
-        }
+        // Animate LEDs regardless of screen
+        rayAnimateLeds(ray, elapsedUs);
     }
 
     switch (ray->screen)
@@ -629,6 +638,8 @@ static void rayMainLoop(int64_t elapsedUs)
             update2dCamera(ray, elapsedUs);
             // Draw instrument UI on top of that
             rayInstrumentRender(ray, elapsedUs);
+            // Check for song effects
+            checkSongEffect(ray);
             break;
         }
         case RAY_TURNTABLE:
@@ -700,9 +711,9 @@ static void rayMainLoop(int64_t elapsedUs)
             rayCreditsRender(ray, elapsedUs);
             break;
         }
-        case RAY_FINAL_PIC:
+        case RAY_SPLASH_SCREEN:
         {
-            rayFinalPicRender(ray, elapsedUs);
+            raySplashScreenRender(ray, elapsedUs);
             break;
         }
     }
@@ -728,7 +739,7 @@ static void rayBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h
         case RAY_DEATH_SCREEN:
         case RAY_PAUSE:
         case RAY_CREDITS:
-        case RAY_FINAL_PIC:
+        case RAY_SPLASH_SCREEN:
         {
             // Do nothing
             break;
@@ -794,7 +805,7 @@ static bool rayMenuCb(const char* label, bool selected, uint32_t settingVal, men
 void rayStartGame(void)
 {
     // Stop the buzzer to not interfere with loading data
-    globalMidiPlayerStop(true);
+    globalMidiPlayerStop(false);
 
     // Clear all lists
     rayFreeCurrentState(ray);
@@ -829,9 +840,6 @@ void rayStartGame(void)
         ray->p.cameraTarget   = loadedCameraTarget;
         ray->p.cameraScripted = loadedCameraScripted;
     }
-
-    // Set the default hue (blue)
-    ray->targetLedHue = 170;
 
     // Set the initial screen
     raySwitchToScreen(RAY_GAME);
@@ -883,7 +891,7 @@ void raySwitchToScreen(rayScreen_t newScreen)
     {
         case RAY_MENU:
         {
-            globalMidiPlayerStop(true);
+            globalMidiPlayerStop(false);
             // Reinit menu
             rayInitMenu();
             break;
@@ -915,12 +923,7 @@ void raySwitchToScreen(rayScreen_t newScreen)
             loadWsg(CLOCK_BG_WSG, &ray->warpBg, true);
             break;
         }
-        case RAY_FINAL_PIC:
-        {
-            loadWsg(TQ_FINAL_PIC_WSG, &ray->finalPic, true);
-            ray->finalPicTimer = 4000000;
-            break;
-        }
+        case RAY_SPLASH_SCREEN:
         case RAY_GAME:
         case RAY_SHOP_DIALOG:
         case RAY_DIALOG:
@@ -1035,10 +1038,13 @@ rayMapCellType_t rayGetDefaultDoor(void)
         {
             return BG_DOOR_DUNGEON;
         }
+        case MS_FOREST:
+        {
+            return BG_DOOR_TREES;
+        }
         default:
         {
             return BG_DOOR_DUNGEON;
         }
     }
-    return BG_DOOR_DUNGEON;
 }

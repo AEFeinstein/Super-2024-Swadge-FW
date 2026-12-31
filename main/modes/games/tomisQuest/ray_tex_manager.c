@@ -38,7 +38,7 @@ void loadEnvTextures(ray_t* ray)
     LOAD_TEXTURE(ray, BG_DOOR_K_KEY_LOCKED);
     LOAD_TEXTURE(ray, BG_DOOR_DUNGEON);
     LOAD_TEXTURE(ray, BG_DOOR_TREES);
-    LOAD_TEXTURE(ray, BG_DOOR_11);
+    LOAD_TEXTURE(ray, BG_DOOR_ROCKS_DUNGEON);
     LOAD_TEXTURE(ray, BG_DOOR_12);
     LOAD_TEXTURE(ray, BG_DOOR_13);
     LOAD_TEXTURE(ray, BG_DOOR_14);
@@ -63,12 +63,12 @@ void loadEnvTextures(ray_t* ray)
     LOAD_TEXTURE(ray, BG_FLOOR_GRASS);
     LOAD_TEXTURE(ray, BG_FLOOR_DUNGEON);
     LOAD_TEXTURE(ray, BG_FLOOR_TOWN);
-    LOAD_TEXTURE(ray, BG_FLOOR_4);
-    LOAD_TEXTURE(ray, BG_FLOOR_5);
-    LOAD_TEXTURE(ray, BG_FLOOR_6);
-    LOAD_TEXTURE(ray, BG_FLOOR_7);
-    LOAD_TEXTURE(ray, BG_FLOOR_8);
-    LOAD_TEXTURE(ray, BG_FLOOR_9);
+    LOAD_TEXTURE(ray, BG_FLOOR_F1);
+    LOAD_TEXTURE(ray, BG_FLOOR_F2);
+    LOAD_TEXTURE(ray, BG_FLOOR_F3);
+    LOAD_TEXTURE(ray, BG_FLOOR_F4);
+    LOAD_TEXTURE(ray, BG_FLOOR_F5);
+    LOAD_TEXTURE(ray, BG_FLOOR_F6);
     LOAD_TEXTURE(ray, BG_FLOOR_10);
     LOAD_TEXTURE(ray, BG_FLOOR_11);
     LOAD_TEXTURE(ray, BG_FLOOR_12);
@@ -130,7 +130,7 @@ void loadEnvTextures(ray_t* ray)
     LOAD_TEXTURE(ray, OBJ_ITEM_BOW);
     LOAD_TEXTURE(ray, OBJ_ITEM_BOOMERANG);
     LOAD_TEXTURE(ray, OBJ_ITEM_TURNTABLES);
-    LOAD_TEXTURE(ray, OBJ_ITEM_LULLABY);
+    LOAD_TEXTURE(ray, OBJ_ITEM_LULLABY_D1);
     LOAD_TEXTURE(ray, OBJ_ITEM_HEART);
     LOAD_TEXTURE(ray, OBJ_ITEM_MPOINT_1);
     LOAD_TEXTURE(ray, OBJ_ITEM_MPOINT_5);
@@ -142,7 +142,7 @@ void loadEnvTextures(ray_t* ray)
     LOAD_TEXTURE(ray, OBJ_ITEM_K_KEY);
     LOAD_TEXTURE(ray, OBJ_ITEM_HEART_CONTAINER);
     LOAD_TEXTURE(ray, OBJ_ITEM_HEART_EMPTY);
-    LOAD_TEXTURE(ray, OBJ_ITEM_19);
+    LOAD_TEXTURE(ray, OBJ_ITEM_LULLABY_D3);
     LOAD_TEXTURE(ray, OBJ_ITEM_20);
     LOAD_TEXTURE(ray, OBJ_ITEM_21);
     LOAD_TEXTURE(ray, OBJ_ITEM_22);
@@ -169,7 +169,7 @@ void loadEnvTextures(ray_t* ray)
     LOAD_TEXTURE(ray, OBJ_SCENERY_STATUE);
     LOAD_TEXTURE(ray, OBJ_SCENERY_CRYSTAL);
     LOAD_TEXTURE(ray, OBJ_SCENERY_TOMBSTONE);
-    LOAD_TEXTURE(ray, OBJ_SCENERY_FLOWER);
+    LOAD_TEXTURE(ray, OBJ_SCENERY_SIGN);
     LOAD_TEXTURE(ray, OBJ_SCENERY_HOUSE);
     LOAD_TEXTURE(ray, OBJ_SCENERY_GREAT_FAIRY);
     LOAD_TEXTURE(ray, OBJ_SCENERY_GREAT_FAIRIES);
@@ -264,5 +264,5 @@ void freeAllTex(ray_t* ray)
 
     // This one is loaded and unloaded for the warp screen, so it's not actually managed by loadTexture()
     freeWsg(&ray->warpBg);
-    freeWsg(&ray->finalPic);
+    freeWsg(&ray->splashScreen);
 }

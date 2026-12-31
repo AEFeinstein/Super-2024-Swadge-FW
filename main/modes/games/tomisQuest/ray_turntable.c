@@ -27,11 +27,11 @@
 #define RECORD_WIGGLE_DURATION_US 250000 ///< Time between switching wiggle directions
 #define RECORD_WIGGLE_DEG         2      ///< How many degrees the record grooves rotate for wiggles
 
-#define NOTE_SPAWN_MIN_US    300000
-#define NOTE_SPAWN_MAX_US    800000
+#define NOTE_SPAWN_MIN_US    600000
+#define NOTE_SPAWN_MAX_US    1600000
 #define NOTE_SPAWN_DIST      70
 #define NOTE_HIT_RADIUS      4
-#define NOTE_SPEED_PX_PER_US (100.f / 1000000)
+#define NOTE_SPEED_PX_PER_US (15.f / 1000000)
 #define NOTE_HIT_DISPLAY_US  500000
 
 #define SCORE_NEEDED         1000000
@@ -68,6 +68,8 @@ void rayTurntableInit(ray_t* ray)
 
     ray->ts.tables[0].recordUs = RECORD_SPEED_US_PER_DEG * (180 - CATCHER_DEGREES / 2);
     ray->ts.tables[1].recordUs = RECORD_SPEED_US_PER_DEG * (360 - CATCHER_DEGREES / 2);
+
+    ray->ts.bgmOriginalTempo = globalMidiPlayerGet(MIDI_BGM)->tempo;
 }
 
 /**
@@ -89,13 +91,14 @@ static void rayTurntableExit(ray_t* ray, bool success)
     if (ray->ts.bgmOriginalTempo != 0)
     {
         midiSetTempo(globalMidiPlayerGet(MIDI_BGM), ray->ts.bgmOriginalTempo);
+        ray->ts.bgmOriginalTempo = 0;
     }
 
+    raySwitchToScreen(RAY_GAME);
     if (success)
     {
         executeScriptEvent(ray, ray->ts.turntableScript, getTexByType(ray, OBJ_SCENERY_TURNTABLE));
     }
-    raySwitchToScreen(RAY_GAME);
 }
 
 /**
@@ -113,6 +116,7 @@ void rayTurntableCheckButtons(ray_t* ray)
         if (evt.down && (evt.button == PB_A || evt.button == PB_B))
         {
             rayTurntableExit(ray, false);
+            return;
         }
     }
 
@@ -124,11 +128,6 @@ void rayTurntableCheckButtons(ray_t* ray)
     getTouchLinear(touches, ARRAY_SIZE(touches));
     memcpy(&ray->ts.tables[0].touch, &touches[0], sizeof(linearTouch_t));
     memcpy(&ray->ts.tables[1].touch, &touches[1], sizeof(linearTouch_t));
-
-    if (ray->ts.bgmOriginalTempo == 0)
-    {
-        ray->ts.bgmOriginalTempo = globalMidiPlayerGet(MIDI_BGM)->tempo;
-    }
 }
 
 /**

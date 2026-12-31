@@ -11,7 +11,12 @@
 #include "ray_map.h"
 #include "ray_tex_manager.h"
 
+//==============================================================================
+// Function Declarations
+//==============================================================================
+
 static void rayCutsceneCb(void);
+static void addCutsceneStyleEmpty(cutscene_t* cutscene);
 
 //==============================================================================
 // Functions
@@ -123,6 +128,14 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
                 initNpcCutsceneFredward(ray, ray->cutscene);
                 break;
             }
+            case OBJ_SCENERY_SIGNPOST:
+            {
+                // Blank style for signposts and such
+                addCutsceneStyleSign(ray->cutscene);
+                // Add the single line
+                addCutsceneLine(ray->cutscene, 2, text, false, 0, NULL);
+                break;
+            }
             case OBJ_ENEMY_NPC_FAIRY_TOMI:
             case OBJ_ENEMY_NPC_HYUT:
             default:
@@ -171,8 +184,9 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
                 if (0 == ray->cutscene->lines.length)
                 {
                     // Zero lines indicates the cutscene name matched, but has already been viewed
+                    sceneStarted      = true;
                     ray->cutsceneDone = true;
-                    return;
+                    break;
                 }
                 else
                 {
@@ -184,8 +198,8 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
 
         if (false == sceneStarted)
         {
-            // Blank style for signposts and such
-            addCutsceneStyleSign(ray->cutscene);
+            // Blank style for random text
+            addCutsceneStyleEmpty(ray->cutscene);
             // Add the single line
             addCutsceneLine(ray->cutscene, 2, text, false, 0, NULL);
         }
@@ -314,6 +328,16 @@ void addCutsceneStyleGreatFairies(cutscene_t* cutscene)
 }
 
 /**
+ * @brief Add an empty cutscene style
+ *
+ * @param cutscene The cutscene to add to
+ */
+static void addCutsceneStyleEmpty(cutscene_t* cutscene)
+{
+    addCutsceneStyle(cutscene, c000, 0, CUTSCENE_TEXTBOX_WSG, "", 1, true, false, true);
+}
+
+/**
  * @brief Delete Doria from the scene
  *
  */
@@ -331,7 +355,12 @@ void deleteDoria(void)
         // If this is Doria, delete her
         if (OBJ_ENEMY_NPC_DORIA == e->c.type)
         {
-            heap_caps_free(removeEntry(&ray->enemies, eNode));
+            rayEnemy_t* enemy = removeEntry(&ray->enemies, eNode);
+            if (enemy->state)
+            {
+                heap_caps_free(enemy->state);
+            }
+            heap_caps_free(enemy);
         }
 
         eNode = next;
