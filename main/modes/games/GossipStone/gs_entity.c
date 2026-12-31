@@ -226,6 +226,7 @@ void gs_updateGossip(gs_entity_t* self)
             case GS_PROPHECY_SUBMODE:
             case GS_TIPS_SUBMODE:
             case GS_DLC_SUBMODE:
+            case GS_MOON_SUBMODE:
             {
                 if (data->index < data->arr_size - 1)
                 {
@@ -351,25 +352,25 @@ void gs_drawGossip(gs_entity_t* self)
 
     if (typeAmount > 0)
     {
-        // int16_t textX = 17;
-        // int16_t textY = 50;
-        // drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX - 2,
-        //                  TFT_HEIGHT - textY);
-        // textX = 19;
-        // textY = 50;
-        // drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX + 2,
-        //                  TFT_HEIGHT + 1);
-        // textX = 18;
-        // textY = 49;
-        // drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX,
-        //                  TFT_HEIGHT + 1);
-        // textX = 18;
-        // textY = 51;
-        // drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX,
-        //                  TFT_HEIGHT + 2);
-
-        int16_t textX = 18;
+        int16_t textX = 17;
         int16_t textY = 50;
+        drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX - 2,
+                         TFT_HEIGHT - textY);
+        textX = 19;
+        textY = 50;
+        drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX + 2,
+                         TFT_HEIGHT + 1);
+        textX = 18;
+        textY = 49;
+        drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX,
+                         TFT_HEIGHT + 1);
+        textX = 18;
+        textY = 51;
+        drawTextWordWrap(&self->gameData->font_gossip, c000, display, &textX, &textY, TFT_WIDTH - textX,
+                         TFT_HEIGHT + 2);
+
+        textX = 18;
+        textY = 50;
         drawTextWordWrap(&self->gameData->font_gossip, c445, display, &textX, &textY, TFT_WIDTH - textX,
                          TFT_HEIGHT + 1);
     }
@@ -810,7 +811,7 @@ void gs_generateMoonTilemap(gs_entity_t* self)
     // drop astro tiles down to the ground
     for (int x = 0; x < TILE_FIELD_WIDTH; x++)
     {
-        for (int y = TILE_FIELD_HEIGHT - 1; y >= 0; y--)
+        for (int y = 0; y < TILE_FIELD_HEIGHT; y++)
         {
             tData->tiles[x][y].framePlus1 %= GS_NO_TILE_VIP; // The last enum before VIP enums.
             gs_tileType_t tileType = tData->tiles[x][y].framePlus1;
@@ -827,9 +828,9 @@ void gs_generateMoonTilemap(gs_entity_t* self)
                        && (tData->tiles[pos.x][pos.y + 1].framePlus1 == GS_NO_TILE
                            || tData->tiles[pos.x][pos.y + 1].framePlus1 == GS_WALL_BACK))
                 {
+                    tData->tiles[x][y].framePlus1 = GS_WALL_BACK;
                     pos.y++;
                 }
-                tData->tiles[x][y].framePlus1         = GS_WALL_BACK;
                 tData->tiles[pos.x][pos.y].framePlus1 = tileType;
 
                 // create the pulpit
@@ -850,9 +851,72 @@ void gs_generateMoonTilemap(gs_entity_t* self)
                     switchToSwadgeMode(&mainMenuMode);
                     return;
                 }
-                pulpit->dataType       = GS_PULPIT_DATA;
-                pulpit->drawFunction   = gs_drawAssetZoomable;
-                pulpit->updateFunction = gs_updatePulpit;
+                pulpit->dataType                      = GS_PULPIT_DATA;
+                pulpit->drawFunction                  = gs_drawAssetZoomable;
+                pulpit->updateFunction                = gs_updatePulpit;
+                switch(tileType)
+                {
+                    case GS_ASTRO_1:
+                    {
+                        ((gs_pulpit_t*)pulpit->data)->message = "Stuck the landing! Now use the d-pad to zoom the camera out or in and carefully plan your next trip. I'll stop yapping if you shake me.";
+                        break;
+                    }
+                    case GS_ASTRO_2:
+                    {
+                        ((gs_pulpit_t*)pulpit->data)->message = "So you've noticed the thruster drains the LED lights. So does extreme change in velocity from a bounce. Landing near a pulpit restores half the fuel. Each bean restores a quarter. No need to collect all the beans.";
+                        break;
+                    }
+                    case GS_ASTRO_3:
+                    {
+                        ((gs_pulpit_t*)pulpit->data)->message = "The moon is procedurally generated. You can try a different level by backing out with 'B' and reentering.";
+                        break;
+                    }
+                    case GS_ASTRO_4:
+                    {
+                        ((gs_pulpit_t*)pulpit->data)->message = "The windows to other star systems let the moon's gravity escape.";
+                        break;
+                    }
+                    case GS_ASTRO_5:
+                    {
+                        ((gs_pulpit_t*)pulpit->data)->message = "The LED light pattern is taken from the 2025 swadge game, Big Bug. And the timing of the red flashes is now improved to use the timer directly.";
+                        break;
+                    }
+                    case GS_ASTRO_6:
+                    {
+                        ((gs_pulpit_t*)pulpit->data)->message = "I've got a lot to say, yeah. Those beans can top off a secret bounce shield if you are already at max fuel! Bouncing with a shield won't cost any fuel.";
+                        break;
+                    }
+                    case GS_ASTRO_7:
+                    {
+                        ((gs_pulpit_t*)pulpit->data)->message = "It is true that you could put a few of the Talky Rocky submodes into the freezer until the device drops below 66.2 degrees to make it snow in game. To stop the snow, exit and enter the game again.";
+                        break;
+                    }
+                    case GS_ASTRO_8:
+                    {
+                        ((gs_pulpit_t*)pulpit->data)->message = "If you shake the device four times in the Talky Rocky menu, you will get runestones. Everybody has runestones specifically for them. So compare them with a friend.";
+                        break;
+                    }
+                    case GS_ASTRO_9:
+                    {
+                        ((gs_pulpit_t*)pulpit->data)->message = "She who controls the beans controls the universe.";
+                        break;
+                    }
+                    case GS_ASTRO_10:
+                    {
+                        ((gs_pulpit_t*)pulpit->data)->message = "moon's haunted";
+                        break;
+                    }
+                    case GS_ASTRO_11:
+                    {
+                        ((gs_pulpit_t*)pulpit->data)->message = "*loading pistol and getting back on the rocket-ship* moon's haunted";
+                        break;
+                    }
+                    default: //12
+                    {
+                        ((gs_pulpit_t*)pulpit->data)->message = "CONGLATURATION !!! YOU HAVE COMPLETED A GREAT GAME. AND PROOVED THE JUSTICE OF OUR CULTURE. NOW GO AND REST OUR HEROES !";
+                        break;
+                    }
+                }
             }
             else if (tileType == GS_WALL_FORE)
             {
@@ -1105,7 +1169,7 @@ static gs_entity_t* gs_createBean(gs_entity_t* pulpit)
         return NULL;
     }
 
-    beanData->physics.vel               = rotateVec2d((vec_t){0, 10000}, gs_randomInt(0, 180));
+    beanData->physics.vel               = rotateVec2d((vec_t){-10000, 0}, gs_randomInt(0, 180));
     beanData->physics.bounceNumerator   = 1;
     beanData->physics.bounceDenominator = 1;
     beanData->physics.gravity           = 0;
@@ -1190,11 +1254,20 @@ static void gs_awardPulpitOnLanding(gs_entity_t* gossipStone)
         return;
     }
 
-    gs_pulpit_t* pulpitData = (gs_pulpit_t*)nearestPulpit->data;
+    gs_pulpit_t* pulpitData        = (gs_pulpit_t*)nearestPulpit->data;
+
     if (pulpitData->activated)
     {
         return;
     }
+
+    gs_gossip_t* gossipData        = (gs_gossip_t*)gossipStone->gameData->entityManager.gossip->data;
+    gossipData->messageList        = &pulpitData->message;
+    gossipData->index              = 0;
+    gossipData->arr_size           = 1;
+    gossipData->progress           = 0;
+    gossipData->dialogueFinished   = false;
+    gossipData->onDialogueFinished = NULL;
 
     pulpitData->activated = true;
     gs_addFuel((gs_gossipStone_t*)gossipStone->data, 15000);
