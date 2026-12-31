@@ -44,7 +44,7 @@ typedef struct
 } sbData_t;
 
 //==============================================================================
-// Functions declarations
+// Function declarations
 //==============================================================================
 
 static void sbEnterMode(void);
@@ -54,20 +54,8 @@ static void sbMainLoop(int64_t elapsedUs);
 static void makeFakeSwadgePass(void);
 static void deleteSwadgePassData(void);
 
-// NOTE: Pulled from swadgepass.c
-static void macToStr(const uint8_t* macAddr, char* outStr, size_t outStrLen)
-{
-    snprintf(outStr, outStrLen, "%02X%02X%02X%02X%02X%02X", macAddr[0], macAddr[1], macAddr[2], macAddr[3], macAddr[4],
-             macAddr[5]);
-}
-
-// NOTE: Pulled from swadgepass.c
-static inline void saveTimeToPacket(swadgePassData_t* spd)
-{
-    struct timeval tv;
-    gettimeofday(&tv, NULL);
-    spd->data.timeRecv = tv.tv_sec & 0xFFFFFFFF;
-}
+static inline void macToStr(const uint8_t* macAddr, char* outStr, size_t outStrLen);
+static inline void saveTimeToPacket(swadgePassData_t* spd);
 
 //==============================================================================
 // Variables
@@ -270,4 +258,17 @@ static void deleteSwadgePassData(void)
     {
         heap_caps_free(pop(&keyList));
     }
+}
+
+static inline void macToStr(const uint8_t* macAddr, char* outStr, size_t outStrLen)
+{
+    snprintf(outStr, outStrLen, "%02X%02X%02X%02X%02X%02X", macAddr[0], macAddr[1], macAddr[2], macAddr[3], macAddr[4],
+             macAddr[5]);
+}
+
+static inline void saveTimeToPacket(swadgePassData_t* spd)
+{
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    spd->data.timeRecv = tv.tv_sec & 0xFFFFFFFF;
 }
