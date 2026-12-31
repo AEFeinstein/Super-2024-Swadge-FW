@@ -116,6 +116,7 @@ void rayTurntableCheckButtons(ray_t* ray)
         if (evt.down && (evt.button == PB_A || evt.button == PB_B))
         {
             rayTurntableExit(ray, false);
+            return;
         }
     }
 
