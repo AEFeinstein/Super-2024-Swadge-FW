@@ -391,6 +391,7 @@ static void gs_loadAssets(void)
     gs_loadAsset(GOSSIP_STONE_QUARTER_0_WSG, 3, &gameData->assets[GS_GOSSIP_STONE_QUARTER_ASSET]);
     gs_loadAsset(GOSSIP_STONE_HALF_0_WSG, 3, &gameData->assets[GS_GOSSIP_STONE_HALF_ASSET]);
     gs_loadAsset(GOSSIP_STONE_0_WSG, 3, &gameData->assets[GS_GOSSIP_STONE_ASSET]);
+    gs_loadAsset(SHIELD_0_WSG, 9, &gameData->assets[GS_SHIELD_ASSET]);
     gs_loadAsset(GOSSIP_STONE_DOUBLE_0_WSG, 3, &gameData->assets[GS_GOSSIP_STONE_DOUBLE_ASSET]);
     gs_loadAsset(FLAME_TINY_0_WSG, 6, &gameData->assets[GS_FLAME_TINY_ASSET]);
     gs_loadAsset(FLAME_EIGHTH_0_WSG, 6, &gameData->assets[GS_FLAME_EIGHTH_ASSET]);
@@ -430,6 +431,9 @@ static void gs_initializeGame(void)
         ((gs_tilemap_t*)gameData->entityManager.tilemap->data)->tiles[w]
             = heap_caps_calloc_tag(TILE_FIELD_HEIGHT, sizeof(gs_tileInfo_t), MALLOC_CAP_SPIRAM, "Tile");
     }
+
+    // gs_entity_t* shield = gs_createEntity(&gameData->entityManager, 9, GS_LOOPING_ANIMATION, false, GS_SHIELD_ASSET, 5,
+    //                       (vec_t){0xFFFF, 0xFFFF + (90 << DECIMAL_BITS)}, gameData);
 
     // Position is in 2 places. :(
     gs_entity_t* gossipStone

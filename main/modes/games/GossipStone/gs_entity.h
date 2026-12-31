@@ -136,6 +136,7 @@ typedef struct // child class
 typedef struct
 {
     bool activated;
+    const char* message;
     bool secondBeanPending;
     uint32_t secondBeanDelayUs;
 } gs_pulpit_t;
