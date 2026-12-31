@@ -270,7 +270,7 @@ static void ksShowTutorial(void);
 static void playStringInChord(uint8_t stringIdx);
 static void initKsString(ks_string* string, q24_8 frequency);
 static void deinitKsString(ks_string* string);
-static void genKsStringSamples(ks_string* string, uint8_t* samples, uint32_t numSamples);
+static void genSumKsStringSamples(ks_string* string, int32_t* samples, uint32_t numSamples);
 
 //==============================================================================
 // Variables
@@ -609,7 +609,7 @@ static void ksBackgroundDrawCallback(int16_t x, int16_t y, int16_t w, int16_t h,
 static void ksDacCallback(int16_t* samples, int16_t len)
 {
     // Buffer to sum all string output
-    uint16_t sumBuf[len];
+    int32_t sumBuf[len];
     memset(sumBuf, 0, sizeof(sumBuf));
 
     // For each string
@@ -617,22 +617,15 @@ static void ksDacCallback(int16_t* samples, int16_t len)
     {
         if (ks->strings[sIdx].delayLineLen)
         {
-            // Generate samples
-            uint8_t tmpBuf[len];
-            genKsStringSamples(&ks->strings[sIdx], tmpBuf, len);
-
-            // Add to the sum buf
-            for (int i = 0; i < len; i++)
-            {
-                sumBuf[i] += tmpBuf[i];
-            }
+            // Generate and sum samples
+            genSumKsStringSamples(&ks->strings[sIdx], sumBuf, len);
         }
     }
 
     // Write to output buffer
     for (int i = 0; i < len; i++)
     {
-        samples[i] = sumBuf[i] / NUM_STRINGS * 128;
+        samples[i] = sumBuf[i] / NUM_STRINGS;
     }
 }
 
@@ -726,7 +719,7 @@ static void deinitKsString(ks_string* string)
  * @param samples Where to write the samples
  * @param numSamples The number of samples to write
  */
-static void genKsStringSamples(ks_string* string, uint8_t* samples, uint32_t numSamples)
+static void genSumKsStringSamples(ks_string* string, int32_t* samples, uint32_t numSamples)
 {
     for (uint32_t sIdx = 0; sIdx < numSamples; sIdx++)
     {
@@ -747,9 +740,8 @@ static void genKsStringSamples(ks_string* string, uint8_t* samples, uint32_t num
         // Iterate delay line index
         string->delayLineIdx = nextIdx;
 
-        // Get the 8 bit output sample
+        // Get the 16 bit output sample
         int32_t decayed = (current * 31130) / 32768; // 0.95001220703
-        int32_t clamped = CLAMP(decayed, -32768, 32767);
-        samples[sIdx]   = (clamped + 32768) / 256;
+        samples[sIdx] += CLAMP(decayed, -32768, 32767);
     }
 }
