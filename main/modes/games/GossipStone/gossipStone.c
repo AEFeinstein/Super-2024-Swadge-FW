@@ -612,6 +612,7 @@ void gs_submodeStateExit(void)
             case GS_SNOW_ASSET:
             case GS_RAIN_ASSET:
             case GS_SUN_ASSET:
+            case GS_PULPIT_ASSET:
             {
                 gs_freeAsset(&gameData->assets[curEntity->assetIndex]);
                 remove = true;
@@ -947,6 +948,8 @@ void gs_submodeStateEnter(gs_submode_t submode)
             ((gs_gossipStone_t*)gameData->entityManager.gossipStone->data)->vel = (vec_t){0, 10000};
             gameData->entityManager.gossipStone->updateFunction                 = gs_updateGossipStone;
             gs_enableFlightControls(gameData->entityManager.gossip);
+            
+            gs_loadAsset(PULPIT_WSG, 1, &gameData->assets[GS_PULPIT_ASSET]);
             gs_generateMoonTilemap(gameData->entityManager.tilemap);
             curNode = gameData->entityManager.entities->first;
             while (curNode != NULL)
