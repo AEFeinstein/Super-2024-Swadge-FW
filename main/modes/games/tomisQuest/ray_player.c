@@ -825,7 +825,6 @@ void rayPlayerCheckTouch(ray_t* ray, uint32_t elapsedUs)
                 int32_t fuseUs = (touchDelta * (int64_t)4000000) / 1024;
 
                 // Spawn the bomb slightly in front of the player
-                ray->ps.bombId++;
                 rayCreateBullet(ray, OBJ_BULLET_BOMB, ray->p.posX + (ray->p.dirX / 2), ray->p.posY + (ray->p.dirY / 2),
                                 0, 0, 0, 0, fuseUs, true);
             }
