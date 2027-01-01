@@ -18,6 +18,7 @@ static gs_entity_t* gs_createBean(gs_entity_t* pulpit);
 static void gs_updateBean(gs_entity_t* self);
 static void gs_updatePulpit(gs_entity_t* self);
 static void gs_awardPulpitOnLanding(gs_entity_t* gossipStone);
+static void gs_setFuelEmptyGossip(gs_entity_t* gossipStone);
 static void gs_updateFuelLeds(const gs_gossipStone_t* gsData, uint32_t clock);
 
 static void gs_drawAttendeeMiseryScoreTable(const char* title, const gs_attendeeMiseryScore_t scores[], bool negative);
@@ -468,12 +469,13 @@ bool gs_updatePhysicsObject(gs_entity_t* self)
             {
                 if (fuelCost >= gsData->fuel)
                 {
-                    gsData->fuel         = 0;
+                    gsData->fuel = 0;
+                    gs_setFuelEmptyGossip(self);
                     gs_entity_t* crumble = gs_createEntity(&self->gameData->entityManager, 21, GS_ONESHOT_ANIMATION,
                                                            false, GS_CRUMBLE_ASSET, 3, self->pos, self->gameData);
                     if (crumble != NULL)
                     {
-                        crumble->rotationDeg = ((gsData->rotateDeg >> DECIMAL_BITS) + 45) % 360;
+                        crumble->rotationDeg = ((gsData->rotateDeg >> DECIMAL_BITS) + 45 + 180) % 360;
                     }
 
                     // dead
@@ -906,8 +908,8 @@ void gs_generateMoonTilemap(gs_entity_t* self)
                     {
                         ((gs_pulpit_t*)pulpit->data)->message
                             = "So you've noticed the thruster drains the LED lights. So does extreme change in "
-                              "velocity from a bounce. Landing near a pulpit restores half the fuel. Each bean "
-                              "restores a quarter. No need to collect all the beans.";
+                              "velocity from a bounce. Landing near a pulpit restores fuel. Each bean gives four "
+                              "shield points. No need to collect all the beans.";
                         break;
                     }
                     case GS_ASTRO_3:
@@ -1148,6 +1150,19 @@ static void gs_addFuel(gs_gossipStone_t* gsData, int32_t amount)
 {
     int32_t fuel = gsData->fuel + amount;
     gsData->fuel = (int16_t)MIN(fuel, 30000);
+}
+
+static void gs_setFuelEmptyGossip(gs_entity_t* gossipStone)
+{
+    static const char* messageList[] = {"No more juice. Just hit B to give up."};
+    gs_gossip_t* gossipData          = (gs_gossip_t*)gossipStone->gameData->entityManager.gossip->data;
+
+    gossipData->messageList        = messageList;
+    gossipData->index              = 0;
+    gossipData->arr_size           = ARRAY_SIZE(messageList);
+    gossipData->progress           = 0;
+    gossipData->dialogueFinished   = false;
+    gossipData->onDialogueFinished = NULL;
 }
 
 static void gs_addShield(gs_gossipStone_t* gsData, int8_t amount)
@@ -1394,7 +1409,15 @@ void gs_updateGossipStone(gs_entity_t* self)
         uint64_t fuelUsed        = (uint64_t)thrust * self->gameData->elapsedUs + gsData->fuelUseRemainder;
         gsData->fuelUseRemainder = fuelUsed % 3000000;
         int32_t fuelToUse        = (int32_t)(fuelUsed / 3000000);
-        gsData->fuel             = fuelToUse >= gsData->fuel ? 0 : (int16_t)(gsData->fuel - fuelToUse);
+        if (fuelToUse >= gsData->fuel)
+        {
+            gsData->fuel = 0;
+            gs_setFuelEmptyGossip(self);
+        }
+        else
+        {
+            gsData->fuel -= (int16_t)fuelToUse;
+        }
     }
 
     if (gs_updatePhysicsObject(self))
