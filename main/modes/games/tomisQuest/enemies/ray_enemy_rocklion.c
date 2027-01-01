@@ -439,7 +439,6 @@ bool rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bul
             }
             return false;
         }
-        case OBJ_BULLET_ARROW:
         case OBJ_BULLET_BOMB:
         {
             if (state->state != TQ_EN_ROCKLION_ST_STUNNED)
@@ -449,21 +448,23 @@ bool rayEnemyRocklionGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t bul
             }
             return false;
         }
+        case OBJ_BULLET_ARROW:
         case OBJ_BULLET_BOOMERANG:
-        {
-            return false;
-        }
         case OBJ_BULLET_SHIELD_0:
         case OBJ_BULLET_SHIELD_1:
         case OBJ_BULLET_SHIELD_2:
         case OBJ_BULLET_SHIELD_3:
         {
-            enemy->health--;
-            enemy->iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
+            if (state->state == TQ_EN_ROCKLION_ST_STUNNED && (enemy->iFrameTimer <= 0))
+            {
+                enemy->health--;
+                enemy->iFrameTimer = ENEMY_DEFAULT_IFRAMES_US;
 
-            state->state      = TQ_EN_ROCKLION_ST_BUMPED;
-            state->stateTimer = 250000;
-            return true;
+                state->state      = TQ_EN_ROCKLION_ST_BUMPED;
+                state->stateTimer = 250000;
+                return true;
+            }
+            return false;
         }
         default:
         {
