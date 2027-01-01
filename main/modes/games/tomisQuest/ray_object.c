@@ -935,6 +935,11 @@ void checkRayCollisions(ray_t* ray)
                             // Statue must be hit by an arrow
                             continue;
                         }
+                        else if (OBJ_SCENERY_SIGNPOST == scenery->type)
+                        {
+                            // Signs only work with swords
+                            continue;
+                        }
 
                         // Scenery was shot
                         if (checkScriptShootObjs(ray, scenery->id, scenery->sprite)
