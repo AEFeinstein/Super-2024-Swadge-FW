@@ -909,8 +909,8 @@ void gs_generateMoonTilemap(gs_entity_t* self)
                     {
                         ((gs_pulpit_t*)pulpit->data)->message
                             = "So you've noticed the thruster drains the LED lights. So does extreme change in "
-                              "velocity from a bounce. Landing near a pulpit restores fuel. Each bean gives four "
-                              "shield points. No need to collect all the beans.";
+                              "velocity from a bounce. Landing near a pulpit restores fuel. As shown by the blue LEDs, "
+                              "each bean collected grants four bounces that won't consume fuel.";
                         break;
                     }
                     case GS_ASTRO_3:
