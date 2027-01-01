@@ -1107,7 +1107,8 @@ void gs_collisionCheck(gs_entity_t* tilemap, gs_entity_t* ent, gs_hitInfo_t* hit
     }
     gs_tilemap_t* tmData = (gs_tilemap_t*)tilemap->data;
     // Check tiles in the kernel for a collision
-    int32_t closestSqDist = INT32_MAX;
+    int32_t closestSqDist      = INT32_MAX;
+    const int32_t tileHalfSize = 32 << DECIMAL_BITS;
     // vec_t entityPixelPos = (vec_t){ent->pos.x/(1<<DECIMAL_BITS),ent->pos.y/(1<<DECIMAL_BITS)};
     for (int y = topLeftTile.y; y <= bottomRightTile.y; y++)
     {
@@ -1119,7 +1120,8 @@ void gs_collisionCheck(gs_entity_t* tilemap, gs_entity_t* ent, gs_hitInfo_t* hit
             tilePos       = subVec2d(
                 tilePos, (vec_t){TILE_FIELD_WIDTH << (5 + DECIMAL_BITS), TILE_FIELD_HEIGHT << (5 + DECIMAL_BITS)});
             vec_t distance     = subVec2d(ent->pos, tilePos);
-            vec_t clampDst     = (vec_t){CLAMP(distance.x, -512, 512), CLAMP(distance.y, -512, 512)};
+            vec_t clampDst     = (vec_t){CLAMP(distance.x, -tileHalfSize, tileHalfSize),
+                                         CLAMP(distance.y, -tileHalfSize, tileHalfSize)};
             vec_t closestPoint = addVec2d(tilePos, clampDst);
             int32_t sqDist     = sqMagVec2d(subVec2d(closestPoint, ent->pos));
             if (tmData->tiles[x][y].framePlus1 != GS_WALL_BACK && tmData->tiles[x][y].framePlus1 != GS_NO_TILE
@@ -1131,7 +1133,37 @@ void gs_collisionCheck(gs_entity_t* tilemap, gs_entity_t* ent, gs_hitInfo_t* hit
                 hitInfo->tile_i = x;
                 hitInfo->tile_j = y;
                 hitInfo->normal = subVec2d(ent->pos, closestPoint);
-                fastNormVec(&hitInfo->normal.x, &hitInfo->normal.y);
+                if (hitInfo->normal.x == 0 && hitInfo->normal.y == 0)
+                {
+                    int32_t xFaceDistance = tileHalfSize - (distance.x < 0 ? -distance.x : distance.x);
+                    int32_t yFaceDistance = tileHalfSize - (distance.y < 0 ? -distance.y : distance.y);
+                    vec_t velocity        = {0};
+                    if (ent->dataType == GS_GOSSIP_STONE_DATA)
+                    {
+                        velocity = ((gs_gossipStone_t*)ent->data)->vel;
+                    }
+                    else if (ent->dataType == GS_BEAN_DATA)
+                    {
+                        velocity = ((gs_bean_t*)ent->data)->physics.vel;
+                    }
+
+                    if (xFaceDistance <= yFaceDistance)
+                    {
+                        int32_t direction = distance.x < 0 ? -1 : distance.x > 0 ? 1 : (velocity.x > 0 ? -1 : 1);
+                        hitInfo->normal   = (vec_t){direction * (1 << 8), 0};
+                        hitInfo->pos      = (vec_t){tilePos.x + direction * tileHalfSize, ent->pos.y};
+                    }
+                    else
+                    {
+                        int32_t direction = distance.y < 0 ? -1 : distance.y > 0 ? 1 : (velocity.y > 0 ? -1 : 1);
+                        hitInfo->normal   = (vec_t){0, direction * (1 << 8)};
+                        hitInfo->pos      = (vec_t){ent->pos.x, tilePos.y + direction * tileHalfSize};
+                    }
+                }
+                else
+                {
+                    fastNormVec(&hitInfo->normal.x, &hitInfo->normal.y);
+                }
             }
         }
     }
