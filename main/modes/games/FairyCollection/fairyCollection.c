@@ -112,7 +112,7 @@ const trophyData_t fcTrophies[] = {
     {
         .title       = "Blue Team's Score",
         .description = "Be afraid, but do it anyway!",
-        .image       = NO_IMAGE_SET, 
+        .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_PROGRESS,
         .difficulty  = TROPHY_DIFF_EXTREME,
         .maxVal      = 15000,
