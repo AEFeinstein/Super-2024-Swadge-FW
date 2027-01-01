@@ -12,6 +12,7 @@
 #include "esp_log.h"
 #include "esp_timer_emu.h"
 #include "esp_heap_caps.h"
+#include "os_generic.h"
 
 //==============================================================================
 // Variables
@@ -343,4 +344,57 @@ bool emuTimerIsPaused(void)
 void vTaskDelay(const TickType_t xTicksToDelay)
 {
     usleep(1000 * xTicksToDelay * portTICK_PERIOD_MS);
+}
+
+typedef struct
+{
+    TaskFunction_t task;
+    void* params;
+    void* handle;
+} taskThreadInfo_t;
+
+static taskThreadInfo_t threadInfos[32];
+static uint32_t nextThreadInfo = 0;
+
+void vTaskDelete(TaskHandle_t* task)
+{
+    if (!task && nextThreadInfo)
+    {
+        // we're expecting there to only be like, one task
+        task = &threadInfos[nextThreadInfo-1].handle;
+    }
+
+    if (task)
+    {
+        OGCancelThread((og_thread_t)task);
+    }
+}
+
+static void* runAndReturn(void* arg)
+{
+    taskThreadInfo_t* taskArg = (taskThreadInfo_t*)arg;
+    taskArg->task(taskArg->params);
+    return NULL;
+}
+
+static og_thread_t createThreadFromTask(TaskFunction_t task, void* const params)
+{
+    taskThreadInfo_t* arg = &threadInfos[nextThreadInfo++];
+    arg->task = task;
+    arg->params = params;
+    og_thread_t result = OGCreateThread(runAndReturn, arg);
+    arg->handle = result;
+    return result;
+}
+
+BaseType_t xTaskCreatePinnedToCore(TaskFunction_t pvTaskCode,
+                                   const char * const pcName,
+                                   const uint32_t usStackDepth,
+                                   void * const pvParameters,
+                                   UBaseType_t uxPriority,
+                                   TaskHandle_t * const pvCreatedTask,
+                                   const BaseType_t xCoreID)
+{
+    *pvCreatedTask = (TaskHandle_t*)createThreadFromTask(pvTaskCode, pvParameters);
+    return 0;
 }

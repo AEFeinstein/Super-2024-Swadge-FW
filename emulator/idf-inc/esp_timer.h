@@ -338,7 +338,21 @@ extern "C"
 #endif
 
 typedef uint32_t TickType_t;
+typedef void* TaskHandle_t;
+typedef void (* TaskFunction_t)( void * );
+typedef long BaseType_t;
+typedef unsigned long UBaseType_t;
+typedef unsigned long StackType_t;
+typedef long StaticTask_t;
 #define CONFIG_FREERTOS_HZ 100
 #define configTICK_RATE_HZ CONFIG_FREERTOS_HZ
 #define portTICK_PERIOD_MS ( ( TickType_t ) 1000 / configTICK_RATE_HZ )
 void vTaskDelay( const TickType_t xTicksToDelay );
+void vTaskDelete(TaskHandle_t* task);
+BaseType_t xTaskCreatePinnedToCore(TaskFunction_t pvTaskCode,
+                                   const char * const pcName,
+                                   const uint32_t usStackDepth,
+                                   void * const pvParameters,
+                                   UBaseType_t uxPriority,
+                                   TaskHandle_t * const pvCreatedTask,
+                                   const BaseType_t xCoreID);
