@@ -466,6 +466,7 @@ void rayFreeCurrentState(ray_t* cRay)
     freeWsg(&ray->splashScreen);
 
     // Set invalid IDs for all bullets
+    memset(&ray->bullets, 0, sizeof(ray->bullets));
     for (uint16_t objIdx = 0; objIdx < MAX_RAY_BULLETS; objIdx++)
     {
         ray->bullets[objIdx].c.id = -1;
