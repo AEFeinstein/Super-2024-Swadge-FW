@@ -27,7 +27,7 @@
 // attempts to read freed data when midiPlayerStep() is called from a different thread
 // than midiSeek()/midiPlayerReset()/midiSetFile()/etc.
 // If set to 0, the original behavior is maintained and all data is change immediately.
-#define MIDI_THREADING 0
+//#define MIDI_THREADING 1
 
 #define MIDI_LOCK(player) do { while (swadgeSemaphoreFALSE == swadgeSemaphoreTake((player)->lock, 1000)) { ESP_LOGE("MIDI", "Could not obtain mutex!!!"); } } while (0)
 #define MIDI_UNLOCK(player) do { swadgeSemaphoreGive((player)->lock); } while (0)
@@ -1463,6 +1463,7 @@ static void handleEvent(midiPlayer_t* player, const midiEvent_t* event)
 
 static void midiSongEnd(midiPlayer_t* player)
 {
+    MIDI_LOCK(player);
     for (uint8_t ch = 0; ch < MIDI_CHANNEL_COUNT; ch++)
     {
         midiAllNotesOff(player, 0);
@@ -1492,6 +1493,7 @@ static void midiSongEnd(midiPlayer_t* player)
         player->songFinishedCallback();
 #endif
     }
+    MIDI_UNLOCK(player);
 }
 
 #ifdef MIDI_DEBUG
@@ -1513,8 +1515,12 @@ void midiPlayerInit(midiPlayer_t* player)
     // Zero out EVERYTHING
     memset(player, 0, sizeof(midiPlayer_t));
 
+    player->lock = swadgeSemaphoreCreate();
+    MIDI_LOCK(player);
+
     // Set up the values which must be non-zero
     midiPlayerReset(player);
+    MIDI_UNLOCK(player);
 }
 
 void midiPlayerReset(midiPlayer_t* player)
@@ -1543,7 +1549,9 @@ void midiPlayerReset(midiPlayer_t* player)
     MIDI_DBG("Setting flag RESET (0x20)");
     player->flags |= MIDI_FLAG_RESET;
 #else
+    MIDI_LOCK(player);
     deinitMidiParser(&player->reader);
+    MIDI_UNLOCK(player);
 #endif
     player->paused     = true;
     player->songEnding = false;
@@ -3009,6 +3017,7 @@ static void midiCheckInterruptFlags(midiPlayer_t* player)
 {
     while (player->flags)
     {
+        MIDI_LOCK(player);
         if (player->flags & MIDI_FLAG_SEEK)
         {
             midiDoSeek(player, player->flagData.seekPosition);
@@ -3046,6 +3055,7 @@ static void midiCheckInterruptFlags(midiPlayer_t* player)
             player->flags &= ~MIDI_FLAG_CHANGE_SONG;
             continue;
         }
+        MIDI_UNLOCK(player);
     }
 }
 
@@ -3190,7 +3200,6 @@ void initGlobalMidiPlayer(void)
         for (int i = 0; i < NUM_GLOBAL_PLAYERS; i++)
         {
             midiPlayerInit(&globalPlayers[i]);
-            globalPlayers[i].lock = swadgeSemaphoreCreate();
         }
     }
 }

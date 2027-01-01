@@ -3,7 +3,14 @@
 #include "os_generic.h"
 #include "esp_timer.h"
 
+#define SWADGE_SYNC_USE_MUTEX
+
+#ifdef SWADGE_SYNC_USE_MUTEX
 typedef og_mutex_t swadgeSemaphore_t;
+#else
+typedef og_sema_t swadgeSemaphore_t;
+#endif
+
 typedef long int BaseType_t;
 
 #define swadgeSemaphoreTRUE true
