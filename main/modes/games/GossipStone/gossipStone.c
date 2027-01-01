@@ -220,7 +220,7 @@ static void gs_enterMode(void)
     wsgPaletteSet(&gameData->snowPal, c010, c345);
     wsgPaletteSet(&gameData->snowPal, c351, c321);
     gameData->trophyData = &gs_trophies;
-#if !defined(__XTENSA__)//because you would need to shake to get this trophy.
+#if !defined(__XTENSA__) // because you would need to shake to get this trophy.
     trophyUpdate(&(*gameData->trophyData)[THE_RUNESTONES_TROPH], 1, true);
 #endif
 
@@ -327,8 +327,7 @@ void gs_populateMenu(void)
     addSingleItemToMenu(gameData->menu, gs_AttendeeMiseryStr);
     addSingleItemToMenu(gameData->menu, gs_EnlightenedAttendeesStr);
     // Runestones
-    if (gameData->runestoneMenuShakeCount >= 4
-        || trophyGetSavedValue(&gs_trophies[THE_RUNESTONES_TROPH]) == 1)
+    if (gameData->runestoneMenuShakeCount >= 4 || trophyGetSavedValue(&gs_trophies[THE_RUNESTONES_TROPH]) == 1)
     {
         addSingleItemToMenu(gameData->menu, gs_RunestonesStr);
     }
@@ -355,6 +354,11 @@ static void gs_exitMode(void)
     freeFont(&gameData->font_big);
     // unloadMidiFile(&gameData->songMidi);
     heap_caps_free(gs_decodeSpace);
+    if (gs_hsd != NULL)
+    {
+        heatshrink_decoder_free(gs_hsd);
+        gs_hsd = NULL;
+    }
     heap_caps_free(gameData);
 }
 
@@ -390,8 +394,8 @@ static void gs_mainLoop(int64_t elapsedUs)
     }
 #if defined(__XTENSA__)
     if (gameData->submode == GS_MENU_SUBMODE
-        && checkForShake(&gameData->lastOrientation, &gameData->shakeHistory, &gameData->isShook)
-        && !gameData->isShook && gameData->runestoneMenuShakeCount < 4)
+        && checkForShake(&gameData->lastOrientation, &gameData->shakeHistory, &gameData->isShook) && !gameData->isShook
+        && gameData->runestoneMenuShakeCount < 4)
     {
         gameData->runestoneMenuShakeCount++;
         if (gameData->runestoneMenuShakeCount == 4)
@@ -936,7 +940,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gameData->entityManager.gossipStone->updateFunction = NULL;
             gameData->entityManager.camera.pos                  = (vec_t){0, 0};
             curNode                                             = gameData->entityManager.entities->first;
-            //move stars on screen
+            // move stars on screen
             while (curNode != NULL)
             {
                 gs_entity_t* curEntity = (gs_entity_t*)curNode->val;
@@ -984,7 +988,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gs_loadAsset(RUNE_0_WSG, RUNESTONE_RUNE_COUNT, &gameData->assets[GS_RUNES_ASSET]);
             gs_entity_t* runes = gs_createEntity(&gameData->entityManager, RUNESTONE_RUNE_COUNT, GS_NO_ANIMATION, false,
                                                  GS_RUNES_ASSET, 1, (vec_t){0, 0}, gameData);
-            gs_runes_t* rData = heap_caps_calloc(1, sizeof(gs_runes_t), MALLOC_CAP_SPIRAM);
+            gs_runes_t* rData  = heap_caps_calloc(1, sizeof(gs_runes_t), MALLOC_CAP_SPIRAM);
             uint8_t macAddress[6] = {0};
             if (!getMacAddrNvs(macAddress))
             {
@@ -1000,12 +1004,12 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gData->runestoneMessages[1] = runestoneRuneList[rData->runeA];
             gData->runestoneMessages[2] = runestoneRuneList[rData->runeB];
             gData->runestoneMessages[3] = runestoneMonthList[rData->month];
-            gData->messageList           = gData->runestoneMessages;
-            gData->arr_size              = ARRAY_SIZE(gData->runestoneMessages);
-            gData->index                 = 0;
-            gData->progress              = 0;
-            gData->dialogueFinished      = false;
-            gData->onDialogueFinished    = NULL;
+            gData->messageList          = gData->runestoneMessages;
+            gData->arr_size             = ARRAY_SIZE(gData->runestoneMessages);
+            gData->index                = 0;
+            gData->progress             = 0;
+            gData->dialogueFinished     = false;
+            gData->onDialogueFinished   = NULL;
             break;
         }
         case GS_PROPHECY_SUBMODE:
@@ -1074,7 +1078,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gData->messageList = moonList;
             gData->arr_size    = MOON_COUNT;
 
-            gameData->curTrack = 5; // moonBounce
+            gameData->curTrack = 6; // moonRock, (switch to moonBounce 5 if shielded)
             globalMidiPlayerPlaySongCb(&gameData->midis[gameData->curTrack], MIDI_BGM, midiDoneCb);
             // gameData->entityManager.gossipStone->pos = (vec_t){0, 0};
             // spawn above the top center of the tilemap

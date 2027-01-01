@@ -1426,6 +1426,16 @@ void gs_updateGossipStone(gs_entity_t* self)
         gs_awardPulpitOnLanding(self);
     }
 
+    if (self->gameData->submode == GS_MOON_SUBMODE)
+    {
+        int shieldTrack = gsData->shieldHealth > 0 ? 5 : 6;
+        if (self->gameData->curTrack != shieldTrack)
+        {
+            self->gameData->curTrack = shieldTrack;
+            globalMidiPlayerPlaySongCb(&self->gameData->midis[shieldTrack], MIDI_BGM, midiDoneCb);
+        }
+    }
+
     if (gsData->rcsEnabled)
     {
         gs_updateFuelLeds(gsData, self->gameData->clock);
@@ -2341,9 +2351,9 @@ void gs_drawShield(gs_entity_t* self)
 void gs_drawRunes(gs_entity_t* self)
 {
     gs_runes_t* rData = (gs_runes_t*)self->data;
-    int x = (TFT_WIDTH>>2) - self->gameData->assets[self->assetIndex].originX;
-    int y = TFT_HEIGHT - (TFT_HEIGHT>>2) - self->gameData->assets[self->assetIndex].originY;
+    int x             = (TFT_WIDTH >> 2) - self->gameData->assets[self->assetIndex].originX;
+    int y             = TFT_HEIGHT - (TFT_HEIGHT >> 2) - self->gameData->assets[self->assetIndex].originY;
     drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[rData->runeA], x, y);
-    x = TFT_WIDTH - (TFT_WIDTH>>2) - self->gameData->assets[self->assetIndex].originX;
+    x = TFT_WIDTH - (TFT_WIDTH >> 2) - self->gameData->assets[self->assetIndex].originX;
     drawWsgSimple(&self->gameData->assets[self->assetIndex].frames[rData->runeB], x, y);
 }
