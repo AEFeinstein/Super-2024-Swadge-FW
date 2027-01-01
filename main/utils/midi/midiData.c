@@ -341,6 +341,25 @@ const noteSampleMap_t defaultDrumkitSampleMap[] = {
     BAKED_DRUMKIT(HOTDOG, 014, CRASH_CYMBAL_1),
     BAKED_DRUMKIT(HOTDOG, 015, HIGH_TOM),
     BAKED_DRUMKIT(HOTDOG, 016, RIDE_CYMBAL_1),
+    {
+        .noteStart = CHINESE_CYMBAL,
+        .noteEnd = CHINESE_CYMBAL,
+        .sample = {
+            .baseNote = RIDE_CYMBAL_1,
+            .tune = 0,
+            .fIdx = HOTDOG_016_RIDE_CYMBAL_1_BIN,
+            .rate = 8192,
+            .format = FMT_8_BIT_UNSIGNED,
+            .loop = 1,
+            .loopStart = 0,
+            .loopEnd = 0,
+        },
+        .envelope = {
+            .attackTime = 0,
+            .decayTime = 0,
+            .sustainVol = 127,
+        },
+    },
     BAKED_DRUMKIT(HOTDOG, 018, RIDE_BELL),
     BAKED_DRUMKIT(HOTDOG, 019, TAMBOURINE),
     BAKED_DRUMKIT(HOTDOG, 020, SPLASH_CYMBAL),
@@ -1000,7 +1019,7 @@ const midiTimbre_t z3HarpTimbre = {
 const noteSampleMap_t z3PercussionSampleMap[] = {
     {
         .noteStart = 38,
-        .noteEnd = 38,
+        .noteEnd = 48,
         .sample = {
             .baseNote = FREQ_D1,
             .tune = 0,
