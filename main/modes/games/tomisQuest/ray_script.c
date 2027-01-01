@@ -1374,7 +1374,6 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                     {
                         // Delete other enemies first
                         shouldDeleteEnemies = true;
-                        break;
                     }
                 }
 
@@ -1400,6 +1399,13 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                                 heap_caps_free(enemy->state);
                             }
                             heap_caps_free(enemy);
+                        }
+
+                        // Clear out bullets too
+                        memset(&ray->bullets, 0, sizeof(ray->bullets));
+                        for (uint16_t objIdx = 0; objIdx < MAX_RAY_BULLETS; objIdx++)
+                        {
+                            ray->bullets[objIdx].c.id = -1;
                         }
                     }
                 }
