@@ -4,6 +4,8 @@
 #include <inttypes.h>
 #include <esp_heap_caps.h>
 
+#include "swadge-sync.h"
+
 #include "waveTables.h"
 #include "midiNoteFreqs.h"
 #include "midiData.h"
@@ -25,7 +27,10 @@
 // attempts to read freed data when midiPlayerStep() is called from a different thread
 // than midiSeek()/midiPlayerReset()/midiSetFile()/etc.
 // If set to 0, the original behavior is maintained and all data is change immediately.
-#define MIDI_THREADING 1
+#define MIDI_THREADING 0
+
+#define MIDI_LOCK(player) do { while (swadgeSemaphoreFALSE == swadgeSemaphoreTake((player)->lock, 1000)) { ESP_LOGE("MIDI", "Could not obtain mutex!!!"); } } while (0)
+#define MIDI_UNLOCK(player) do { swadgeSemaphoreGive((player)->lock); } while (0)
 
 #ifdef MIDI_DEBUG
     #define MIDI_DBG(...) ESP_LOGI("MIDI", __VA_ARGS__)
@@ -1560,6 +1565,7 @@ void midiPlayerResetNewSong(midiPlayer_t* player)
 
 int32_t midiPlayerStep(midiPlayer_t* player)
 {
+    MIDI_LOCK(player);
 #if MIDI_THREADING
     if (player->flags)
     {
@@ -1676,6 +1682,7 @@ int32_t midiPlayerStep(midiPlayer_t* player)
     {
         midiSongEnd(player);
     }
+    MIDI_UNLOCK(player);
 
     return sample;
 }
@@ -2972,6 +2979,7 @@ void midiSetFile(midiPlayer_t* player, const midiFile_t* song)
 
 static void midiDoSetFile(midiPlayer_t* player, const midiFile_t* song)
 {
+    MIDI_LOCK(player);
     player->mode = MIDI_FILE;
     if (player->reader.states == NULL)
     {
@@ -2994,6 +3002,7 @@ static void midiDoSetFile(midiPlayer_t* player, const midiFile_t* song)
     player->forceCheckEvents = true;
     player->songEnding       = false;
     player->paused           = false;
+    MIDI_UNLOCK(player);
 }
 
 static void midiCheckInterruptFlags(midiPlayer_t* player)
@@ -3058,6 +3067,7 @@ void midiSeek(midiPlayer_t* player, uint32_t ticks)
 
 static void midiDoSeek(midiPlayer_t* player, uint32_t ticks)
 {
+    MIDI_LOCK(player);
     bool paused  = player->paused;
     bool stopped = false;
 
@@ -3147,6 +3157,7 @@ static void midiDoSeek(midiPlayer_t* player, uint32_t ticks)
     }
 
     midiPause(player, paused || stopped);
+    MIDI_UNLOCK(player);
 }
 
 void midiSetMasterVolume(midiPlayer_t* player, uint16_t volume)
@@ -3179,6 +3190,7 @@ void initGlobalMidiPlayer(void)
         for (int i = 0; i < NUM_GLOBAL_PLAYERS; i++)
         {
             midiPlayerInit(&globalPlayers[i]);
+            globalPlayers[i].lock = swadgeSemaphoreCreate();
         }
     }
 }
@@ -3187,6 +3199,13 @@ void deinitGlobalMidiPlayer(void)
 {
     if (globalPlayers)
     {
+        swadgeSemaphore_t locks[NUM_GLOBAL_PLAYERS];
+        for (int i = NUM_GLOBAL_PLAYERS - 1; i >= 0; i--)
+        {
+            MIDI_LOCK(&globalPlayers[i]);
+            locks[i] = globalPlayers[i].lock;
+        }
+
         for (int i = 0; i < NUM_GLOBAL_PLAYERS; i++)
         {
             midiPause(&globalPlayers[i], true);
@@ -3194,8 +3213,18 @@ void deinitGlobalMidiPlayer(void)
             midiPlayerReset(&globalPlayers[i]);
         }
 
+        // Ok, is it A Problem that we're freeing the player, which holds the semaphore?
+        // I think it's not! Because deinitGlobalMidiPlayer() is only called from the
+        // end of i2s_task() when in multi-core mode, outside the loop containing dacPoll(),
+        // so there's no chance midiPlayerStep() will be called again
         heap_caps_free(globalPlayers);
         globalPlayers = NULL;
+
+        for (int i = 0; i < NUM_GLOBAL_PLAYERS; i++)
+        {
+            swadgeSemaphoreDelete(locks[i]);
+            locks[i] = NULL;
+        }
     }
 }
 

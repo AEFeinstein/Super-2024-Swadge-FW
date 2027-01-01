@@ -61,6 +61,7 @@
 #include "midiFileParser.h"
 #include "cnfs_image.h"
 #include "hdw-dac.h"
+#include "swadge-sync.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -884,6 +885,8 @@ typedef struct
 
     /// @brief Holds data corresponding to interrupt flags. Must not be modified externally!
     midiFlagData_t flagData;
+
+    swadgeSemaphore_t lock;
 } midiPlayer_t;
 
 /**
