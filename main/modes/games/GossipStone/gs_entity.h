@@ -93,6 +93,7 @@ struct gs_hitInfo_t
 typedef struct
 {
     const char** messageList;
+    const char* runestoneMessages[4];
     uint16_t index;    // The message being displayed
     uint16_t arr_size; // The size of the message list
     uint16_t progress; // From 0 to TYPING_FRAMES the words are typing. If it is TYPING_FRAMES, then shakes are no
@@ -208,6 +209,13 @@ typedef struct
     bool snowing;
 } gs_snow_t;
 
+typedef struct
+{
+    uint8_t runeA;
+    uint8_t runeB;
+    uint8_t month;
+} gs_runes_t;
+
 //==============================================================================
 // Prototypes
 //==============================================================================
@@ -264,3 +272,4 @@ void gs_updateSnow(gs_entity_t* self);
 void gs_drawSnow(gs_entity_t* self);
 void gs_drawScorePage(gs_entity_t* self);
 void gs_drawShield(gs_entity_t* self);
+void gs_drawRunes(gs_entity_t* self);

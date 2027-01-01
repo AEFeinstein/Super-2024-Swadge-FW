@@ -13,6 +13,9 @@
 #include "settingsManager.h"
 #include "nameList.h"
 #include "hdw-nvs.h"
+#include "hdw-esp-now.h"
+#include "imu_utils.h"
+#include <esp_log.h>
 
 //==============================================================================
 // Defines
@@ -36,7 +39,7 @@ const char gs_key_buff_timeStamp[]  = "buffTimeStamp";
 const char gs_ModeName[]                       = "Talky Rocky";
 const char gs_trophyNVS[]                      = "OreatorTroph";
 static const char gs_GossipStr[]               = "Gossip";
-static const char gs_AttendeeMiseryStr[]       = "Attendee's Misery";
+static const char gs_AttendeeMiseryStr[]       = "Attendees' Misery";
 static const char gs_EnlightenedAttendeesStr[] = "Enlightened Attendees";
 static const char gs_AskMeAnythingStr[]        = "Fortune";
 static const char gs_tipsStr[]                 = "You've met with a terrible fate, haven't you?";
@@ -44,6 +47,7 @@ static const char gs_dlcStr[]                  = "DLC";
 static const char gs_CrystalBallStr[]          = "Crystal Ball";
 static const char gs_ProphecyStr[]             = "The Prophecy";
 static const char gs_MoonStr[]                 = "The Moon";
+static const char gs_RunestonesStr[]           = "Runestones";
 static const char gs_ExitStr[]                 = "Exit";
 
 //==============================================================================
@@ -216,6 +220,9 @@ static void gs_enterMode(void)
     wsgPaletteSet(&gameData->snowPal, c010, c345);
     wsgPaletteSet(&gameData->snowPal, c351, c321);
     gameData->trophyData = &gs_trophies;
+#if !defined(__XTENSA__)//because you would need to shake to get this trophy.
+    trophyUpdate(&(*gameData->trophyData)[THE_RUNESTONES_TROPH], 1, true);
+#endif
 
     gs_initializeEntityManager(&gameData->entityManager, gameData);
     gs_setAssetMetaData();
@@ -319,6 +326,12 @@ void gs_populateMenu(void)
     }
     addSingleItemToMenu(gameData->menu, gs_AttendeeMiseryStr);
     addSingleItemToMenu(gameData->menu, gs_EnlightenedAttendeesStr);
+    // Runestones
+    if (gameData->runestoneMenuShakeCount >= 4
+        || trophyGetSavedValue(&gs_trophies[THE_RUNESTONES_TROPH]) == 1)
+    {
+        addSingleItemToMenu(gameData->menu, gs_RunestonesStr);
+    }
     // Exit
     addSingleItemToMenu(gameData->menu, gs_ExitStr);
 }
@@ -375,6 +388,18 @@ static void gs_mainLoop(int64_t elapsedUs)
             gameData->entityManager.zoom--;
         }
     }
+#if defined(__XTENSA__)
+    if (gameData->submode == GS_MENU_SUBMODE
+        && checkForShake(&gameData->lastOrientation, &gameData->shakeHistory, &gameData->isShook)
+        && !gameData->isShook && gameData->runestoneMenuShakeCount < 4)
+    {
+        gameData->runestoneMenuShakeCount++;
+        if (gameData->runestoneMenuShakeCount == 4)
+        {
+            gs_populateMenu();
+        }
+    }
+#endif
 
     // Update depending on the submode
     switch (gameData->submode)
@@ -388,6 +413,7 @@ static void gs_mainLoop(int64_t elapsedUs)
         case GS_CRYSTAL_SUBMODE:
         case GS_ATTENDEE_MISERY_SUBMODE:
         case GS_ENLIGHTENED_ATTENDEES_SUBMODE:
+        case GS_RUNESTONES_SUBMODE:
         {
             gameData->clock += elapsedUs >> 14;
             if (gameData->btnDownState & PB_B)
@@ -421,6 +447,7 @@ static void gs_mainLoop(int64_t elapsedUs)
         case GS_CRYSTAL_SUBMODE:
         case GS_ATTENDEE_MISERY_SUBMODE:
         case GS_ENLIGHTENED_ATTENDEES_SUBMODE:
+        case GS_RUNESTONES_SUBMODE:
         {
             gs_drawEntities(&gameData->entityManager);
             gs_updateLEDs();
@@ -632,6 +659,10 @@ bool gs_menuCb(const char* label, bool selected, uint32_t value, menu_t* menu)
         {
             gs_submodeStateEnter(GS_ENLIGHTENED_ATTENDEES_SUBMODE);
         }
+        else if (label == gs_RunestonesStr)
+        {
+            gs_submodeStateEnter(GS_RUNESTONES_SUBMODE);
+        }
         else if (label == gs_ExitStr)
         {
             switchToSwadgeMode(&mainMenuMode);
@@ -677,6 +708,7 @@ void gs_submodeStateExit(void)
             case GS_SUN_ASSET:
             case GS_PULPIT_ASSET:
             case GS_BEAN_ASSET:
+            case GS_RUNES_ASSET:
             {
                 gs_freeAsset(&gameData->assets[curEntity->assetIndex]);
                 remove = true;
@@ -790,6 +822,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
         case GS_TIPS_SUBMODE:
         case GS_DLC_SUBMODE:
         case GS_CRYSTAL_SUBMODE:
+        case GS_RUNESTONES_SUBMODE:
         {
             gs_loadAsset(SKY_GRADIENT_WSG, 1, &gameData->assets[GS_SKY_GRADIENT_ASSET]);
             gs_loadAsset(SPACE_GRADIENT_WSG, 1, &gameData->assets[GS_SPACE_GRADIENT_ASSET]);
@@ -829,7 +862,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
             hill->drawFunction = gs_drawHill;
             hill->dataType     = GS_HILL_DATA;
 
-            if (submode != GS_CRYSTAL_SUBMODE)
+            if (submode != GS_CRYSTAL_SUBMODE && submode != GS_RUNESTONES_SUBMODE)
             {
                 gs_entity_t* rain
                     = gs_createEntityBefore(gossipStoneNode->next, &gameData->entityManager, 0, GS_LOOPING_ANIMATION,
@@ -903,6 +936,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
             gameData->entityManager.gossipStone->updateFunction = NULL;
             gameData->entityManager.camera.pos                  = (vec_t){0, 0};
             curNode                                             = gameData->entityManager.entities->first;
+            //move stars on screen
             while (curNode != NULL)
             {
                 gs_entity_t* curEntity = (gs_entity_t*)curNode->val;
@@ -940,6 +974,38 @@ void gs_submodeStateEnter(gs_submode_t submode)
                         (int)(gameData->attendeesMisery * -1));
                 crystalBall->updateFunction = gs_updateCrystalBall;
             }
+            break;
+        }
+        case GS_RUNESTONES_SUBMODE:
+        {
+            trophyUpdate(&(*gameData->trophyData)[THE_RUNESTONES_TROPH], 1, true);
+            gameData->entityManager.gossipStone->updateFunction = NULL;
+            gameData->entityManager.camera.pos                  = (vec_t){0, 0};
+            gs_loadAsset(RUNE_0_WSG, RUNESTONE_RUNE_COUNT, &gameData->assets[GS_RUNES_ASSET]);
+            gs_entity_t* runes = gs_createEntity(&gameData->entityManager, RUNESTONE_RUNE_COUNT, GS_NO_ANIMATION, false,
+                                                 GS_RUNES_ASSET, 1, (vec_t){0, 0}, gameData);
+            gs_runes_t* rData = heap_caps_calloc(1, sizeof(gs_runes_t), MALLOC_CAP_SPIRAM);
+            uint8_t macAddress[6] = {0};
+            if (!getMacAddrNvs(macAddress))
+            {
+                ESP_LOGE("GS", "Failed to read MAC address for runestones");
+            }
+            runes->data         = rData;
+            runes->drawFunction = gs_drawRunes;
+            rData->runeA        = (macAddress[3] ^ macAddress[4] ^ macAddress[5]) % RUNESTONE_RUNE_COUNT;
+            rData->runeB        = (macAddress[3] ^ macAddress[5]) % RUNESTONE_RUNE_COUNT;
+            rData->month        = (macAddress[4] ^ macAddress[5]) % RUNESTONE_MONTH_COUNT;
+
+            gData->runestoneMessages[0] = "These two runes emerged specifically for you.";
+            gData->runestoneMessages[1] = runestoneRuneList[rData->runeA];
+            gData->runestoneMessages[2] = runestoneRuneList[rData->runeB];
+            gData->runestoneMessages[3] = runestoneMonthList[rData->month];
+            gData->messageList           = gData->runestoneMessages;
+            gData->arr_size              = ARRAY_SIZE(gData->runestoneMessages);
+            gData->index                 = 0;
+            gData->progress              = 0;
+            gData->dialogueFinished      = false;
+            gData->onDialogueFinished    = NULL;
             break;
         }
         case GS_PROPHECY_SUBMODE:
