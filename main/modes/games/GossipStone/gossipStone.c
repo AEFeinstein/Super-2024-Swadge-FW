@@ -146,7 +146,7 @@ const trophyData_t gs_trophies[] = {
     },
     {
         .title       = "It's kind of a surprise!",
-        .description = "Dolan was here.",
+        .description = "Set the Sun free.",
         .image       = NO_IMAGE_SET,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_EXTREME,
