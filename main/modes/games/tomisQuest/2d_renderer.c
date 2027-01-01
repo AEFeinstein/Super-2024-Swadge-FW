@@ -332,8 +332,8 @@ void drawForeground2d(ray_t* ray)
     {
         static const paletteColor_t zColors[] = {
             c500,
-            c150,
-            c045,
+            // c150,
+            // c045,
             c305,
         };
         drawCircleOutline(TO_PX(ray->p.posX) - camX,                   // Center

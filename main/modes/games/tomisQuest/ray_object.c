@@ -42,6 +42,16 @@ static circle_t rayGetObjCirc(const rayObjCommon_t* obj);
 void rayCreateBullet(ray_t* ray, rayMapCellType_t bulletType, q24_8 posX, q24_8 posY, q24_8 velX, q24_8 velY,
                      q24_8 accX, q24_8 accY, int32_t fuseUs, bool isPlayer)
 {
+    // Only create bullets of type 0 and 3
+    if (bulletType == OBJ_BULLET_SHIELD_1)
+    {
+        bulletType = OBJ_BULLET_SHIELD_0;
+    }
+    else if (bulletType == OBJ_BULLET_SHIELD_2)
+    {
+        bulletType = OBJ_BULLET_SHIELD_3;
+    }
+
     // Iterate over the bullet list, finding a new slot
     for (uint32_t newIdx = 0; newIdx < MAX_RAY_BULLETS; newIdx++)
     {
@@ -646,7 +656,9 @@ void checkRayCollisions(ray_t* ray)
                         // If the shield is active
                         if (ray->ps.shieldTimerUs > 0)
                         {
-                            if (ray->ps.shieldZone == (bullet->c.type - OBJ_BULLET_SHIELD_0))
+                            // Now that there are two types, zone 0 is bullet 0 and zone 1 is bullet 3
+                            if ((0 == ray->ps.shieldZone && OBJ_BULLET_SHIELD_0 == bullet->c.type) || //
+                                (1 == ray->ps.shieldZone && OBJ_BULLET_SHIELD_3 == bullet->c.type))
                             {
                                 // No damage
                                 dmg = 0;
