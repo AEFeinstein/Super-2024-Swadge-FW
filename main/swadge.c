@@ -599,6 +599,7 @@ void app_main(void)
 #if CONFIG_SOC_CPU_CORES_NUM == 1
         // For single-core ESPs, check if a DAC buffer needs to be filled
         // Otherwise this happens in i2s_task
+        midiCallFlaggedFuncs();
         dacPoll();
 #endif
 
@@ -780,6 +781,9 @@ static void i2s_task(void* arg __attribute__((unused)))
     // Loop almost forever
     while (i2sTaskRunning)
     {
+        // Call MIDI functions on core 1
+        midiCallFlaggedFuncs();
+
         // Poll for audio
         dacPoll();
 
@@ -789,6 +793,7 @@ static void i2s_task(void* arg __attribute__((unused)))
 
     // Done looping, deinit what this task initialized
     deinitGlobalMidiPlayer();
+    midiCallFlaggedFuncs();
     deinitDac();
 
     // Delete the task
@@ -828,6 +833,7 @@ static void initOptionalPeripherals(void)
         initDac(GPIO_SPK, GPIO_SPK_SHDN, dacCallback);
         setDacShutdown(false);
         initGlobalMidiPlayer();
+        midiCallFlaggedFuncs();
 #endif
     }
 
@@ -881,6 +887,7 @@ void deinitSystem(void)
     // Deinit software
 #if CONFIG_SOC_CPU_CORES_NUM == 1
     deinitGlobalMidiPlayer();
+    midiCallFlaggedFuncs();
 #endif
     deinitCnfs();
 
@@ -1137,6 +1144,7 @@ void switchToSpeaker(void)
     initDac(GPIO_SPK, GPIO_SPK_SHDN, dacCallback);
     setDacShutdown(false);
     initGlobalMidiPlayer();
+    midiCallFlaggedFuncs();
 #endif
 
     // Start battery monitoring
@@ -1158,6 +1166,7 @@ void switchToMicrophone(void)
     // Stop the speaker
     globalMidiPlayerStop(true);
     deinitGlobalMidiPlayer();
+    midiCallFlaggedFuncs();
     setDacShutdown(true);
     deinitDac();
 #endif

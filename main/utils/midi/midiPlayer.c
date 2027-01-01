@@ -145,6 +145,56 @@ static void midiDoSetFile(midiPlayer_t* player, const midiFile_t* song);
 static void midiCheckInterruptFlags(midiPlayer_t* player);
 static void midiSongEnd(midiPlayer_t* player);
 
+void internal_midiPlayerInit(midiPlayer_t* player);
+void internal_midiPlayerReset(midiPlayer_t* player);
+void internal_midiPlayerResetNewSong(midiPlayer_t* player);
+// int32_t internal_midiPlayerStep(midiPlayer_t* player);
+void internal_midiPlayerFillBuffer(midiPlayer_t* player, int16_t* samples, int16_t len);
+void internal_midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, int16_t* samples, int16_t len);
+void internal_midiAllSoundOff(midiPlayer_t* player);
+void internal_midiResetChannelControllers(midiPlayer_t* player, uint8_t channel);
+void internal_midiGmOn(midiPlayer_t* player);
+void internal_midiGmOff(midiPlayer_t* player);
+void internal_midiAllNotesOff(midiPlayer_t* player, uint8_t channel);
+void internal_midiNoteOn(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t velocity);
+void internal_midiAfterTouch(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t velocity);
+void internal_midiNoteOff(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t velocity);
+void internal_midiSetBank(midiPlayer_t* player, uint8_t channel, uint16_t bank);
+void internal_midiSetProgram(midiPlayer_t* player, uint8_t channel, uint8_t program);
+void internal_midiSustain(midiPlayer_t* player, uint8_t channel, uint8_t val);
+void internal_midiSustenuto(midiPlayer_t* player, uint8_t channel, uint8_t val);
+void internal_midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t control, uint8_t val);
+// uint8_t internal_midiGetControlValue(midiPlayer_t* player, uint8_t channel, midiControl_t control);
+// uint16_t internal_midiGetControlValue14bit(midiPlayer_t* player, uint8_t channel, midiControl_t control);
+void internal_midiSetParameter(midiPlayer_t* player, uint8_t channel, bool registered, uint16_t param, uint16_t value);
+// uint16_t internal_midiGetParameterValue(midiPlayer_t* player, uint8_t channel, bool registered, uint16_t param);
+void internal_midiPitchWheel(midiPlayer_t* player, uint8_t channel, uint16_t value);
+void internal_midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t* tapOffsets, const uint8_t* tapCoefficients);
+void internal_midiSetTempo(midiPlayer_t* player, uint32_t tempo);
+void internal_midiSetFile(midiPlayer_t* player, const midiFile_t* file);
+void internal_midiPause(midiPlayer_t* player, bool pause);
+void internal_midiSeek(midiPlayer_t* player, uint32_t ticks);
+void internal_midiSetMasterVolume(midiPlayer_t* player, uint16_t volume);
+void internal_midiSetChannelVolume(midiPlayer_t* player, uint8_t channel, uint16_t volume);
+void internal_midiSetMixLevel(midiPlayer_t* player, uint8_t mixLevel);
+void internal_initGlobalMidiPlayer(void);
+void internal_deinitGlobalMidiPlayer(void);
+// void internal_globalMidiPlayerFillBuffer(int16_t* samples, int16_t len);
+void internal_globalMidiPlayerPlaySong(midiFile_t* song, uint8_t trackType);
+void internal_globalMidiPlayerPlaySongCb(midiFile_t* song, uint8_t trackType, songFinishedCbFn cb);
+void internal_globalMidiPlayerSetVolume(uint8_t trackType, int32_t volumeSetting);
+void internal_globalMidiPlayerPauseAll(void);
+void internal_globalMidiPlayerResumeAll(void);
+void internal_globalMidiPlayerStop(bool reset);
+// void* internal_globalMidiSave(void);
+// void internal_globalMidiRestore(void* data);
+// midiPlayer_t* internal_globalMidiPlayerGet(uint8_t trackType);
+// const midiTimbre_t* internal_getTimbreForProgram(bool percussion, uint8_t bank, uint8_t program);
+void internal_soundNoteOn(midiPlayer_t* player, uint8_t chanId, uint8_t note, uint8_t velocity, const midiTimbre_t* timbre, bool percussion);
+void internal_soundNoteOff(midiPlayer_t* player, uint8_t chanId, uint8_t note, uint8_t velocity, bool percussion);
+void internal_soundVoiceRelease(midiPlayer_t* player, const midiVoice_t* voice);
+void internal_soundVoiceOff(midiPlayer_t* player, const midiVoice_t* voice);
+
 // Check for the first unused note, then try to steal one in order of less to more bad, and return INT32_MAX if none are
 // available
 /**
@@ -1027,7 +1077,7 @@ static void handleMidiEvent(midiPlayer_t* player, const midiStatusEvent_t* event
             {
                 uint8_t midiKey  = event->data[0];
                 uint8_t velocity = event->data[1];
-                midiNoteOff(player, channel, midiKey, velocity);
+                internal_midiNoteOff(player, channel, midiKey, velocity);
                 break;
             }
 
@@ -1036,7 +1086,7 @@ static void handleMidiEvent(midiPlayer_t* player, const midiStatusEvent_t* event
             {
                 uint8_t midiKey  = event->data[0];
                 uint8_t velocity = event->data[1];
-                midiNoteOn(player, channel, midiKey, velocity);
+                internal_midiNoteOn(player, channel, midiKey, velocity);
                 break;
             }
 
@@ -1045,7 +1095,7 @@ static void handleMidiEvent(midiPlayer_t* player, const midiStatusEvent_t* event
             {
                 uint8_t midiKey  = event->data[0];
                 uint8_t velocity = event->data[1];
-                midiAfterTouch(player, channel, midiKey, velocity);
+                internal_midiAfterTouch(player, channel, midiKey, velocity);
                 break;
             }
 
@@ -1054,7 +1104,7 @@ static void handleMidiEvent(midiPlayer_t* player, const midiStatusEvent_t* event
             {
                 midiControl_t controlId = (midiControl_t)event->data[0];
                 uint8_t controlVal      = event->data[1];
-                midiControlChange(player, channel, controlId, controlVal);
+                internal_midiControlChange(player, channel, controlId, controlVal);
                 break;
             }
 
@@ -1062,7 +1112,7 @@ static void handleMidiEvent(midiPlayer_t* player, const midiStatusEvent_t* event
             case 0xC:
             {
                 uint8_t program = event->data[0];
-                midiSetProgram(player, channel, program);
+                internal_midiSetProgram(player, channel, program);
                 break;
             }
 
@@ -1075,7 +1125,7 @@ static void handleMidiEvent(midiPlayer_t* player, const midiStatusEvent_t* event
             case 0xE:
             {
                 uint16_t range = ((event->data[1] & 0x7F) << 7) | (event->data[0] & 0x7F);
-                midiPitchWheel(player, channel, range);
+                internal_midiPitchWheel(player, channel, range);
                 break;
             }
 
@@ -1138,7 +1188,7 @@ static void handleMetaEvent(midiPlayer_t* player, const midiMetaEvent_t* event)
 
         case TEMPO:
         {
-            midiSetTempo(player, event->tempo);
+            internal_midiSetTempo(player, event->tempo);
             break;
         }
 
@@ -1367,21 +1417,21 @@ static void handleSysexEvent(midiPlayer_t* player, const midiSysexEvent_t* sysex
                                 // value for a "GM Off" event (with `1` being "GM On"), even though a value of `2` is
                                 // specified for `GM Off`, so it is possible that a `0` value will be sent with the
                                 // intent to disable GM.
-                                midiGmOff(player);
+                                internal_midiGmOff(player);
                                 break;
                             }
 
                             // General MIDI 1 On
                             case 1:
                             {
-                                midiGmOn(player);
+                                internal_midiGmOn(player);
                                 break;
                             }
 
                             // General MIDI Off
                             case 2:
                             {
-                                midiGmOff(player);
+                                internal_midiGmOff(player);
                                 break;
                             }
 
@@ -1460,7 +1510,7 @@ static void midiSongEnd(midiPlayer_t* player)
 {
     for (uint8_t ch = 0; ch < MIDI_CHANNEL_COUNT; ch++)
     {
-        midiAllNotesOff(player, 0);
+        internal_midiAllNotesOff(player, 0);
     }
     player->songEnding = false;
 
@@ -1503,21 +1553,21 @@ static const char* adsrStateName(adsrState_t state)
 }
 #endif
 
-void midiPlayerInit(midiPlayer_t* player)
+void internal_midiPlayerInit(midiPlayer_t* player)
 {
     // Zero out EVERYTHING
     memset(player, 0, sizeof(midiPlayer_t));
 
     // Set up the values which must be non-zero
-    midiPlayerReset(player);
+    internal_midiPlayerReset(player);
 }
 
-void midiPlayerReset(midiPlayer_t* player)
+void internal_midiPlayerReset(midiPlayer_t* player)
 {
-    midiAllSoundOff(player);
-    midiGmOff(player);
+    internal_midiAllSoundOff(player);
+    internal_midiGmOff(player);
     // Set default reverb profile
-    midiControlChange(player, 0, MCC_EFFECT_1_LSB, 0);
+    internal_midiControlChange(player, 0, MCC_EFFECT_1_LSB, 0);
 
     // We need the tempo to not be zero, so set it to the default of 120BPM until we get a tempo event
     // 120 BPM == 500,000 microseconds per quarter note
@@ -1544,9 +1594,9 @@ void midiPlayerReset(midiPlayer_t* player)
     player->songEnding = false;
 }
 
-void midiPlayerResetNewSong(midiPlayer_t* player)
+void internal_midiPlayerResetNewSong(midiPlayer_t* player)
 {
-    midiAllSoundOff(player);
+    internal_midiAllSoundOff(player);
 
     // Set all the relevant bits to 1, meaning not in use
     player->percSpecialStates = 0b00111111111111111111111111111111; // 0x4fffffff
@@ -1645,6 +1695,10 @@ int32_t midiPlayerStep(midiPlayer_t* player)
     }
 
     player->sampleCount++;
+    if (0 == player->reader.division)
+    {
+        return sample;
+    }
     uint32_t newTick = SAMPLES_TO_MIDI_TICKS(player->sampleCount, player->tempo, player->reader.division);
     if (newTick != player->tick)
     {
@@ -1680,7 +1734,7 @@ int32_t midiPlayerStep(midiPlayer_t* player)
     return sample;
 }
 
-void midiPlayerFillBuffer(midiPlayer_t* player, int16_t* samples, int16_t len)
+void internal_midiPlayerFillBuffer(midiPlayer_t* player, int16_t* samples, int16_t len)
 {
     if (player->seeking)
     {
@@ -1717,7 +1771,7 @@ void midiPlayerFillBuffer(midiPlayer_t* player, int16_t* samples, int16_t len)
     }
 }
 
-void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, int16_t* samples, int16_t len)
+void internal_midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, int16_t* samples, int16_t len)
 {
     for (int16_t n = 0; n < len; n++)
     {
@@ -1752,7 +1806,7 @@ void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, int16
     }
 }
 
-void midiAllSoundOff(midiPlayer_t* player)
+void internal_midiAllSoundOff(midiPlayer_t* player)
 {
     // TODO: It is unclear whether this applies to every channel or just one
     // Seems like people "agree" it's special and applies to every channel
@@ -1811,10 +1865,10 @@ void midiAllSoundOff(midiPlayer_t* player)
     memset(player->reverbBuffer, 0, sizeof(player->reverbBuffer));
 }
 
-void midiResetChannelControllers(midiPlayer_t* player, uint8_t channel)
+void internal_midiResetChannelControllers(midiPlayer_t* player, uint8_t channel)
 {
     midiChannel_t* chan = &player->channels[channel];
-    midiSustain(player, channel, MIDI_FALSE);
+    internal_midiSustain(player, channel, MIDI_FALSE);
     chan->volume              = UINT14_MAX;
     chan->pitchBend           = PITCH_BEND_CENTER;
     chan->registeredParameter = true;
@@ -1826,13 +1880,13 @@ void midiResetChannelControllers(midiPlayer_t* player, uint8_t channel)
     initTimbre(&chan->timbre, getTimbreForProgram(chan->percussion, chan->bank, chan->program));
 }
 
-void midiGmOn(midiPlayer_t* player)
+void internal_midiGmOn(midiPlayer_t* player)
 {
     for (uint8_t chanIdx = 0; chanIdx < MIDI_CHANNEL_COUNT; chanIdx++)
     {
         midiChannel_t* chan = &player->channels[chanIdx];
 
-        midiResetChannelControllers(player, chanIdx);
+        internal_midiResetChannelControllers(player, chanIdx);
 
         // Channel 10 (index 9) is reserved for percussion.
         chan->percussion = (9 == chanIdx);
@@ -1842,13 +1896,13 @@ void midiGmOn(midiPlayer_t* player)
     }
 }
 
-void midiGmOff(midiPlayer_t* player)
+void internal_midiGmOff(midiPlayer_t* player)
 {
     for (uint8_t chanIdx = 0; chanIdx < MIDI_CHANNEL_COUNT; chanIdx++)
     {
         midiChannel_t* chan = &player->channels[chanIdx];
 
-        midiResetChannelControllers(player, chanIdx);
+        internal_midiResetChannelControllers(player, chanIdx);
 
         // Channel 10 (index 9) is reserved for percussion.
         // Also enable percussion on channel 11 (index 10) with an alternate drum kit
@@ -1894,7 +1948,7 @@ void midiGmOff(midiPlayer_t* player)
     }
 }
 
-void midiAllNotesOff(midiPlayer_t* player, uint8_t channel)
+void internal_midiAllNotesOff(midiPlayer_t* player, uint8_t channel)
 {
     midiChannel_t* chan   = &player->channels[channel];
     voiceStates_t* states = chan->percussion ? &player->percVoiceStates : &player->poolVoiceStates;
@@ -1904,13 +1958,13 @@ void midiAllNotesOff(midiPlayer_t* player, uint8_t channel)
     while (playingVoices != 0)
     {
         uint8_t voiceIdx = __builtin_ctz(playingVoices);
-        soundVoiceRelease(player, &voices[voiceIdx]);
+        internal_soundVoiceRelease(player, &voices[voiceIdx]);
 
         playingVoices &= ~(1 << voiceIdx);
     }
 }
 
-const midiVoice_t* soundNoteOn(midiPlayer_t* player, uint8_t chanId, uint8_t note, uint8_t velocity,
+void internal_soundNoteOn(midiPlayer_t* player, uint8_t chanId, uint8_t note, uint8_t velocity,
                                const midiTimbre_t* timbre, bool percussion)
 {
     midiChannel_t* chan = (chanId < MIDI_CHANNEL_COUNT) ? &player->channels[chanId] : NULL;
@@ -2033,7 +2087,7 @@ const midiVoice_t* soundNoteOn(midiPlayer_t* player, uint8_t chanId, uint8_t not
         // if this happens often we should just allocate more voices
         // (or make the stealing algorithm always succeed)
         MIDI_DBG("Failed to allocate voice!");
-        return NULL;
+        return;
     }
 
     uint32_t voiceBit = (1 << voiceIdx);
@@ -2078,7 +2132,7 @@ const midiVoice_t* soundNoteOn(midiPlayer_t* player, uint8_t chanId, uint8_t not
     {
         // failed to actually set a note! return before we do anything
         // (other than maybe having stolen a voice)
-        return NULL;
+        return;
     }
 
     if (chan)
@@ -2120,10 +2174,10 @@ const midiVoice_t* soundNoteOn(midiPlayer_t* player, uint8_t chanId, uint8_t not
              voice->envelope.decayTime, voice->envelope.sustainVolVel, voice->envelope.sustainVol,
              voice->envelope.releaseTimeVel, voice->envelope.releaseTime);
 
-    return voice;
+    return;
 }
 
-void soundNoteOff(midiPlayer_t* player, uint8_t chanId, uint8_t note, uint8_t velocity, bool percussion)
+void internal_soundNoteOff(midiPlayer_t* player, uint8_t chanId, uint8_t note, uint8_t velocity, bool percussion)
 {
     midiChannel_t* chan   = (chanId < MIDI_CHANNEL_COUNT) ? &player->channels[chanId] : NULL;
     voiceStates_t* states = percussion ? &player->percVoiceStates : &player->poolVoiceStates;
@@ -2168,7 +2222,7 @@ void soundNoteOff(midiPlayer_t* player, uint8_t chanId, uint8_t note, uint8_t ve
     }
 }
 
-void soundVoiceOff(midiPlayer_t* player, const midiVoice_t* voice)
+void internal_soundVoiceOff(midiPlayer_t* player, const midiVoice_t* voice)
 {
     midiVoice_t* voices   = NULL;
     voiceStates_t* states = NULL;
@@ -2193,7 +2247,7 @@ void soundVoiceOff(midiPlayer_t* player, const midiVoice_t* voice)
     voiceAdvanceAdsr(&voices[voiceIdx], states, voiceIdx, channel, &player->percSpecialStates, ADSR_OFF);
 }
 
-void soundVoiceRelease(midiPlayer_t* player, const midiVoice_t* voice)
+void internal_soundVoiceRelease(midiPlayer_t* player, const midiVoice_t* voice)
 {
     midiVoice_t* voices   = NULL;
     voiceStates_t* states = NULL;
@@ -2219,12 +2273,12 @@ void soundVoiceRelease(midiPlayer_t* player, const midiVoice_t* voice)
     voiceAdvanceAdsr(&voices[voiceIdx], states, voiceIdx, channel, &player->percSpecialStates, ADSR_RELEASE);
 }
 
-void midiNoteOn(midiPlayer_t* player, uint8_t chanId, uint8_t note, uint8_t velocity)
+void internal_midiNoteOn(midiPlayer_t* player, uint8_t chanId, uint8_t note, uint8_t velocity)
 {
     if (velocity == 0)
     {
         // MIDI note on with a value of 0 is considered a note off
-        midiNoteOff(player, chanId, note, 0x7F);
+        internal_midiNoteOff(player, chanId, note, 0x7F);
         return;
     }
 
@@ -2237,10 +2291,10 @@ void midiNoteOn(midiPlayer_t* player, uint8_t chanId, uint8_t note, uint8_t velo
         MIDI_DBG("Note on: %" PRIu8, note);
     }
 
-    soundNoteOn(player, chanId, note, velocity, &player->channels[chanId].timbre, player->channels[chanId].percussion);
+    internal_soundNoteOn(player, chanId, note, velocity, &player->channels[chanId].timbre, player->channels[chanId].percussion);
 }
 
-void midiAfterTouch(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t velocity)
+void internal_midiAfterTouch(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t velocity)
 {
     midiChannel_t* chan = &player->channels[channel];
 
@@ -2325,7 +2379,7 @@ void midiAfterTouch(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t
     }
 }
 
-void midiNoteOff(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t velocity)
+void internal_midiNoteOff(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t velocity)
 {
     midiChannel_t* chan   = &player->channels[channel];
     voiceStates_t* states = chan->percussion ? &player->percVoiceStates : &player->poolVoiceStates;
@@ -2389,7 +2443,7 @@ void midiNoteOff(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t ve
     }
 }
 
-void midiSetBank(midiPlayer_t* player, uint8_t channel, uint16_t bank)
+void internal_midiSetBank(midiPlayer_t* player, uint8_t channel, uint16_t bank)
 {
     if (channel < MIDI_CHANNEL_COUNT)
     {
@@ -2397,7 +2451,7 @@ void midiSetBank(midiPlayer_t* player, uint8_t channel, uint16_t bank)
     }
 }
 
-void midiSetProgram(midiPlayer_t* player, uint8_t channel, uint8_t program)
+void internal_midiSetProgram(midiPlayer_t* player, uint8_t channel, uint8_t program)
 {
     // Dynamic voice allocation somehow makes this way simpler
     player->channels[channel].program = program;
@@ -2414,7 +2468,7 @@ void midiSetProgram(midiPlayer_t* player, uint8_t channel, uint8_t program)
     }
 }
 
-void midiSustain(midiPlayer_t* player, uint8_t channel, uint8_t val)
+void internal_midiSustain(midiPlayer_t* player, uint8_t channel, uint8_t val)
 {
     midiChannel_t* chan = &player->channels[channel];
     bool newIsHold      = MIDI_TO_BOOL(val);
@@ -2461,7 +2515,7 @@ void midiSustain(midiPlayer_t* player, uint8_t channel, uint8_t val)
     }
 }
 
-void midiSustenuto(midiPlayer_t* player, uint8_t channel, uint8_t val)
+void internal_midiSustenuto(midiPlayer_t* player, uint8_t channel, uint8_t val)
 {
     midiChannel_t* chan = &player->channels[channel];
     bool newIsSust      = MIDI_TO_BOOL(val);
@@ -2504,7 +2558,7 @@ void midiSustenuto(midiPlayer_t* player, uint8_t channel, uint8_t val)
     }
 }
 
-void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t control, uint8_t val)
+void internal_midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t control, uint8_t val)
 {
     switch (control)
     {
@@ -2526,7 +2580,7 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
             uint16_t curVal = midiGetParameterValue(player, channel, player->channels[channel].registeredParameter,
                                                     player->channels[channel].selectedParameter);
             SET_MSB(curVal, val);
-            midiSetParameter(player, channel, player->channels[channel].registeredParameter,
+            internal_midiSetParameter(player, channel, player->channels[channel].registeredParameter,
                              player->channels[channel].selectedParameter, curVal);
             break;
         }
@@ -2544,7 +2598,7 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
             uint16_t curVal = midiGetParameterValue(player, channel, player->channels[channel].registeredParameter,
                                                     player->channels[channel].selectedParameter);
             SET_LSB(curVal, val);
-            midiSetParameter(player, channel, player->channels[channel].registeredParameter,
+            internal_midiSetParameter(player, channel, player->channels[channel].registeredParameter,
                              player->channels[channel].selectedParameter, curVal);
             break;
         }
@@ -2563,11 +2617,11 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
             {
                 const midiReverbProfile_t* profile = &midiReverbProfiles[val - 1];
                 ESP_LOGI("MIDI", "Selecting reverb profile %s", profile->name);
-                midiSetReverbProfile(player, profile->tapCount, profile->offsets, profile->coefficients);
+                internal_midiSetReverbProfile(player, profile->tapCount, profile->offsets, profile->coefficients);
             }
             else
             {
-                midiSetReverbProfile(player, 0, NULL, NULL);
+                internal_midiSetReverbProfile(player, 0, NULL, NULL);
             }
             break;
         }
@@ -2575,14 +2629,14 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
         // Sustain (64)
         case MCC_HOLD_PEDAL:
         {
-            midiSustain(player, channel, val);
+            internal_midiSustain(player, channel, val);
             break;
         }
 
         // Sustenuto (66)
         case MCC_SUSTENUTO_PEDAL:
         {
-            midiSustenuto(player, channel, val);
+            internal_midiSustenuto(player, channel, val);
             break;
         }
 
@@ -2645,7 +2699,7 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
             // Prevent rollover
             if ((inc && curVal < UINT14_MAX) || (!inc && curVal > 0))
             {
-                midiSetParameter(player, channel, player->channels[channel].registeredParameter, param, curVal);
+                internal_midiSetParameter(player, channel, player->channels[channel].registeredParameter, param, curVal);
             }
             break;
         }
@@ -2685,21 +2739,21 @@ void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t cont
         // All sounds off (120)
         case MCC_ALL_SOUND_OFF:
         {
-            midiAllSoundOff(player);
+            internal_midiAllSoundOff(player);
             break;
         }
 
         // All controllers off (121)
         case MCC_ALL_CONTROLS_OFF:
         {
-            midiResetChannelControllers(player, channel);
+            internal_midiResetChannelControllers(player, channel);
             break;
         }
 
         // All notes off (123)
         case MCC_ALL_NOTE_OFF:
         {
-            midiAllNotesOff(player, channel);
+            internal_midiAllNotesOff(player, channel);
             break;
         }
 
@@ -2773,7 +2827,7 @@ uint16_t midiGetControlValue14bit(midiPlayer_t* player, uint8_t channel, midiCon
     return result;
 }
 
-void midiSetParameter(midiPlayer_t* player, uint8_t channel, bool registeredParam, uint16_t param, uint16_t value)
+void internal_midiSetParameter(midiPlayer_t* player, uint8_t channel, bool registeredParam, uint16_t param, uint16_t value)
 {
     if (registeredParam)
     {
@@ -2820,7 +2874,7 @@ void midiSetParameter(midiPlayer_t* player, uint8_t channel, bool registeredPara
                 {
                     player->channels[channel].percussion = (value != 0);
                     // Necessary to actually configure the channel for its new percussion state
-                    midiSetProgram(player, channel, player->channels[channel].program);
+                    internal_midiSetProgram(player, channel, player->channels[channel].program);
                 }
                 break;
             }
@@ -2896,7 +2950,7 @@ uint16_t midiGetParameterValue(midiPlayer_t* player, uint8_t channel, bool regis
     }
 }
 
-void midiPitchWheel(midiPlayer_t* player, uint8_t channel, uint16_t value)
+void internal_midiPitchWheel(midiPlayer_t* player, uint8_t channel, uint16_t value)
 {
     // Save the pitch bend value
     player->channels[channel].pitchBend = value;
@@ -2933,7 +2987,7 @@ void midiPitchWheel(midiPlayer_t* player, uint8_t channel, uint16_t value)
     }
 }
 
-void midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t* tapOffsets,
+void internal_midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t* tapOffsets,
                           const uint8_t* tapCoefficients)
 {
     int n;
@@ -2949,7 +3003,7 @@ void midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t
     }
 }
 
-void midiSetTempo(midiPlayer_t* player, uint32_t tempo)
+void internal_midiSetTempo(midiPlayer_t* player, uint32_t tempo)
 {
     player->sampleCount = player->sampleCount * tempo / player->tempo;
     player->tempo       = tempo;
@@ -2959,7 +3013,7 @@ void midiSetTempo(midiPlayer_t* player, uint32_t tempo)
     }
 }
 
-void midiSetFile(midiPlayer_t* player, const midiFile_t* song)
+void internal_midiSetFile(midiPlayer_t* player, const midiFile_t* song)
 {
 #if MIDI_THREADING
     player->flagData.nextSong = song;
@@ -3009,7 +3063,7 @@ static void midiCheckInterruptFlags(midiPlayer_t* player)
 
         if (player->flags & MIDI_FLAG_RESET)
         {
-            midiPlayerReset(player);
+            internal_midiPlayerReset(player);
             deinitMidiParser(&player->reader);
             player->flags &= ~MIDI_FLAG_RESET;
             continue;
@@ -3040,12 +3094,12 @@ static void midiCheckInterruptFlags(midiPlayer_t* player)
     }
 }
 
-void midiPause(midiPlayer_t* player, bool pause)
+void internal_midiPause(midiPlayer_t* player, bool pause)
 {
     player->paused = pause;
 }
 
-void midiSeek(midiPlayer_t* player, uint32_t ticks)
+void internal_midiSeek(midiPlayer_t* player, uint32_t ticks)
 {
 #if MIDI_THREADING
     player->flagData.seekPosition = ticks;
@@ -3073,7 +3127,7 @@ static void midiDoSeek(midiPlayer_t* player, uint32_t ticks)
         if (SAMPLES_TO_MIDI_TICKS(player->sampleCount, player->tempo, player->reader.division) > ticks)
         {
             // We have to go back
-            midiPlayerReset(player);
+            internal_midiPlayerReset(player);
             midiDoSetFile(player, loadedFile);
         }
 
@@ -3081,7 +3135,7 @@ static void midiDoSeek(midiPlayer_t* player, uint32_t ticks)
         player->seeking = true;
 
         // Unpause the player otherwise nothing will happen
-        midiPause(player, false);
+        internal_midiPause(player, false);
         player->loop = false;
 
         // Okay, new strategy:
@@ -3146,15 +3200,15 @@ static void midiDoSeek(midiPlayer_t* player, uint32_t ticks)
         player->seeking              = false;
     }
 
-    midiPause(player, paused || stopped);
+    internal_midiPause(player, paused || stopped);
 }
 
-void midiSetMasterVolume(midiPlayer_t* player, uint16_t volume)
+void internal_midiSetMasterVolume(midiPlayer_t* player, uint16_t volume)
 {
     player->volume = MIN(volume, UINT14_MAX);
 }
 
-void midiSetChannelVolume(midiPlayer_t* player, uint8_t channel, uint16_t volume)
+void internal_midiSetChannelVolume(midiPlayer_t* player, uint8_t channel, uint16_t volume)
 {
     if (channel < MIDI_CHANNEL_COUNT)
     {
@@ -3162,7 +3216,7 @@ void midiSetChannelVolume(midiPlayer_t* player, uint8_t channel, uint16_t volume
     }
 }
 
-void midiSetMixLevel(midiPlayer_t* player, uint8_t mixLevel)
+void internal_midiSetMixLevel(midiPlayer_t* player, uint8_t mixLevel)
 {
     player->headroom = MIN(mixLevel, MIDI_MIX_100);
 }
@@ -3171,27 +3225,27 @@ void midiSetMixLevel(midiPlayer_t* player, uint8_t mixLevel)
 // System-wide MIDI player functions
 //==============================================================================
 
-void initGlobalMidiPlayer(void)
+void internal_initGlobalMidiPlayer(void)
 {
     if (!globalPlayers)
     {
         globalPlayers = heap_caps_calloc(NUM_GLOBAL_PLAYERS, sizeof(midiPlayer_t), MALLOC_CAP_8BIT);
         for (int i = 0; i < NUM_GLOBAL_PLAYERS; i++)
         {
-            midiPlayerInit(&globalPlayers[i]);
+            internal_midiPlayerInit(&globalPlayers[i]);
         }
     }
 }
 
-void deinitGlobalMidiPlayer(void)
+void internal_deinitGlobalMidiPlayer(void)
 {
     if (globalPlayers)
     {
         for (int i = 0; i < NUM_GLOBAL_PLAYERS; i++)
         {
-            midiPause(&globalPlayers[i], true);
-            midiAllSoundOff(&globalPlayers[i]);
-            midiPlayerReset(&globalPlayers[i]);
+            internal_midiPause(&globalPlayers[i], true);
+            internal_midiAllSoundOff(&globalPlayers[i]);
+            internal_midiPlayerReset(&globalPlayers[i]);
         }
 
         heap_caps_free(globalPlayers);
@@ -3203,7 +3257,7 @@ void globalMidiPlayerFillBuffer(int16_t* samples, int16_t len)
 {
     if (globalPlayers)
     {
-        midiPlayerFillBufferMulti(globalPlayers, NUM_GLOBAL_PLAYERS, samples, len);
+        internal_midiPlayerFillBufferMulti(globalPlayers, NUM_GLOBAL_PLAYERS, samples, len);
     }
     else
     {
@@ -3214,30 +3268,30 @@ void globalMidiPlayerFillBuffer(int16_t* samples, int16_t len)
     }
 }
 
-void globalMidiPlayerPlaySong(midiFile_t* song, uint8_t songIdx)
+void internal_globalMidiPlayerPlaySong(midiFile_t* song, uint8_t songIdx)
 {
-    initGlobalMidiPlayer();
+    internal_initGlobalMidiPlayer();
 
     if (globalPlayers)
     {
-        midiPause(&globalPlayers[songIdx], true);
-        midiPlayerResetNewSong(&globalPlayers[songIdx]);
+        internal_midiPause(&globalPlayers[songIdx], true);
+        internal_midiPlayerResetNewSong(&globalPlayers[songIdx]);
         globalPlayers[songIdx].sampleCount = 0;
-        midiSetFile(&globalPlayers[songIdx], song);
-        midiPause(&globalPlayers[songIdx], false);
+        internal_midiSetFile(&globalPlayers[songIdx], song);
+        internal_midiPause(&globalPlayers[songIdx], false);
     }
 }
 
-void globalMidiPlayerPlaySongCb(midiFile_t* song, uint8_t songIdx, songFinishedCbFn cb)
+void internal_globalMidiPlayerPlaySongCb(midiFile_t* song, uint8_t songIdx, songFinishedCbFn cb)
 {
     if (globalPlayers)
     {
-        globalMidiPlayerPlaySong(song, songIdx);
+        internal_globalMidiPlayerPlaySong(song, songIdx);
         globalPlayers[songIdx].songFinishedCallback = cb;
     }
 }
 
-void globalMidiPlayerSetVolume(uint8_t trackType, int32_t volumeSetting)
+void internal_globalMidiPlayerSetVolume(uint8_t trackType, int32_t volumeSetting)
 {
     if (globalPlayers)
     {
@@ -3258,42 +3312,42 @@ void globalMidiPlayerSetVolume(uint8_t trackType, int32_t volumeSetting)
     }
 }
 
-void globalMidiPlayerPauseAll(void)
+void internal_globalMidiPlayerPauseAll(void)
 {
     if (globalPlayers)
     {
         for (int i = 0; i < NUM_GLOBAL_PLAYERS; i++)
         {
-            midiPause(&globalPlayers[i], true);
+            internal_midiPause(&globalPlayers[i], true);
         }
     }
 }
 
-void globalMidiPlayerResumeAll(void)
+void internal_globalMidiPlayerResumeAll(void)
 {
     if (globalPlayers)
     {
         for (int i = 0; i < NUM_GLOBAL_PLAYERS; i++)
         {
-            midiPause(&globalPlayers[i], false);
+            internal_midiPause(&globalPlayers[i], false);
         }
     }
 }
 
-void globalMidiPlayerStop(bool reset)
+void internal_globalMidiPlayerStop(bool reset)
 {
     if (globalPlayers)
     {
         for (int i = 0; i < NUM_GLOBAL_PLAYERS; i++)
         {
-            midiPause(&globalPlayers[i], true);
+            internal_midiPause(&globalPlayers[i], true);
 
             if (reset)
             {
-                midiPlayerReset(&globalPlayers[i]);
+                internal_midiPlayerReset(&globalPlayers[i]);
             }
             // TODO: implement seek
-            // midiSeek(&globalPlayers[i], 0);
+            // internal_midiSeek(&globalPlayers[i], 0);
         }
     }
 }
@@ -3305,4 +3359,797 @@ midiPlayer_t* globalMidiPlayerGet(uint8_t songIdx)
         return &globalPlayers[songIdx];
     }
     return NULL;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+bool call_midiPlayerInit = false;
+midiPlayer_t* arg_midiPlayerInit_player;
+bool call_midiPlayerReset = false;
+midiPlayer_t* arg_midiPlayerReset_player;
+bool call_midiPlayerResetNewSong = false;
+midiPlayer_t* arg_midiPlayerResetNewSong_player;
+// bool call_midiPlayerStep = false;
+// midiPlayer_t* arg_midiPlayerStep_player;
+bool call_midiPlayerFillBuffer = false;
+midiPlayer_t* arg_midiPlayerFillBuffer_player;
+int16_t* arg_midiPlayerFillBuffer_samples;
+int16_t arg_midiPlayerFillBuffer_len;
+bool call_midiPlayerFillBufferMulti = false;
+midiPlayer_t* arg_midiPlayerFillBufferMulti_players;
+uint8_t arg_midiPlayerFillBufferMulti_playerCount;
+int16_t* arg_midiPlayerFillBufferMulti_samples;
+int16_t arg_midiPlayerFillBufferMulti_len;
+bool call_midiAllSoundOff = false;
+midiPlayer_t* arg_midiAllSoundOff_player;
+bool call_midiResetChannelControllers = false;
+midiPlayer_t* arg_midiResetChannelControllers_player;
+uint8_t arg_midiResetChannelControllers_channel;
+bool call_midiGmOn = false;
+midiPlayer_t* arg_midiGmOn_player;
+bool call_midiGmOff = false;
+midiPlayer_t* arg_midiGmOff_player;
+bool call_midiAllNotesOff = false;
+midiPlayer_t* arg_midiAllNotesOff_player;
+uint8_t arg_midiAllNotesOff_channel;
+bool call_midiNoteOn = false;
+midiPlayer_t* arg_midiNoteOn_player;
+uint8_t arg_midiNoteOn_channel;
+uint8_t arg_midiNoteOn_note;
+uint8_t arg_midiNoteOn_velocity;
+bool call_midiAfterTouch = false;
+midiPlayer_t* arg_midiAfterTouch_player;
+uint8_t arg_midiAfterTouch_channel;
+uint8_t arg_midiAfterTouch_note;
+uint8_t arg_midiAfterTouch_velocity;
+bool call_midiNoteOff = false;
+midiPlayer_t* arg_midiNoteOff_player;
+uint8_t arg_midiNoteOff_channel;
+uint8_t arg_midiNoteOff_note;
+uint8_t arg_midiNoteOff_velocity;
+bool call_midiSetBank = false;
+midiPlayer_t* arg_midiSetBank_player;
+uint8_t arg_midiSetBank_channel;
+uint16_t arg_midiSetBank_bank;
+bool call_midiSetProgram = false;
+midiPlayer_t* arg_midiSetProgram_player;
+uint8_t arg_midiSetProgram_channel;
+uint8_t arg_midiSetProgram_program;
+bool call_midiSustain = false;
+midiPlayer_t* arg_midiSustain_player;
+uint8_t arg_midiSustain_channel;
+uint8_t arg_midiSustain_val;
+bool call_midiSustenuto = false;
+midiPlayer_t* arg_midiSustenuto_player;
+uint8_t arg_midiSustenuto_channel;
+uint8_t arg_midiSustenuto_val;
+bool call_midiControlChange = false;
+midiPlayer_t* arg_midiControlChange_player;
+uint8_t arg_midiControlChange_channel;
+midiControl_t arg_midiControlChange_control;
+uint8_t arg_midiControlChange_val;
+// bool call_midiGetControlValue = false;
+// midiPlayer_t* arg_midiGetControlValue_player;
+// uint8_t arg_midiGetControlValue_channel;
+// midiControl_t arg_midiGetControlValue_control;
+// bool call_midiGetControlValue14bit = false;
+// midiPlayer_t* arg_midiGetControlValue14bit_player;
+// uint8_t arg_midiGetControlValue14bit_channel;
+// midiControl_t arg_midiGetControlValue14bit_control;
+bool call_midiSetParameter = false;
+midiPlayer_t* arg_midiSetParameter_player;
+uint8_t arg_midiSetParameter_channel;
+bool arg_midiSetParameter_registered;
+uint16_t arg_midiSetParameter_param;
+uint16_t arg_midiSetParameter_value;
+// bool call_midiGetParameterValue = false;
+// midiPlayer_t* arg_midiGetParameterValue_player;
+// uint8_t arg_midiGetParameterValue_channel;
+// bool arg_midiGetParameterValue_registered;
+// uint16_t arg_midiGetParameterValue_param;
+bool call_midiPitchWheel = false;
+midiPlayer_t* arg_midiPitchWheel_player;
+uint8_t arg_midiPitchWheel_channel;
+uint16_t arg_midiPitchWheel_value;
+bool call_midiSetReverbProfile = false;
+midiPlayer_t* arg_midiSetReverbProfile_player;
+uint8_t arg_midiSetReverbProfile_tapCount;
+const uint16_t* arg_midiSetReverbProfile_tapOffsets;
+const uint8_t* arg_midiSetReverbProfile_tapCoefficients;
+bool call_midiSetTempo = false;
+midiPlayer_t* arg_midiSetTempo_player;
+uint32_t arg_midiSetTempo_tempo;
+bool call_midiSetFile = false;
+midiPlayer_t* arg_midiSetFile_player;
+const midiFile_t* arg_midiSetFile_file;
+bool call_midiPause = false;
+midiPlayer_t* arg_midiPause_player;
+bool arg_midiPause_pause;
+bool call_midiSeek = false;
+midiPlayer_t* arg_midiSeek_player;
+uint32_t arg_midiSeek_ticks;
+bool call_midiSetMasterVolume = false;
+midiPlayer_t* arg_midiSetMasterVolume_player;
+uint16_t arg_midiSetMasterVolume_volume;
+bool call_midiSetChannelVolume = false;
+midiPlayer_t* arg_midiSetChannelVolume_player;
+uint8_t arg_midiSetChannelVolume_channel;
+uint16_t arg_midiSetChannelVolume_volume;
+bool call_midiSetMixLevel = false;
+midiPlayer_t* arg_midiSetMixLevel_player;
+uint8_t arg_midiSetMixLevel_mixLevel;
+bool call_initGlobalMidiPlayer       = false;
+bool call_deinitGlobalMidiPlayer     = false;
+// bool call_globalMidiPlayerFillBuffer = false;
+// int16_t* arg_globalMidiPlayerFillBuffer_samples;
+// int16_t arg_globalMidiPlayerFillBuffer_len;
+bool call_globalMidiPlayerPlaySong = false;
+midiFile_t* arg_globalMidiPlayerPlaySong_song;
+uint8_t arg_globalMidiPlayerPlaySong_trackType;
+bool call_globalMidiPlayerPlaySongCb = false;
+midiFile_t* arg_globalMidiPlayerPlaySongCb_song;
+uint8_t arg_globalMidiPlayerPlaySongCb_trackType;
+songFinishedCbFn arg_globalMidiPlayerPlaySongCb_cb;
+bool call_globalMidiPlayerSetVolume = false;
+uint8_t arg_globalMidiPlayerSetVolume_trackType;
+int32_t arg_globalMidiPlayerSetVolume_volumeSetting;
+bool call_globalMidiPlayerPauseAll  = false;
+bool call_globalMidiPlayerResumeAll = false;
+bool call_globalMidiPlayerStop      = false;
+bool arg_globalMidiPlayerStop_reset;
+// bool call_globalMidiSave    = false;
+// bool call_globalMidiRestore = false;
+// void* arg_globalMidiRestore_data;
+// bool call_globalMidiPlayerGet = false;
+// uint8_t arg_globalMidiPlayerGet_trackType;
+// bool call_getTimbreForProgram = false;
+// bool arg_getTimbreForProgram_percussion;
+// uint8_t arg_getTimbreForProgram_bank;
+// uint8_t arg_getTimbreForProgram_program;
+bool call_soundNoteOn = false;
+midiPlayer_t* arg_soundNoteOn_player;
+uint8_t arg_soundNoteOn_chanId;
+uint8_t arg_soundNoteOn_note;
+uint8_t arg_soundNoteOn_velocity;
+const midiTimbre_t* arg_soundNoteOn_timbre;
+bool arg_soundNoteOn_percussion;
+bool call_soundNoteOff = false;
+midiPlayer_t* arg_soundNoteOff_player;
+uint8_t arg_soundNoteOff_chanId;
+uint8_t arg_soundNoteOff_note;
+uint8_t arg_soundNoteOff_velocity;
+bool arg_soundNoteOff_percussion;
+bool call_soundVoiceRelease = false;
+midiPlayer_t* arg_soundVoiceRelease_player;
+const midiVoice_t* arg_soundVoiceRelease_voice;
+bool call_soundVoiceOff = false;
+midiPlayer_t* arg_soundVoiceOff_player;
+const midiVoice_t* arg_soundVoiceOff_voice;
+
+void midiPlayerInit(midiPlayer_t* player)
+{
+    call_midiPlayerInit = true;
+    arg_midiPlayerInit_player = player;
+}
+
+void midiPlayerReset(midiPlayer_t* player)
+{
+    call_midiPlayerReset = true;
+    arg_midiPlayerReset_player = player;
+}
+
+void midiPlayerResetNewSong(midiPlayer_t* player)
+{
+    call_midiPlayerResetNewSong = true;
+    arg_midiPlayerResetNewSong_player = player;
+}
+
+// int32_t midiPlayerStep(midiPlayer_t* player)
+// {
+//     call_midiPlayerStep = true;
+//     arg_midiPlayerStep_player = player;
+// }
+
+void midiPlayerFillBuffer(midiPlayer_t* player, int16_t* samples, int16_t len)
+{
+    call_midiPlayerFillBuffer = true;
+    arg_midiPlayerFillBuffer_player = player;
+    arg_midiPlayerFillBuffer_samples = samples;
+    arg_midiPlayerFillBuffer_len = len;
+}
+
+void midiPlayerFillBufferMulti(midiPlayer_t* players, uint8_t playerCount, int16_t* samples, int16_t len)
+{
+    call_midiPlayerFillBufferMulti = true;
+    arg_midiPlayerFillBufferMulti_players = players;
+    arg_midiPlayerFillBufferMulti_playerCount = playerCount;
+    arg_midiPlayerFillBufferMulti_samples = samples;
+    arg_midiPlayerFillBufferMulti_len = len;
+}
+
+void midiAllSoundOff(midiPlayer_t* player)
+{
+    call_midiAllSoundOff = true;
+    arg_midiAllSoundOff_player = player;
+}
+
+void midiResetChannelControllers(midiPlayer_t* player, uint8_t channel)
+{
+    call_midiResetChannelControllers = true;
+    arg_midiResetChannelControllers_player = player;
+    arg_midiResetChannelControllers_channel = channel;
+}
+
+void midiGmOn(midiPlayer_t* player)
+{
+    call_midiGmOn = true;
+    arg_midiGmOn_player = player;
+}
+
+void midiGmOff(midiPlayer_t* player)
+{
+    call_midiGmOff = true;
+    arg_midiGmOff_player = player;
+}
+
+void midiAllNotesOff(midiPlayer_t* player, uint8_t channel)
+{
+    call_midiAllNotesOff = true;
+    arg_midiAllNotesOff_player = player;
+    arg_midiAllNotesOff_channel = channel;
+}
+
+void midiNoteOn(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t velocity)
+{
+    call_midiNoteOn = true;
+    arg_midiNoteOn_player = player;
+    arg_midiNoteOn_channel = channel;
+    arg_midiNoteOn_note = note;
+    arg_midiNoteOn_velocity = velocity;
+}
+
+void midiAfterTouch(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t velocity)
+{
+    call_midiAfterTouch = true;
+    arg_midiAfterTouch_player = player;
+    arg_midiAfterTouch_channel = channel;
+    arg_midiAfterTouch_note = note;
+    arg_midiAfterTouch_velocity = velocity;
+}
+
+void midiNoteOff(midiPlayer_t* player, uint8_t channel, uint8_t note, uint8_t velocity)
+{
+    call_midiNoteOff = true;
+    arg_midiNoteOff_player = player;
+    arg_midiNoteOff_channel = channel;
+    arg_midiNoteOff_note = note;
+    arg_midiNoteOff_velocity = velocity;
+}
+
+void midiSetBank(midiPlayer_t* player, uint8_t channel, uint16_t bank)
+{
+    call_midiSetBank = true;
+    arg_midiSetBank_player = player;
+    arg_midiSetBank_channel = channel;
+    arg_midiSetBank_bank = bank;
+}
+
+void midiSetProgram(midiPlayer_t* player, uint8_t channel, uint8_t program)
+{
+    call_midiSetProgram = true;
+    arg_midiSetProgram_player = player;
+    arg_midiSetProgram_channel = channel;
+    arg_midiSetProgram_program = program;
+}
+
+void midiSustain(midiPlayer_t* player, uint8_t channel, uint8_t val)
+{
+    call_midiSustain = true;
+    arg_midiSustain_player = player;
+    arg_midiSustain_channel = channel;
+    arg_midiSustain_val = val;
+}
+
+void midiSustenuto(midiPlayer_t* player, uint8_t channel, uint8_t val)
+{
+    call_midiSustenuto = true;
+    arg_midiSustenuto_player = player;
+    arg_midiSustenuto_channel = channel;
+    arg_midiSustenuto_val = val;
+}
+
+void midiControlChange(midiPlayer_t* player, uint8_t channel, midiControl_t control, uint8_t val)
+{
+    call_midiControlChange = true;
+    arg_midiControlChange_player = player;
+    arg_midiControlChange_channel = channel;
+    arg_midiControlChange_control = control;
+    arg_midiControlChange_val = val;
+}
+
+// uint8_t midiGetControlValue(midiPlayer_t* player, uint8_t channel, midiControl_t control)
+// {
+//     call_midiGetControlValue = true;
+//     arg_midiGetControlValue_player = player;
+//     arg_midiGetControlValue_channel = channel;
+//     arg_midiGetControlValue_control = control;
+// }
+
+// uint16_t midiGetControlValue14bit(midiPlayer_t* player, uint8_t channel, midiControl_t control)
+// {
+//     call_midiGetControlValue14bit = true;
+//     arg_midiGetControlValue14bit_player = player;
+//     arg_midiGetControlValue14bit_channel = channel;
+//     arg_midiGetControlValue14bit_control = control;
+// }
+
+void midiSetParameter(midiPlayer_t* player, uint8_t channel, bool registered, uint16_t param, uint16_t value)
+{
+    call_midiSetParameter = true;
+    arg_midiSetParameter_player = player;
+    arg_midiSetParameter_channel = channel;
+    arg_midiSetParameter_registered = registered;
+    arg_midiSetParameter_param = param;
+    arg_midiSetParameter_value = value;
+}
+
+// uint16_t midiGetParameterValue(midiPlayer_t* player, uint8_t channel, bool registered, uint16_t param)
+// {
+//     call_midiGetParameterValue = true;
+//     arg_midiGetParameterValue_player = player;
+//     arg_midiGetParameterValue_channel = channel;
+//     arg_midiGetParameterValue_registered = registered;
+//     arg_midiGetParameterValue_param = param;
+// }
+
+void midiPitchWheel(midiPlayer_t* player, uint8_t channel, uint16_t value)
+{
+    call_midiPitchWheel = true;
+    arg_midiPitchWheel_player = player;
+    arg_midiPitchWheel_channel = channel;
+    arg_midiPitchWheel_value = value;
+}
+
+void midiSetReverbProfile(midiPlayer_t* player, uint8_t tapCount, const uint16_t* tapOffsets, const uint8_t* tapCoefficients)
+{
+    call_midiSetReverbProfile = true;
+    arg_midiSetReverbProfile_player = player;
+    arg_midiSetReverbProfile_tapCount = tapCount;
+    arg_midiSetReverbProfile_tapOffsets = tapOffsets;
+    arg_midiSetReverbProfile_tapCoefficients = tapCoefficients;
+}
+
+void midiSetTempo(midiPlayer_t* player, uint32_t tempo)
+{
+    call_midiSetTempo = true;
+    arg_midiSetTempo_player = player;
+    arg_midiSetTempo_tempo = tempo;
+}
+
+void midiSetFile(midiPlayer_t* player, const midiFile_t* file)
+{
+    call_midiSetFile = true;
+    arg_midiSetFile_player = player;
+    arg_midiSetFile_file = file;
+}
+
+void midiPause(midiPlayer_t* player, bool pause)
+{
+    call_midiPause = true;
+    arg_midiPause_player = player;
+    arg_midiPause_pause = pause;
+}
+
+void midiSeek(midiPlayer_t* player, uint32_t ticks)
+{
+    call_midiSeek = true;
+    arg_midiSeek_player = player;
+    arg_midiSeek_ticks = ticks;
+}
+
+void midiSetMasterVolume(midiPlayer_t* player, uint16_t volume)
+{
+    call_midiSetMasterVolume = true;
+    arg_midiSetMasterVolume_player = player;
+    arg_midiSetMasterVolume_volume = volume;
+}
+
+void midiSetChannelVolume(midiPlayer_t* player, uint8_t channel, uint16_t volume)
+{
+    call_midiSetChannelVolume = true;
+    arg_midiSetChannelVolume_player = player;
+    arg_midiSetChannelVolume_channel = channel;
+    arg_midiSetChannelVolume_volume = volume;
+}
+
+void midiSetMixLevel(midiPlayer_t* player, uint8_t mixLevel)
+{
+    call_midiSetMixLevel = true;
+    arg_midiSetMixLevel_player = player;
+    arg_midiSetMixLevel_mixLevel = mixLevel;
+}
+
+void initGlobalMidiPlayer(void)
+{
+    call_initGlobalMidiPlayer = true;
+}
+
+void deinitGlobalMidiPlayer(void)
+{
+    call_deinitGlobalMidiPlayer = true;
+}
+
+// void globalMidiPlayerFillBuffer(int16_t* samples, int16_t len)
+// {
+//     call_globalMidiPlayerFillBuffer = true;
+//     arg_globalMidiPlayerFillBuffer_samples = samples;
+//     arg_globalMidiPlayerFillBuffer_len = len;
+// }
+
+void globalMidiPlayerPlaySong(midiFile_t* song, uint8_t trackType)
+{
+    call_globalMidiPlayerPlaySong = true;
+    arg_globalMidiPlayerPlaySong_song = song;
+    arg_globalMidiPlayerPlaySong_trackType = trackType;
+}
+
+void globalMidiPlayerPlaySongCb(midiFile_t* song, uint8_t trackType, songFinishedCbFn cb)
+{
+    call_globalMidiPlayerPlaySongCb = true;
+    arg_globalMidiPlayerPlaySongCb_song = song;
+    arg_globalMidiPlayerPlaySongCb_trackType = trackType;
+    arg_globalMidiPlayerPlaySongCb_cb = cb;
+}
+
+void globalMidiPlayerSetVolume(uint8_t trackType, int32_t volumeSetting)
+{
+    call_globalMidiPlayerSetVolume = true;
+    arg_globalMidiPlayerSetVolume_trackType = trackType;
+    arg_globalMidiPlayerSetVolume_volumeSetting = volumeSetting;
+}
+
+void globalMidiPlayerPauseAll(void)
+{
+    call_globalMidiPlayerPauseAll = true;
+}
+
+void globalMidiPlayerResumeAll(void)
+{
+    call_globalMidiPlayerResumeAll = true;
+}
+
+void globalMidiPlayerStop(bool reset)
+{
+    call_globalMidiPlayerStop = true;
+    arg_globalMidiPlayerStop_reset = reset;
+}
+
+// void* globalMidiSave(void)
+// {
+//     call_globalMidiSave = true;
+// }
+
+// void globalMidiRestore(void* data)
+// {
+//     call_globalMidiRestore = true;
+//     arg_globalMidiRestore_data = data;
+// }
+
+// midiPlayer_t* globalMidiPlayerGet(uint8_t trackType)
+// {
+//     call_globalMidiPlayerGet = true;
+//     arg_globalMidiPlayerGet_trackType = trackType;
+// }
+
+// const midiTimbre_t* getTimbreForProgram(bool percussion, uint8_t bank, uint8_t program)
+// {
+//     call_getTimbreForProgram = true;
+//     arg_getTimbreForProgram_percussion = percussion;
+//     arg_getTimbreForProgram_bank = bank;
+//     arg_getTimbreForProgram_program = program;
+// }
+
+void soundNoteOn(midiPlayer_t* player, uint8_t chanId, uint8_t note, uint8_t velocity, const midiTimbre_t* timbre, bool percussion)
+{
+    call_soundNoteOn = true;
+    arg_soundNoteOn_player = player;
+    arg_soundNoteOn_chanId = chanId;
+    arg_soundNoteOn_note = note;
+    arg_soundNoteOn_velocity = velocity;
+    arg_soundNoteOn_timbre = timbre;
+    arg_soundNoteOn_percussion = percussion;
+}
+
+void soundNoteOff(midiPlayer_t* player, uint8_t chanId, uint8_t note, uint8_t velocity, bool percussion)
+{
+    call_soundNoteOff = true;
+    arg_soundNoteOff_player = player;
+    arg_soundNoteOff_chanId = chanId;
+    arg_soundNoteOff_note = note;
+    arg_soundNoteOff_velocity = velocity;
+    arg_soundNoteOff_percussion = percussion;
+}
+
+void soundVoiceRelease(midiPlayer_t* player, const midiVoice_t* voice)
+{
+    call_soundVoiceRelease = true;
+    arg_soundVoiceRelease_player = player;
+    arg_soundVoiceRelease_voice = voice;
+}
+
+void soundVoiceOff(midiPlayer_t* player, const midiVoice_t* voice)
+{
+    call_soundVoiceOff = true;
+    arg_soundVoiceOff_player = player;
+    arg_soundVoiceOff_voice = voice;
+}
+
+void midiCallFlaggedFuncs(void)
+{
+    if (call_midiPlayerInit)
+    {
+        call_midiPlayerInit = false;
+        internal_midiPlayerInit(arg_midiPlayerInit_player);
+    }
+    if (call_midiPlayerReset)
+    {
+        call_midiPlayerReset = false;
+        internal_midiPlayerReset(arg_midiPlayerReset_player);
+    }
+    if (call_midiPlayerResetNewSong)
+    {
+        call_midiPlayerResetNewSong = false;
+        internal_midiPlayerResetNewSong(arg_midiPlayerResetNewSong_player);
+    }
+    // if (call_midiPlayerStep)
+    // {
+    //     call_midiPlayerStep = false;
+    //     internal_midiPlayerStep(arg_midiPlayerStep_player);
+    // }
+    if (call_midiPlayerFillBuffer)
+    {
+        call_midiPlayerFillBuffer = false;
+        internal_midiPlayerFillBuffer(arg_midiPlayerFillBuffer_player, arg_midiPlayerFillBuffer_samples,
+                                      arg_midiPlayerFillBuffer_len);
+    }
+    if (call_midiPlayerFillBufferMulti)
+    {
+        call_midiPlayerFillBufferMulti = false;
+        internal_midiPlayerFillBufferMulti(arg_midiPlayerFillBufferMulti_players,
+                                           arg_midiPlayerFillBufferMulti_playerCount,
+                                           arg_midiPlayerFillBufferMulti_samples, arg_midiPlayerFillBufferMulti_len);
+    }
+    if (call_midiAllSoundOff)
+    {
+        call_midiAllSoundOff = false;
+        internal_midiAllSoundOff(arg_midiAllSoundOff_player);
+    }
+    if (call_midiResetChannelControllers)
+    {
+        call_midiResetChannelControllers = false;
+        internal_midiResetChannelControllers(arg_midiResetChannelControllers_player,
+                                             arg_midiResetChannelControllers_channel);
+    }
+    if (call_midiGmOn)
+    {
+        call_midiGmOn = false;
+        internal_midiGmOn(arg_midiGmOn_player);
+    }
+    if (call_midiGmOff)
+    {
+        call_midiGmOff = false;
+        internal_midiGmOff(arg_midiGmOff_player);
+    }
+    if (call_midiAllNotesOff)
+    {
+        call_midiAllNotesOff = false;
+        internal_midiAllNotesOff(arg_midiAllNotesOff_player, arg_midiAllNotesOff_channel);
+    }
+    if (call_midiNoteOn)
+    {
+        call_midiNoteOn = false;
+        internal_midiNoteOn(arg_midiNoteOn_player, arg_midiNoteOn_channel, arg_midiNoteOn_note,
+                            arg_midiNoteOn_velocity);
+    }
+    if (call_midiAfterTouch)
+    {
+        call_midiAfterTouch = false;
+        internal_midiAfterTouch(arg_midiAfterTouch_player, arg_midiAfterTouch_channel, arg_midiAfterTouch_note,
+                                arg_midiAfterTouch_velocity);
+    }
+    if (call_midiNoteOff)
+    {
+        call_midiNoteOff = false;
+        internal_midiNoteOff(arg_midiNoteOff_player, arg_midiNoteOff_channel, arg_midiNoteOff_note,
+                             arg_midiNoteOff_velocity);
+    }
+    if (call_midiSetBank)
+    {
+        call_midiSetBank = false;
+        internal_midiSetBank(arg_midiSetBank_player, arg_midiSetBank_channel, arg_midiSetBank_bank);
+    }
+    if (call_midiSetProgram)
+    {
+        call_midiSetProgram = false;
+        internal_midiSetProgram(arg_midiSetProgram_player, arg_midiSetProgram_channel, arg_midiSetProgram_program);
+    }
+    if (call_midiSustain)
+    {
+        call_midiSustain = false;
+        internal_midiSustain(arg_midiSustain_player, arg_midiSustain_channel, arg_midiSustain_val);
+    }
+    if (call_midiSustenuto)
+    {
+        call_midiSustenuto = false;
+        internal_midiSustenuto(arg_midiSustenuto_player, arg_midiSustenuto_channel, arg_midiSustenuto_val);
+    }
+    if (call_midiControlChange)
+    {
+        call_midiControlChange = false;
+        internal_midiControlChange(arg_midiControlChange_player, arg_midiControlChange_channel,
+                                   arg_midiControlChange_control, arg_midiControlChange_val);
+    }
+    // if (call_midiGetControlValue)
+    // {
+    //     call_midiGetControlValue = false;
+    //     internal_midiGetControlValue(arg_midiGetControlValue_player, arg_midiGetControlValue_channel,
+    //                                  arg_midiGetControlValue_control);
+    // }
+    // if (call_midiGetControlValue14bit)
+    // {
+    //     call_midiGetControlValue14bit = false;
+    //     internal_midiGetControlValue14bit(arg_midiGetControlValue14bit_player, arg_midiGetControlValue14bit_channel,
+    //                                       arg_midiGetControlValue14bit_control);
+    // }
+    if (call_midiSetParameter)
+    {
+        call_midiSetParameter = false;
+        internal_midiSetParameter(arg_midiSetParameter_player, arg_midiSetParameter_channel,
+                                  arg_midiSetParameter_registered, arg_midiSetParameter_param,
+                                  arg_midiSetParameter_value);
+    }
+    // if (call_midiGetParameterValue)
+    // {
+    //     call_midiGetParameterValue = false;
+    //     internal_midiGetParameterValue(arg_midiGetParameterValue_player, arg_midiGetParameterValue_channel,
+    //                                    arg_midiGetParameterValue_registered, arg_midiGetParameterValue_param);
+    // }
+    if (call_midiPitchWheel)
+    {
+        call_midiPitchWheel = false;
+        internal_midiPitchWheel(arg_midiPitchWheel_player, arg_midiPitchWheel_channel, arg_midiPitchWheel_value);
+    }
+    if (call_midiSetReverbProfile)
+    {
+        call_midiSetReverbProfile = false;
+        internal_midiSetReverbProfile(arg_midiSetReverbProfile_player, arg_midiSetReverbProfile_tapCount,
+                                      arg_midiSetReverbProfile_tapOffsets, arg_midiSetReverbProfile_tapCoefficients);
+    }
+    if (call_midiSetTempo)
+    {
+        call_midiSetTempo = false;
+        internal_midiSetTempo(arg_midiSetTempo_player, arg_midiSetTempo_tempo);
+    }
+    if (call_midiSetFile)
+    {
+        call_midiSetFile = false;
+        internal_midiSetFile(arg_midiSetFile_player, arg_midiSetFile_file);
+    }
+    if (call_midiPause)
+    {
+        call_midiPause = false;
+        internal_midiPause(arg_midiPause_player, arg_midiPause_pause);
+    }
+    if (call_midiSeek)
+    {
+        call_midiSeek = false;
+        internal_midiSeek(arg_midiSeek_player, arg_midiSeek_ticks);
+    }
+    if (call_midiSetMasterVolume)
+    {
+        call_midiSetMasterVolume = false;
+        internal_midiSetMasterVolume(arg_midiSetMasterVolume_player, arg_midiSetMasterVolume_volume);
+    }
+    if (call_midiSetChannelVolume)
+    {
+        call_midiSetChannelVolume = false;
+        internal_midiSetChannelVolume(arg_midiSetChannelVolume_player, arg_midiSetChannelVolume_channel,
+                                      arg_midiSetChannelVolume_volume);
+    }
+    if (call_midiSetMixLevel)
+    {
+        call_midiSetMixLevel = false;
+        internal_midiSetMixLevel(arg_midiSetMixLevel_player, arg_midiSetMixLevel_mixLevel);
+    }
+    if (call_initGlobalMidiPlayer)
+    {
+        call_initGlobalMidiPlayer = false;
+        internal_initGlobalMidiPlayer();
+    }
+    if (call_deinitGlobalMidiPlayer)
+    {
+        call_deinitGlobalMidiPlayer = false;
+        internal_deinitGlobalMidiPlayer();
+    }
+    // if (call_globalMidiPlayerFillBuffer)
+    // {
+    //     call_globalMidiPlayerFillBuffer = false;
+    //     internal_globalMidiPlayerFillBuffer(arg_globalMidiPlayerFillBuffer_samples, arg_globalMidiPlayerFillBuffer_len);
+    // }
+    if (call_globalMidiPlayerPlaySong)
+    {
+        call_globalMidiPlayerPlaySong = false;
+        internal_globalMidiPlayerPlaySong(arg_globalMidiPlayerPlaySong_song, arg_globalMidiPlayerPlaySong_trackType);
+    }
+    if (call_globalMidiPlayerPlaySongCb)
+    {
+        call_globalMidiPlayerPlaySongCb = false;
+        internal_globalMidiPlayerPlaySongCb(arg_globalMidiPlayerPlaySongCb_song,
+                                            arg_globalMidiPlayerPlaySongCb_trackType,
+                                            arg_globalMidiPlayerPlaySongCb_cb);
+    }
+    if (call_globalMidiPlayerSetVolume)
+    {
+        call_globalMidiPlayerSetVolume = false;
+        internal_globalMidiPlayerSetVolume(arg_globalMidiPlayerSetVolume_trackType,
+                                           arg_globalMidiPlayerSetVolume_volumeSetting);
+    }
+    if (call_globalMidiPlayerPauseAll)
+    {
+        call_globalMidiPlayerPauseAll = false;
+        internal_globalMidiPlayerPauseAll();
+    }
+    if (call_globalMidiPlayerResumeAll)
+    {
+        call_globalMidiPlayerResumeAll = false;
+        internal_globalMidiPlayerResumeAll();
+    }
+    if (call_globalMidiPlayerStop)
+    {
+        call_globalMidiPlayerStop = false;
+        internal_globalMidiPlayerStop(arg_globalMidiPlayerStop_reset);
+    }
+    // if (call_globalMidiSave)
+    // {
+    //     call_globalMidiSave = false;
+    //     internal_globalMidiSave();
+    // }
+    // if (call_globalMidiRestore)
+    // {
+    //     call_globalMidiRestore = false;
+    //     internal_globalMidiRestore(arg_globalMidiRestore_data);
+    // }
+    // if (call_globalMidiPlayerGet)
+    // {
+    //     call_globalMidiPlayerGet = false;
+    //     internal_globalMidiPlayerGet(arg_globalMidiPlayerGet_trackType);
+    // }
+    // if (call_getTimbreForProgram)
+    // {
+    //     call_getTimbreForProgram = false;
+    //     internal_getTimbreForProgram(arg_getTimbreForProgram_percussion, arg_getTimbreForProgram_bank,
+    //                                  arg_getTimbreForProgram_program);
+    // }
+    if (call_soundNoteOn)
+    {
+        call_soundNoteOn = false;
+        internal_soundNoteOn(arg_soundNoteOn_player, arg_soundNoteOn_chanId, arg_soundNoteOn_note,
+                             arg_soundNoteOn_velocity, arg_soundNoteOn_timbre, arg_soundNoteOn_percussion);
+    }
+    if (call_soundNoteOff)
+    {
+        call_soundNoteOff = false;
+        internal_soundNoteOff(arg_soundNoteOff_player, arg_soundNoteOff_chanId, arg_soundNoteOff_note,
+                              arg_soundNoteOff_velocity, arg_soundNoteOff_percussion);
+    }
+    if (call_soundVoiceRelease)
+    {
+        call_soundVoiceRelease = false;
+        internal_soundVoiceRelease(arg_soundVoiceRelease_player, arg_soundVoiceRelease_voice);
+    }
+    if (call_soundVoiceOff)
+    {
+        call_soundVoiceOff = false;
+        internal_soundVoiceOff(arg_soundVoiceOff_player, arg_soundVoiceOff_voice);
+    }
 }
