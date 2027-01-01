@@ -20,8 +20,8 @@ swadgeMode_t* const allSwadgeModes[] = {
     &danceMode,        &factoryTestMode,    &fairyCollectionMode, &gamepadMode,    &gossipStoneMode, &gottaGoMode,
     &heyListenMode,    &highScoreTestMode,  &introMode,           &jukeboxMode,    &keebTestMode,    &mainMenuMode,
     &modeCh32v003test, &modeCredits,        &nameTestMode,        &rayMode,        &roboRunnerMode,  &secretCharityMode,
-    &swadgeBlastMode,  &swadgePassTestMode, &synthMode,           &tCaseMode,      &touchTestMode,   &trophyTestMode,
-    &tunernomeMode,
+    &swadgeBlastMode,  &swadgePassTestMode, &synthMode,           &tCaseMode,      &thereminMode,    &touchTestMode,
+    &trophyTestMode,   &tunernomeMode,
 };
 
 //==============================================================================
@@ -48,6 +48,7 @@ void modeListSetMenu(menu_t* menu)
     menu = startSubMenu(menu, "Music");
     addSingleItemToMenu(menu, colorchordMode.modeName);
     addSingleItemToMenu(menu, jukeboxMode.modeName);
+    addSingleItemToMenu(menu, thereminMode.modeName);
     addSingleItemToMenu(menu, tunernomeMode.modeName);
     menu = endSubMenu(menu);
 
