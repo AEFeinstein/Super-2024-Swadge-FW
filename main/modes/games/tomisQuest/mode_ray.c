@@ -442,8 +442,12 @@ void rayFreeCurrentState(ray_t* cRay)
         deinitDialogBox(ray->shopDialog);
         ray->shopDialog = NULL;
     }
-    ray->shopCost        = 0;
-    ray->shopObj         = EMPTY;
+    ray->shopCost = 0;
+    ray->shopObj  = EMPTY;
+    if (ray->shopDescription)
+    {
+        heap_caps_free(ray->shopDescription);
+    }
     ray->shopDescription = NULL;
 
     // Death text
@@ -464,6 +468,15 @@ void rayFreeCurrentState(ray_t* cRay)
     // Splash Screen
     ray->splashScreenTimer = 0;
     freeWsg(&ray->splashScreen);
+
+    // Warp variables
+    ray->warpDestMapId = 0;
+    ray->warpDestPosX  = 0;
+    ray->warpDestPosY  = 0;
+    ray->warpTimerUs   = 0;
+
+    // Credits variable
+    ray->shouldShowCredits = false;
 
     // Set invalid IDs for all bullets
     memset(&ray->bullets, 0, sizeof(ray->bullets));
