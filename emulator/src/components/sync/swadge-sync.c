@@ -7,7 +7,7 @@ swadgeSemaphore_t swadgeSemaphoreCreate(void)
     return OGCreateMutex();
 }
 
-swadgeSemaphore_t swadgeSemaphoreDelete(swadgeSemaphore_t handle)
+void swadgeSemaphoreDelete(swadgeSemaphore_t handle)
 {
     OGDeleteMutex(handle);
 }
