@@ -1074,6 +1074,10 @@ void gs_submodeStateEnter(gs_submode_t submode)
         }
         case GS_MOON_SUBMODE:
         {
+            drawRectFilled(0, 0, TFT_WIDTH, TFT_HEIGHT, c032);
+            int16_t x = 0;
+            int16_t y = 100;
+            drawTextWordWrapCentered(&gameData->font_gossip, c135, "generating...", x, y, TFT_WIDTH, 140);
             setFrameRateUs(1000000 / FRAMERATE_MOON); // 60fps 16666 30fps 3333 24 fps 41666
             gData->messageList = moonList;
             gData->arr_size    = MOON_COUNT;

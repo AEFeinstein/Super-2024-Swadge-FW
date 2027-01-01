@@ -452,10 +452,10 @@ const char* gossipList[GOSSIP_COUNT] = {
     "You're telling me a House made this soup?",
     "Oh no, not again [potted plant]",
     "Try explaining it to the paper dog.",
-    "This feels almost like that t shirt gamee in jackbox when you're submitting slogans.",
+    "This feels almost like that t shirt game in jackbox when you're submitting slogans.",
     "I believe ghosts are like dogs and they just sort of do things arbitrarily.",
     "Skyrim for Swadge, coming Q1 2028",
-    "'I never asked for this.' *aggressive brooding*",
+    "\"I never asked for this.\" *aggressive brooding*",
     "These three players are after hiiiiigh stakes, but they'll have to avoid the whammy, as they play the most exciting game of their lives!",
     "You can lead a horse to water, but you can't make them tango. We'll burn that bridge when we get there."
 };
