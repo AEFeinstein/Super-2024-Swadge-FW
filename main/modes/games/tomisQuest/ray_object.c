@@ -76,6 +76,9 @@ void rayCreateBullet(ray_t* ray, rayMapCellType_t bulletType, q24_8 posX, q24_8 
             {
                 // Bombs start with a negative radius to not collide with enemies
                 newBullet->c.bound.radius = -1;
+                // Bombs also get their own ID, tracked from the player's count
+                ray->ps.swordSwingId++;
+                newBullet->c.bombId = ray->ps.swordSwingId;
             }
             else
             {
@@ -822,10 +825,10 @@ void checkRayCollisions(ray_t* ray)
                         shouldIntersect = false;
                         // Bombs time out, they don't despawn
                         shouldDespawn = false;
-                        if (enemy->c.bombId != ray->ps.bombId)
+                        if (enemy->c.bombId != bullet->c.bombId)
                         {
                             // Intersect if the IDs don't match, then set the ID to match
-                            enemy->c.bombId = ray->ps.bombId;
+                            enemy->c.bombId = bullet->c.bombId;
                             shouldIntersect = true;
                         }
                     }
@@ -910,9 +913,9 @@ void checkRayCollisions(ray_t* ray)
                     {
                         shouldIntersect = false;
                         // Bombs set this ID to not double-hit
-                        if (scenery->bombId != ray->ps.bombId)
+                        if (scenery->bombId != bullet->c.bombId)
                         {
-                            scenery->bombId = ray->ps.bombId;
+                            scenery->bombId = bullet->c.bombId;
                             shouldIntersect = true;
                         }
                     }

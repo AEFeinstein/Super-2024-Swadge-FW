@@ -788,7 +788,6 @@ typedef struct
     int32_t swordTimerUs;
     bool swordActive;
     uint8_t swordSwingId; ///< An ID to not double-hit stuff when swinging
-    uint8_t bombId;       ///< An ID to not double-hit stuff when bombing
 
     int32_t shieldZone;
     int32_t shieldTimerUs;
