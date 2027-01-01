@@ -150,7 +150,6 @@ const char* gossipList[GOSSIP_COUNT] = {
     "Put me in the freezer for 3 minutes. Trust me, human.",
     "Come hear Doria's Lullaby with the weirdest instruments we could manage at Small Ensemble Showcase.",
     "Just so you know, you can press B to leave me. But don't do that, baby. I neeeed you.",
-    "MAGFest Gay-mer, will you marry me, Talky Rocky?",
     "When you are alone, at least you have me! Talky Rocky!",
     "Put your Swadge in the freezer for 3 minutes now! Just do it!",
     //end of James lines
@@ -314,7 +313,6 @@ const char* gossipList[GOSSIP_COUNT] = {
     "Elevation Burger still exists, you just have to play a Powerglove song near a particular floor tile in the Belvedere to access it.",
     "You can learn lockpicking in the maker's space. No, I'm not joking.",
     "What did the monk say to the hotdog vendor? \"Make me one with everything.\"",
-    "\"This text box is intentionally left blank\"",
     "This weekend, you can not be blamed for your behavior; mercury is in the gatorade",
     "Have YOU shotgunned a Monster(TM) today?",
     "Let's throw 900 quotes against a wall and see what sticks",
@@ -355,7 +353,6 @@ const char* gossipList[GOSSIP_COUNT] = {
     "local to pittsburgh: Joe said it Would!",
     "local to pittsburgh: Scratch my back with a Hacksaw!",
     "local to pittsburgh: Double-Yoi!",
-    "local to pittsburgh: Get in the fast lane, grandma! The bingo game is ready to roll!",
     "Prepare to feel the wrath of a pissed off nerd with admin privileges!",
     "You've heard of wanderlust, but what about wanderlove?",
     "Sure, a room in the Wyndham would be cool, but have you seen The Shrimp Parade?",
@@ -455,6 +452,12 @@ const char* gossipList[GOSSIP_COUNT] = {
     "You're telling me a House made this soup?",
     "Oh no, not again [potted plant]",
     "Try explaining it to the paper dog.",
+    "This feels almost like that t shirt gamee in jackbox when you're submitting slogans.",
+    "I believe ghosts are like dogs and they just sort of do things arbitrarily.",
+    "Skyrim for Swadge, coming Q1 2028",
+    "'I never asked for this.' *aggressive brooding*",
+    "These three players are after hiiiiigh stakes, but they'll have to avoid the whammy, as they play the most exciting game of their lives!",
+    "You can lead a horse to water, but you can't make them tango. We'll burn that bridge when we get there."
 };
 
 // clang-format on
