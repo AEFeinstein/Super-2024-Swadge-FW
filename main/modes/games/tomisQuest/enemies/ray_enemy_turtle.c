@@ -58,8 +58,8 @@ static void rayEnemyTurtleAnimateWalking(ray_t* ray, rayEnemy_t* enemy);
  */
 void rayInitEnemyTurtle(ray_t* ray, rayEnemy_t* e)
 {
-    // Turtle has 3hp to not die
-    e->health = 3;
+    // Turtle has 2hp to not die
+    e->health = 2;
 
     // Allocate state for this enemy
     e->state          = heap_caps_calloc(1, sizeof(turtleState_t), MALLOC_CAP_8BIT);
