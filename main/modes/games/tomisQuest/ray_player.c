@@ -15,6 +15,7 @@
 #include "ray_dialog.h"
 #include "ray_tex_manager.h"
 #include "ray_leds.h"
+#include "ray_cutscene.h"
 
 //==============================================================================
 // Defines
@@ -73,7 +74,10 @@ bool initializePlayer(ray_t* ray)
         // ray->p.i.haveDoriasLullabyD1 = true;
         // ray->p.i.haveDoriasLullabyD3 = true;
         // ray->p.drawGame              = true;
-        // ray->p.cutsceneViewed        = 0xFFFFFFFF;
+        // ray->p.cutsceneViewed        = (TQS_INTRO | TQS_PAIRING | TQS_HYUT_INTRO | TQS_HYUT_PAIRING | TQS_LOOT_INTRO
+        //                                 | TQS_DORIA_INTRO | TQS_DUNGEON_1_COMPLETE | TQS_DUNGEON_2_COMPLETE
+        //                                 | TQS_DUNGEON_3_COMPLETE | TQS_DUNGEON_4_COMPLETE | TQS_SINGING);
+        // ray->p.maxHealth             = 24;
     }
     else
     {

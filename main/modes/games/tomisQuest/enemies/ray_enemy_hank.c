@@ -15,8 +15,8 @@
 #define FLIGHT_TRANSITION_US   1000000
 #define FLIGHT_TRANSITION_DIST TO_FX(2)
 
-#define NUM_SUMMONS      4
-#define SUMMON_PERIOD_US 1000000
+#define NUM_SUMMONS      3
+#define SUMMON_PERIOD_US 2000000
 #define SUMMON_TIME_US   (NUM_SUMMONS * SUMMON_PERIOD_US)
 
 //==============================================================================
@@ -63,12 +63,31 @@ typedef struct
 //==============================================================================
 
 static const rayMapCellType_t summonPattern[][NUM_SUMMONS] = {
-    {OBJ_ENEMY_ELEPHANT, OBJ_ENEMY_ELEPHANT, OBJ_ENEMY_SLIME, OBJ_ENEMY_SLIME},
-    {OBJ_ENEMY_BAT, OBJ_ENEMY_BAT, OBJ_ENEMY_TARGET, OBJ_ENEMY_TARGET},
-    {OBJ_ENEMY_ELEPHANT, OBJ_ENEMY_ELEPHANT, OBJ_ENEMY_BANANAROK, OBJ_ENEMY_BANANAROK},
-    {OBJ_ENEMY_BAT, OBJ_ENEMY_BAT, OBJ_ENEMY_TURTLE, OBJ_ENEMY_TURTLE},
-    {OBJ_ENEMY_ELEPHANT, OBJ_ENEMY_ELEPHANT, OBJ_ENEMY_ROCKLION, OBJ_ENEMY_ROCKLION},
-    {OBJ_ENEMY_BAT, OBJ_ENEMY_BAT, OBJ_ENEMY_OWL, OBJ_ENEMY_OWL},
+    {
+        OBJ_ENEMY_SLIME,
+        OBJ_ENEMY_CAMEL,
+        OBJ_ENEMY_GOOSE,
+    },
+    {
+        OBJ_ENEMY_TARGET,
+        OBJ_ENEMY_OWL,
+        OBJ_ENEMY_ELEPHANT,
+    },
+    {
+        OBJ_ENEMY_BANANAROK,
+        OBJ_ENEMY_GOOSE,
+        OBJ_ENEMY_BAT,
+    },
+    {
+        OBJ_ENEMY_TURTLE,
+        OBJ_ENEMY_ELEPHANT,
+        OBJ_ENEMY_CAMEL,
+    },
+    {
+        OBJ_ENEMY_ROCKLION,
+        OBJ_ENEMY_BAT,
+        OBJ_ENEMY_OWL,
+    },
 };
 
 //==============================================================================
@@ -92,8 +111,9 @@ static bool rayEnemyHankGetShot(ray_t* ray, rayEnemy_t* enemy, rayMapCellType_t 
  */
 void rayInitEnemyHank(ray_t* ray, rayEnemy_t* e)
 {
-    // You can get about six sword hits in (2 dmg) per summon pattern
-    e->health = 6 * 2 * ARRAY_SIZE(summonPattern);
+    e->health = 7 * // You can get about seven sword hits in per summon pattern
+                2 * // Each sword hit does two damage
+                4;  // Hank starts on the ground, so make the player go through three spawn cycles total
 
     // Allocate state for this enemy
     e->state = heap_caps_calloc(1, sizeof(hankData_t), MALLOC_CAP_8BIT);
