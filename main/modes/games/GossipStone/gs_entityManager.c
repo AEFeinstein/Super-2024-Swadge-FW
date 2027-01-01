@@ -151,7 +151,13 @@ void gs_drawEntity(gs_entity_t* entity)
             entity->animationTimer = 0;
             entity->currentAnimationFrame++;
             if (entity->currentAnimationFrame >= entity->gameData->assets[entity->assetIndex].numFrames)
+            {
                 entity->currentAnimationFrame = 0;
+                if (entity->type == GS_ONESHOT_ANIMATION)
+                {
+                    entity->destroyFlag = true;
+                }
+            }
         }
     }
     entity->drawFunction(entity);
