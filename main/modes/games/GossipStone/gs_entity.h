@@ -48,8 +48,9 @@ struct gs_entity_t
     gs_dataType_t dataType;
     gs_updateFunction_t updateFunction; // Only set for entities that need update logic
     gs_updateFarFunction_t
-        updateFarFunction;          // Only set for entities to trigger something when they are reaesonably off screen.
-    bool flipped;                   // draw flipped
+        updateFarFunction; // Only set for entities to trigger something when they are reaesonably off screen.
+    bool flipped;          // draw flipped
+    int32_t rotationDeg;
     gs_drawFunction_t drawFunction; // Only set for entities such as Garbotnik that need custom drawing logic
     bool destroyFlag;               // Entity will be destroyed after engine updating and before engine drawing.
     vec_t pos;
@@ -138,6 +139,7 @@ typedef struct // child class
 typedef struct
 {
     bool activated;
+    bool lastPulpit;
     const char* message;
     bool secondBeanPending;
     uint32_t secondBeanDelayUs;

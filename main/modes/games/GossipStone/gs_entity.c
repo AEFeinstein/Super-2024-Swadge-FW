@@ -66,12 +66,13 @@ void gs_drawAsset(gs_entity_t* self)
     if (self->palleteIdx)
     {
         drawWsgPalette(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y,
-                       &self->gameData->entityManager.palettes[self->palleteIdx], self->flipped, false, 0);
+                       &self->gameData->entityManager.palettes[self->palleteIdx], self->flipped, false,
+                       self->rotationDeg);
     }
     else
     {
         drawWsg(&self->gameData->assets[self->assetIndex].frames[self->currentAnimationFrame], x, y, self->flipped,
-                false, 0);
+                false, self->rotationDeg);
     }
 }
 
@@ -163,6 +164,7 @@ void gs_updateGossip(gs_entity_t* self)
                     data->index = gs_randomInt(1, data->arr_size - 1);
                     if (data->index == 1) // turkey message
                     {
+                        trophyUpdate(&(*self->gameData->trophyData)[THE_TURKEY_TROPH], 1, true);
                         self->gameData->curTrack = 3;
                         globalMidiPlayerStop(false);
                         globalMidiPlayerPlaySongCb(&self->gameData->midis[self->gameData->curTrack], MIDI_BGM,
@@ -461,12 +463,21 @@ bool gs_updatePhysicsObject(gs_entity_t* self)
 
             float velocityChange = hypotf((float)((int64_t)pData->vel.x - velocityBeforeBounce.x),
                                           (float)((int64_t)pData->vel.y - velocityBeforeBounce.y));
-            float fuelCost       = velocityChange;//could multiply or divide here, but it seems balanced as is.
+            float fuelCost       = velocityChange; // could multiply or divide here, but it seems balanced as is.
             if (gsData->shieldHealth <= 0 && fuelCost > 600) // a bit of grace for light bumps
             {
                 if (fuelCost >= gsData->fuel)
                 {
-                    gsData->fuel = 0;
+                    gsData->fuel         = 0;
+                    gs_entity_t* crumble = gs_createEntity(&self->gameData->entityManager, 21, GS_ONESHOT_ANIMATION,
+                                                           false, GS_CRUMBLE_ASSET, 3, self->pos, self->gameData);
+                    if (crumble != NULL)
+                    {
+                        crumble->rotationDeg = ((gsData->rotateDeg >> DECIMAL_BITS) + 45) % 360;
+                    }
+
+                    // dead
+                    self->drawFunction = NULL;
                 }
                 else
                 {
@@ -878,9 +889,10 @@ void gs_generateMoonTilemap(gs_entity_t* self)
                     switchToSwadgeMode(&mainMenuMode);
                     return;
                 }
-                pulpit->dataType       = GS_PULPIT_DATA;
-                pulpit->drawFunction   = gs_drawAssetZoomable;
-                pulpit->updateFunction = gs_updatePulpit;
+                pulpit->dataType                         = GS_PULPIT_DATA;
+                pulpit->drawFunction                     = gs_drawAssetZoomable;
+                pulpit->updateFunction                   = gs_updatePulpit;
+                ((gs_pulpit_t*)pulpit->data)->lastPulpit = (tileType == GS_ASTRO_12);
                 switch (tileType)
                 {
                     case GS_ASTRO_1:
@@ -1314,10 +1326,14 @@ static void gs_awardPulpitOnLanding(gs_entity_t* gossipStone)
     }
 
     gs_pulpit_t* pulpitData = (gs_pulpit_t*)nearestPulpit->data;
-
     if (pulpitData->activated)
     {
         return;
+    }
+
+    if (pulpitData->lastPulpit)
+    {
+        trophyUpdate(&(*gossipStone->gameData->trophyData)[THE_LAST_PULPIT_TROPH], 1, true);
     }
 
     gs_gossip_t* gossipData        = (gs_gossip_t*)gossipStone->gameData->entityManager.gossip->data;
@@ -1339,6 +1355,10 @@ static void gs_awardPulpitOnLanding(gs_entity_t* gossipStone)
 
 void gs_updateGossipStone(gs_entity_t* self)
 {
+    if (!self->drawFunction) // it is dead
+    {
+        return;
+    }
     gs_gossipStone_t* gsData = (gs_gossipStone_t*)self->data;
     // angular physics
     if (self->gameData->touchState[0].touched && self->gameData->previousTouchState[0].touched && gsData->rcsEnabled)
@@ -1967,7 +1987,11 @@ void gs_updateSnow(gs_entity_t* self)
 #if defined(__XTENSA__) // only on hardware
     if (readTemperatureSensor() < 19)
     {
-        self->gameData->snowing = true;
+        if (!self->gameData->snowing)
+        {
+            self->gameData->snowing = true;
+            trophyUpdate(&(*self->gameData->trophyData)[THE_COLD_TROPH], 1, true);
+        }
         // Set rain off.
         node_t* cur = self->gameData->entityManager.entities->first;
         while (cur)
@@ -2020,6 +2044,11 @@ void gs_drawParticle(gs_entity_t* self)
 
 void gs_updateCrystalBall(gs_entity_t* self)
 {
+    if ((self->gameData->touchState[0].touched && !self->gameData->previousTouchState[0].touched)
+        || (self->gameData->touchState[1].touched && !self->gameData->previousTouchState[1].touched))
+    {
+        trophyUpdate(&(*self->gameData->trophyData)[THE_CRYSTAL_TROPH], 1, true);
+    }
     if (self->gameData->touchState[0].touched)
     {
         ((gs_crystalBall_t*)self->data)->colorScaling = (1023 - self->gameData->touchState[0].position) / 10;

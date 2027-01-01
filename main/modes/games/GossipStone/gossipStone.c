@@ -77,23 +77,79 @@ static void gs_saveAttendeeMiseryHighScores(bool savePositive, bool saveNegative
 // Variables
 //==============================================================================
 
-const trophyData_t gs_trophies[] = {{
-                                        .title       = "The Prophecy",
-                                        .description = "Listen to all the gossip",
-                                        .image       = NO_IMAGE_SET,
-                                        .type        = TROPHY_TYPE_ADDITIVE,
-                                        .difficulty  = TROPHY_DIFF_HARD,
-                                        .maxVal      = GOSSIP_COUNT - 1, // Because the first message is tutorial text.
-                                    },
-                                    {
-                                        .title       = "The Moon",
-                                        .description = "Been there",
-                                        .image       = NO_IMAGE_SET,
-                                        .type        = TROPHY_TYPE_TRIGGER,
-                                        .difficulty  = TROPHY_DIFF_EASY,
-                                        .maxVal      = 1, // Because the first message is tutorial text.
-                                        .hidden      = true,
-                                    }};
+const trophyData_t gs_trophies[] = {
+    {
+        .title       = "The Prophecy",
+        .description = "listen to all the gossip",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_ADDITIVE,
+        .difficulty  = TROPHY_DIFF_HARD,
+        .maxVal      = GOSSIP_COUNT - 1, // Because the first message is tutorial text.
+    },
+    {
+        .title       = "The Moon",
+        .description = "been there",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_MEDIUM,
+        .maxVal      = 1,
+        .hidden      = true,
+    },
+    {
+        .title       = "Secret Cold Temperature",
+        .description = "Talky got below 66.2 degrees",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .hidden      = true,
+    },
+    {
+        .title       = "Secret Song",
+        .description = "Found the Turkey in the Straw",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .hidden      = true,
+    },
+    {
+        .title       = "Secret DLC",
+        .description = "You can't lecture me.",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .hidden      = true,
+    },
+    {
+        .title       = "Secret Runestones",
+        .description = "Found a prophetic message unique to you.",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .hidden      = true,
+    },
+    {
+        .title       = "Rub the Crystal Ball",
+        .description = "Found a prophetic message unique to you.",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EASY,
+        .maxVal      = 1,
+        .hidden      = true,
+    },
+    {
+        .title       = "It's kind of a surprise!",
+        .description = "Dolan was here.",
+        .image       = NO_IMAGE_SET,
+        .type        = TROPHY_TYPE_TRIGGER,
+        .difficulty  = TROPHY_DIFF_EXTREME,
+        .maxVal      = 1,
+        .hidden      = true,
+    },
+};
 
 // Individual mode settings
 trophySettings_t gs_trophySettings = {
@@ -392,6 +448,7 @@ static void gs_loadAssets(void)
     gs_loadAsset(GOSSIP_STONE_HALF_0_WSG, 3, &gameData->assets[GS_GOSSIP_STONE_HALF_ASSET]);
     gs_loadAsset(GOSSIP_STONE_0_WSG, 3, &gameData->assets[GS_GOSSIP_STONE_ASSET]);
     gs_loadAsset(SHIELD_0_WSG, 9, &gameData->assets[GS_SHIELD_ASSET]);
+    gs_loadAsset(CRUMBLE_0_WSG, 20, &gameData->assets[GS_CRUMBLE_ASSET]);
     gs_loadAsset(GOSSIP_STONE_DOUBLE_0_WSG, 3, &gameData->assets[GS_GOSSIP_STONE_DOUBLE_ASSET]);
     gs_loadAsset(FLAME_TINY_0_WSG, 6, &gameData->assets[GS_FLAME_TINY_ASSET]);
     gs_loadAsset(FLAME_EIGHTH_0_WSG, 6, &gameData->assets[GS_FLAME_EIGHTH_ASSET]);
@@ -665,12 +722,14 @@ void gs_submodeStateExit(void)
     gData->onDialogueFinished                           = NULL;
     gData->advanceScene                                 = false;
     gameData->entityManager.gossipStone->updateFunction = gs_updateGossipStone;
+    gameData->entityManager.gossipStone->drawFunction   = gs_drawGossipStone;
     gs_gossipStone_t* gsData                            = (gs_gossipStone_t*)gameData->entityManager.gossipStone->data;
     gsData->rcsEnabled                                  = false;
     gsData->throttleEnabled                             = false;
     gsData->gravity                                     = 100;
     gsData->fuel                                        = 30000;
     gsData->fuelUseRemainder                            = 0;
+    gsData->shieldHealth                                = 0;
     // Position is in 3 places. :(
     gameData->entityManager.gossipStone->pos = (vec_t){0xFFFF, 0xFFFF + (90 << DECIMAL_BITS)};
     gameData->entityManager.camera.pos       = (vec_t){0xFFFF, 0xFFFF};
@@ -834,6 +893,7 @@ void gs_submodeStateEnter(gs_submode_t submode)
         }
         case GS_DLC_SUBMODE:
         {
+            trophyUpdate(&(*gameData->trophyData)[THE_DLC_TROPH], 1, true);
             gData->messageList = dlcList;
             gData->arr_size    = DLC_COUNT;
             break;

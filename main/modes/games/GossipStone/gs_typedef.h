@@ -58,6 +58,7 @@ typedef enum __attribute__((packed))
     GS_PULPIT_ASSET,
     GS_BEAN_ASSET,
     GS_SHIELD_ASSET,
+    GS_CRUMBLE_ASSET,
     GS_NO_ASSET, // Keep this one at the end of the enum. Used for entities with no wsgs.
 } gs_assetIdx_t;
 
@@ -65,6 +66,12 @@ typedef enum __attribute((packed))
 {
     THE_PROPHECY_TROPH,
     THE_MOON_TROPH,
+    THE_COLD_TROPH,
+    THE_TURKEY_TROPH,
+    THE_DLC_TROPH,
+    THE_RUNESTONES_TROPH,
+    THE_CRYSTAL_TROPH,
+    THE_LAST_PULPIT_TROPH,
     GS_TROPHY_COUNT,
 } gs_trophy_t;
 
