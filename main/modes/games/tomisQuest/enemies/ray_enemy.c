@@ -104,13 +104,8 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
         }
         case OBJ_ENEMY_NPC_HYUT:
         {
-            // Need to have visited the DJ Tree and not have the Ewi yet to spawn Hyut
-            if ((ray->p.cutsceneViewed & TQS_DJ_TREE_1) && !ray->p.i.haveEwiOfTime)
-            {
-                rayInitEnemyHyut(ray, newObj);
-            }
-            // Or be in the Shrine of the Great Fairies
-            else if (13 == ray->p.mapId)
+            // Always spawn as a normal NPC in the Shrine
+            if (13 == ray->p.mapId)
             {
                 if (false == rayInitEnemyNpc(ray, newObj, type, id))
                 {
@@ -118,6 +113,11 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
                     heap_caps_free(newObj);
                     return;
                 }
+            }
+            // Need to have visited the DJ Tree and not have the Ewi yet to spawn Hyut
+            else if ((ray->p.cutsceneViewed & TQS_DJ_TREE_1) && !ray->p.i.haveEwiOfTime)
+            {
+                rayInitEnemyHyut(ray, newObj);
             }
             else
             {

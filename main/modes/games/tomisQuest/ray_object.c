@@ -833,7 +833,10 @@ void checkRayCollisions(ray_t* ray)
                     if (shouldIntersect)
                     {
                         // Decrease HP based on the shot and enemy type
-                        rayEnemyGetShot(ray, enemy, bullet->c.type, bullet);
+                        if (false == rayEnemyGetShot(ray, enemy, bullet->c.type, bullet))
+                        {
+                            shouldDespawn = false;
+                        }
 
                         // de-spawn
                         if (shouldDespawn && bullet->fuseUs < 0)
