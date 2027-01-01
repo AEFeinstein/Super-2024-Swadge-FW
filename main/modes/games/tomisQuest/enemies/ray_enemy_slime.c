@@ -54,8 +54,8 @@ static void rayEnemySlimePickDirection(rayEnemy_t* enemy);
  */
 void rayInitEnemySlime(ray_t* ray, rayEnemy_t* e)
 {
-    // Slime has 3hp to not die
-    e->health = 3;
+    // Slime has 2hp to not die
+    e->health = 2;
 
     // Allocate state for this enemy
     e->state         = heap_caps_calloc(1, sizeof(slimeState_t), MALLOC_CAP_8BIT);
