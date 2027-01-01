@@ -195,6 +195,7 @@ idf_component_register(SRCS "modes/games/beancatch/bcTables.c"
                                 hdw-touch
                                 hdw-usb
                                 crashwrap
+                                sync
                     REQUIRES esp_timer
                              spi_flash
                     # find main/ -type d | sort | sed -E 's/main\/(.*)/".\/\1"/g'
