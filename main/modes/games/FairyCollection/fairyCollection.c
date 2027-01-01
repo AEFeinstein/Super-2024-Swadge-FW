@@ -214,7 +214,7 @@ static void loadUserFairy(void);
 static void loadFromSwadgePass(void);
 static bool fcMenuCb(const char* label, bool selected, uint32_t settingVal, menu_t* menu);
 static void convertMACToInt(char* mac, uint8_t* i);
-static void updateCurrIdx(int* currIdx);
+static void updateCurrIdx(int32_t* currIdx);
 
 // LEDs
 static void updateLEDs(int64_t elapsedUs);
@@ -683,7 +683,7 @@ static void updateLEDs(int64_t elapsedUs)
     setLeds(fcd->leds, CONFIG_NUM_LEDS);
 }
 
-static void updateCurrIdx(int* currIdx)
+static void updateCurrIdx(int32_t* currIdx)
 {
     int mod = *currIdx;
     if (mod >= FC_MAX_NUM_FAIRIES)
