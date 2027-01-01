@@ -59,6 +59,7 @@ typedef enum __attribute__((packed))
     GS_BEAN_ASSET,
     GS_SHIELD_ASSET,
     GS_CRUMBLE_ASSET,
+    GS_RUNES_ASSET,
     GS_NO_ASSET, // Keep this one at the end of the enum. Used for entities with no wsgs.
 } gs_assetIdx_t;
 

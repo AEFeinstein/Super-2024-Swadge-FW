@@ -1,6 +1,49 @@
 #include "gs_gossip.h"
 
 // clang-format off
+//https://en.wikipedia.org/wiki/Runes
+const char* runestoneRuneList[RUNESTONE_RUNE_COUNT] = {
+    "fehu : wealth : Fee is a comfort to every man; yet must everyone bestow it freely, if they wish to gain honour in the sight of the Lord.",
+    "uruz : aurochs : Uruz is overcast's crying, and hay's thwarting, and shepherd's hatred. It is also your strength and determination.",
+    "thurisaz : giant/monster : The thorn is exceedingly sharp, an evil thing for any thegn to touch, uncommonly severe on all who sit among them.",
+    "ansuz : god : The mouth is the source of all language, a pillar of wisdom and a comfort to wise men, a blessing and a joy to every knight.",
+    "raido : ride/journey : Riding is said to be the worst thing for horses; Reginn forged the finest sword.",
+    "kenaz : The torch is known to every living man by its pale, bright flame; it always burns where princes sit within",
+    "gyfu : generosity : Generosity brings credit and honour, which support one's dignity; it furnishes help and subsistence to all broken men who are devoid of aught else.",
+    "wunjo : joy : Who uses it knows no pain, sorrow nor anxiety, and he himself has prosperity and bliss, and also enough shelter.",
+    "haglaz : hail : Hail is cold grain and shower of sleet and sickness of serpents.",
+    "naudiz : need/affliction : Constraint is grief of the bond-maid and state of oppression and toilsome work.",
+    "isaz : ice : Ice is called the broad bridge; the blind man must be led.",
+    "jera : harvest/good year : You enjoy the fruits of your labor in a cycle of all things.",
+    "eihwaz : yew tree : The yew is a tree with rough bark, hard and fast in the earth, supported by its roots, a guardian of flame and a joy on native land.",
+    "perhtro : unknown : It's up to you to decide what to do with it.",
+    "algiz : elk : You may need to stand your ground in defense.",
+    "sowilo : sun : Sun is the light of the world; I bow to the divine decree.",
+    "tiwaz : courage : Winning-runes learn, if thou longest to win, And the runes on thy sword-hilt write; Some on the furrow, and some on the flat, And twice shalt thou call on Tyr.",
+    "berkanan : birch : Birch has no fruit, yet it bears nevertheless shoots without fruits, is beautiful with branches high in its crown, splendidly adorned and laden with leaves, pressing up loftily",
+    "ehwaz : horse : The horse is a joy to princes in the presence of warriors. A steed in the pride of its hoofs, when rich men on horseback bandy words about it; and it is ever a source of comfort to the restless.",
+    "mannaz : human : Man is the joy of man and augmentation of the soil and adorner of ships.",
+    "laguz : water/liquid : Water is eddying stream and broad geysir and land of the fish.",
+    "ingwaz : fertility/the door home : Ing was first amidst the East Danes seen by men, until he eastward over the sea departed; his wagon ran after. Thus the Heardings named that hero",
+    "opala : inheritance/household : The importance of those around you, of a strong foundation to build off of, and your connection to the past.",
+    "dagaz : day : Day, the glorious light of the Creator, is sent by the Lord; it is beloved of men, a source of hope and happiness to rich and poor, and of service to all.",
+};
+
+const char* runestoneMonthList[RUNESTONE_MONTH_COUNT] = {
+    "They will have particular importance in the month of January.",
+    "They will have particular importance in the month of February.",
+    "They will have particular importance in the month of March.",
+    "They will have particular importance in the month of April.",
+    "They will have particular importance in the month of May.",
+    "They will have particular importance in the month of June.",
+    "They will have particular importance in the month of July.",
+    "They will have particular importance in the month of August.",
+    "They will have particular importance in the month of September.",
+    "They will have particular importance in the month of October.",
+    "They will have particular importance in the month of November.",
+    "They will have particular importance in the month of December.",
+};
+
 const char* AMAList[AMA_COUNT] = {
     "Speak a yes or no question clearly into the microphone then shake the swadge.",
     "It is certain.",
