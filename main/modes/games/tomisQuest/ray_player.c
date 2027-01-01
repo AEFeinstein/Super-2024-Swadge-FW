@@ -719,16 +719,22 @@ void rayPlayerCheckTouch(ray_t* ray, uint32_t elapsedUs)
 
     if (ray->p.i.haveShield)
     {
-        if (lTouched && !ray->ps.shieldTouched)
+        if (lTouched)
         {
-            ray->ps.shieldTouched = true;
-            ray->ps.shieldTimerUs = 500000;
-            ray->ps.shieldZone    = CLAMP(lPosition / 256, 0, 3);
+            // Always change the zone
+            ray->ps.shieldZone = CLAMP(lPosition / 512, 0, 1);
 
-            // Cancel any swords immediately
-            ray->ps.swordAngle   = 0;
-            ray->ps.swordTimerUs = 0;
-            ray->ps.swordActive  = false;
+            // Set up timers on the first touch
+            if (!ray->ps.shieldTouched)
+            {
+                ray->ps.shieldTouched = true;
+                ray->ps.shieldTimerUs = 500000;
+
+                // Cancel any swords immediately
+                ray->ps.swordAngle   = 0;
+                ray->ps.swordTimerUs = 0;
+                ray->ps.swordActive  = false;
+            }
         }
         else if (!lTouched && ray->ps.shieldTouched)
         {
