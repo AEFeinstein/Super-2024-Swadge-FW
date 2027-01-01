@@ -475,7 +475,13 @@ void rayPlayerMove(ray_t* ray, uint32_t elapsedUs)
                 }
 
                 // Check scripts when entering cells
-                checkScriptEnter(ray, newCellX, newCellY);
+                if (checkScriptEnter(ray, newCellX, newCellY))
+                {
+                    // If the player warps, it sets ray->p.pos* and ray->ps.lastGoodCell,
+                    // so get that again just in case
+                    newCellX = FROM_FX(ray->p.posX);
+                    newCellY = FROM_FX(ray->p.posY);
+                }
 
                 // If the player entered a non-hole floor cell, save the location
                 rayMapCellType_t cType = ray->map.tiles[newCellX][newCellY].type;
