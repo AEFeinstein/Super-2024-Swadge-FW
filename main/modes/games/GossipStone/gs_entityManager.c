@@ -68,7 +68,8 @@ void gs_loadAsset(cnfsFileIdx_t spriteCnfsIdx, uint8_t num_frames, gs_asset_t* a
         wsg_t* wsg = &asset->frames[frameIdx];
         if (0 == wsg->w && 0 == wsg->h)
         {
-            loadWsgInplace(spriteCnfsIdx + frameIdx, wsg, false, gs_decodeSpace, gs_hsd);
+            // loadWsgInplace(spriteCnfsIdx + frameIdx, wsg, false, gs_decodeSpace, gs_hsd);
+            loadWsg(spriteCnfsIdx + frameIdx, wsg, false);
         }
         if (wsg->w > maxW)
         {
@@ -150,7 +151,13 @@ void gs_drawEntity(gs_entity_t* entity)
             entity->animationTimer = 0;
             entity->currentAnimationFrame++;
             if (entity->currentAnimationFrame >= entity->gameData->assets[entity->assetIndex].numFrames)
+            {
                 entity->currentAnimationFrame = 0;
+                if (entity->type == GS_ONESHOT_ANIMATION)
+                {
+                    entity->destroyFlag = true;
+                }
+            }
         }
     }
     entity->drawFunction(entity);

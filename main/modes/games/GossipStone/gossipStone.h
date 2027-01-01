@@ -24,6 +24,7 @@ typedef enum __attribute__((packed))
     GS_CRYSTAL_SUBMODE,
     GS_ATTENDEE_MISERY_SUBMODE,
     GS_ENLIGHTENED_ATTENDEES_SUBMODE,
+    GS_RUNESTONES_SUBMODE,
 } gs_submode_t;
 
 //==============================================================================
@@ -45,6 +46,7 @@ typedef struct gs_gameData_t
     // Main Menu
     menu_t* menu;
     menuZorldoRenderer_t* menuRenderer;
+    uint8_t runestoneMenuShakeCount;
     font_t font_gossip; // IBM VGA 8 font
     font_t font_big;    // Oxanium
     font_t font_big_outline;
@@ -54,6 +56,7 @@ typedef struct gs_gameData_t
     uint16_t btnDownState;
     // The state of two linear touchpads.
     linearTouch_t touchState[2];
+    linearTouch_t previousTouchState[2];
     // IMU Variables
     vec3d_t lastOrientation;
     list_t shakeHistory;

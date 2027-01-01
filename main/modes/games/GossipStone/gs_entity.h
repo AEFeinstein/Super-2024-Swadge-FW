@@ -28,6 +28,8 @@ typedef enum
     GS_HILL_DATA,
     GS_WIND_DATA,
     GS_SNOW_DATA,
+    GS_PULPIT_DATA,
+    GS_BEAN_DATA,
 } gs_dataType_t;
 
 //==============================================================================
@@ -46,8 +48,9 @@ struct gs_entity_t
     gs_dataType_t dataType;
     gs_updateFunction_t updateFunction; // Only set for entities that need update logic
     gs_updateFarFunction_t
-        updateFarFunction;          // Only set for entities to trigger something when they are reaesonably off screen.
-    bool flipped;                   // draw flipped
+        updateFarFunction; // Only set for entities to trigger something when they are reaesonably off screen.
+    bool flipped;          // draw flipped
+    int32_t rotationDeg;
     gs_drawFunction_t drawFunction; // Only set for entities such as Garbotnik that need custom drawing logic
     bool destroyFlag;               // Entity will be destroyed after engine updating and before engine drawing.
     vec_t pos;
@@ -90,6 +93,7 @@ struct gs_hitInfo_t
 typedef struct
 {
     const char** messageList;
+    const char* runestoneMessages[4];
     uint16_t index;    // The message being displayed
     uint16_t arr_size; // The size of the message list
     uint16_t progress; // From 0 to TYPING_FRAMES the words are typing. If it is TYPING_FRAMES, then shakes are no
@@ -127,8 +131,26 @@ typedef struct // child class
     int32_t rotateDeg;
     int16_t angVel; // angular velocity
     gs_entity_t* flame;
-    int32_t fuel; // Remaining fuel.
+    int16_t fuel; // Remaining fuel.
+    uint32_t fuelUseRemainder;
+    int8_t shieldHealth;
+    gs_entity_t* shield;
 } gs_gossipStone_t;
+
+typedef struct
+{
+    bool activated;
+    bool lastPulpit;
+    const char* message;
+    bool secondBeanPending;
+    uint32_t secondBeanDelayUs;
+} gs_pulpit_t;
+
+typedef struct
+{
+    gs_physics_t physics;
+    bool leftGossipStone;
+} gs_bean_t;
 
 typedef struct
 {
@@ -187,6 +209,13 @@ typedef struct
     bool snowing;
 } gs_snow_t;
 
+typedef struct
+{
+    uint8_t runeA;
+    uint8_t runeB;
+    uint8_t month;
+} gs_runes_t;
+
 //==============================================================================
 // Prototypes
 //==============================================================================
@@ -194,6 +223,7 @@ void gs_setData(gs_entity_t* self, void* data, gs_dataType_t dataType);
 void* gs_findLastNodeOfType(gs_entity_t* self, gs_dataType_t type);
 gs_entity_t* gs_findLastEntityOfType(gs_entity_t* self, gs_dataType_t type);
 void gs_drawAsset(gs_entity_t* self);
+void gs_drawAssetZoomable(gs_entity_t* self);
 void gs_drawNothing(gs_entity_t* self);
 // GS entities
 void gs_drawSkyGradient(gs_entity_t* self);
@@ -201,7 +231,7 @@ void gs_updateGossip(gs_entity_t* self);
 void gs_recordProgress(gs_entity_t* self);
 void gs_drawGossip(gs_entity_t* self);
 void gs_drawFlame(gs_entity_t* self);
-void gs_updatePhysicsObject(gs_entity_t* self);
+bool gs_updatePhysicsObject(gs_entity_t* self);
 void gs_generateMoonTilemap(gs_entity_t* self);
 void gs_clearMoonTilemap(gs_entity_t* self);
 void gs_drawTileMap(gs_entity_t* self);
@@ -241,3 +271,5 @@ void gs_drawRain(gs_entity_t* self);
 void gs_updateSnow(gs_entity_t* self);
 void gs_drawSnow(gs_entity_t* self);
 void gs_drawScorePage(gs_entity_t* self);
+void gs_drawShield(gs_entity_t* self);
+void gs_drawRunes(gs_entity_t* self);

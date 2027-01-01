@@ -16,13 +16,12 @@
 
 /// @brief Add swadgeMode_t pointers to this struct to include them in emulator and main menu
 swadgeMode_t* const allSwadgeModes[] = {
-    &accelTestMode,      &beancatchMode, &bombadeetleMode, &canvasTestMode,      &clockMode,
-    &colorchordMode,     &danceMode,     &factoryTestMode, &fairyCollectionMode, &gamepadMode,
-    &gossipStoneMode,    &gottaGoMode,   &heyListenMode,   &highScoreTestMode,   &introMode,
-    &jukeboxMode,        &keebTestMode,  &mainMenuMode,    &modeCh32v003test,    &modeCredits,
-    &nameTestMode,       &rayMode,       &roboRunnerMode,  &secretCharityMode,   &swadgeBlastMode,  
-    &swadgePassTestMode, &synthMode,     &tCaseMode,       &touchTestMode,       &trophyTestMode,      
-    &tunernomeMode,
+    &accelTestMode,    &beancatchMode,      &bombadeetleMode,     &canvasTestMode, &clockMode,       &colorchordMode,
+    &danceMode,        &factoryTestMode,    &fairyCollectionMode, &gamepadMode,    &gossipStoneMode, &gottaGoMode,
+    &heyListenMode,    &highScoreTestMode,  &introMode,           &jukeboxMode,    &keebTestMode,    &mainMenuMode,
+    &modeCh32v003test, &modeCredits,        &nameTestMode,        &rayMode,        &roboRunnerMode,  &secretCharityMode,
+    &swadgeBlastMode,  &swadgePassTestMode, &synthMode,           &tCaseMode,      &thereminMode,    &touchTestMode,
+    &trophyTestMode,   &tunernomeMode,
 };
 
 //==============================================================================
@@ -49,6 +48,7 @@ void modeListSetMenu(menu_t* menu)
     menu = startSubMenu(menu, "Music");
     addSingleItemToMenu(menu, colorchordMode.modeName);
     addSingleItemToMenu(menu, jukeboxMode.modeName);
+    addSingleItemToMenu(menu, thereminMode.modeName);
     addSingleItemToMenu(menu, tunernomeMode.modeName);
     menu = endSubMenu(menu);
 

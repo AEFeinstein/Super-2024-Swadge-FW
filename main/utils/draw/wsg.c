@@ -449,18 +449,25 @@ void drawWsgSimpleScaledDown(const wsg_t* wsg, int16_t xOff, int16_t yOff, int16
     }
 
     // Only draw in bounds
-    int xStep                    = 1 << xScale; // step over this many pixels in the source for each output sample.
-    int yStep                    = 1 << yScale;
-    int dWidth                   = TFT_WIDTH;
-    int wWidth                   = wsg->w;
-    int xMin                     = CLAMP(xOff, 0, dWidth);
-    int xMax                     = CLAMP(xOff + (wWidth / xStep), 0, dWidth);
-    int yMin                     = CLAMP(yOff, 0, TFT_HEIGHT);
-    int yMax                     = CLAMP(yOff + (wsg->h / yStep), 0, TFT_HEIGHT);
+    int xStep        = 1 << xScale; // step over this many pixels in the source for each output sample.
+    int yStep        = 1 << yScale;
+    int dWidth       = TFT_WIDTH;
+    int wWidth       = wsg->w;
+    int outputWidth  = (wWidth + xStep - 1) / xStep;
+    int outputHeight = (wsg->h + yStep - 1) / yStep;
+    int xMin         = CLAMP(xOff, 0, dWidth);
+    int xMax         = CLAMP(xOff + outputWidth, 0, dWidth);
+    int yMin         = CLAMP(yOff, 0, TFT_HEIGHT);
+    int yMax         = CLAMP(yOff + outputHeight, 0, TFT_HEIGHT);
+    if (xMin >= xMax || yMin >= yMax)
+    {
+        return;
+    }
+
     paletteColor_t* px           = getPxTftFramebuffer();
     int numX                     = xMax - xMin;
-    int wsgY                     = (yMin - yOff);
-    int wsgX                     = (xMin - xOff);
+    int wsgY                     = (yMin - yOff) * yStep;
+    int wsgX                     = (xMin - xOff) * xStep;
     paletteColor_t* lineout      = &px[(yMin * dWidth) + xMin];
     const paletteColor_t* linein = &wsg->px[wsgY * wWidth + wsgX];
 
