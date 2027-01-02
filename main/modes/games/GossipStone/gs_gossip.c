@@ -115,7 +115,7 @@ const char* dlcList[DLC_COUNT] = {
     "Odysseus lost some of his men at each step of his journey, and as he had to acknowledge each of their sacrifices individually, the importance of his quest was amplified. And in the same way, I know many attendees may not see the Swadge message you would have liked them to see.",
     "We are all connected, and it may just happen that just the right person was told THREE TIMES in a row to bring a diet coke to that one random booth, and they actually did it.",
     "I also imagined this project which would be more impactful to the few players who would make it through my humorously annoying features.",
-    "The design pillars of Talky Rocky are 1. hidden secrets, 2. wuwu things (divinations, horoscopes, esotericism, etc...), and 3. providing content that may keep players going well after the festival ends.",
+    "The design pillars of Talky Rocky are 1. hidden secrets, 2. woo woo things (divinations, horoscopes, esotericism, etc...), and 3. providing content that may keep players going well after the festival ends.",
     "Well you really went out of your way to find this so you must want to hear about what I find interesting about this project.",
     "Having messages in a random order will create some extremely interesting scenarios for certain players - not all.",
     "Somebody may just get 2 messages back to back which makes them laugh really hard. I don't even know what half of these messages mean, but I made it a point to bring in as many of your suggestions (unedited) as possible, and to keep every shake random.",
