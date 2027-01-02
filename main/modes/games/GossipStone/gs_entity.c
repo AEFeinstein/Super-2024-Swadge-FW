@@ -480,7 +480,8 @@ bool gs_updatePhysicsObject(gs_entity_t* self)
                     }
 
                     // dead
-                    self->drawFunction = NULL;
+                    self->drawFunction                          = NULL;
+                    ((gs_flame_t*)gsData->flame->data)->flameOn = false;
                 }
                 else
                 {
@@ -991,6 +992,31 @@ void gs_generateMoonTilemap(gs_entity_t* self)
             }
         }
     }
+
+    // add 3 circular space windows
+    const vec_t windowCenters[] = {(vec_t){133, 225}, (vec_t){66, 100}, (vec_t){200, 100}};
+    const int32_t windowRadii[] = {95, 30, 30};
+    for (int x = 0; x < TILE_FIELD_WIDTH; x++)
+    {
+        for (int y = 0; y < TILE_FIELD_HEIGHT; y++)
+        {
+            if (tData->tiles[x][y].framePlus1 != GS_WALL_BACK)
+            {
+                continue;
+            }
+            for (int i = 0; i < sizeof(windowCenters) / sizeof(windowCenters[0]); i++)
+            {
+                int32_t dx     = x - windowCenters[i].x;
+                int32_t dy     = y - windowCenters[i].y;
+                int32_t radius = windowRadii[i];
+                if (dx * dx + dy * dy <= radius * radius)
+                {
+                    tData->tiles[x][y].framePlus1 = GS_NO_TILE;
+                    break;
+                }
+            }
+        }
+    }
 }
 
 void gs_clearMoonTilemap(gs_entity_t* self)
@@ -1408,6 +1434,20 @@ void gs_updateGossipStone(gs_entity_t* self)
         return;
     }
     gs_gossipStone_t* gsData = (gs_gossipStone_t*)self->data;
+    gsData->gravity          = 100;
+    if (self->gameData->entityManager.tilemap)
+    {
+        vec_t localPos = addVec2d(
+            self->pos, (vec_t){TILE_FIELD_WIDTH << (5 + DECIMAL_BITS), TILE_FIELD_HEIGHT << (5 + DECIMAL_BITS)});
+        int32_t tileX = localPos.x >> (6 + DECIMAL_BITS);
+        int32_t tileY = localPos.y >> (6 + DECIMAL_BITS);
+        if (tileX >= 0 && tileX < TILE_FIELD_WIDTH && tileY >= 0 && tileY < TILE_FIELD_HEIGHT
+            && ((gs_tilemap_t*)self->gameData->entityManager.tilemap->data)->tiles[tileX][tileY].framePlus1
+                   == GS_NO_TILE)
+        {
+            gsData->gravity = 0;
+        }
+    }
     // angular physics
     if (self->gameData->touchState[0].touched && self->gameData->previousTouchState[0].touched && gsData->rcsEnabled)
     {
@@ -1513,6 +1553,10 @@ void gs_drawGossipStone(gs_entity_t* self)
     {
         drawWsg(&self->gameData->assets[asseteIdx].frames[self->currentAnimationFrame], x, y, self->flipped, false,
                 finalRot);
+    }
+    if (gsData->gravity == 0)
+    {
+        drawText(&self->gameData->font_gossip, c555, "ZERO-G", 220, 5);
     }
 }
 

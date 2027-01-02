@@ -250,8 +250,8 @@ static const jukeboxTrack_t talkyRocky[] = {
     JUKEBOX_TRACK(TR_OVERTURE_OBSIDIAN_MID, "Overture Obsidian"),
     JUKEBOX_TRACK(TR_TURKEY_MID, "Turkey"),
     JUKEBOX_TRACK(TR_ROMANCE_OF_MINE_MID, "Romance of Mine"),
-    JUKEBOX_TRACK(TR_MOON_BOUNCE_MID, "Moon Bounce"),
     JUKEBOX_TRACK(TR_MOON_ROCK_MID, "Moon Rock"),
+    JUKEBOX_TRACK(TR_MOON_BOUNCE_MID, "Moon Bounce"),
 };
 
 static const jukeboxTrack_t gottaGo[] = {

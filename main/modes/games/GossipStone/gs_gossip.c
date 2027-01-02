@@ -88,9 +88,9 @@ const char* prophecyList[PROPHECY_COUNT] = {
 
 
 const char* prophecyEndSceneList[PROPHECY_END_SCENE_COUNT] = {
-    "Fortunate vector. Homebound.",
-    "It's time to wake up all the gaylordians.",
-    "And bring the sun out onto the firmament.",
+    "Fortunate vector. Homebound. I could still use a lil shake on my voyage.",
+    "It's time to bring the sun out onto the firmament.",
+    "And wake up everybody for the MAGFest Community Orchestra Concert.",
 };
 
 const char* moonList[MOON_COUNT] = {
