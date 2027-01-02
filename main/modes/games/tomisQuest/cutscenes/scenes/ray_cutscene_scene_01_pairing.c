@@ -9,15 +9,12 @@ const char PAIRING_SCENE_TITLE[] = "PAIRING_SCENE";
 static void removeFairies(void)
 {
     // Delete all NPCs in this map
-    ray_t* ray = getRayState();
-    while (ray->enemies.length)
+    ray_t* ray    = getRayState();
+    node_t* eNode = ray->enemies.first;
+    while (eNode)
     {
-        rayEnemy_t* enemy = pop(&ray->enemies);
-        if (enemy->state)
-        {
-            heap_caps_free(enemy->state);
-        }
-        heap_caps_free(enemy);
+        ((rayEnemy_t*)eNode->val)->c.shouldDelete = true;
+        eNode                                     = eNode->next;
     }
 }
 

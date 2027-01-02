@@ -753,36 +753,20 @@ void checkRayCollisions(ray_t* ray)
         // Get a pointer from the linked list
         rayObjCommon_t* item = ((rayObjCommon_t*)currentNode->val);
 
-        node_t* toRemove = NULL;
         // Check intersection
         if (objectsIntersect(&player, item))
         {
             // Touch the item
             rayPlayerTouchItem(ray, item, ray->p.mapId);
             // Check scripts
-            if (checkScriptGet(ray, item->id, item->sprite) && !nodeInList(&ray->items, currentNode))
-            {
-                // Script executed and the node was removed from the list
-                // It is no longer safe to iterate, and we don't have to worry about removing the node
-                // More checks can happen next frame
-                break;
-            }
+            checkScriptGet(ray, item->id, item->sprite);
 
             // Mark this item for removal
-            toRemove = currentNode;
+            item->shouldDelete = true;
         }
 
         // Iterate to the next node
         currentNode = currentNode->next;
-
-        // If the prior node should be removed
-        if (toRemove)
-        {
-            // Free the item
-            heap_caps_free(item);
-            // Remove it from the list
-            removeEntry(&ray->items, toRemove);
-        }
     }
 
     // Get a sword line segment
@@ -886,13 +870,7 @@ void checkRayCollisions(ray_t* ray)
         // Check if the player touches scenery
         if (objectsIntersect(&player, scenery))
         {
-            if (checkScriptTouch(ray, scenery->id, scenery->sprite) && !nodeInList(&ray->scenery, currentNode))
-            {
-                // Script executed and the node was removed from the list
-                // It is no longer safe to iterate
-                // More checks can happen next frame
-                return;
-            }
+            checkScriptTouch(ray, scenery->id, scenery->sprite);
         }
 
         // Iterate through all bullets
@@ -945,14 +923,7 @@ void checkRayCollisions(ray_t* ray)
                         }
 
                         // Scenery was shot
-                        if (checkScriptShootObjs(ray, scenery->id, scenery->sprite)
-                            && !nodeInList(&ray->scenery, currentNode))
-                        {
-                            // Script executed and the node was removed from the list
-                            // It is no longer safe to iterate
-                            // More checks can happen next frame
-                            return;
-                        }
+                        checkScriptShootObjs(ray, scenery->id, scenery->sprite);
                     }
                 }
             }
@@ -978,13 +949,7 @@ void checkRayCollisions(ray_t* ray)
             if (OBJ_SCENERY_STATUE != scenery->type)
             {
                 // Check scripts
-                if (checkScriptShootObjs(ray, scenery->id, scenery->sprite) && !nodeInList(&ray->scenery, currentNode))
-                {
-                    // Script executed and the node was removed from the list
-                    // It is no longer safe to iterate
-                    // More checks can happen next frame
-                    return;
-                }
+                checkScriptShootObjs(ray, scenery->id, scenery->sprite);
             }
         }
 

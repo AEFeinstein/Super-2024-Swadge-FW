@@ -470,10 +470,7 @@ void rayFreeCurrentState(ray_t* cRay)
     freeWsg(&ray->splashScreen);
 
     // Warp variables
-    ray->warpDestMapId = 0;
-    ray->warpDestPosX  = 0;
-    ray->warpDestPosY  = 0;
-    ray->warpTimerUs   = 0;
+    ray->warpTimerUs = 0;
 
     // Credits variable
     ray->shouldShowCredits = false;
@@ -486,32 +483,90 @@ void rayFreeCurrentState(ray_t* cRay)
     }
 
     // Empty all lists
-    rayEnemy_t* poppedEnemy = NULL;
-    while (NULL != (poppedEnemy = pop(&cRay->enemies)))
-    {
-        if (poppedEnemy->state)
-        {
-            heap_caps_free(poppedEnemy->state);
-        }
-        heap_caps_free(poppedEnemy);
-    }
-
-    rayObjCommon_t* poppedItem = NULL;
-    while (NULL != (poppedItem = pop(&cRay->items)))
-    {
-        heap_caps_free(poppedItem);
-    }
-
-    rayObjCommon_t* poppedScenery = NULL;
-    while (NULL != (poppedScenery = pop(&cRay->scenery)))
-    {
-        heap_caps_free(poppedScenery);
-    }
+    rayEmptyLists(cRay, true);
 
     // Free the scripts
     freeScripts(cRay);
     // Free the map
     freeRayMap(&cRay->map);
+}
+
+/**
+ * @brief Remove all entries marked for removal from lists
+ *
+ * @param force true to remove entries not marked for removal as well
+ */
+void rayEmptyLists(ray_t* cRay, bool force)
+{
+    // Remove enemies
+    {
+        node_t* eNode = cRay->enemies.first;
+        while (eNode)
+        {
+            // Save the next node first, in case of deletion
+            node_t* nextNode = eNode->next;
+
+            // Get the value from the node and check for deletion
+            rayEnemy_t* e = eNode->val;
+            if (force || e->c.shouldDelete)
+            {
+                // Remove node from the list
+                removeEntry(&cRay->enemies, eNode);
+                // Free memory
+                if (e->state)
+                {
+                    heap_caps_free(e->state);
+                }
+                heap_caps_free(e);
+            }
+            // Iterate
+            eNode = nextNode;
+        }
+    }
+
+    // Remove items
+    {
+        node_t* iNode = cRay->items.first;
+        while (iNode)
+        {
+            // Save the next node first, in case of deletion
+            node_t* nextNode = iNode->next;
+
+            // Get the value from the node and check for deletion
+            rayObjCommon_t* i = iNode->val;
+            if (force || i->shouldDelete)
+            {
+                // Remove node from the list
+                removeEntry(&cRay->items, iNode);
+                // Free memory
+                heap_caps_free(i);
+            }
+            // Iterate
+            iNode = nextNode;
+        }
+    }
+
+    // Remove Scenery
+    {
+        node_t* cNode = cRay->scenery.first;
+        while (cNode)
+        {
+            // Save the next node first, in case of deletion
+            node_t* nextNode = cNode->next;
+
+            // Get the value from the node and check for deletion
+            rayObjCommon_t* c = cNode->val;
+            if (force || c->shouldDelete)
+            {
+                // Remove node from the list
+                removeEntry(&cRay->scenery, cNode);
+                // Free memory
+                heap_caps_free(c);
+            }
+            // Iterate
+            cNode = nextNode;
+        }
+    }
 }
 
 /**
@@ -617,6 +672,9 @@ static void rayMainLoop(int64_t elapsedUs)
 
                 // Check for time-based scripts
                 checkScriptTime(ray, elapsedUs);
+
+                // Clear lists which have nodes marked for deletion
+                rayEmptyLists(ray, false);
 
                 // If the player has died
                 if (0 >= ray->p.health)
