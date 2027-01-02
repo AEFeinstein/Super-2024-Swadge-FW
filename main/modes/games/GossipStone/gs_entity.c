@@ -1554,7 +1554,7 @@ void gs_drawGossipStone(gs_entity_t* self)
         drawWsg(&self->gameData->assets[asseteIdx].frames[self->currentAnimationFrame], x, y, self->flipped, false,
                 finalRot);
     }
-    if(gsData->gravity == 0)
+    if (gsData->gravity == 0)
     {
         drawText(&self->gameData->font_gossip, c555, "ZERO-G", 220, 5);
     }
