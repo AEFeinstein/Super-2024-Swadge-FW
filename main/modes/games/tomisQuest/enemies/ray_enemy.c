@@ -234,24 +234,11 @@ void rayEnemiesMoveAnimate(ray_t* ray, uint32_t elapsedUs)
                 }
             }
 
-            // If this script will spawn enemies in a dungeon, it will also free this enemy first
+            // Check if this death triggers any scripts
             checkScriptKill(ray, enemy->c.id, enemy->portrait);
 
-            // Unlink and free if not already freed by a script
-            if (nodeInList(&ray->enemies, currentNode))
-            {
-                removeEntry(&ray->enemies, currentNode);
-                if (enemy->state)
-                {
-                    heap_caps_free(enemy->state);
-                }
-                heap_caps_free(enemy);
-            }
-            else
-            {
-                // The script modified ray->enemies, so iterating the list is no longer safe
-                return;
-            }
+            // Mark for removal later
+            enemy->c.shouldDelete = true;
 
             // Set the next node
             currentNode = nextNode;
