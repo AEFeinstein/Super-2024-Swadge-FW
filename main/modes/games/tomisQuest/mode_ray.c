@@ -296,18 +296,18 @@ static void rayEnterMode(void)
     globalMidiPlayerGet(MIDI_BGM)->loop = true;
 
     // Load SFX
-    loadMidiFile(TQM_DOOR_OPEN_MID, &ray->sfx_door_open, true);
-    loadMidiFile(R_E_DAMAGE_MID, &ray->sfx_e_damage, true);
-    loadMidiFile(R_E_DEAD_MID, &ray->sfx_e_dead, true);
-    loadMidiFile(R_P_DAMAGE_MID, &ray->sfx_p_damage, true);
-    loadMidiFile(R_P_ICE_MID, &ray->sfx_p_arrow, true);
-    loadMidiFile(R_P_MISSILE_MID, &ray->sfx_p_bomb, true);
-    loadMidiFile(R_P_XRAY_MID, &ray->sfx_p_boomerang, true);
-    loadMidiFile(TQM_TREASURE_GET_MID, &ray->sfx_item_get, true);
-    loadMidiFile(R_GAME_OVER_MID, &ray->sfx_game_over, true);
-    loadMidiFile(TQM_STUPEE_GET_MID, &ray->sfx_stupee, true);
-    loadMidiFile(TQM_HEART_GET_MID, &ray->sfx_heart, true);
-    loadMidiFile(TQM_GEM_HIT_MID, &ray->sfx_gem_hit, true);
+    loadMidiFile(TQM_DOOR_OPEN_MID, &ray->sfx_door_open, false);
+    loadMidiFile(R_E_DAMAGE_MID, &ray->sfx_e_damage, false);
+    loadMidiFile(R_E_DEAD_MID, &ray->sfx_e_dead, false);
+    loadMidiFile(R_P_DAMAGE_MID, &ray->sfx_p_damage, false);
+    loadMidiFile(R_P_ICE_MID, &ray->sfx_p_arrow, false);
+    loadMidiFile(R_P_MISSILE_MID, &ray->sfx_p_bomb, false);
+    loadMidiFile(R_P_XRAY_MID, &ray->sfx_p_boomerang, false);
+    loadMidiFile(TQM_TREASURE_GET_MID, &ray->sfx_item_get, false);
+    loadMidiFile(R_GAME_OVER_MID, &ray->sfx_game_over, false);
+    loadMidiFile(TQM_STUPEE_GET_MID, &ray->sfx_stupee, false);
+    loadMidiFile(TQM_HEART_GET_MID, &ray->sfx_heart, false);
+    loadMidiFile(TQM_GEM_HIT_MID, &ray->sfx_gem_hit, false);
     // R_E_BLOCK_MID
     // R_E_FREEZE_MID
     // R_HEALTH_MID
@@ -319,42 +319,42 @@ static void rayEnterMode(void)
     // R_WARP_MID
 
     // Load Tomi's Songs
-    loadMidiFile(TQM_DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, true);
-    loadMidiFile(TQM_DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, true);
-    loadMidiFile(TQM_DORIAS_LULLABY_REPRISE_MID, &ray->song_lullaby_reprise, true);
-    loadMidiFile(TQM_SAINTS_MID, &ray->song_saints, true);
-    loadMidiFile(TQM_34518_MID, &ray->song_34518, true);
-    loadMidiFile(TQM_FLINTSTONES_MID, &ray->song_flintstones, true);
-    loadMidiFile(TQM_HOT_CROSS_BUNS_MID, &ray->song_hot_cross_buns, true);
-    loadMidiFile(TQM_RING_AROUND_THE_ROSIE_MID, &ray->song_ring_around_the_rosie, true);
-    loadMidiFile(TQM_SHAVE_AND_A_HAIRCUT_MID, &ray->song_shave_and_a_haircut, true);
-    loadMidiFile(TQM_ZELDAS_LULLABY_MID, &ray->song_zeldas_lullaby, true);
+    loadMidiFile(TQM_DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, false);
+    loadMidiFile(TQM_DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, false);
+    loadMidiFile(TQM_DORIAS_LULLABY_REPRISE_MID, &ray->song_lullaby_reprise, false);
+    loadMidiFile(TQM_SAINTS_MID, &ray->song_saints, false);
+    loadMidiFile(TQM_34518_MID, &ray->song_34518, false);
+    loadMidiFile(TQM_FLINTSTONES_MID, &ray->song_flintstones, false);
+    loadMidiFile(TQM_HOT_CROSS_BUNS_MID, &ray->song_hot_cross_buns, false);
+    loadMidiFile(TQM_RING_AROUND_THE_ROSIE_MID, &ray->song_ring_around_the_rosie, false);
+    loadMidiFile(TQM_SHAVE_AND_A_HAIRCUT_MID, &ray->song_shave_and_a_haircut, false);
+    loadMidiFile(TQM_ZELDAS_LULLABY_MID, &ray->song_zeldas_lullaby, false);
 
     // Load BGM
-    loadMidiFile(TQM_ADVENTURE_AWAITS_MID, &ray->bgm_adventure_awaits, true);
-    loadMidiFile(TQM_COMBAT_MID, &ray->bgm_combat, true);
-    loadMidiFile(TQM_CRYPT_MID, &ray->bgm_crypt, true);
-    loadMidiFile(TQM_DORIAS_THEME_MID, &ray->bgm_dorias_theme, true);
-    loadMidiFile(TQM_DREAM_1_MID, &ray->bgm_dream_1, true);
-    loadMidiFile(TQM_DREAM_2_MID, &ray->bgm_dream_2, true);
-    loadMidiFile(TQM_DREAM_3_MID, &ray->bgm_dream_3, true);
-    loadMidiFile(TQM_DREAM_DENIED_MID, &ray->bgm_dream_denied, true);
-    loadMidiFile(TQM_DUNGEON_CLEAR_MID, &ray->bgm_dungeon_clear, true);
-    loadMidiFile(TQM_DUNGEON_INTRO_MID, &ray->bgm_dungeon_intro, true);
-    loadMidiFile(TQM_DUNGEON_LOOP_1_MID, &ray->bgm_dungeon_loop_1, true);
-    loadMidiFile(TQM_DUNGEON_LOOP_2_MID, &ray->bgm_dungeon_loop_2, true);
-    loadMidiFile(TQM_DUNGEON_LOOP_3_MID, &ray->bgm_dungeon_loop_3, true);
-    loadMidiFile(TQM_FAIRY_GLEN_MID, &ray->bgm_fairy_glen, true);
-    loadMidiFile(TQM_FREDWARD_MID, &ray->bgm_fredward, true);
-    loadMidiFile(TQM_GAYLORDIA_MID, &ray->bgm_gaylordia, true);
-    loadMidiFile(TQM_GREAT_DEJAY_TREE_MID, &ray->bgm_great_dejay_tree, true);
-    loadMidiFile(TQM_GREAT_FAIRIES_MID, &ray->bgm_great_fairies, true);
-    loadMidiFile(TQM_HANK_WADDLEDORF_MID, &ray->bgm_hank_waddledorf, true);
-    loadMidiFile(TQM_HYUT_ENCOUNTER_MID, &ray->bgm_hyut_encounter, true);
-    loadMidiFile(TQM_LOOT_MID, &ray->bgm_loot, true);
-    loadMidiFile(TQM_MAYORS_HOUSE_MID, &ray->bgm_mayors_house, true);
-    loadMidiFile(TQM_OVERTURE_MID, &ray->bgm_overture, true);
-    loadMidiFile(TQM_SECLUDED_FOREST_MID, &ray->bgm_secluded_forest, true);
+    loadMidiFile(TQM_ADVENTURE_AWAITS_MID, &ray->bgm_adventure_awaits, false);
+    loadMidiFile(TQM_COMBAT_MID, &ray->bgm_combat, false);
+    loadMidiFile(TQM_CRYPT_MID, &ray->bgm_crypt, false);
+    loadMidiFile(TQM_DORIAS_THEME_MID, &ray->bgm_dorias_theme, false);
+    loadMidiFile(TQM_DREAM_1_MID, &ray->bgm_dream_1, false);
+    loadMidiFile(TQM_DREAM_2_MID, &ray->bgm_dream_2, false);
+    loadMidiFile(TQM_DREAM_3_MID, &ray->bgm_dream_3, false);
+    loadMidiFile(TQM_DREAM_DENIED_MID, &ray->bgm_dream_denied, false);
+    loadMidiFile(TQM_DUNGEON_CLEAR_MID, &ray->bgm_dungeon_clear, false);
+    loadMidiFile(TQM_DUNGEON_INTRO_MID, &ray->bgm_dungeon_intro, false);
+    loadMidiFile(TQM_DUNGEON_LOOP_1_MID, &ray->bgm_dungeon_loop_1, false);
+    loadMidiFile(TQM_DUNGEON_LOOP_2_MID, &ray->bgm_dungeon_loop_2, false);
+    loadMidiFile(TQM_DUNGEON_LOOP_3_MID, &ray->bgm_dungeon_loop_3, false);
+    loadMidiFile(TQM_FAIRY_GLEN_MID, &ray->bgm_fairy_glen, false);
+    loadMidiFile(TQM_FREDWARD_MID, &ray->bgm_fredward, false);
+    loadMidiFile(TQM_GAYLORDIA_MID, &ray->bgm_gaylordia, false);
+    loadMidiFile(TQM_GREAT_DEJAY_TREE_MID, &ray->bgm_great_dejay_tree, false);
+    loadMidiFile(TQM_GREAT_FAIRIES_MID, &ray->bgm_great_fairies, false);
+    loadMidiFile(TQM_HANK_WADDLEDORF_MID, &ray->bgm_hank_waddledorf, false);
+    loadMidiFile(TQM_HYUT_ENCOUNTER_MID, &ray->bgm_hyut_encounter, false);
+    loadMidiFile(TQM_LOOT_MID, &ray->bgm_loot, false);
+    loadMidiFile(TQM_MAYORS_HOUSE_MID, &ray->bgm_mayors_house, false);
+    loadMidiFile(TQM_OVERTURE_MID, &ray->bgm_overture, false);
+    loadMidiFile(TQM_SECLUDED_FOREST_MID, &ray->bgm_secluded_forest, false);
 
     loadFont(RODIN_EB_FONT, &ray->rodin, true);
 
@@ -505,8 +505,8 @@ void rayFreeCurrentState(ray_t* cRay)
     if (ray->shopDescription)
     {
         heap_caps_free(ray->shopDescription);
+        ray->shopDescription = NULL;
     }
-    ray->shopDescription = NULL;
 
     // Death text
     ray->deathText = NULL;
@@ -770,6 +770,8 @@ static void rayMainLoop(int64_t elapsedUs)
             rayInstrumentRender(ray, elapsedUs);
             // Check for song effects
             checkSongEffect(ray);
+            // Clear lists which have nodes marked for deletion
+            rayEmptyLists(ray, false);
             break;
         }
         case RAY_TURNTABLE:
@@ -783,6 +785,8 @@ static void rayMainLoop(int64_t elapsedUs)
 
             // Draw instrument UI on top of that
             rayTurntableRender(ray, elapsedUs);
+            // Clear lists which have nodes marked for deletion
+            rayEmptyLists(ray, false);
             break;
         }
         case RAY_SHOP_DIALOG:
@@ -794,6 +798,8 @@ static void rayMainLoop(int64_t elapsedUs)
             rayShopDialogRender(ray, elapsedUs);
             // Check buttons
             rayShopDialogCheckButtons(ray);
+            // Clear lists which have nodes marked for deletion
+            rayEmptyLists(ray, false);
             break;
         }
         case RAY_DIALOG:
@@ -815,6 +821,8 @@ static void rayMainLoop(int64_t elapsedUs)
 
             // Draw cutscene on opt
             rayCutsceneRender(ray, elapsedUs);
+            // Clear lists which have nodes marked for deletion
+            rayEmptyLists(ray, false);
             break;
         }
         case RAY_PAUSE:
@@ -947,7 +955,7 @@ void rayStartGame(void)
 
     // Load the map and object data
     q24_8 pStartX = 0, pStartY = 0;
-    loadRayMap(ray->p.mapId, ray, &pStartX, &pStartY, true);
+    loadRayMap(ray->p.mapId, ray, &pStartX, &pStartY, false);
 
     // If the player was initialized from scratch
     if (initFromScratch)
@@ -1050,7 +1058,7 @@ void raySwitchToScreen(rayScreen_t newScreen)
         }
         case RAY_WARP_SCREEN:
         {
-            loadWsg(CLOCK_BG_WSG, &ray->warpBg, true);
+            loadWsg(CLOCK_BG_WSG, &ray->warpBg, false);
             break;
         }
         case RAY_SPLASH_SCREEN:

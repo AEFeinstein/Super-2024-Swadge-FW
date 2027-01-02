@@ -61,7 +61,7 @@ void rayShowShopDialog(ray_t* ray, wsg_t* icon, uint32_t cost, rayMapCellType_t 
     }
 
     // Build description string
-    ray->shopDescription = heap_caps_calloc(128, sizeof(char), MALLOC_CAP_SPIRAM);
+    ray->shopDescription = heap_caps_calloc(128, sizeof(char), MALLOC_CAP_8BIT);
     snprintf(ray->shopDescription, 128, "Buy %s for %" PRIu32 " Stupees", itemName, cost);
 
     // Build the dialog
@@ -181,6 +181,7 @@ void rayShopDialogCb(const char* label)
     deinitDialogBox(ray->shopDialog);
     ray->shopDialog = NULL;
     heap_caps_free(ray->shopDescription);
+    ray->shopDescription = NULL;
     raySwitchToScreen(RAY_GAME);
 
     // Check scripts

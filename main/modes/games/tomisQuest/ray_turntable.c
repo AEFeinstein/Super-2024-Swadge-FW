@@ -57,14 +57,14 @@ static const char* scoreMeterText = "Vibes";
  */
 void rayTurntableInit(ray_t* ray)
 {
-    loadWsg(TT_TURNTABLE_WSG, &ray->ts.wsg.turntable, true);
-    loadWsg(TT_RECORD_GROOVES_WSG, &ray->ts.wsg.recordGrooves, true);
-    loadWsg(TT_KNOBS_WSG, &ray->ts.wsg.knobs, true);
-    loadWsg(TT_KNOBS_MIRRORED_WSG, &ray->ts.wsg.knobsMirrored, true);
-    loadWsg(TT_NOTE_1_WSG, &ray->ts.wsg.notes[0], true);
-    loadWsg(TT_NOTE_2_WSG, &ray->ts.wsg.notes[1], true);
-    loadWsg(TT_NOTE_HIT_WSG, &ray->ts.wsg.noteHit, true);
-    loadWsg(TT_METER_CORNER_WSG, &ray->ts.wsg.meterCorner, true);
+    loadWsg(TT_TURNTABLE_WSG, &ray->ts.wsg.turntable, false);
+    loadWsg(TT_RECORD_GROOVES_WSG, &ray->ts.wsg.recordGrooves, false);
+    loadWsg(TT_KNOBS_WSG, &ray->ts.wsg.knobs, false);
+    loadWsg(TT_KNOBS_MIRRORED_WSG, &ray->ts.wsg.knobsMirrored, false);
+    loadWsg(TT_NOTE_1_WSG, &ray->ts.wsg.notes[0], false);
+    loadWsg(TT_NOTE_2_WSG, &ray->ts.wsg.notes[1], false);
+    loadWsg(TT_NOTE_HIT_WSG, &ray->ts.wsg.noteHit, false);
+    loadWsg(TT_METER_CORNER_WSG, &ray->ts.wsg.meterCorner, false);
 
     ray->ts.tables[0].recordUs = RECORD_SPEED_US_PER_DEG * (180 - CATCHER_DEGREES / 2);
     ray->ts.tables[1].recordUs = RECORD_SPEED_US_PER_DEG * (360 - CATCHER_DEGREES / 2);

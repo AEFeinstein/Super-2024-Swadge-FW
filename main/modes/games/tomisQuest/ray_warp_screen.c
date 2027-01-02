@@ -117,7 +117,7 @@ void warpToDestination(ray_t* ray)
 
     // Load the new map
     q24_8 pStartX = 0, pStartY = 0;
-    loadRayMap(ray->warpDestMapId, ray, &pStartX, &pStartY, true);
+    loadRayMap(ray->warpDestMapId, ray, &pStartX, &pStartY, false);
     // Stop again after loading the map starts
     globalMidiPlayerStop(false);
 

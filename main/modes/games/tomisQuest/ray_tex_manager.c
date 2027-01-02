@@ -215,9 +215,9 @@ wsg_t* loadTexture(ray_t* ray, cnfsFileIdx_t fIdx, rayMapCellType_t type)
     }
 
     // If we haven't returned a texture, load and save it
-    loadedTexture_t* lTex = heap_caps_calloc(1, sizeof(loadedTexture_t), MALLOC_CAP_SPIRAM);
+    loadedTexture_t* lTex = heap_caps_calloc(1, sizeof(loadedTexture_t), MALLOC_CAP_8BIT);
     lTex->fIdx            = fIdx;
-    loadWsg(fIdx, &lTex->texture, true);
+    loadWsg(fIdx, &lTex->texture, false);
     push(&ray->loadedTextures, lTex);
 
     // If this has a type
