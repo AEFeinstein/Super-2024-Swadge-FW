@@ -1,5 +1,16 @@
 #include <string.h>
 #include "ray_cutscene_scene_11_final_fight.h"
+#include "ray_enemy.h"
+
+static void spawnHank(void)
+{
+    ray_t* ray = getRayState();
+    // We magically know that the ID should be 5, and should spawn at {6, 76}
+    // Not my preferred way of doing things, but we're out of time
+    rayCreateEnemy(ray, OBJ_ENEMY_HANK, 5,      //
+                   TO_FX(6) + TO_FX_FRAC(1, 2), //
+                   TO_FX(76) + TO_FX_FRAC(1, 2));
+}
 
 /**
  * @brief Callback to mark this scene as viewed
@@ -48,7 +59,7 @@ bool initCutsceneFinalFight(ray_t* ray, cutscene_t* cutscene, const char* title)
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyaaaa!!", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "yeah, what they said!", false, TOMI_FIREDUP, NULL);
         addCutsceneLine(cutscene, CS_STYLE_UNKN, "Prepare yourself, young fairy. Your final trial begins now.", false, 0, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "Suddenly, out of the shadows emerges a demonic phantom. The figure has a penguin's head, is clad in a suit, and carries a briefcase.", false, 0, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "Suddenly, out of the shadows emerges a demonic phantom. The figure has a penguin's head, is clad in a suit, and carries a briefcase.", false, 0, spawnHank);
         addCutsceneLine(cutscene, CS_STYLE_HANK, "WHERE AM I? FOR WHAT HAVE I BEEN SUMMONED?", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Uhhh...", false, TOMI_EMBARRASSED, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HANK, "YOU!! FAIRY!", false, 0, NULL);
