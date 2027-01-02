@@ -68,7 +68,20 @@ static i2s_chan_handle_t dac_chan = 0;
 /** The number of samples requested by i2s_isr_callback() and filled by dacPoll() */
 static uint32_t numSamplesRequested;
 
+static bool callDacStart       = false;
+static bool callDacStop        = false;
+static bool callSetDacShutdown = false;
+static bool setDacShutdownArg  = false;
+
 #endif
+
+//==============================================================================
+// Function Declarations
+//==============================================================================
+
+static void dacStart_internal(void);
+static void dacStop_internal(void);
+static void setDacShutdown_internal(bool shutdown);
 
 //==============================================================================
 // Functions
@@ -257,8 +270,18 @@ void powerUpDac(void)
 
 /**
  * @brief Start the DAC. This will cause samples to be requested from the application.
+ *
  */
 void dacStart(void)
+{
+    // Raise flag to call dacStart_internal
+    callDacStart = true;
+}
+
+/**
+ * @brief Start the DAC. This will cause samples to be requested from the application.
+ */
+static void dacStart_internal(void)
 {
 #if SOC_DAC_SUPPORTED
     if (dac_handle && !dacWriting)
@@ -298,6 +321,15 @@ void dacStart(void)
  * @brief Stop the DAC.
  */
 void dacStop(void)
+{
+    // Raise flag to call dacStop_internal
+    callDacStop = true;
+}
+
+/**
+ * @brief Stop the DAC.
+ */
+static void dacStop_internal(void)
 {
 #if SOC_DAC_SUPPORTED
     if (dac_handle && dacWriting)
@@ -340,6 +372,25 @@ void dacPoll(void)
         }
     }
 #else
+
+    if (callDacStart)
+    {
+        callDacStart = false;
+        dacStart_internal();
+    }
+
+    if (callDacStop)
+    {
+        callDacStop = false;
+        dacStop_internal();
+    }
+
+    if (callSetDacShutdown)
+    {
+        callSetDacShutdown = false;
+        setDacShutdown_internal(setDacShutdownArg);
+    }
+
     if (dacWriting && numSamplesRequested)
     {
         DisableISR();
@@ -376,6 +427,18 @@ void dacPoll(void)
  * @param shutdown true to shut down the DAC, false to enable it
  */
 void setDacShutdown(bool shutdown)
+{
+    // Raise flag to call setDacShutdown_internal
+    callSetDacShutdown = true;
+    setDacShutdownArg  = shutdown;
+}
+
+/**
+ * @brief Set the shutdown state of the DAC
+ *
+ * @param shutdown true to shut down the DAC, false to enable it
+ */
+static void setDacShutdown_internal(bool shutdown)
 {
     if (shutdown)
     {
