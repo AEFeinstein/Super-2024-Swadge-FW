@@ -71,7 +71,14 @@ void rayEnemyBoxCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t 
         return;
     }
 
-    rectangle_t bb = rayGetObjBB(&enemy->c);
+    // rectangle_t bb = rayGetObjBB(&enemy->c);
+    q24_8 size     = TO_FX_FRAC(1, 2);
+    rectangle_t bb = {
+        .pos.x  = enemy->c.posX - (size / 2),
+        .pos.y  = enemy->c.posY - (size / 2),
+        .width  = size,
+        .height = size,
+    };
     if (rectRectIntersection(player, bb, NULL))
     {
         // Only move the box when the player's movement is axis aligned
