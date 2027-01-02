@@ -377,11 +377,8 @@ void raySwapMapBgm(ray_t* ray, cnfsFileIdx_t file)
     // Stop music first
     globalMidiPlayerStop(false);
 
-    // Unload previous music
-    unloadMidiFile(&ray->map_bgm);
-
-    // Load new music
-    loadMidiFile(file, &ray->map_bgm, false);
+    // Swap pointer
+    ray->map_bgm = rayGetMidi(ray, file);
 
     // Play new BGM
     ray->playingBgm1                    = true;
@@ -403,20 +400,20 @@ void rayPlayMapBgm(ray_t* ray)
         {
             // Play with a callback to swap
             globalMidiPlayerGet(MIDI_BGM)->loop = false;
-            globalMidiPlayerPlaySongCb(&ray->map_bgm, MIDI_BGM, switchToBgm2);
+            globalMidiPlayerPlaySongCb(ray->map_bgm, MIDI_BGM, switchToBgm2);
         }
         else
         {
             // Otherwise play BGM1
             globalMidiPlayerGet(MIDI_BGM)->loop = true;
-            globalMidiPlayerPlaySongCb(&ray->map_bgm, MIDI_BGM, NULL);
+            globalMidiPlayerPlaySongCb(ray->map_bgm, MIDI_BGM, NULL);
         }
     }
     else
     {
         // Already on BGM2, play without callback
         globalMidiPlayerGet(MIDI_BGM)->loop = true;
-        globalMidiPlayerPlaySongCb(&ray->map_bgm, MIDI_BGM, NULL);
+        globalMidiPlayerPlaySongCb(ray->map_bgm, MIDI_BGM, NULL);
     }
 }
 
@@ -430,13 +427,12 @@ static void switchToBgm2(void)
     ray_t* ray = getRayState();
 
     // Swap song
-    unloadMidiFile(&ray->map_bgm);
-    loadMidiFile(getRayMapMetadata(ray->p.mapId)->bgmFile2, &ray->map_bgm, false);
+    ray->map_bgm     = rayGetMidi(ray, getRayMapMetadata(ray->p.mapId)->bgmFile2);
     ray->playingBgm1 = false;
 
     // Play the new song on loop
     globalMidiPlayerGet(MIDI_BGM)->loop = true;
-    globalMidiPlayerPlaySong(&ray->map_bgm, MIDI_BGM);
+    globalMidiPlayerPlaySong(ray->map_bgm, MIDI_BGM);
 }
 
 /**

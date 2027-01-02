@@ -949,7 +949,7 @@ typedef struct rayGame
     bool forceExecute;               ///< A flag to force execution of a script
     rayScript_t* spawnToExecute;     ///< The next spawn script to execute
 
-    midiFile_t map_bgm;
+    midiFile_t* map_bgm;
     bool playingBgm1;
     midiFile_t sfx_door_open;   ///< SFX when a door opens
     midiFile_t sfx_e_damage;    ///< SFX when an enemy takes damage
@@ -974,6 +974,31 @@ typedef struct rayGame
     midiFile_t song_ring_around_the_rosie; ///<
     midiFile_t song_shave_and_a_haircut;   ///<
     midiFile_t song_zeldas_lullaby;        ///<
+
+    midiFile_t bgm_adventure_awaits;
+    midiFile_t bgm_combat;
+    midiFile_t bgm_crypt;
+    midiFile_t bgm_dorias_theme;
+    midiFile_t bgm_dream_1;
+    midiFile_t bgm_dream_2;
+    midiFile_t bgm_dream_3;
+    midiFile_t bgm_dream_denied;
+    midiFile_t bgm_dungeon_clear;
+    midiFile_t bgm_dungeon_intro;
+    midiFile_t bgm_dungeon_loop_1;
+    midiFile_t bgm_dungeon_loop_2;
+    midiFile_t bgm_dungeon_loop_3;
+    midiFile_t bgm_fairy_glen;
+    midiFile_t bgm_fredward;
+    midiFile_t bgm_gaylordia;
+    midiFile_t bgm_great_dejay_tree;
+    midiFile_t bgm_great_fairies;
+    midiFile_t bgm_hank_waddledorf;
+    midiFile_t bgm_hyut_encounter;
+    midiFile_t bgm_loot;
+    midiFile_t bgm_mayors_house;
+    midiFile_t bgm_overture;
+    midiFile_t bgm_secluded_forest;
 
     int32_t ledTimer;          ///< A timer to change LED hue
     bool ledLowHealth;         ///< True to show low health pulse, false otherwise
@@ -1036,5 +1061,6 @@ const rayMapMetadata_t* getRayMapMetadata(uint32_t idx);
 rayMapCellType_t rayGetDefaultFloor(void);
 rayMapCellType_t rayGetDefaultDoor(void);
 void rayEmptyLists(ray_t* cRay, bool force);
+midiFile_t* rayGetMidi(ray_t* cRay, cnfsFileIdx_t midiFile);
 
 #endif

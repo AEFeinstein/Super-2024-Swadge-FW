@@ -308,7 +308,17 @@ static void rayEnterMode(void)
     loadMidiFile(TQM_STUPEE_GET_MID, &ray->sfx_stupee, true);
     loadMidiFile(TQM_HEART_GET_MID, &ray->sfx_heart, true);
     loadMidiFile(TQM_GEM_HIT_MID, &ray->sfx_gem_hit, true);
+    // R_E_BLOCK_MID
+    // R_E_FREEZE_MID
+    // R_HEALTH_MID
+    // R_ITEM_GET_MID
+    // R_LAVA_DMG_MID
+    // R_P_CHARGE_MID
+    // R_P_CHARGE_START_MID
+    // R_P_SHOOT_MID
+    // R_WARP_MID
 
+    // Load Tomi's Songs
     loadMidiFile(TQM_DORIAS_LULLABY_FIRST_MID, &ray->song_lullaby_first, true);
     loadMidiFile(TQM_DORIAS_LULLABY_SHORT_MID, &ray->song_lullaby_short, true);
     loadMidiFile(TQM_DORIAS_LULLABY_REPRISE_MID, &ray->song_lullaby_reprise, true);
@@ -319,6 +329,32 @@ static void rayEnterMode(void)
     loadMidiFile(TQM_RING_AROUND_THE_ROSIE_MID, &ray->song_ring_around_the_rosie, true);
     loadMidiFile(TQM_SHAVE_AND_A_HAIRCUT_MID, &ray->song_shave_and_a_haircut, true);
     loadMidiFile(TQM_ZELDAS_LULLABY_MID, &ray->song_zeldas_lullaby, true);
+
+    // Load BGM
+    loadMidiFile(TQM_ADVENTURE_AWAITS_MID, &ray->bgm_adventure_awaits, true);
+    loadMidiFile(TQM_COMBAT_MID, &ray->bgm_combat, true);
+    loadMidiFile(TQM_CRYPT_MID, &ray->bgm_crypt, true);
+    loadMidiFile(TQM_DORIAS_THEME_MID, &ray->bgm_dorias_theme, true);
+    loadMidiFile(TQM_DREAM_1_MID, &ray->bgm_dream_1, true);
+    loadMidiFile(TQM_DREAM_2_MID, &ray->bgm_dream_2, true);
+    loadMidiFile(TQM_DREAM_3_MID, &ray->bgm_dream_3, true);
+    loadMidiFile(TQM_DREAM_DENIED_MID, &ray->bgm_dream_denied, true);
+    loadMidiFile(TQM_DUNGEON_CLEAR_MID, &ray->bgm_dungeon_clear, true);
+    loadMidiFile(TQM_DUNGEON_INTRO_MID, &ray->bgm_dungeon_intro, true);
+    loadMidiFile(TQM_DUNGEON_LOOP_1_MID, &ray->bgm_dungeon_loop_1, true);
+    loadMidiFile(TQM_DUNGEON_LOOP_2_MID, &ray->bgm_dungeon_loop_2, true);
+    loadMidiFile(TQM_DUNGEON_LOOP_3_MID, &ray->bgm_dungeon_loop_3, true);
+    loadMidiFile(TQM_FAIRY_GLEN_MID, &ray->bgm_fairy_glen, true);
+    loadMidiFile(TQM_FREDWARD_MID, &ray->bgm_fredward, true);
+    loadMidiFile(TQM_GAYLORDIA_MID, &ray->bgm_gaylordia, true);
+    loadMidiFile(TQM_GREAT_DEJAY_TREE_MID, &ray->bgm_great_dejay_tree, true);
+    loadMidiFile(TQM_GREAT_FAIRIES_MID, &ray->bgm_great_fairies, true);
+    loadMidiFile(TQM_HANK_WADDLEDORF_MID, &ray->bgm_hank_waddledorf, true);
+    loadMidiFile(TQM_HYUT_ENCOUNTER_MID, &ray->bgm_hyut_encounter, true);
+    loadMidiFile(TQM_LOOT_MID, &ray->bgm_loot, true);
+    loadMidiFile(TQM_MAYORS_HOUSE_MID, &ray->bgm_mayors_house, true);
+    loadMidiFile(TQM_OVERTURE_MID, &ray->bgm_overture, true);
+    loadMidiFile(TQM_SECLUDED_FOREST_MID, &ray->bgm_secluded_forest, true);
 
     loadFont(RODIN_EB_FONT, &ray->rodin, true);
 
@@ -365,9 +401,6 @@ static void rayExitMode(void)
     // Free the textures
     freeAllTex(ray);
 
-    // Free BGM
-    unloadMidiFile(&ray->map_bgm);
-
     // Free SFX
     unloadMidiFile(&ray->sfx_door_open);
     unloadMidiFile(&ray->sfx_e_damage);
@@ -392,6 +425,31 @@ static void rayExitMode(void)
     unloadMidiFile(&ray->song_ring_around_the_rosie);
     unloadMidiFile(&ray->song_shave_and_a_haircut);
     unloadMidiFile(&ray->song_zeldas_lullaby);
+
+    unloadMidiFile(&ray->bgm_adventure_awaits);
+    unloadMidiFile(&ray->bgm_combat);
+    unloadMidiFile(&ray->bgm_crypt);
+    unloadMidiFile(&ray->bgm_dorias_theme);
+    unloadMidiFile(&ray->bgm_dream_1);
+    unloadMidiFile(&ray->bgm_dream_2);
+    unloadMidiFile(&ray->bgm_dream_3);
+    unloadMidiFile(&ray->bgm_dream_denied);
+    unloadMidiFile(&ray->bgm_dungeon_clear);
+    unloadMidiFile(&ray->bgm_dungeon_intro);
+    unloadMidiFile(&ray->bgm_dungeon_loop_1);
+    unloadMidiFile(&ray->bgm_dungeon_loop_2);
+    unloadMidiFile(&ray->bgm_dungeon_loop_3);
+    unloadMidiFile(&ray->bgm_fairy_glen);
+    unloadMidiFile(&ray->bgm_fredward);
+    unloadMidiFile(&ray->bgm_gaylordia);
+    unloadMidiFile(&ray->bgm_great_dejay_tree);
+    unloadMidiFile(&ray->bgm_great_fairies);
+    unloadMidiFile(&ray->bgm_hank_waddledorf);
+    unloadMidiFile(&ray->bgm_hyut_encounter);
+    unloadMidiFile(&ray->bgm_loot);
+    unloadMidiFile(&ray->bgm_mayors_house);
+    unloadMidiFile(&ray->bgm_overture);
+    unloadMidiFile(&ray->bgm_secluded_forest);
 
     freeFont(&ray->rodin);
 
@@ -1117,6 +1175,207 @@ rayMapCellType_t rayGetDefaultDoor(void)
         default:
         {
             return BG_DOOR_DUNGEON;
+        }
+    }
+}
+
+/**
+ * @brief Get a pre-loaded MIDI file from the file IDX
+ *
+ * @param midiFile The file IDX
+ * @return midiFile_t* The pre-loaded MIDI file
+ */
+midiFile_t* rayGetMidi(ray_t* cRay, cnfsFileIdx_t midiFile)
+{
+    switch (midiFile)
+    {
+        case TQM_DOOR_OPEN_MID:
+        {
+            return &cRay->sfx_door_open;
+        }
+        case R_E_DAMAGE_MID:
+        {
+            return &cRay->sfx_e_damage;
+        }
+        case R_E_DEAD_MID:
+        {
+            return &cRay->sfx_e_dead;
+        }
+        case R_P_DAMAGE_MID:
+        {
+            return &cRay->sfx_p_damage;
+        }
+        case R_P_ICE_MID:
+        {
+            return &cRay->sfx_p_arrow;
+        }
+        case R_P_MISSILE_MID:
+        {
+            return &cRay->sfx_p_bomb;
+        }
+        case R_P_XRAY_MID:
+        {
+            return &cRay->sfx_p_boomerang;
+        }
+        case TQM_TREASURE_GET_MID:
+        {
+            return &cRay->sfx_item_get;
+        }
+        case R_GAME_OVER_MID:
+        {
+            return &cRay->sfx_game_over;
+        }
+        case TQM_STUPEE_GET_MID:
+        {
+            return &cRay->sfx_stupee;
+        }
+        case TQM_HEART_GET_MID:
+        {
+            return &cRay->sfx_heart;
+        }
+        case TQM_GEM_HIT_MID:
+        {
+            return &cRay->sfx_gem_hit;
+        }
+        case TQM_DORIAS_LULLABY_FIRST_MID:
+        {
+            return &cRay->song_lullaby_first;
+        }
+        case TQM_DORIAS_LULLABY_SHORT_MID:
+        {
+            return &cRay->song_lullaby_short;
+        }
+        case TQM_DORIAS_LULLABY_REPRISE_MID:
+        {
+            return &cRay->song_lullaby_reprise;
+        }
+        case TQM_SAINTS_MID:
+        {
+            return &cRay->song_saints;
+        }
+        case TQM_34518_MID:
+        {
+            return &cRay->song_34518;
+        }
+        case TQM_FLINTSTONES_MID:
+        {
+            return &cRay->song_flintstones;
+        }
+        case TQM_HOT_CROSS_BUNS_MID:
+        {
+            return &cRay->song_hot_cross_buns;
+        }
+        case TQM_RING_AROUND_THE_ROSIE_MID:
+        {
+            return &cRay->song_ring_around_the_rosie;
+        }
+        case TQM_SHAVE_AND_A_HAIRCUT_MID:
+        {
+            return &cRay->song_shave_and_a_haircut;
+        }
+        case TQM_ZELDAS_LULLABY_MID:
+        {
+            return &cRay->song_zeldas_lullaby;
+        }
+        case TQM_ADVENTURE_AWAITS_MID:
+        {
+            return &cRay->bgm_adventure_awaits;
+        }
+        case TQM_COMBAT_MID:
+        {
+            return &cRay->bgm_combat;
+        }
+        case TQM_CRYPT_MID:
+        {
+            return &cRay->bgm_crypt;
+        }
+        case TQM_DORIAS_THEME_MID:
+        {
+            return &cRay->bgm_dorias_theme;
+        }
+        case TQM_DREAM_1_MID:
+        {
+            return &cRay->bgm_dream_1;
+        }
+        case TQM_DREAM_2_MID:
+        {
+            return &cRay->bgm_dream_2;
+        }
+        case TQM_DREAM_3_MID:
+        {
+            return &cRay->bgm_dream_3;
+        }
+        case TQM_DREAM_DENIED_MID:
+        {
+            return &cRay->bgm_dream_denied;
+        }
+        case TQM_DUNGEON_CLEAR_MID:
+        {
+            return &cRay->bgm_dungeon_clear;
+        }
+        case TQM_DUNGEON_INTRO_MID:
+        {
+            return &cRay->bgm_dungeon_intro;
+        }
+        case TQM_DUNGEON_LOOP_1_MID:
+        {
+            return &cRay->bgm_dungeon_loop_1;
+        }
+        case TQM_DUNGEON_LOOP_2_MID:
+        {
+            return &cRay->bgm_dungeon_loop_2;
+        }
+        case TQM_DUNGEON_LOOP_3_MID:
+        {
+            return &cRay->bgm_dungeon_loop_3;
+        }
+        case TQM_FAIRY_GLEN_MID:
+        {
+            return &cRay->bgm_fairy_glen;
+        }
+        case TQM_FREDWARD_MID:
+        {
+            return &cRay->bgm_fredward;
+        }
+        case TQM_GAYLORDIA_MID:
+        {
+            return &cRay->bgm_gaylordia;
+        }
+        case TQM_GREAT_DEJAY_TREE_MID:
+        {
+            return &cRay->bgm_great_dejay_tree;
+        }
+        case TQM_GREAT_FAIRIES_MID:
+        {
+            return &cRay->bgm_great_fairies;
+        }
+        case TQM_HANK_WADDLEDORF_MID:
+        {
+            return &cRay->bgm_hank_waddledorf;
+        }
+        case TQM_HYUT_ENCOUNTER_MID:
+        {
+            return &cRay->bgm_hyut_encounter;
+        }
+        case TQM_LOOT_MID:
+        {
+            return &cRay->bgm_loot;
+        }
+        case TQM_MAYORS_HOUSE_MID:
+        {
+            return &cRay->bgm_mayors_house;
+        }
+        case TQM_OVERTURE_MID:
+        {
+            return &cRay->bgm_overture;
+        }
+        case TQM_SECLUDED_FOREST_MID:
+        {
+            return &cRay->bgm_secluded_forest;
+        }
+        default:
+        {
+            return NULL;
         }
     }
 }
