@@ -5,9 +5,9 @@
 /**
  * @brief Switch to Great Fairy Music after Waddledorf dies
  */
-static void switchMusic(void)
+static void stopMusic(void)
 {
-    raySwapMapBgm(getRayState(), TQM_GREAT_FAIRIES_MID);
+    globalMidiPlayerStop(true);
 }
 
 /**
@@ -126,7 +126,7 @@ bool initCutsceneFightComplete(ray_t* ray, cutscene_t* cutscene, const char* tit
         addCutsceneLine(cutscene, CS_STYLE_HANK, "WHY? WHY MUST I BE CONSCRIPTED TO PERPETUATE THIS CHILDISH CHARADE?", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HANK, "HANK WADDLEDORF WILL HAVE HIS REVENGE! ONE DAY, I WILL EXTERMINATE ALL YOUR DESCENDANTS! YES! ... ONE DAY....", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyyyaaaaaa!", false, HYUT_NEUTRAL, NULL);
-        addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "Hank crumbles, leaving a stack of legal papers in his wake.", false, 0, switchMusic);
+        addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "Hank crumbles, leaving a stack of legal papers in his wake.", false, 0, stopMusic);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Man, what a jerk. Are you okay, HYUT?", false, TOMI_ANGRY, NULL);
         addCutsceneLine(cutscene, CS_STYLE_HYUT, "Hyyyut!", false, HYUT_NEUTRAL, NULL);
         addCutsceneLine(cutscene, CS_STYLE_UNKN, "Well done, young fairy. The way forward is open.", false, 0, NULL);

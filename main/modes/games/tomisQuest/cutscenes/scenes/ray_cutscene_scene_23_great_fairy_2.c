@@ -46,6 +46,9 @@ bool initCutsceneGreatFairy2(ray_t* ray, cutscene_t* cutscene, const char* title
             return true;
         }
 
+        // Swap BGM
+        raySwapMapBgm(ray, TQM_DREAM_DENIED_MID);
+
         // Initialize Styles
 
 #define CS_STYLE_NARRATOR (CS_STYLE_HYUT + 1)

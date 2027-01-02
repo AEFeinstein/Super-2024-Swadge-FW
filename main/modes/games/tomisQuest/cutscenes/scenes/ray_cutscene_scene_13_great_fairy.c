@@ -15,7 +15,7 @@ static void stopBgm(void)
  */
 static void endScene(void)
 {
-    raySwapMapBgm(getRayState(), TQM_DREAM_DENIED_MID);
+    globalMidiPlayerStop(true);
     getRayState()->p.cutsceneViewed |= TQS_GREAT_FAIRY;
 }
 
@@ -36,6 +36,9 @@ bool initCutsceneGreatFairy(ray_t* ray, cutscene_t* cutscene, const char* title)
         {
             return true;
         }
+
+        // Swap BGM
+        raySwapMapBgm(ray, TQM_GREAT_FAIRIES_MID);
 
         // Initialize Styles
 
