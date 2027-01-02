@@ -1434,18 +1434,22 @@ void gs_updateGossipStone(gs_entity_t* self)
         return;
     }
     gs_gossipStone_t* gsData = (gs_gossipStone_t*)self->data;
-    gsData->gravity          = 100;
-    if (self->gameData->entityManager.tilemap)
+    // dynamic gravity on the moon
+    if (self->gameData->submode == GS_MOON_SUBMODE)
     {
-        vec_t localPos = addVec2d(
-            self->pos, (vec_t){TILE_FIELD_WIDTH << (5 + DECIMAL_BITS), TILE_FIELD_HEIGHT << (5 + DECIMAL_BITS)});
-        int32_t tileX = localPos.x >> (6 + DECIMAL_BITS);
-        int32_t tileY = localPos.y >> (6 + DECIMAL_BITS);
-        if (tileX >= 0 && tileX < TILE_FIELD_WIDTH && tileY >= 0 && tileY < TILE_FIELD_HEIGHT
-            && ((gs_tilemap_t*)self->gameData->entityManager.tilemap->data)->tiles[tileX][tileY].framePlus1
-                   == GS_NO_TILE)
+        gsData->gravity = 100;
+        if (self->gameData->entityManager.tilemap)
         {
-            gsData->gravity = 0;
+            vec_t localPos = addVec2d(
+                self->pos, (vec_t){TILE_FIELD_WIDTH << (5 + DECIMAL_BITS), TILE_FIELD_HEIGHT << (5 + DECIMAL_BITS)});
+            int32_t tileX = localPos.x >> (6 + DECIMAL_BITS);
+            int32_t tileY = localPos.y >> (6 + DECIMAL_BITS);
+            if (tileX >= 0 && tileX < TILE_FIELD_WIDTH && tileY >= 0 && tileY < TILE_FIELD_HEIGHT
+                && ((gs_tilemap_t*)self->gameData->entityManager.tilemap->data)->tiles[tileX][tileY].framePlus1
+                       == GS_NO_TILE)
+            {
+                gsData->gravity = 0;
+            }
         }
     }
     // angular physics
@@ -1778,9 +1782,10 @@ void gs_spawnBigMoon(gs_entity_t* self)
     moonOffset.x *= 16;
     moonOffset.y *= 16;
 
-    gs_entity_t* moon = gs_createEntityBefore(
-        gs_findLastNodeOfType(self, GS_GOSSIP_STONE_DATA), &self->gameData->entityManager, 1, GS_NO_ANIMATION, false,
-        GS_HI_RES_MOON_ASSET, 1, addVec2d(self->gameData->entityManager.gossipStone->pos, moonOffset), self->gameData);
+    node_t* gStoneNode = gs_findLastNodeOfType(self, GS_GOSSIP_STONE_DATA);
+    gs_entity_t* moon  = gs_createEntityBefore(
+        gStoneNode, &self->gameData->entityManager, 1, GS_NO_ANIMATION, false, GS_HI_RES_MOON_ASSET, 1,
+        addVec2d(self->gameData->entityManager.gossipStone->pos, moonOffset), self->gameData);
     moon->updateFunction                     = gs_delayBigMoon;
     moon->drawFunction                       = gs_drawBigMoon;
     moon->data                               = heap_caps_calloc(1, sizeof(gs_bigMoon_t), MALLOC_CAP_SPIRAM);
@@ -1789,8 +1794,8 @@ void gs_spawnBigMoon(gs_entity_t* self)
     ((gs_bigMoon_t*)moon->data)->callback    = gs_spawnLanding;
     ((gs_bigMoon_t*)moon->data)->targetScale = 700;
     gs_entity_t* blueMoon                    = gs_createEntityBefore(
-        gs_findLastNodeOfType(self, GS_GOSSIP_STONE_DATA), &self->gameData->entityManager, 1, GS_NO_ANIMATION, false,
-        GS_BLUE_MOON_ASSET, 1, addVec2d(self->gameData->entityManager.gossipStone->pos, moonOffset), self->gameData);
+        gStoneNode, &self->gameData->entityManager, 1, GS_NO_ANIMATION, false, GS_BLUE_MOON_ASSET, 1,
+        addVec2d(self->gameData->entityManager.gossipStone->pos, moonOffset), self->gameData);
     blueMoon->updateFunction                     = gs_updateBigMoon;
     blueMoon->drawFunction                       = gs_drawBigMoon;
     blueMoon->data                               = heap_caps_calloc(1, sizeof(gs_bigMoon_t), MALLOC_CAP_SPIRAM);
