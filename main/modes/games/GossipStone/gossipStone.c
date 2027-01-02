@@ -467,7 +467,7 @@ static void gs_mainLoop(int64_t elapsedUs)
             break;
         }
     }
-    DRAW_FPS_COUNTER(gameData->font_gossip);
+    // DRAW_FPS_COUNTER(gameData->font_gossip);
 }
 
 static void gs_loadAssets(void)

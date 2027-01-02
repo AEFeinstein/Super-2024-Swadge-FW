@@ -480,7 +480,8 @@ bool gs_updatePhysicsObject(gs_entity_t* self)
                     }
 
                     // dead
-                    self->drawFunction = NULL;
+                    self->drawFunction                          = NULL;
+                    ((gs_flame_t*)gsData->flame->data)->flameOn = false;
                 }
                 else
                 {
