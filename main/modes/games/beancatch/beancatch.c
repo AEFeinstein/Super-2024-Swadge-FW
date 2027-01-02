@@ -475,10 +475,7 @@ void bcUpdateAcl(void)
         fillDisplayArea(0, 21, TFT_WIDTH, 28, c510);
         fillDisplayArea(0, 212, TFT_WIDTH, 221, c510);
 
-        // Reflector
-        fillDisplayArea(0, 36, TFT_WIDTH, 205, c445);
-
-        drawWsgSimple(&beancatch->wsgs[BC_WSG_BEAN_CATCH_BG], 0, 28);
+        drawWsgTile(&beancatch->wsgs[BC_WSG_BEAN_CATCH_BG], 0, 28);
 
         bc_LcdSegment_t segment;
         for (uint16_t i = 0; i < ARRAY_SIZE(BC_LCD_SEGMENTS); i++)
@@ -895,10 +892,8 @@ void bcDrawGame(void)
         fillDisplayArea(0, 21, TFT_WIDTH, 28, c510);
         fillDisplayArea(0, 212, TFT_WIDTH, 221, c510);
 
-        // Reflector
-        fillDisplayArea(0, 36, TFT_WIDTH, 205, c445);
-
-        drawWsgSimple(&beancatch->wsgs[BC_WSG_BEAN_CATCH_BG], 0, 28);
+        drawWsgTile(&beancatch->wsgs[BC_WSG_BEAN_CATCH_BG], 0, 28);
+        
 
         bc_LcdSegment_t segment;
 
