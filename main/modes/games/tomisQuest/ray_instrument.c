@@ -186,12 +186,14 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                 else
                 {
                     ray->is.lastPlayedSong = NULL;
+                    ray->is.reprisePlaying = false;
                 }
 
                 // Only accept the lullaby when in the tutorial
                 if (ray->instrumentTutorial && ray->is.lastPlayedSong != str_lullaby)
                 {
                     ray->is.lastPlayedSong = NULL;
+                    ray->is.reprisePlaying = false;
                 }
 
                 // Trigger actions
@@ -226,6 +228,7 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                         {
                             // Play the whole reprise
                             globalMidiPlayerPlaySongCb(&ray->song_lullaby_reprise, MIDI_BGM, songOver);
+                            ray->is.reprisePlaying = true;
                         }
                         else
                         {
@@ -319,29 +322,32 @@ void rayInstrumentRender(ray_t* ray, uint32_t elapsedUs)
     }
 
     // Draw blocks for the eight notes, four on each side
-    int16_t xOff       = 0;
-    int16_t yOff       = 0;
+    int16_t xOff = 0;
+    int16_t yOff = 0;
     const int16_t step = (TFT_HEIGHT / 4);
-    for (int i = 0; i < 8; i++)
+    if (!ray->is.reprisePlaying)
     {
-        // Either draw an outline or fill the box
-        if (ray->is.notesActive & (1 << i))
+        for (int i = 0; i < 8; i++)
         {
-            fillDisplayArea(xOff, yOff, xOff + step, yOff + step, noteColors[i]);
-        }
-        else
-        {
-            drawRect(xOff, yOff, xOff + step, yOff + step, noteColors[i]);
-        }
+            // Either draw an outline or fill the box
+            if (ray->is.notesActive & (1 << i))
+            {
+                fillDisplayArea(xOff, yOff, xOff + step, yOff + step, noteColors[i]);
+            }
+            else
+            {
+                drawRect(xOff, yOff, xOff + step, yOff + step, noteColors[i]);
+            }
 
-        // Step down
-        yOff += step;
+            // Step down
+            yOff += step;
 
-        // If offscreen, shift right
-        if (yOff >= TFT_HEIGHT)
-        {
-            yOff = 0;
-            xOff = TFT_WIDTH - step;
+            // If offscreen, shift right
+            if (yOff >= TFT_HEIGHT)
+            {
+                yOff = 0;
+                xOff = TFT_WIDTH - step;
+            }
         }
     }
 
@@ -363,14 +369,17 @@ void rayInstrumentRender(ray_t* ray, uint32_t elapsedUs)
         }
     }
 
-    // Draw the text
-    xOff      = step + 1;
-    yOff      = 4 + 1;
-    font_t* f = ray->renderer->titleFont;
-    drawTextWordWrapCentered(f, c000, text, &xOff, &yOff, TFT_WIDTH - step + 1, TFT_HEIGHT + 1);
-    xOff = step;
-    yOff = 4;
-    drawTextWordWrapCentered(f, c555, text, &xOff, &yOff, TFT_WIDTH - step, TFT_HEIGHT);
+    if (!ray->is.reprisePlaying)
+    {
+        // Draw the text
+        xOff      = step + 1;
+        yOff      = 4 + 1;
+        font_t* f = ray->renderer->titleFont;
+        drawTextWordWrapCentered(f, c000, text, &xOff, &yOff, TFT_WIDTH - step + 1, TFT_HEIGHT + 1);
+        xOff = step;
+        yOff = 4;
+        drawTextWordWrapCentered(f, c555, text, &xOff, &yOff, TFT_WIDTH - step, TFT_HEIGHT);
+    }
 }
 
 /**

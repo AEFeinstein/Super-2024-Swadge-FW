@@ -1041,6 +1041,7 @@ void raySwitchToScreen(rayScreen_t newScreen)
             ray->is.notesActive    = 0;
             ray->is.noteHistory    = 0xFFFFFFFF;
             ray->is.lastPlayedSong = NULL;
+            ray->is.reprisePlaying = false;
             globalMidiPlayerPauseAll();
 
             rayMode.fnDacCb = rayInstrumentDacCallback;

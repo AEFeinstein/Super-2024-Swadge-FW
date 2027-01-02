@@ -852,6 +852,7 @@ typedef struct
     int8_t lTouchZone;          ///< The current left touch zone, or -1
     int8_t rTouchZone;          ///< The current right touch zone, or -1
     uint8_t notesActive;        ///< Bitmask of actively played notes
+    bool reprisePlaying;        ///< True if the reprise is playing, false otherwise
 } rayInstrumentState_t;
 
 typedef struct
