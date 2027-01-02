@@ -3,6 +3,7 @@
 #include "swadgePass.h"
 #include "gs_typedef.h"
 #include "gs_entityManager.h"
+#include "fairyCollectionData.h"
 #include "time.h"
 
 //==============================================================================
@@ -35,6 +36,7 @@ typedef struct
 {
     int32_t score;
     int32_t packedName;
+    fairy_t fairy;
 } gs_attendeeMiseryScore_t;
 
 typedef struct gs_gameData_t
@@ -82,6 +84,8 @@ typedef struct gs_gameData_t
     int32_t attendeesMisery;
     gs_attendeeMiseryScore_t attendeeMiseryHighScores[GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT];
     gs_attendeeMiseryScore_t enlightenedAttendeesHighScores[GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT];
+    wsg_t attendeeMiseryHighScoreImages[GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT];
+    wsg_t enlightenedAttendeesHighScoreImages[GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT];
     int32_t enlightenedAttendeeNames[GS_MAX_ENLIGHTENED_ATTENDEES];
     uint8_t enlightenedAttendeeNameCount;
     // The last time an AMA fortune was told.

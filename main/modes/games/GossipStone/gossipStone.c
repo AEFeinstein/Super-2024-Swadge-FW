@@ -69,13 +69,22 @@ void gs_submodeStateEnter(gs_submode_t submode);
 void gs_initAttendeeMiseryHighScores(const swadgeMode_t* mode);
 void gs_enterAttendeeMiserySubmode(void);
 static void gs_addAttendeeMiseryToSwadgePass(swadgePassPacket_t* packet);
-static bool gs_updatePositiveAttendeeScore(int32_t score, int32_t packedName);
-static bool gs_updateNegativeAttendeeScore(int32_t score, int32_t packedName);
+static bool gs_updatePositiveAttendeeScore(int32_t score, int32_t packedName, const fairy_t* fairy);
+static bool gs_updateNegativeAttendeeScore(int32_t score, int32_t packedName, const fairy_t* fairy);
 static bool gs_removeAttendeeScore(gs_attendeeMiseryScore_t scores[], int32_t packedName);
 static bool gs_hasEnlightenedAttendeeName(int32_t packedName);
 static void gs_rememberEnlightenedAttendeeName(int32_t packedName);
 
 static void gs_saveAttendeeMiseryHighScores(bool savePositive, bool saveNegative);
+static void gs_loadAttendeeMiseryScores(const char* key, gs_attendeeMiseryScore_t scores[], uint8_t count);
+static fairy_t gs_getLocalFairy(void);
+static void gs_freeScoreImages(void);
+
+typedef struct
+{
+    int32_t score;
+    int32_t packedName;
+} gs_legacyAttendeeMiseryScore_t;
 
 //==============================================================================
 // Variables
@@ -341,6 +350,7 @@ void gs_setAssetMetaData(void)
 
 static void gs_exitMode(void)
 {
+    gs_freeScoreImages();
     heap_caps_free(gameData->gossipProgress);
     gs_freeAssets();
     for (int i = 0; i < sizeof(gameData->midis) / sizeof(gameData->midis[0]); i++)
@@ -686,6 +696,7 @@ void gs_submodeStateExit(void)
 {
     setFrameRateUs(1000000 / FRAMERATE_GS); // 60fps 16666 30fps 3333 24 fps 41666
     gs_populateMenu();
+    gs_freeScoreImages();
     // the default scene state INCLUDES stars, gossip, gossip stone, flame, tilemap
     node_t* curNode = (node_t*)gameData->entityManager.entities->last;
     while (curNode)
@@ -1147,21 +1158,81 @@ void gs_submodeStateEnter(gs_submode_t submode)
     printf("\n");
 }
 
+static void gs_freeScoreImages(void)
+{
+    for (int i = 0; i < ARRAY_SIZE(gameData->attendeeMiseryHighScoreImages); i++)
+    {
+        if (gameData->attendeeMiseryHighScoreImages[i].w != 0)
+        {
+            freeWsg(&gameData->attendeeMiseryHighScoreImages[i]);
+        }
+        if (gameData->enlightenedAttendeesHighScoreImages[i].w != 0)
+        {
+            freeWsg(&gameData->enlightenedAttendeesHighScoreImages[i]);
+        }
+    }
+}
+
+static void gs_loadAttendeeMiseryScores(const char* key, gs_attendeeMiseryScore_t scores[], uint8_t count)
+{
+    size_t storedSize = 0;
+    if (!readNamespaceNvsBlob(GS_ATTENDEE_MISERY_HS_NAMESPACE, key, NULL, &storedSize))
+    {
+        return;
+    }
+
+    size_t currentSize = count * sizeof(scores[0]);
+    if (storedSize == currentSize)
+    {
+        return;
+    }
+
+    size_t legacySize = count * sizeof(gs_legacyAttendeeMiseryScore_t);
+    if (storedSize != legacySize)
+    {
+        return;
+    }
+
+    gs_legacyAttendeeMiseryScore_t legacyScores[GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT] = {0};
+    size_t readSize                                                                  = sizeof(legacyScores[0]) * count;
+    if (!readNamespaceNvsBlob(GS_ATTENDEE_MISERY_HS_NAMESPACE, key, legacyScores, &readSize))
+    {
+        return;
+    }
+
+    for (int i = 0; i < count; i++)
+    {
+        scores[i].score      = legacyScores[i].score;
+        scores[i].packedName = legacyScores[i].packedName;
+    }
+    writeNamespaceNvsBlob(GS_ATTENDEE_MISERY_HS_NAMESPACE, key, scores, currentSize);
+}
+
+static fairy_t gs_getLocalFairy(void)
+{
+    savedProfile_t localProfile = {0};
+    size_t profileSize          = sizeof(localProfile);
+    if (!readNamespaceNvsBlob(nvsStrs[FC_NAMESPACE], nvsStrs[FC_USER_FAIRY], &localProfile, &profileSize))
+    {
+        return (fairy_t){0};
+    }
+    return localProfile.fairy;
+}
+
 void gs_initAttendeeMiseryHighScores(const swadgeMode_t* mode)
 {
     readNvs32(gs_key_attendeesMisery, &gameData->attendeesMisery);
 
-    size_t nvsLength = sizeof(gameData->attendeeMiseryHighScores);
-    readNamespaceNvsBlob(GS_ATTENDEE_MISERY_HS_NAMESPACE, GS_ATTENDEE_MISERY_HS_KEY, gameData->attendeeMiseryHighScores,
-                         &nvsLength);
-    nvsLength = sizeof(gameData->enlightenedAttendeesHighScores);
-    readNamespaceNvsBlob(GS_ATTENDEE_MISERY_HS_NAMESPACE, GS_ENLIGHTENED_ATTENDEES_HS_KEY,
-                         gameData->enlightenedAttendeesHighScores, &nvsLength);
+    gs_loadAttendeeMiseryScores(GS_ATTENDEE_MISERY_HS_KEY, gameData->attendeeMiseryHighScores,
+                                ARRAY_SIZE(gameData->attendeeMiseryHighScores));
+    gs_loadAttendeeMiseryScores(GS_ENLIGHTENED_ATTENDEES_HS_KEY, gameData->enlightenedAttendeesHighScores,
+                                ARRAY_SIZE(gameData->enlightenedAttendeesHighScores));
 
     list_t swadgePasses = {0};
     getSwadgePasses(&swadgePasses, mode, true);
-    bool savePositive = false;
-    bool saveNegative = false;
+    bool savePositive  = false;
+    bool saveNegative  = false;
+    fairy_t localFairy = gs_getLocalFairy();
 
     for (node_t* node = swadgePasses.first; node; node = node->next)
     {
@@ -1173,7 +1244,7 @@ void gs_initAttendeeMiseryHighScores(const swadgeMode_t* mode)
             gs_rememberEnlightenedAttendeeName(packedName);
             bool removedPositive = gs_removeAttendeeScore(gameData->attendeeMiseryHighScores, packedName);
             savePositive |= removedPositive;
-            saveNegative |= gs_updateNegativeAttendeeScore(score, packedName);
+            saveNegative |= gs_updateNegativeAttendeeScore(score, packedName, &pass->data.packet.fairyCol.fairy);
         }
     }
 
@@ -1183,7 +1254,7 @@ void gs_initAttendeeMiseryHighScores(const swadgeMode_t* mode)
     {
         gs_rememberEnlightenedAttendeeName(localName);
         savePositive |= gs_removeAttendeeScore(gameData->attendeeMiseryHighScores, localName);
-        saveNegative |= gs_updateNegativeAttendeeScore(gameData->attendeesMisery, localName);
+        saveNegative |= gs_updateNegativeAttendeeScore(gameData->attendeesMisery, localName, &localFairy);
     }
 
     for (node_t* node = swadgePasses.first; node; node = node->next)
@@ -1195,14 +1266,14 @@ void gs_initAttendeeMiseryHighScores(const swadgeMode_t* mode)
         {
             if (!gs_hasEnlightenedAttendeeName(packedName))
             {
-                savePositive |= gs_updatePositiveAttendeeScore(score, packedName);
+                savePositive |= gs_updatePositiveAttendeeScore(score, packedName, &pass->data.packet.fairyCol.fairy);
             }
         }
     }
 
     if (gameData->attendeesMisery > 0 && !gs_hasEnlightenedAttendeeName(localName))
     {
-        savePositive |= gs_updatePositiveAttendeeScore(gameData->attendeesMisery, localName);
+        savePositive |= gs_updatePositiveAttendeeScore(gameData->attendeesMisery, localName, &localFairy);
     }
 
     if (savePositive || saveNegative || swadgePasses.length > 0)
@@ -1223,17 +1294,18 @@ void gs_enterAttendeeMiserySubmode(void)
 {
     nameData_t username = *getSystemUsername();
     int32_t packedName  = GET_PACKED_USERNAME(username);
+    fairy_t fairy       = gs_getLocalFairy();
     bool savePositive   = false;
     bool saveNegative   = false;
 
     if (gameData->attendeesMisery < 0)
     {
         savePositive = gs_removeAttendeeScore(gameData->attendeeMiseryHighScores, packedName);
-        saveNegative = gs_updateNegativeAttendeeScore(gameData->attendeesMisery, packedName);
+        saveNegative = gs_updateNegativeAttendeeScore(gameData->attendeesMisery, packedName, &fairy);
     }
     else if (gameData->attendeesMisery > 0 && !gs_hasEnlightenedAttendeeName(packedName))
     {
-        savePositive = gs_updatePositiveAttendeeScore(gameData->attendeesMisery, packedName);
+        savePositive = gs_updatePositiveAttendeeScore(gameData->attendeesMisery, packedName, &fairy);
     }
 
     if (savePositive || saveNegative)
@@ -1249,7 +1321,7 @@ static void gs_addAttendeeMiseryToSwadgePass(swadgePassPacket_t* packet)
     packet->gossipStone.attendeeMisery = attendeesMisery;
 }
 
-static bool gs_updatePositiveAttendeeScore(int32_t score, int32_t packedName)
+static bool gs_updatePositiveAttendeeScore(int32_t score, int32_t packedName, const fairy_t* fairy)
 {
     if (score <= 0 || gs_hasEnlightenedAttendeeName(packedName))
     {
@@ -1258,6 +1330,7 @@ static bool gs_updatePositiveAttendeeScore(int32_t score, int32_t packedName)
 
     gs_attendeeMiseryScore_t* scores = gameData->attendeeMiseryHighScores;
     int existingIdx                  = -1;
+    bool changed                     = false;
     for (int i = 0; i < GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT; i++)
     {
         if (scores[i].score > 0 && scores[i].packedName == packedName)
@@ -1266,11 +1339,16 @@ static bool gs_updatePositiveAttendeeScore(int32_t score, int32_t packedName)
             break;
         }
     }
+    if (existingIdx >= 0 && memcmp(&scores[existingIdx].fairy, fairy, sizeof(*fairy)) != 0)
+    {
+        scores[existingIdx].fairy = *fairy;
+        changed                   = true;
+    }
     if (existingIdx >= 0)
     {
         if (score <= scores[existingIdx].score)
         {
-            return false;
+            return changed;
         }
         gs_removeAttendeeScore(scores, packedName);
     }
@@ -1282,17 +1360,17 @@ static bool gs_updatePositiveAttendeeScore(int32_t score, int32_t packedName)
     }
     if (insertIdx == GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT)
     {
-        return false;
+        return changed;
     }
     for (int i = GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT - 1; i > insertIdx; i--)
     {
         scores[i] = scores[i - 1];
     }
-    scores[insertIdx] = (gs_attendeeMiseryScore_t){.score = score, .packedName = packedName};
+    scores[insertIdx] = (gs_attendeeMiseryScore_t){.score = score, .packedName = packedName, .fairy = *fairy};
     return true;
 }
 
-static bool gs_updateNegativeAttendeeScore(int32_t score, int32_t packedName)
+static bool gs_updateNegativeAttendeeScore(int32_t score, int32_t packedName, const fairy_t* fairy)
 {
     if (score >= 0)
     {
@@ -1302,6 +1380,7 @@ static bool gs_updateNegativeAttendeeScore(int32_t score, int32_t packedName)
 
     gs_attendeeMiseryScore_t* scores = gameData->enlightenedAttendeesHighScores;
     int existingIdx                  = -1;
+    bool changed                     = false;
     for (int i = 0; i < GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT; i++)
     {
         if (scores[i].score < 0 && scores[i].packedName == packedName)
@@ -1310,11 +1389,16 @@ static bool gs_updateNegativeAttendeeScore(int32_t score, int32_t packedName)
             break;
         }
     }
+    if (existingIdx >= 0 && memcmp(&scores[existingIdx].fairy, fairy, sizeof(*fairy)) != 0)
+    {
+        scores[existingIdx].fairy = *fairy;
+        changed                   = true;
+    }
     if (existingIdx >= 0)
     {
         if (score >= scores[existingIdx].score)
         {
-            return false;
+            return changed;
         }
         gs_removeAttendeeScore(scores, packedName);
     }
@@ -1327,13 +1411,13 @@ static bool gs_updateNegativeAttendeeScore(int32_t score, int32_t packedName)
     }
     if (insertIdx == GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT)
     {
-        return false;
+        return changed;
     }
     for (int i = GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT - 1; i > insertIdx; i--)
     {
         scores[i] = scores[i - 1];
     }
-    scores[insertIdx] = (gs_attendeeMiseryScore_t){.score = score, .packedName = packedName};
+    scores[insertIdx] = (gs_attendeeMiseryScore_t){.score = score, .packedName = packedName, .fairy = *fairy};
     return true;
 }
 
