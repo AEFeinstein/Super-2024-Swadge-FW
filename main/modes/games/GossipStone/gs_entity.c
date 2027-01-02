@@ -7,6 +7,7 @@
 #include <limits.h>
 #include "hdw-tft.h"
 #include "nameList.h"
+#include "fairyDraw.h"
 #include <time.h>
 #include <sys/time.h>
 #include <math.h>
@@ -21,7 +22,8 @@ static void gs_awardPulpitOnLanding(gs_entity_t* gossipStone);
 static void gs_setFuelEmptyGossip(gs_entity_t* gossipStone);
 static void gs_updateFuelLeds(const gs_gossipStone_t* gsData, uint32_t clock);
 
-static void gs_drawAttendeeMiseryScoreTable(const char* title, const gs_attendeeMiseryScore_t scores[], bool negative);
+static void gs_drawAttendeeMiseryScoreTable(const char* title, const gs_attendeeMiseryScore_t scores[], wsg_t images[],
+                                            bool negative);
 
 void gs_setData(gs_entity_t* self, void* data, gs_dataType_t dataType)
 {
@@ -2382,20 +2384,23 @@ void gs_drawScorePage(gs_entity_t* self)
 {
     if (self->gameData->submode == GS_ATTENDEE_MISERY_SUBMODE)
     {
-        gs_drawAttendeeMiseryScoreTable("Attendees' Misery", self->gameData->attendeeMiseryHighScores, false);
+        gs_drawAttendeeMiseryScoreTable("Attendees' Misery", self->gameData->attendeeMiseryHighScores,
+                                        self->gameData->attendeeMiseryHighScoreImages, false);
     }
     else
     {
-        gs_drawAttendeeMiseryScoreTable("Enlightened Attendees", self->gameData->enlightenedAttendeesHighScores, true);
+        gs_drawAttendeeMiseryScoreTable("Enlightened Attendees", self->gameData->enlightenedAttendeesHighScores,
+                                        self->gameData->enlightenedAttendeesHighScoreImages, true);
     }
 }
 
-static void gs_drawAttendeeMiseryScoreTable(const char* title, const gs_attendeeMiseryScore_t scores[], bool negative)
+static void gs_drawAttendeeMiseryScoreTable(const char* title, const gs_attendeeMiseryScore_t scores[], wsg_t images[],
+                                            bool negative)
 {
     drawShinyText(getSysFont(), c143, c254, c355, title, (TFT_WIDTH - textWidth(getSysFont(), title)) / 2, 5);
 
     int16_t yOff            = 27;
-    paletteColor_t colors[] = {c555, c355, c254, c143, c042};
+    paletteColor_t colors[] = {c555, c455, c355, c354, c254, c244, c243, c143, c043, c042};
     for (int i = 0; i < GS_ATTENDEE_MISERY_HIGH_SCORE_COUNT; i++)
     {
         int32_t score = scores[i].score;
@@ -2404,16 +2409,24 @@ static void gs_drawAttendeeMiseryScoreTable(const char* title, const gs_attendee
             continue;
         }
 
-        nameData_t name;
+        // names flicker to different names if user isn't false.
+        nameData_t name = {.user = false};
         setUsernameFrom32(&name, scores[i].packedName);
-        char nameBuffer[48];
-        snprintf(nameBuffer, sizeof(nameBuffer), "%d: %s", i + 1, name.nameBuffer);
+        if (yOff < TFT_HEIGHT)
+        {
+            if (images[i].w == 0)
+            {
+                fairy_t fairy = scores[i].fairy;
+                fcGenerateFairyImage(&fairy, &images[i]);
+            }
+            drawWsgSimple(&images[i], -4, yOff - 16);
+        }
         char scoreBuffer[16];
         snprintf(scoreBuffer, sizeof(scoreBuffer), "%" PRId32, score);
         int colIdx = i;
-        colIdx     = CLAMP(colIdx, 0, 4);
-        drawTextEllipsize(getSysFont(), colors[colIdx], nameBuffer, 12, yOff,
-                          TFT_WIDTH - textWidth(getSysFont(), scoreBuffer) - 30, false);
+        colIdx     = CLAMP(colIdx, 0, 9);
+        drawTextEllipsize(getSysFont(), colors[colIdx], name.nameBuffer, 37, yOff,
+                          TFT_WIDTH - textWidth(getSysFont(), scoreBuffer) - 55, false);
         int16_t scoreWidth = textWidth(getSysFont(), scoreBuffer);
         drawText(getSysFont(), c355, scoreBuffer, TFT_WIDTH - scoreWidth - 18, yOff);
         yOff += getSysFont()->height + 15;

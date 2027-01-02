@@ -227,6 +227,9 @@ static void makeFakeSwadgePass(void)
     packet->gottaGo.totalScore = esp_random() % 70000;
     packet->gottaGo.adjScore   = esp_random() % 70000;
 
+    // Talky Rocky
+    packet->gossipStone.attendeeMisery = (esp_random() % 10000) - 5000;
+
     // Write out appropriate data
     // Data
     writeNamespaceNvsBlob(NS_SP, spd->key, (void*)&spd->data, sizeof(swadgePassNvs_t));
