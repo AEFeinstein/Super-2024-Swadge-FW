@@ -1,5 +1,6 @@
 #include <string.h>
 #include "ray_cutscene_scene_22_dungeon_4_tomb.h"
+#include "ray_map.h"
 
 /**
  * @brief Callback to mark this scene as viewed
@@ -26,6 +27,9 @@ bool initCutsceneDungeon4Tomb(ray_t* ray, cutscene_t* cutscene, const char* titl
         {
             return true;
         }
+
+        // Swap BGM
+        raySwapMapBgm(ray, TQM_CRYPT_MID);
 
         // Initialize Styles
 
