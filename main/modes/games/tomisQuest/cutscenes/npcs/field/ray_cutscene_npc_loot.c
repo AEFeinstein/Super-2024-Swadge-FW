@@ -60,6 +60,7 @@ void initNpcCutsceneLoot(ray_t* ray, cutscene_t* cutscene)
     {
         addCutsceneLine(cutscene, CS_STYLE_LOOT, "hmhmmMMMmmm... Maahh meeee Mmayyy Mooh Mooo....!", false, 0, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "(I think he's vocalizing?)", false, TOMI_SUSPICIOUS, resumeMapMusic);
+        addCutsceneLine(cutscene, CS_STYLE_LOOT, "Don't worry, this ballad is gonna be EXPLOSIVE! Like, you could blow up RUBBLE with it!", false, 0, NULL);
     }
     // After getting shield, before getting boomerang
     else if (!ray->p.i.haveBoomerang)

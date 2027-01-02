@@ -678,6 +678,7 @@ typedef struct
     paletteColor_t solidColor; ///< A solid color to draw the sprite as, or cTransparent to ignore
     uint8_t swordSwingId;      ///< The ID of the last sword swing to hit this object
     uint8_t bombId;            ///< The ID of the last bomb to hit this object
+    bool shouldDelete;         ///< Flag to remove and free this object from a list
 } rayObjCommon_t;
 
 /**
@@ -788,7 +789,6 @@ typedef struct
     int32_t swordTimerUs;
     bool swordActive;
     uint8_t swordSwingId; ///< An ID to not double-hit stuff when swinging
-    uint8_t bombId;       ///< An ID to not double-hit stuff when bombing
 
     int32_t shieldZone;
     int32_t shieldTimerUs;
@@ -1035,5 +1035,6 @@ ray_t* getRayState(void);
 const rayMapMetadata_t* getRayMapMetadata(uint32_t idx);
 rayMapCellType_t rayGetDefaultFloor(void);
 rayMapCellType_t rayGetDefaultDoor(void);
+void rayEmptyLists(ray_t* cRay, bool force);
 
 #endif

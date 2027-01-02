@@ -42,6 +42,16 @@ static circle_t rayGetObjCirc(const rayObjCommon_t* obj);
 void rayCreateBullet(ray_t* ray, rayMapCellType_t bulletType, q24_8 posX, q24_8 posY, q24_8 velX, q24_8 velY,
                      q24_8 accX, q24_8 accY, int32_t fuseUs, bool isPlayer)
 {
+    // Only create bullets of type 0 and 3
+    if (bulletType == OBJ_BULLET_SHIELD_1)
+    {
+        bulletType = OBJ_BULLET_SHIELD_0;
+    }
+    else if (bulletType == OBJ_BULLET_SHIELD_2)
+    {
+        bulletType = OBJ_BULLET_SHIELD_3;
+    }
+
     // Iterate over the bullet list, finding a new slot
     for (uint32_t newIdx = 0; newIdx < MAX_RAY_BULLETS; newIdx++)
     {
@@ -66,6 +76,9 @@ void rayCreateBullet(ray_t* ray, rayMapCellType_t bulletType, q24_8 posX, q24_8 
             {
                 // Bombs start with a negative radius to not collide with enemies
                 newBullet->c.bound.radius = -1;
+                // Bombs also get their own ID, tracked from the player's count
+                ray->ps.swordSwingId++;
+                newBullet->c.bombId = ray->ps.swordSwingId;
             }
             else
             {
@@ -646,7 +659,9 @@ void checkRayCollisions(ray_t* ray)
                         // If the shield is active
                         if (ray->ps.shieldTimerUs > 0)
                         {
-                            if (ray->ps.shieldZone == (bullet->c.type - OBJ_BULLET_SHIELD_0))
+                            // Now that there are two types, zone 0 is bullet 0 and zone 1 is bullet 3
+                            if ((0 == ray->ps.shieldZone && OBJ_BULLET_SHIELD_0 == bullet->c.type) || //
+                                (1 == ray->ps.shieldZone && OBJ_BULLET_SHIELD_3 == bullet->c.type))
                             {
                                 // No damage
                                 dmg = 0;
@@ -738,36 +753,20 @@ void checkRayCollisions(ray_t* ray)
         // Get a pointer from the linked list
         rayObjCommon_t* item = ((rayObjCommon_t*)currentNode->val);
 
-        node_t* toRemove = NULL;
         // Check intersection
         if (objectsIntersect(&player, item))
         {
             // Touch the item
             rayPlayerTouchItem(ray, item, ray->p.mapId);
             // Check scripts
-            if (checkScriptGet(ray, item->id, item->sprite) && !nodeInList(&ray->items, currentNode))
-            {
-                // Script executed and the node was removed from the list
-                // It is no longer safe to iterate, and we don't have to worry about removing the node
-                // More checks can happen next frame
-                break;
-            }
+            checkScriptGet(ray, item->id, item->sprite);
 
             // Mark this item for removal
-            toRemove = currentNode;
+            item->shouldDelete = true;
         }
 
         // Iterate to the next node
         currentNode = currentNode->next;
-
-        // If the prior node should be removed
-        if (toRemove)
-        {
-            // Free the item
-            heap_caps_free(item);
-            // Remove it from the list
-            removeEntry(&ray->items, toRemove);
-        }
     }
 
     // Get a sword line segment
@@ -810,10 +809,10 @@ void checkRayCollisions(ray_t* ray)
                         shouldIntersect = false;
                         // Bombs time out, they don't despawn
                         shouldDespawn = false;
-                        if (enemy->c.bombId != ray->ps.bombId)
+                        if (enemy->c.bombId != bullet->c.bombId)
                         {
                             // Intersect if the IDs don't match, then set the ID to match
-                            enemy->c.bombId = ray->ps.bombId;
+                            enemy->c.bombId = bullet->c.bombId;
                             shouldIntersect = true;
                         }
                     }
@@ -821,7 +820,10 @@ void checkRayCollisions(ray_t* ray)
                     if (shouldIntersect)
                     {
                         // Decrease HP based on the shot and enemy type
-                        rayEnemyGetShot(ray, enemy, bullet->c.type, bullet);
+                        if (false == rayEnemyGetShot(ray, enemy, bullet->c.type, bullet))
+                        {
+                            shouldDespawn = false;
+                        }
 
                         // de-spawn
                         if (shouldDespawn && bullet->fuseUs < 0)
@@ -868,13 +870,7 @@ void checkRayCollisions(ray_t* ray)
         // Check if the player touches scenery
         if (objectsIntersect(&player, scenery))
         {
-            if (checkScriptTouch(ray, scenery->id, scenery->sprite) && !nodeInList(&ray->scenery, currentNode))
-            {
-                // Script executed and the node was removed from the list
-                // It is no longer safe to iterate
-                // More checks can happen next frame
-                return;
-            }
+            checkScriptTouch(ray, scenery->id, scenery->sprite);
         }
 
         // Iterate through all bullets
@@ -895,9 +891,9 @@ void checkRayCollisions(ray_t* ray)
                     {
                         shouldIntersect = false;
                         // Bombs set this ID to not double-hit
-                        if (scenery->bombId != ray->ps.bombId)
+                        if (scenery->bombId != bullet->c.bombId)
                         {
-                            scenery->bombId = ray->ps.bombId;
+                            scenery->bombId = bullet->c.bombId;
                             shouldIntersect = true;
                         }
                     }
@@ -920,16 +916,14 @@ void checkRayCollisions(ray_t* ray)
                             // Statue must be hit by an arrow
                             continue;
                         }
+                        else if (OBJ_SCENERY_SIGNPOST == scenery->type)
+                        {
+                            // Signs only work with swords
+                            continue;
+                        }
 
                         // Scenery was shot
-                        if (checkScriptShootObjs(ray, scenery->id, scenery->sprite)
-                            && !nodeInList(&ray->scenery, currentNode))
-                        {
-                            // Script executed and the node was removed from the list
-                            // It is no longer safe to iterate
-                            // More checks can happen next frame
-                            return;
-                        }
+                        checkScriptShootObjs(ray, scenery->id, scenery->sprite);
                     }
                 }
             }
@@ -955,13 +949,7 @@ void checkRayCollisions(ray_t* ray)
             if (OBJ_SCENERY_STATUE != scenery->type)
             {
                 // Check scripts
-                if (checkScriptShootObjs(ray, scenery->id, scenery->sprite) && !nodeInList(&ray->scenery, currentNode))
-                {
-                    // Script executed and the node was removed from the list
-                    // It is no longer safe to iterate
-                    // More checks can happen next frame
-                    return;
-                }
+                checkScriptShootObjs(ray, scenery->id, scenery->sprite);
             }
         }
 

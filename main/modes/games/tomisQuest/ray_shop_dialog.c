@@ -153,7 +153,7 @@ void rayShopDialogCb(const char* label)
                     // Check type and delete
                     if (toDelete == obj->type)
                     {
-                        heap_caps_free(removeEntry(&ray->scenery, sNode));
+                        obj->shouldDelete = true;
                     }
 
                     sNode = next;

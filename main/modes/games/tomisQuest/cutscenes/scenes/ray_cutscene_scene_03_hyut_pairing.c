@@ -89,7 +89,7 @@ bool initCutsceneHyutPairing(ray_t* ray, cutscene_t* cutscene, const char* title
         addCutsceneLine(cutscene, CS_STYLE_TOMI, "Yeah!", false, TOMI_FIREDUP, NULL);
         addCutsceneLine(cutscene, CS_STYLE_TOMI, " I mean... I guess we can give it a try?... What could go wrong?", false, TOMI_EMBARRASSED, getEwi);
         // Note: input instructions (sword)
-        addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "HYUT has joined your party! Tap 'A' to swing Hyut's EWI of Time!", false, 0, NULL);
+        addCutsceneLine(cutscene, CS_STYLE_NARRATOR, "HYUT has joined your party! Tap 'A' to swing Hyut's EWI of Time! And don't forget, holding A enters SING mode!", false, 0, NULL);
 
         // clang-format on
 

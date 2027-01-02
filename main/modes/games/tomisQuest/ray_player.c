@@ -15,6 +15,7 @@
 #include "ray_dialog.h"
 #include "ray_tex_manager.h"
 #include "ray_leds.h"
+#include "ray_cutscene.h"
 
 //==============================================================================
 // Defines
@@ -73,7 +74,10 @@ bool initializePlayer(ray_t* ray)
         // ray->p.i.haveDoriasLullabyD1 = true;
         // ray->p.i.haveDoriasLullabyD3 = true;
         // ray->p.drawGame              = true;
-        // ray->p.cutsceneViewed        = 0xFFFFFFFF;
+        // ray->p.cutsceneViewed        = (TQS_INTRO | TQS_PAIRING | TQS_HYUT_INTRO | TQS_HYUT_PAIRING | TQS_LOOT_INTRO
+        //                                 | TQS_DORIA_INTRO | TQS_DUNGEON_1_COMPLETE | TQS_DUNGEON_2_COMPLETE
+        //                                 | TQS_DUNGEON_3_COMPLETE | TQS_DUNGEON_4_COMPLETE | TQS_SINGING);
+        // ray->p.maxHealth             = 24;
     }
     else
     {
@@ -471,7 +475,13 @@ void rayPlayerMove(ray_t* ray, uint32_t elapsedUs)
                 }
 
                 // Check scripts when entering cells
-                checkScriptEnter(ray, newCellX, newCellY);
+                if (checkScriptEnter(ray, newCellX, newCellY))
+                {
+                    // If the player warps, it sets ray->p.pos* and ray->ps.lastGoodCell,
+                    // so get that again just in case
+                    newCellX = FROM_FX(ray->p.posX);
+                    newCellY = FROM_FX(ray->p.posY);
+                }
 
                 // If the player entered a non-hole floor cell, save the location
                 rayMapCellType_t cType = ray->map.tiles[newCellX][newCellY].type;
@@ -719,16 +729,22 @@ void rayPlayerCheckTouch(ray_t* ray, uint32_t elapsedUs)
 
     if (ray->p.i.haveShield)
     {
-        if (lTouched && !ray->ps.shieldTouched)
+        if (lTouched)
         {
-            ray->ps.shieldTouched = true;
-            ray->ps.shieldTimerUs = 500000;
-            ray->ps.shieldZone    = CLAMP(lPosition / 256, 0, 3);
+            // Always change the zone
+            ray->ps.shieldZone = CLAMP(lPosition / 512, 0, 1);
 
-            // Cancel any swords immediately
-            ray->ps.swordAngle   = 0;
-            ray->ps.swordTimerUs = 0;
-            ray->ps.swordActive  = false;
+            // Set up timers on the first touch
+            if (!ray->ps.shieldTouched)
+            {
+                ray->ps.shieldTouched = true;
+                ray->ps.shieldTimerUs = 500000;
+
+                // Cancel any swords immediately
+                ray->ps.swordAngle   = 0;
+                ray->ps.swordTimerUs = 0;
+                ray->ps.swordActive  = false;
+            }
         }
         else if (!lTouched && ray->ps.shieldTouched)
         {
@@ -809,7 +825,6 @@ void rayPlayerCheckTouch(ray_t* ray, uint32_t elapsedUs)
                 int32_t fuseUs = (touchDelta * (int64_t)4000000) / 1024;
 
                 // Spawn the bomb slightly in front of the player
-                ray->ps.bombId++;
                 rayCreateBullet(ray, OBJ_BULLET_BOMB, ray->p.posX + (ray->p.dirX / 2), ray->p.posY + (ray->p.dirY / 2),
                                 0, 0, 0, 0, fuseUs, true);
             }
