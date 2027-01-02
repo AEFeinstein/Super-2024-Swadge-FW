@@ -189,7 +189,7 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                 }
 
                 // Only accept the lullaby when in the tutorial
-                if(ray->instrumentTutorial && ray->is.lastPlayedSong != str_lullaby)
+                if (ray->instrumentTutorial && ray->is.lastPlayedSong != str_lullaby)
                 {
                     ray->is.lastPlayedSong = NULL;
                 }
@@ -209,7 +209,7 @@ static void handleRayInstrument(ray_t* ray, const linearTouch_t* touch, int8_t* 
                     swSynthSetVolume(&ray->rOsc, 0);
 
                     // Switch back to MIDI output
-                    globalMidiPlayerStop(true);
+                    globalMidiPlayerStop(false);
                     rayMode.fnDacCb = NULL;
 
                     // Play the song
@@ -468,65 +468,114 @@ static void rayAutoPlayInstrumentNextNote(ray_t* ray)
 /**
  * @brief Callback when the MIDI finishes
  *
+ * This is called from core 1, so set up action to happen on core 0
  */
 static void songOver(void)
 {
     ray_t* ray = getRayState();
 
-    // Play this map's music again
+    // Play this map's music again (safe on core 1)
     rayPlayMapBgm(ray);
 
-    songType_t played = LULLABY;
     if (str_lullaby == ray->is.lastPlayedSong)
     {
-        played = LULLABY;
+        ray->songEffect = LULLABY;
     }
     else if (str_saints == ray->is.lastPlayedSong)
     {
-        played = SAINTS;
+        ray->songEffect = SAINTS;
     }
     else if (str_34518 == ray->is.lastPlayedSong)
     {
-        played = _34518;
-        // Spawn some enemies as punishment
-        raySpawnOnScreen(ray, OBJ_ENEMY_ELEPHANT, 1);
-        raySpawnOnScreen(ray, OBJ_ENEMY_BAT, 1);
-        raySpawnOnScreen(ray, OBJ_ENEMY_GOOSE, 1);
-        raySpawnOnScreen(ray, OBJ_ENEMY_CAMEL, 1);
+        ray->songEffect = _34518;
     }
     else if (str_flintstones == ray->is.lastPlayedSong)
     {
-        played = FLINTSTONES;
-        // Trophy: "High Quality Video Game Rips"
-        trophyUpdate(&rayMode.trophyData->list[3], 1, true);
+        ray->songEffect = FLINTSTONES;
     }
     else if (str_hot_cross_buns == ray->is.lastPlayedSong)
     {
-        played = HOT_CROSS_BUNS;
-        // Spawn one heart
-        raySpawnOnScreen(ray, OBJ_ITEM_HEART, 1);
+        ray->songEffect = HOT_CROSS_BUNS;
     }
     else if (str_ring_around_the_rosie == ray->is.lastPlayedSong)
     {
-        played = RING_AROUND_THE_ROSIE;
-        // We all fall DOWN! Ouch.
-        rayPlayerDecrementHealth(ray, 1);
+        ray->songEffect = RING_AROUND_THE_ROSIE;
     }
     else if (str_shave_and_a_haircut == ray->is.lastPlayedSong)
     {
-        played = SHAVE_AND_A_HAIRCUT;
-        // Spawn two Stupees
-        raySpawnOnScreen(ray, OBJ_ITEM_MPOINT_1, 2);
+        ray->songEffect = SHAVE_AND_A_HAIRCUT;
     }
     else if (str_zeldas_lullaby == ray->is.lastPlayedSong)
     {
-        played = ZELDAS_LULLABY;
-        // Trophy: "Concerto for Philodendron & Pothos"
-        trophyUpdate(&rayMode.trophyData->list[4], 1, true);
+        ray->songEffect = ZELDAS_LULLABY;
     }
+    else
+    {
+        ray->songEffect = NO_SONG;
+    }
+}
 
-    // Check for scripts
-    checkScriptSong(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY), played, false, NULL);
+/**
+ * @brief Check for song effects synchronously, after the MIDI finishes
+ *
+ * @param ray The entire game state
+ */
+void checkSongEffect(ray_t* ray)
+{
+    switch (ray->songEffect)
+    {
+        default:
+        case NO_SONG:
+        {
+            // Nothing to do
+            return;
+        }
+        case LULLABY:
+        case SAINTS:
+        {
+            // Nothing special, but still checks scripts
+            break;
+        }
+        case _34518:
+        {
+            // Spawn some enemies as punishment
+            raySpawnOnScreen(ray, OBJ_ENEMY_ELEPHANT, 1);
+            raySpawnOnScreen(ray, OBJ_ENEMY_BAT, 1);
+            raySpawnOnScreen(ray, OBJ_ENEMY_GOOSE, 1);
+            raySpawnOnScreen(ray, OBJ_ENEMY_CAMEL, 1);
+            break;
+        }
+        case FLINTSTONES:
+        {
+            // Trophy: "High Quality Video Game Rips"
+            trophyUpdate(&rayMode.trophyData->list[3], 1, true);
+            break;
+        }
+        case HOT_CROSS_BUNS:
+        {
+            // Spawn one heart
+            raySpawnOnScreen(ray, OBJ_ITEM_HEART, 1);
+            break;
+        }
+        case RING_AROUND_THE_ROSIE:
+        {
+            // We all fall DOWN! Ouch.
+            rayPlayerDecrementHealth(ray, 1);
+            break;
+        }
+        case SHAVE_AND_A_HAIRCUT:
+        {
+            // Spawn two Stupees
+            raySpawnOnScreen(ray, OBJ_ITEM_MPOINT_1, 2);
+            break;
+        }
+        case ZELDAS_LULLABY:
+        {
+            // Trophy: "Concerto for Philodendron & Pothos"
+            trophyUpdate(&rayMode.trophyData->list[4], 1, true);
+            break;
+        }
+    }
 
     // If this is the tutorial
     if (ray->instrumentTutorial)
@@ -540,5 +589,10 @@ static void songOver(void)
         raySwitchToScreen(RAY_GAME);
     }
 
+    // Check for scripts. This may initiate a cutscene
+    checkScriptSong(ray, FROM_FX(ray->p.posX), FROM_FX(ray->p.posY), ray->songEffect, false, NULL);
+
+    // Clear this song
+    ray->songEffect            = NO_SONG;
     ray->instrumentSongPlaying = false;
 }

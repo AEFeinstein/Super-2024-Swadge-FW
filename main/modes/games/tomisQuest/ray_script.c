@@ -1374,7 +1374,6 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                     {
                         // Delete other enemies first
                         shouldDeleteEnemies = true;
-                        break;
                     }
                 }
 
@@ -1392,9 +1391,18 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                     if (shouldDeleteEnemies)
                     {
                         // Clear out the list
-                        while (ray->enemies.length)
+                        node_t* eNode = ray->enemies.first;
+                        while (eNode)
                         {
-                            heap_caps_free(pop(&ray->enemies));
+                            ((rayEnemy_t*)eNode->val)->c.shouldDelete = true;
+                            eNode                                     = eNode->next;
+                        }
+
+                        // Clear out bullets too
+                        memset(&ray->bullets, 0, sizeof(ray->bullets));
+                        for (uint16_t objIdx = 0; objIdx < MAX_RAY_BULLETS; objIdx++)
+                        {
+                            ray->bullets[objIdx].c.id = -1;
                         }
                     }
                 }
@@ -1527,26 +1535,21 @@ void executeScriptEvent(ray_t* ray, rayScript_t* script, wsg_t* portrait)
                 list_t* lists[] = {&ray->enemies, &ray->items, &ray->scenery};
                 for (int32_t lIdx = 0; lIdx < ARRAY_SIZE(lists); lIdx++)
                 {
+                    list_t* list = lists[lIdx];
+
                     // Iterate over all nodes
-                    node_t* currentNode = lists[lIdx]->first;
+                    node_t* currentNode = list->first;
                     while (currentNode != NULL)
                     {
+                        rayObjCommon_t* rco = currentNode->val;
                         // If the ID matches
-                        if (id == ((rayObjCommon_t*)currentNode->val)->id)
+                        if (id == rco->id)
                         {
-                            // Save the node for removal
-                            node_t* oldNode = currentNode;
-                            // Iterate to the next
-                            currentNode = currentNode->next;
-                            // Remove the node that was iterated past
-                            heap_caps_free(oldNode->val);
-                            removeEntry(lists[lIdx], oldNode);
+                            // Mark for deletion after iteration
+                            rco->shouldDelete = true;
                         }
-                        else
-                        {
-                            // Iterate to the next
-                            currentNode = currentNode->next;
-                        }
+                        // Iterate to the next
+                        currentNode = currentNode->next;
                     }
                 }
             }

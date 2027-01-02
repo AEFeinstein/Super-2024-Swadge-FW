@@ -66,7 +66,7 @@ static void ntMainLoop(int64_t elapsedUs)
         }
     }
 
-    drawUsernamePicker((nt->user) ? &nt->sys : &nt->nd);
+    drawUsernamePicker((nt->user) ? &nt->sys : &nt->nd, elapsedUs);
 
     if (finished)
     {
@@ -87,14 +87,17 @@ static void ntTestWPrint()
     generateMACUsername(&nt->nd);
     ESP_LOGI("NAME", "MAC-Based: %s", nt->nd.nameBuffer);
 
-    for (int idx = 0; idx < 12; idx++)
+    // FIXME: Hardcoded number of usernames?
+    for (int idx = 0; idx < 10; idx++)
     {
         setUsernameFromIdxs(&nt->nd, idx, idx, idx, idx);
         ESP_LOGI("NAME", "User: %s", nt->nd.nameBuffer);
     }
 
     nt->nd.user = false;
-    for (int idx = 0; idx < 40; idx++)
+    // FIXME: Grab actual sizes of namelists
+    // FIXME: Loop properly even if there's different sized arrays
+    for (int idx = 0; idx < 10; idx++)
     {
         setUsernameFromIdxs(&nt->nd, idx, idx, idx, idx);
         ESP_LOGI("NAME", "Sona: %s", nt->nd.nameBuffer);
@@ -103,7 +106,11 @@ static void ntTestWPrint()
     generateRandUsername(&nt->nd);
     ESP_LOGI("NAME", "Rand1: %s", nt->nd.nameBuffer);
     nt->nd.user = true;
-    generateRandUsername(&nt->nd);
+    for (int i = 0; i < 1000; i++)
+    {
+        generateRandUsername(&nt->nd);
+    }
+
     ESP_LOGI("NAME", "Rand2: %s", nt->nd.nameBuffer);
 
     // Set the longest name for testing

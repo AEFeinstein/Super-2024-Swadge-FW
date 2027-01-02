@@ -314,6 +314,13 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
         checkScriptHaveThing(ray, MAYOR_HOUSE_TRIGGER, ray->ps.sprite);
     }
 
+    // If you're in town, and the singing cutscene was viewed already
+    if (10 == ray->p.mapId && (ray->p.cutsceneViewed & TQS_SINGING))
+    {
+        // Trigger the script to spawn the warp point
+        checkScriptSong(ray, 20, 18, LULLABY, false, NULL);
+    }
+
     // Get a list of unused small keys
     memset(&ray->ps.keyMask, 0, sizeof(ray->ps.keyMask));
     for (int idx = 0; idx < ARRAY_SIZE(ray->p.i.items); idx++)
@@ -360,11 +367,16 @@ void loadRayMap(int32_t mapId, ray_t* ray, q24_8* pStartX, q24_8* pStartY, bool 
 /**
  * @brief Swap to the given MIDI BGM file
  *
+ * Warning, this is called on core 0 but messes with core 1, which may be dangerous
+ *
  * @param ray The entire game state
  * @param file The MIDI file to play
  */
 void raySwapMapBgm(ray_t* ray, cnfsFileIdx_t file)
 {
+    // Stop music first
+    globalMidiPlayerStop(false);
+
     // Unload previous music
     unloadMidiFile(&ray->map_bgm);
 
@@ -410,6 +422,8 @@ void rayPlayMapBgm(ray_t* ray)
 
 /**
  * @brief Switch BGM1 to BGM2
+ *
+ * This is called from core 1
  */
 static void switchToBgm2(void)
 {

@@ -104,13 +104,8 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
         }
         case OBJ_ENEMY_NPC_HYUT:
         {
-            // Need to have visited the DJ Tree and not have the Ewi yet to spawn Hyut
-            if ((ray->p.cutsceneViewed & TQS_DJ_TREE_1) && !ray->p.i.haveEwiOfTime)
-            {
-                rayInitEnemyHyut(ray, newObj);
-            }
-            // Or be in the Shrine of the Great Fairies
-            else if (13 == ray->p.mapId)
+            // Always spawn as a normal NPC in the Shrine
+            if (13 == ray->p.mapId)
             {
                 if (false == rayInitEnemyNpc(ray, newObj, type, id))
                 {
@@ -118,6 +113,11 @@ void rayCreateEnemy(ray_t* ray, rayMapCellType_t type, int32_t id, q24_8 x, q24_
                     heap_caps_free(newObj);
                     return;
                 }
+            }
+            // Need to have visited the DJ Tree and not have the Ewi yet to spawn Hyut
+            else if ((ray->p.cutsceneViewed & TQS_DJ_TREE_1) && !ray->p.i.haveEwiOfTime)
+            {
+                rayInitEnemyHyut(ray, newObj);
             }
             else
             {
@@ -234,24 +234,11 @@ void rayEnemiesMoveAnimate(ray_t* ray, uint32_t elapsedUs)
                 }
             }
 
-            // If this script will spawn enemies in a dungeon, it will also free this enemy first
+            // Check if this death triggers any scripts
             checkScriptKill(ray, enemy->c.id, enemy->portrait);
 
-            // Unlink and free if not already freed by a script
-            if (nodeInList(&ray->enemies, currentNode))
-            {
-                removeEntry(&ray->enemies, currentNode);
-                if (enemy->state)
-                {
-                    heap_caps_free(enemy->state);
-                }
-                heap_caps_free(enemy);
-            }
-            else
-            {
-                // The script modified ray->enemies, so iterating the list is no longer safe
-                return;
-            }
+            // Mark for removal later
+            enemy->c.shouldDelete = true;
 
             // Set the next node
             currentNode = nextNode;

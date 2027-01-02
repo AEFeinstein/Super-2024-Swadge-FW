@@ -94,11 +94,11 @@ static void rayTurntableExit(ray_t* ray, bool success)
         ray->ts.bgmOriginalTempo = 0;
     }
 
+    raySwitchToScreen(RAY_GAME);
     if (success)
     {
         executeScriptEvent(ray, ray->ts.turntableScript, getTexByType(ray, OBJ_SCENERY_TURNTABLE));
     }
-    raySwitchToScreen(RAY_GAME);
 }
 
 /**
@@ -116,6 +116,7 @@ void rayTurntableCheckButtons(ray_t* ray)
         if (evt.down && (evt.button == PB_A || evt.button == PB_B))
         {
             rayTurntableExit(ray, false);
+            return;
         }
     }
 

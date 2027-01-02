@@ -15,6 +15,7 @@
 #include "ray_dialog.h"
 #include "ray_tex_manager.h"
 #include "ray_leds.h"
+#include "ray_cutscene.h"
 
 //==============================================================================
 // Defines
@@ -60,6 +61,7 @@ bool initializePlayer(ray_t* ray)
         // Set initial health
         ray->p.maxHealth = GAME_START_HEALTH;
         ray->p.health    = GAME_START_HEALTH;
+        enableLowHealthLeds(ray, false);
 
         // Uncomment to start with all items for testing
         // ray->p.i.haveEwiOfTime       = true;
@@ -72,7 +74,10 @@ bool initializePlayer(ray_t* ray)
         // ray->p.i.haveDoriasLullabyD1 = true;
         // ray->p.i.haveDoriasLullabyD3 = true;
         // ray->p.drawGame              = true;
-        // ray->p.cutsceneViewed        = 0xFFFFFFFF;
+        // ray->p.cutsceneViewed        = (TQS_INTRO | TQS_PAIRING | TQS_HYUT_INTRO | TQS_HYUT_PAIRING | TQS_LOOT_INTRO
+        //                                 | TQS_DORIA_INTRO | TQS_DUNGEON_1_COMPLETE | TQS_DUNGEON_2_COMPLETE
+        //                                 | TQS_DUNGEON_3_COMPLETE | TQS_DUNGEON_4_COMPLETE | TQS_SINGING);
+        // ray->p.maxHealth             = 24;
     }
     else
     {
@@ -145,6 +150,9 @@ bool initializePlayer(ray_t* ray)
     ray->ps.lastGoodCell.x = FROM_FX(ray->p.posX);
     ray->ps.lastGoodCell.y = FROM_FX(ray->p.posY);
 
+    // No song queued up
+    ray->songEffect = NO_SONG;
+
     return initFromScratch;
 }
 
@@ -216,7 +224,7 @@ void rayPlayerCheckButtons(ray_t* ray, uint32_t elapsedUs)
         else if (acceptInput)
         {
             // The B button jumps
-            if (PB_B == evt.button)
+            if (PB_B == evt.button && evt.down)
             {
                 // If not already jumping, add an impulse to jump
                 if (ray->p.i.haveJumpBoots && !rayPlayerIsJumping(ray))
@@ -467,7 +475,13 @@ void rayPlayerMove(ray_t* ray, uint32_t elapsedUs)
                 }
 
                 // Check scripts when entering cells
-                checkScriptEnter(ray, newCellX, newCellY);
+                if (checkScriptEnter(ray, newCellX, newCellY))
+                {
+                    // If the player warps, it sets ray->p.pos* and ray->ps.lastGoodCell,
+                    // so get that again just in case
+                    newCellX = FROM_FX(ray->p.posX);
+                    newCellY = FROM_FX(ray->p.posY);
+                }
 
                 // If the player entered a non-hole floor cell, save the location
                 rayMapCellType_t cType = ray->map.tiles[newCellX][newCellY].type;
@@ -576,7 +590,9 @@ void rayPlayerRunTimers(ray_t* ray, uint32_t elapsedUs)
             ray->ps.swordAngle -= 360;
         }
     }
-    else
+
+    // Check if the sword swing is finished
+    if (ray->ps.swordTimerUs <= 0)
     {
         // Sword timer elapsed, sword is not active
         ray->ps.swordActive = false;
@@ -713,16 +729,22 @@ void rayPlayerCheckTouch(ray_t* ray, uint32_t elapsedUs)
 
     if (ray->p.i.haveShield)
     {
-        if (lTouched && !ray->ps.shieldTouched)
+        if (lTouched)
         {
-            ray->ps.shieldTouched = true;
-            ray->ps.shieldTimerUs = 500000;
-            ray->ps.shieldZone    = CLAMP(lPosition / 256, 0, 3);
+            // Always change the zone
+            ray->ps.shieldZone = CLAMP(lPosition / 512, 0, 1);
 
-            // Cancel any swords immediately
-            ray->ps.swordAngle   = 0;
-            ray->ps.swordTimerUs = 0;
-            ray->ps.swordActive  = false;
+            // Set up timers on the first touch
+            if (!ray->ps.shieldTouched)
+            {
+                ray->ps.shieldTouched = true;
+                ray->ps.shieldTimerUs = 500000;
+
+                // Cancel any swords immediately
+                ray->ps.swordAngle   = 0;
+                ray->ps.swordTimerUs = 0;
+                ray->ps.swordActive  = false;
+            }
         }
         else if (!lTouched && ray->ps.shieldTouched)
         {
@@ -786,12 +808,26 @@ void rayPlayerCheckTouch(ray_t* ray, uint32_t elapsedUs)
         {
             ts->settingBomb = false;
 
-            // 64 bit to prevent saturation
-            int32_t fuseUs = (touchDelta * (int64_t)4000000) / 1024;
+            // Only allow three bombs at a time
+            uint8_t bombCount = 0;
+            for (int32_t idx = 0; idx < MAX_RAY_BULLETS; idx++)
+            {
+                if (OBJ_BULLET_BOMB == ray->bullets[idx].c.type)
+                {
+                    // Found a bomb
+                    bombCount++;
+                }
+            }
 
-            // Spawn the bomb slightly in front of the player
-            rayCreateBullet(ray, OBJ_BULLET_BOMB, ray->p.posX + (ray->p.dirX / 2), ray->p.posY + (ray->p.dirY / 2), 0,
-                            0, 0, 0, fuseUs, true);
+            if (bombCount < 3)
+            {
+                // 64 bit to prevent saturation
+                int32_t fuseUs = (touchDelta * (int64_t)4000000) / 1024;
+
+                // Spawn the bomb slightly in front of the player
+                rayCreateBullet(ray, OBJ_BULLET_BOMB, ray->p.posX + (ray->p.dirX / 2), ray->p.posY + (ray->p.dirY / 2),
+                                0, 0, 0, 0, fuseUs, true);
+            }
         }
         else if (ray->p.i.haveBoomerang)
         {
@@ -972,6 +1008,7 @@ void rayPlayerTouchItem(ray_t* ray, rayObjCommon_t* item, int32_t mapId)
                         {
                             ray->p.maxHealth++;
                             ray->p.health = ray->p.maxHealth;
+                            enableLowHealthLeds(ray, false);
                             break;
                         }
                         default:
@@ -1229,7 +1266,10 @@ bool rayPlayerIsJumping(ray_t* ray)
  */
 bool rayPlayerIsHittable(ray_t* ray)
 {
-    return !(ray->ps.jumpPos || ray->ps.jumpVel) || (ray->ps.iFrameTimer > 0);
+    return // Not Jumping
+        !(ray->ps.jumpPos || ray->ps.jumpVel)
+        // And not invincible
+        && (ray->ps.iFrameTimer <= 0);
 }
 
 /**

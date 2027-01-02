@@ -97,7 +97,7 @@ const rayMapMetadata_t mapMetadata[] = {
         .name       = "The Clearing",
         .visitedKey = "tqvtc",
         .style      = MS_FOREST,
-        .bgmFile    = TQM_FAIRY_GLEN_MID,
+        .bgmFile    = TQM_SECLUDED_FOREST_MID,
         .bgmFile2   = CNFS_NUM_FILES,
         .mapFile    = THE_CLEARING_RMH,
     },
@@ -205,7 +205,7 @@ const trophyData_t tqTrophies[] = {
     },
     {
         .title       = "You did it!",
-        .description = "Completed the Great Fairy Trials",
+        .description = "Complete the Great Fairy Trials",
         .image       = WINGED_TROPHY_WSG,
         .type        = TROPHY_TYPE_TRIGGER,
         .difficulty  = TROPHY_DIFF_EXTREME,
@@ -408,44 +408,165 @@ void rayFreeCurrentState(ray_t* cRay)
 {
     // Zero and NULL the door timer
     ray->doorTimer = 0;
+
     // Dialog variables
     ray->dialogText     = NULL;
     ray->nextDialogText = NULL;
     ray->dialogPortrait = NULL;
-    ray->btnLockoutUs   = 0;
+
+    ray->btnLockoutUs = 0;
+
     // Pause menu variables
     ray->blinkTimer = 0;
     ray->blink      = false;
 
+    // Script variables
+    ray->scriptTimer       = 0;
+    ray->secondsSinceStart = 0;
+    ray->forceExecute      = false;
+    ray->spawnToExecute    = NULL;
+
+    // Instrument Variables
+    ray->instrumentTutorial         = false;
+    ray->instrumentTutorialAutoPlay = false;
+    ray->instrumentAutoPlayTimer    = 0;
+    ray->instrumentAutoPlayIdx      = 0;
+    memset(&ray->is, 0, sizeof(ray->is));
+    ray->is.lTouchZone         = -1;
+    ray->is.rTouchZone         = -1;
+    ray->instrumentSongPlaying = false;
+
+    // Shop variables
+    if (ray->shopDialog)
+    {
+        deinitDialogBox(ray->shopDialog);
+        ray->shopDialog = NULL;
+    }
+    ray->shopCost = 0;
+    ray->shopObj  = EMPTY;
+    if (ray->shopDescription)
+    {
+        heap_caps_free(ray->shopDescription);
+    }
+    ray->shopDescription = NULL;
+
+    // Death text
+    ray->deathText = NULL;
+
+    // Cutscene
+    if (ray->cutscene)
+    {
+        deinitCutscene(ray->cutscene);
+        ray->cutscene = NULL;
+    }
+    ray->cutsceneBtnState = 0;
+    ray->cutsceneDone     = false;
+
+    // Turntable
+    memset(&ray->ts, 0, sizeof(ray->ts));
+
+    // Splash Screen
+    ray->splashScreenTimer = 0;
+    freeWsg(&ray->splashScreen);
+
+    // Warp variables
+    ray->warpTimerUs = 0;
+
+    // Credits variable
+    ray->shouldShowCredits = false;
+
     // Set invalid IDs for all bullets
+    memset(&ray->bullets, 0, sizeof(ray->bullets));
     for (uint16_t objIdx = 0; objIdx < MAX_RAY_BULLETS; objIdx++)
     {
         ray->bullets[objIdx].c.id = -1;
     }
 
     // Empty all lists
-    rayEnemy_t* poppedEnemy = NULL;
-    while (NULL != (poppedEnemy = pop(&cRay->enemies)))
-    {
-        heap_caps_free(poppedEnemy);
-    }
-
-    rayObjCommon_t* poppedItem = NULL;
-    while (NULL != (poppedItem = pop(&cRay->items)))
-    {
-        heap_caps_free(poppedItem);
-    }
-
-    rayObjCommon_t* poppedScenery = NULL;
-    while (NULL != (poppedScenery = pop(&cRay->scenery)))
-    {
-        heap_caps_free(poppedScenery);
-    }
+    rayEmptyLists(cRay, true);
 
     // Free the scripts
     freeScripts(cRay);
     // Free the map
     freeRayMap(&cRay->map);
+}
+
+/**
+ * @brief Remove all entries marked for removal from lists
+ *
+ * @param force true to remove entries not marked for removal as well
+ */
+void rayEmptyLists(ray_t* cRay, bool force)
+{
+    // Remove enemies
+    {
+        node_t* eNode = cRay->enemies.first;
+        while (eNode)
+        {
+            // Save the next node first, in case of deletion
+            node_t* nextNode = eNode->next;
+
+            // Get the value from the node and check for deletion
+            rayEnemy_t* e = eNode->val;
+            if (force || e->c.shouldDelete)
+            {
+                // Remove node from the list
+                removeEntry(&cRay->enemies, eNode);
+                // Free memory
+                if (e->state)
+                {
+                    heap_caps_free(e->state);
+                }
+                heap_caps_free(e);
+            }
+            // Iterate
+            eNode = nextNode;
+        }
+    }
+
+    // Remove items
+    {
+        node_t* iNode = cRay->items.first;
+        while (iNode)
+        {
+            // Save the next node first, in case of deletion
+            node_t* nextNode = iNode->next;
+
+            // Get the value from the node and check for deletion
+            rayObjCommon_t* i = iNode->val;
+            if (force || i->shouldDelete)
+            {
+                // Remove node from the list
+                removeEntry(&cRay->items, iNode);
+                // Free memory
+                heap_caps_free(i);
+            }
+            // Iterate
+            iNode = nextNode;
+        }
+    }
+
+    // Remove Scenery
+    {
+        node_t* cNode = cRay->scenery.first;
+        while (cNode)
+        {
+            // Save the next node first, in case of deletion
+            node_t* nextNode = cNode->next;
+
+            // Get the value from the node and check for deletion
+            rayObjCommon_t* c = cNode->val;
+            if (force || c->shouldDelete)
+            {
+                // Remove node from the list
+                removeEntry(&cRay->scenery, cNode);
+                // Free memory
+                heap_caps_free(c);
+            }
+            // Iterate
+            cNode = nextNode;
+        }
+    }
 }
 
 /**
@@ -552,6 +673,9 @@ static void rayMainLoop(int64_t elapsedUs)
                 // Check for time-based scripts
                 checkScriptTime(ray, elapsedUs);
 
+                // Clear lists which have nodes marked for deletion
+                rayEmptyLists(ray, false);
+
                 // If the player has died
                 if (0 >= ray->p.health)
                 {
@@ -586,6 +710,8 @@ static void rayMainLoop(int64_t elapsedUs)
             update2dCamera(ray, elapsedUs);
             // Draw instrument UI on top of that
             rayInstrumentRender(ray, elapsedUs);
+            // Check for song effects
+            checkSongEffect(ray);
             break;
         }
         case RAY_TURNTABLE:
@@ -751,7 +877,7 @@ static bool rayMenuCb(const char* label, bool selected, uint32_t settingVal, men
 void rayStartGame(void)
 {
     // Stop the buzzer to not interfere with loading data
-    globalMidiPlayerStop(true);
+    globalMidiPlayerStop(false);
 
     // Clear all lists
     rayFreeCurrentState(ray);
@@ -837,7 +963,7 @@ void raySwitchToScreen(rayScreen_t newScreen)
     {
         case RAY_MENU:
         {
-            globalMidiPlayerStop(true);
+            globalMidiPlayerStop(false);
             // Reinit menu
             rayInitMenu();
             break;

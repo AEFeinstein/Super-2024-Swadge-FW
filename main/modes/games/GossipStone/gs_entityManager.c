@@ -68,7 +68,7 @@ void gs_loadAsset(cnfsFileIdx_t spriteCnfsIdx, uint8_t num_frames, gs_asset_t* a
         wsg_t* wsg = &asset->frames[frameIdx];
         if (0 == wsg->w && 0 == wsg->h)
         {
-            loadWsgInplace(spriteCnfsIdx + frameIdx, wsg, true, gs_decodeSpace, gs_hsd);
+            loadWsgInplace(spriteCnfsIdx + frameIdx, wsg, false, gs_decodeSpace, gs_hsd);
         }
         if (wsg->w > maxW)
         {
@@ -195,6 +195,20 @@ void gs_destroyAllEntities(gs_entityManager_t* entityManager)
     gs_entity_t* curEntity;
     while (NULL != (curEntity = pop(entityManager->entities)))
     {
+        switch (curEntity->dataType)
+        {
+            case (GS_TILEMAP_DATA):
+            {
+                for (int i = 0; i < TILE_FIELD_WIDTH; i++)
+                {
+                    heap_caps_free(((gs_tilemap_t*)curEntity->data)->tiles[i]);
+                }
+            }
+            default:
+            {
+                break;
+            }
+        }
         gs_freeData(curEntity);
         heap_caps_free(curEntity);
     }
@@ -292,6 +306,7 @@ void gs_freeEntityManager(gs_entityManager_t* entityManager)
         return;
 
     gs_destroyAllEntities(entityManager);
+    clear(entityManager->entities);
     heap_caps_free(entityManager->entities);
     entityManager->entities = NULL;
 }

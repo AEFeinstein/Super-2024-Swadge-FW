@@ -117,13 +117,13 @@ bool rayInitEnemyNpc(ray_t* ray, rayEnemy_t* e, rayMapCellType_t type, int32_t i
         case OBJ_ENEMY_NPC_FAIRY_TOMI:
         {
             // I hate this hack so much. There are two Tomis in the final map
-            // ID 7 is singing
-            if (7 == id)
+            // ID 29 is singing
+            if (29 == id)
             {
                 ns->sprites[0] = loadTexture(ray, TOMI_1_WSG, OBJ_ENEMY_NPC_FAIRY_TOMI);
                 ns->sprites[1] = loadTexture(ray, TOMI_2_WSG, EMPTY);
             }
-            // ID 54 is normal
+            // ID 16 is normal
             else
             {
                 ns->sprites[0] = loadTexture(ray, OBJ_ENEMY_NPC_FAIRY_TOMI_WSG, OBJ_ENEMY_NPC_FAIRY_TOMI);

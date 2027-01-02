@@ -41,6 +41,8 @@ typedef struct
     int arrayIdx;
     char nameBuffer[USERNAME_MAX_LEN];
     bool user;
+    int64_t timer;
+    int cog[3];
 } nameData_t;
 
 //==============================================================================
@@ -100,7 +102,7 @@ bool handleUsernamePickerInput(buttonEvt_t* evt, nameData_t* nd);
  *
  * @param nd The data
  */
-void drawUsernamePicker(nameData_t* nd);
+void drawUsernamePicker(nameData_t* nd, int64_t timer);
 
 /**
  * @brief Get the System Username object

@@ -189,4 +189,8 @@ showSecrets_t getShowSecretsMenuSetting(void);
 const settingParam_t* getShowSecretsMenuSettingBounds(void);
 bool setShowSecretsMenuSetting(showSecrets_t status);
 
+bool getTalkyDlcSetting(void);
+const settingParam_t* getTalkyDlcSettingBounds(void);
+bool setTalkyDlcSetting(bool enabled);
+
 #endif

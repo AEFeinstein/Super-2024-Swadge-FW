@@ -80,7 +80,7 @@ void rayEnemyBoxCheckPlayerCollision(ray_t* ray, rayEnemy_t* enemy, rectangle_t 
             // Try moving the bounding box and check if it fits
             bb.pos.x += *deltaX;
             bb.pos.y += *deltaY;
-            if (rayBoundingBoxFitsInMap(ray, bb, true, NULL))
+            if (rayBoundingBoxFitsInMap(ray, bb, false, NULL))
             {
                 // Check for intersections with other boxes
                 node_t* eNode = ray->enemies.first;

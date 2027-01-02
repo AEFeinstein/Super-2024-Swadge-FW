@@ -184,8 +184,9 @@ void rayShowCutscene(ray_t* ray, rayMapCellType_t type, char* text)
                 if (0 == ray->cutscene->lines.length)
                 {
                     // Zero lines indicates the cutscene name matched, but has already been viewed
+                    sceneStarted      = true;
                     ray->cutsceneDone = true;
-                    return;
+                    break;
                 }
                 else
                 {
@@ -349,15 +350,14 @@ void deleteDoria(void)
     while (eNode)
     {
         rayEnemy_t* e = eNode->val;
-        node_t* next  = eNode->next;
 
         // If this is Doria, delete her
         if (OBJ_ENEMY_NPC_DORIA == e->c.type)
         {
-            heap_caps_free(removeEntry(&ray->enemies, eNode));
+            e->c.shouldDelete = true;
         }
 
-        eNode = next;
+        eNode = eNode->next;
     }
 }
 
@@ -373,15 +373,14 @@ void deleteGreatFairies(void)
     while (sNode)
     {
         rayObjCommon_t* scenery = sNode->val;
-        node_t* next            = sNode->next;
 
-        // If this is Doria, delete her
+        // If these are Great Fairies, delete them
         if (OBJ_SCENERY_GREAT_FAIRIES == scenery->type)
         {
-            heap_caps_free(removeEntry(&ray->scenery, sNode));
+            scenery->shouldDelete = true;
         }
 
-        sNode = next;
+        sNode = sNode->next;
     }
 }
 

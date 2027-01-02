@@ -94,7 +94,7 @@ void rayShopDialogCheckButtons(ray_t* ray)
     buttonEvt_t evt;
     while (checkButtonQueueWrapper(&evt))
     {
-        if (0 == ray->btnLockoutUs)
+        if (0 == ray->btnLockoutUs && NULL != ray->shopDialog)
         {
             dialogBoxButton(ray->shopDialog, &evt);
         }
@@ -153,7 +153,7 @@ void rayShopDialogCb(const char* label)
                     // Check type and delete
                     if (toDelete == obj->type)
                     {
-                        heap_caps_free(removeEntry(&ray->scenery, sNode));
+                        obj->shouldDelete = true;
                     }
 
                     sNode = next;
@@ -179,8 +179,8 @@ void rayShopDialogCb(const char* label)
 
     // Option was selected, cleanup and return to game
     deinitDialogBox(ray->shopDialog);
-    heap_caps_free(ray->shopDescription);
     ray->shopDialog = NULL;
+    heap_caps_free(ray->shopDescription);
     raySwitchToScreen(RAY_GAME);
 
     // Check scripts

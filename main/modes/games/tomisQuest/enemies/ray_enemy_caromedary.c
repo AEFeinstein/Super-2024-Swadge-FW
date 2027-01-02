@@ -68,7 +68,7 @@ void rayInitEnemyCaromedary(ray_t* ray, rayEnemy_t* e)
     cs->sprites[3][3] = loadTexture(ray, OBJ_ENEMY_CAMEL_DR4_WSG, EMPTY);
 
     // Just in case
-    e->portrait = e->c.sprite;
+    e->portrait = cs->sprites[0][0];
 
     // Set function pointers
     e->mainFn           = rayEnemyCaromedaryMain;

@@ -54,7 +54,6 @@ bool initCutsceneFightComplete(ray_t* ray, cutscene_t* cutscene, const char* tit
         node_t* eNode = ray->enemies.first;
         while (eNode)
         {
-            node_t* nextNode  = eNode->next;
             rayEnemy_t* enemy = eNode->val;
 
             // Delete if not NPC
@@ -81,6 +80,7 @@ bool initCutsceneFightComplete(ray_t* ray, cutscene_t* cutscene, const char* tit
                 case OBJ_ENEMY_NPC_THE_MAYOR:
                 case OBJ_ENEMY_NPC_TRASH_MAN:
                 {
+                    // This shouldn't matter, since NPCs are spawned later anyway
                     break;
                 }
                 case OBJ_ENEMY_BANANAROK:
@@ -97,13 +97,13 @@ bool initCutsceneFightComplete(ray_t* ray, cutscene_t* cutscene, const char* tit
                 case OBJ_ENEMY_TARGET:
                 case OBJ_ENEMY_TURTLE:
                 {
-                    heap_caps_free(removeEntry(&ray->enemies, eNode));
+                    enemy->c.shouldDelete = true;
                     break;
                 }
             }
 
             // Iterate
-            eNode = nextNode;
+            eNode = eNode->next;
         }
 
         // Initialize Styles
